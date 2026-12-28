@@ -461,6 +461,8 @@ impl BrowserTab {
     /// it, which can't happen between frames).
     pub fn take_page(&mut self, cx: &mut Context<Self>) -> Option<Page> {
         self.stop_picking(cx);
+        // Nobody hears a card or a marker in a window of the page's own.
+        self.tell_picker(fuxx_browser::pick::end_js(), &serde_json::Map::new());
         let web = self.web.take()?;
         match Rc::try_unwrap(web) {
             Ok(web) => Some(web.into_page()),

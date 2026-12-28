@@ -20,7 +20,7 @@ use fuxx_ui::platform::web_answer::within;
 use super::events::{check, key_event_of, mouse_event_with, rect};
 use super::{ANSWER_LIMIT, LOAD_POLL, SETTLE_LIMIT};
 
-const KEY_ESCAPE: u16 = 0x35;
+pub(super) const KEY_ESCAPE: u16 = 0x35;
 pub(super) const KEY_RETURN: u16 = 0x24;
 /// How long the page may take to say something, and how long it has to stay silent to have said nothing.
 const SAYS: std::time::Duration = std::time::Duration::from_secs(2);
@@ -183,11 +183,13 @@ pub(super) async fn steps(
         &(first, second, open),
     )?;
 
+    p.eval("document.getElementById('ask').close()").await?;
+    p.over_a_components_dialog().await?;
+
     // Nothing of it is left, and the page has its mouse back.
     ex.timer(SILENT).await;
-    p.eval("document.getElementById('ask').close()").await?;
     let left = p
-        .eval("[document.querySelectorAll('fuxx-pick, [data-fuxx-pick]').length, window.heard]")
+        .eval("[document.querySelectorAll('[data-fuxx-layer], [data-fuxx-pick]').length, window.heard]")
         .await?;
     p.click(230.0, 85.0, NSEventModifierFlags::empty())?;
     p.quiet("the_page_works_again_after").await?;
@@ -274,6 +276,52 @@ impl Picker<'_> {
             &source,
         )?;
         Ok(short.map(|s| s.to_string()).unwrap_or_default())
+    }
+
+    /// A component's dialog, in a shadow root of its own: the component is picked, and the picker's buttons can be pressed.
+    async fn over_a_components_dialog(&mut self) -> Result<(), String> {
+        const STEP: &str = "pick_over_a_component_s_dialog";
+        self.eval(
+            "(() => { const far = document.createElement('my-far'); document.body.append(far); \
+             const root = far.attachShadow({ mode: 'open' }); const dialog = document.createElement('dialog'); \
+             const yes = document.createElement('button'); yes.textContent = 'Far'; yes.style.width = '100px'; \
+             yes.style.height = '30px'; dialog.append(yes); root.append(dialog); dialog.showModal(); })()",
+        )
+        .await?;
+        self.start().await?;
+        let at = self
+            .eval(
+                "(() => { const r = document.querySelector('my-far').shadowRoot.querySelector('button') \
+                 .getBoundingClientRect(); return [r.x + 50, r.y + 15]; })()",
+            )
+            .await?;
+        let number = |v: &Value| v.as_f64().unwrap_or_default();
+        self.click(
+            number(&at[0]),
+            number(&at[1]),
+            NSEventModifierFlags::empty(),
+        )?;
+        let far = self.element(STEP).await?;
+        check(far.tag == "my-far", STEP, &far)?;
+        let web = self.web.clone();
+        let page = web.page();
+        let body = "return globalThis.fuxxLayer.state();";
+        let state = page.call(World::Fuxx, body, &serde_json::Map::new());
+        let state = within(state, ANSWER_LIMIT, self.ex).await?;
+        let ask = &state["buttons"]["Ask claude ⌘↵"];
+        check(ask.is_array(), STEP, &state)?;
+        self.click(
+            number(&ask[0]),
+            number(&ask[1]),
+            NSEventModifierFlags::empty(),
+        )?;
+        let asked = self.says(STEP).await?;
+        check(matches!(asked, Said::Ask(_)), STEP, &asked)?;
+        let ended = page.call(World::Fuxx, pick::stop_js(), &serde_json::Map::new());
+        within(ended, ANSWER_LIMIT, self.ex).await?;
+        self.eval("document.querySelector('my-far').remove()")
+            .await?;
+        Ok(())
     }
 
     pub(super) async fn eval(&self, js: &str) -> Result<Value, String> {

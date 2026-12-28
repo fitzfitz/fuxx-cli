@@ -47,32 +47,49 @@ pub(crate) fn answers_to(slot: Slot<Value>) -> RcBlock<dyn Fn(*mut AnyObject, *m
     RcBlock::new(move |result: *mut AnyObject, error: *mut NSError| {
         // SAFETY: WebKit passes a valid object or nil for each.
         let (result, error) = unsafe { (result.as_ref(), error.as_ref()) };
-        answer(&slot, script_answer(result, error));
+        answer_script(&slot, result, error);
     })
 }
 
-/// What WebKit's answer to an eval script means.
-pub(crate) fn script_answer(
+/// An answer longer than this is read on a thread of its own: a script's text can be megabytes.
+const READ_HERE: usize = 64 * 1024;
+
+/// Give `slot` what WebKit's answer to an eval script means.
+pub(crate) fn answer_script(
+    slot: &Slot<Value>,
     result: Option<&AnyObject>,
     error: Option<&NSError>,
-) -> Result<Value, String> {
+) {
+    let text = answer_text(result, error);
+    if text.as_ref().is_ok_and(|text| text.len() > READ_HERE) {
+        answer_from(slot, move || read_answer(&text?));
+    } else {
+        answer(slot, text.and_then(|text| read_answer(&text)));
+    }
+}
+
+fn answer_text(result: Option<&AnyObject>, error: Option<&NSError>) -> Result<String, String> {
     match (result, error) {
         (_, Some(error)) => Err(format!(
             "the script failed: {}",
             exception_message(error).unwrap_or_else(|| error.localizedDescription().to_string())
         )),
         (Some(text), None) => match text.downcast_ref::<NSString>() {
-            Some(text) => parse_answer(&text.to_string()).map_err(|e| {
-                if e.starts_with("the script failed: EvalError") {
-                    format!("{} ({EVAL_REFUSED_HINT})", e.trim_end())
-                } else {
-                    e
-                }
-            }),
+            Some(text) => Ok(text.to_string()),
             None => Err("the page's answer isn't text".to_string()),
         },
         (None, None) => Err("the page's answer is empty".to_string()),
     }
+}
+
+fn read_answer(text: &str) -> Result<Value, String> {
+    parse_answer(text).map_err(|e| {
+        if e.starts_with("the script failed: EvalError") {
+            format!("{} ({EVAL_REFUSED_HINT})", e.trim_end())
+        } else {
+            e
+        }
+    })
 }
 
 /// Whether WebKit refused a script because it didn't parse (so none of it ran).
@@ -96,6 +113,18 @@ fn did_not_parse(domain: &str, code: isize, message: Option<&str>) -> bool {
 pub(crate) fn answer<T>(slot: &Slot<T>, answer: Result<T, String>) {
     if let Some(tx) = slot.take() {
         let _ = tx.send(answer);
+    }
+}
+
+/// The same with what `work` gives, done on a thread of its own.
+pub(crate) fn answer_from<T: Send + 'static>(
+    slot: &Slot<T>,
+    work: impl FnOnce() -> Result<T, String> + Send + 'static,
+) {
+    if let Some(tx) = slot.take() {
+        std::thread::spawn(move || {
+            let _ = tx.send(work());
+        });
     }
 }
 

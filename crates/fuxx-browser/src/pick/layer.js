@@ -4,19 +4,23 @@
     stop() { closeCard(); picker.stop(); sync(); },
     told(next) { told(next); draw(); },
     where(found) { where = found; draw(); },
-    // The comments this page has now; `close`: what the open card was for is done.
-    kept(next, list, close) {
+    // The comments this page has now; `close`: the card that is done with.
+    kept(next, list, page, close) {
       told(next);
-      if (close && card) {
+      if (card && card.id === close) {
         card = null;
         endCard();
         if (pick) clear();
       }
+      // The page's own script went elsewhere: its number is another comment's here.
+      if (card && card.was && card.page !== page) closeCard(true);
+      keptPage = page;
       keep(list);
     },
-    // Why what the card was pressed for wasn't done.
-    says(why) {
-      if (!card) return;
+    end,
+    // Why what card `id` was pressed for wasn't done.
+    says(id, why) {
+      if (!card || card.id !== id) return;
       card.busy = false;
       says.textContent = why;
       showCard();

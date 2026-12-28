@@ -34,14 +34,24 @@
 
   // The page's element at a place; none on what is fuxx's.
   const under = (x, y) => {
-    let el = document.elementFromPoint(x, y);
-    if (el === host) {
-      // A shield lies over whatever covers its frame too, so it is asked without them.
-      shields.hidden = true;
-      el = document.elementFromPoint(x, y);
-      shields.hidden = false;
-    }
-    return el === host ? null : el;
+    const el = () => deepAt(x, y) === host ? null : document.elementFromPoint(x, y);
+    const first = el();
+    if (first) return first;
+    // A shield lies over whatever covers its frame too, so it is asked without them.
+    shields.hidden = true;
+    const behind = el();
+    shields.hidden = false;
+    return behind;
+  };
+
+  // Whose children a box is looked for in: the open dialog's, or the page's; for a dialog inside a shadow root, the
+  // element that has it, as far as a selector can say.
+  const holdsAll = () => {
+    const to = host.parentNode;
+    if (to === document.documentElement) return document.body;
+    let outer = to;
+    while (outer.getRootNode().host) outer = outer.getRootNode().host;
+    return outer === to ? to : { children: [outer] };
   };
 
   const inWindow = (box) => ({ ...box, x: box.x - scrollX, y: box.y - scrollY });
@@ -130,7 +140,7 @@
       if (was.box) {
         const box = was.box;
         // Only in the dialog, when one is open: the rest can't be used.
-        const from = host.parentNode === document.documentElement ? document.body : host.parentNode;
+        const from = holdsAll();
         const middle = under(box.x + box.width / 2, box.y + box.height / 2);
         const inside = from ? within(box, from, middle).filter((el) => el !== host) : [];
         choose({ box: { ...box, x: box.x + scrollX, y: box.y + scrollY }, inside });

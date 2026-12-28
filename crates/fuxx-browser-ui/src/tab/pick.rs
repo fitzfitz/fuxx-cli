@@ -55,7 +55,7 @@ pub(super) struct Picking {
     pub(super) on: bool,
     pub(super) asks: Asks,
     /// Where what is picked now is in your code, once found.
-    lookup: Option<Task<Vec<Option<Source>>>>,
+    lookup: Option<Lookup>,
     /// Which start it was: an answer to an earlier one changes nothing.
     start: u64,
 }
@@ -67,13 +67,16 @@ impl Picking {
     }
 }
 
+/// Where a pick is in your code, being looked for. Asked again, it answers the same.
+type Lookup = Shared<Task<Vec<Option<Source>>>>;
+
 /// What is still being found out of a pick. Asked again, it answers the same.
 #[derive(Clone)]
 pub(super) struct Found {
     /// A picture of it.
     pub shot: Shared<Task<Option<Vec<u8>>>>,
     /// Where it is in your code.
-    pub lookup: Shared<Task<Vec<Option<Source>>>>,
+    pub lookup: Lookup,
 }
 
 /// `picked` as an agent gets it, with as much of `found` as is there in `ASK_LIMIT`.
@@ -259,7 +262,7 @@ impl BrowserTab {
     /// Look for what is picked now in your code, and say in the page where it is once found.
     fn look_up(&mut self, cx: &mut Context<Self>) {
         let folder = self.picking.asks.folder.clone();
-        self.picking.lookup = Some(cx.spawn(async move |this, cx| {
+        let lookup = cx.spawn(async move |this, cx| {
             let ex = cx.background_executor().clone();
             let app = cx.clone();
             let call = |world, body: &str, args: &Map<String, Value>| {
@@ -275,7 +278,8 @@ impl BrowserTab {
                 let _ = this.read_with(cx, |tab, _| tab.tell_picker(pick::where_js(), &args));
             }
             found
-        }));
+        });
+        self.picking.lookup = Some(lookup.shared());
     }
 
     /// Ask was pressed: the picking ends, and the pick goes out with its picture and where it is in your code, as much of
@@ -309,10 +313,11 @@ impl BrowserTab {
                 }
             }
         });
-        let lookup = self.picking.lookup.take().unwrap_or(Task::ready(vec![]));
+        // Left where it is: after a comment on the same pick, Ask may follow.
+        let lookup = self.picking.lookup.clone();
         Found {
             shot: shot.shared(),
-            lookup: lookup.shared(),
+            lookup: lookup.unwrap_or_else(|| Task::ready(vec![]).shared()),
         }
     }
 

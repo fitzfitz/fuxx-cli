@@ -13,7 +13,9 @@
   const say = (kind, more) => webkit.messageHandlers.fuxx.postMessage(
     JSON.stringify({ kind, ...more }, (_, v) => typeof v === 'string' ? wellFormed(v) : v));
 
-  const host = document.createElement('fuxx-pick');
+  // Not a name of its own: a page can define any element with one, and would be handed this root with it.
+  const host = document.createElement('div');
+  host.setAttribute('data-fuxx-layer', '');
   // Set on the element itself and important: no style of the page's gets past them.
   for (const [name, value] of Object.entries({ all: 'initial', position: 'fixed', inset: '0', width: '100%',
     height: '100%', display: 'block', overflow: 'visible', 'pointer-events': 'none', 'z-index': '2147483647' })) {
@@ -94,11 +96,37 @@
   const drop = (e) => { buttons.delete(e); e.remove(); };
   const press = (e) => { if (buttons.has(e) && !e.classList.contains('off')) buttons.get(e)(); };
 
-  // Where the page still takes the mouse: in the open modal dialog that has the focus (or the last), else anywhere.
+  // The element at a place, and the one with the focus, inside whatever open shadow roots they are.
+  const deepAt = (x, y) => {
+    let e = document.elementFromPoint(x, y);
+    while (e && e.shadowRoot) {
+      const inner = e.shadowRoot.elementFromPoint(x, y);
+      if (!inner || inner === e) break;
+      e = inner;
+    }
+    return e;
+  };
+  const deepFocus = () => {
+    let e = document.activeElement;
+    while (e && e.shadowRoot && e.shadowRoot.activeElement) e = e.shadowRoot.activeElement;
+    return e;
+  };
+  const isModal = (e) => { try { return e.matches(':modal'); } catch (_) { return false; } };
+  const modalRound = (from) => {
+    let e = from;
+    while (e && !isModal(e)) e = e.assignedSlot || e.parentElement || e.getRootNode().host;
+    return e || null;
+  };
+  // Where the page still takes the mouse: in the open modal dialog the mouse is over (its backdrop is all the rest),
+  // else the one with the focus, else the one it was in, else the last; without one, anywhere.
   const home = () => {
-    let modals = [];
-    try { modals = Array.from(document.querySelectorAll(':modal')); } catch (_) {}
-    return modals.find((m) => m.contains(document.activeElement)) || modals.pop() || document.documentElement;
+    const over = mouse && deepAt(mouse.clientX, mouse.clientY);
+    const was = host.parentNode;
+    const last = () => {
+      try { return Array.from(document.querySelectorAll(':modal')).pop(); } catch (_) { return null; }
+    };
+    return (over && over !== host && modalRound(over)) || modalRound(deepFocus())
+      || (was && was.isConnected && isModal(was) ? was : null) || last() || document.documentElement;
   };
   const settle = () => {
     const to = home();
@@ -166,15 +194,22 @@
   const at = (event) => ({ x: Math.max(0, Math.min(event.clientX, innerWidth)),
     y: Math.max(0, Math.min(event.clientY, innerHeight)) });
 
+  // Whether an event is on the layer, and not on something of the page's.
+  const onLayer = (event) => event.composedPath().includes(host);
   const MOUSE = /^(pointer|mouse|click|dblclick|auxclick|contextmenu|select|drag|touch|webkitmouse|gotpointer|lostpointer)/;
   const hear = (event) => {
     if (picker.asked) return false;
     let passes = false;
-    if (event.type === 'keydown') passes = card ? cardKey(event) : picker.on && picker.key(event);
-    // What typing brings is the card's text box's own.
+    if (event.type === 'keydown') {
+      // The page may have taken the focus since: what the key writes goes to who has it after this.
+      if (card && root.activeElement !== words) words.focus({ preventScroll: true });
+      passes = card ? cardKey(event) : picker.on && picker.key(event);
+    }
+    // What typing brings is the card's text box's own, and no field's of the page.
     else if (!MOUSE.test(event.type)) {
-      if (card && event.type === 'input') showCard();
-      return !!card;
+      const ours = !!card && onLayer(event);
+      if (ours && event.type === 'input') showCard();
+      return ours;
     }
     // So is a press in it, wherever it goes.
     else {
@@ -212,11 +247,14 @@
   };
   const left = () => {
     const was = picker.on;
-    closeCard();
-    picker.stop();
-    kept = [];
+    end();
     if (was) say('stopped');
-    sync();
+  };
+  // Nothing of it is left.
+  const end = () => {
+    closeCard(true);
+    picker.stop();
+    keep([]);
   };
 
   // Whether it is there, and who hears: after anything of it comes or goes.

@@ -128,7 +128,8 @@ fn named(element: &Element) -> String {
         true => String::new(),
         false => format!(" {}", quoted(&element.name)),
     };
-    format!("{} ({role}{name})", clipped(&element.selector))
+    let selector = clipped(&redact::tokens(&element.selector));
+    format!("{selector} ({role}{name})")
 }
 
 fn source_line(source: &Source) -> Option<String> {

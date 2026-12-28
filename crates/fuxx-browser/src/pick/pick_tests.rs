@@ -166,14 +166,14 @@ fn a_source_in_short_and_put_on_its_element() {
 
 #[test]
 fn what_is_done_in_a_card_is_read() {
-    let said = json!({ "kind": "card", "url": "http://a.test/#b", "does": "send-all", "number": 3, "intent": "question",
+    let said = json!({ "kind": "card", "card": 5, "url": "http://a.test/#b", "does": "send-all", "number": 3, "intent": "question",
         "words": "é".repeat(20_000), "to": null });
     let Some(Said::Card(card)) = parse(&said) else {
         panic!("not read");
     };
     assert_eq!(
-        (card.does, card.number, card.to),
-        (Does::SendAll, Some(3), None)
+        (card.id, card.does, card.number, card.to),
+        (5, Does::SendAll, Some(3), None)
     );
     assert_eq!(card.intent, crate::comments::Intent::Question);
     assert_eq!(card.words.chars().count(), 10_000);

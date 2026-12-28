@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 
 use crate::message::PagePart;
+use crate::pick::redact::address;
 use crate::pick::{PageRect, Picked, Target};
 
 /// A page keeps this many.
@@ -195,7 +196,7 @@ impl Listed {
             number: comment.number,
             intent: comment.intent,
             words: comment.words.clone(),
-            page: page.to_string(),
+            page: address(page),
             text: comment.part.text.clone(),
         }
     }

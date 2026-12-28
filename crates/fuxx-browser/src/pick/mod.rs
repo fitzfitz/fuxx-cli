@@ -27,9 +27,9 @@ pub fn guard_js() -> &'static str {
 /// The layer over a page (`stage.js` says of what), made when there is none yet; the start of a function's body.
 fn layer_js() -> String {
     [
+        "if (!globalThis.fuxxLayer) {",
         NAMES_JS,
         include_str!("context.js"),
-        "if (!globalThis.fuxxLayer) {",
         include_str!("stage.js"),
         include_str!("overlay.js"),
         include_str!("markers.js"),
@@ -46,9 +46,15 @@ pub fn start_js() -> String {
 }
 
 /// The comments the page has now: a function's body whose parameters are `look`, `kept` (`Comment`s as `markers.js` has
-/// them) and `close` (what the open card was for is done).
+/// them), `page` (whose they are, `crate::comments::page_key`) and `close` (the card, by its id, that is done with, or
+/// null).
 pub fn kept_js() -> String {
-    layer_js() + "\nglobalThis.fuxxLayer.kept(look, kept, close);"
+    layer_js() + "\nglobalThis.fuxxLayer.kept(look, kept, page, close);"
+}
+
+/// Takes all of the layer off the page: a function's body.
+pub fn end_js() -> &'static str {
+    "if (globalThis.fuxxLayer) globalThis.fuxxLayer.end();"
 }
 
 /// Ends the picking, if any: a function's body.
@@ -66,9 +72,10 @@ pub fn where_js() -> &'static str {
     "if (globalThis.fuxxLayer) globalThis.fuxxLayer.where(where);"
 }
 
-/// Says in the open card why it wasn't done: a function's body whose one parameter is `why`.
+/// Says in a card, if it is still open, why it wasn't done: a function's body whose parameters are `card` (its id) and
+/// `why`.
 pub fn says_js() -> &'static str {
-    "if (globalThis.fuxxLayer) globalThis.fuxxLayer.says(why);"
+    "if (globalThis.fuxxLayer) globalThis.fuxxLayer.says(card, why);"
 }
 
 /// Before a picture of the page (`true`), and after it: nothing of fuxx's is in one. One expression.

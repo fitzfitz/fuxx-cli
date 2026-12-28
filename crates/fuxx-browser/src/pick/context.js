@@ -43,7 +43,7 @@
       if (!part) {
         const tag = CSS.escape(e.localName);
         const alike = e.parentElement
-          ? Array.from(e.parentElement.children).filter((c) => c.localName === e.localName) : [e];
+          ? Array.from(e.parentElement.children).filter((c) => c.localName === e.localName && c !== host) : [e];
         part = alike.length > 1 ? `${tag}:nth-of-type(${alike.indexOf(e) + 1})` : tag;
       }
       path = path ? `${part} > ${path}` : part;
@@ -53,6 +53,9 @@
     return path;
   };
 
+  // `host`: fuxx's own layer (stage.js), which may be in it.
+  const htmlOf = (el) => (el.contains(host) ? el.outerHTML.replace(host.outerHTML, () => '') : el.outerHTML)
+    .slice(0, MAX_HTML).replace(/ data-fuxx-(?:pick|ref)="[^"]*"/g, '');
   const describe = (el) => {
     const role = roleOf(el);
     const s = getComputedStyle(el);
@@ -63,7 +66,7 @@
       // Without a role, only a name someone gave it: else a block's name would be all its text.
       name: role ? nameOf(el, 80) : labelled(el, 80),
       text: clip(textOf(el), 400),
-      html: el.outerHTML.slice(0, MAX_HTML).replace(/ data-fuxx-(?:pick|ref)="[^"]*"/g, ''),
+      html: htmlOf(el),
       styles: STYLES.map((name) => [name, s.getPropertyValue(name)])
         .filter(([, value]) => value && !PLAIN.includes(value) && !value.startsWith('0px none')),
       rect: rectOf(el),

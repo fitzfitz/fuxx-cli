@@ -55,8 +55,21 @@ fn card(
     to: Option<u64>,
     cx: &mut TestAppContext,
 ) {
-    let said = json!({ "kind": "card", "url": HERE, "does": does, "number": number, "intent": "fix", "words": words,
-        "to": to });
+    card_of(1, tab, does, words, number, to, cx);
+}
+
+/// The same in card `id`: each opened one has its own.
+fn card_of(
+    id: u64,
+    tab: &Entity<BrowserTab>,
+    does: &str,
+    words: &str,
+    number: Option<u32>,
+    to: Option<u64>,
+    cx: &mut TestAppContext,
+) {
+    let said = json!({ "kind": "card", "card": id, "url": HERE, "does": does, "number": number, "intent": "fix",
+        "words": words, "to": to });
     tab.update(cx, |tab, cx| tab.on_said(&said, cx));
     cx.run_until_parked();
 }
@@ -197,4 +210,40 @@ fn a_resolved_comment_is_gone_and_an_unknown_one_said() {
     assert_eq!(kept(&tab, &mut cx), [(2, "two".to_string())]);
     assert!(!resolve(1, &mut cx), "there is none any more");
     assert_eq!(kept(&tab, &mut cx), [(2, "two".to_string())]);
+}
+
+/// The page loaded again while the first was on its way, and another is being written.
+#[test]
+fn an_answer_is_its_own_card_s() {
+    let mut cx = TestAppContext::single();
+    let (tab, handed) = tab(&mut cx);
+    comment_on(&tab, "a", &mut cx);
+    card_of(1, &tab, "send", "one", None, Some(7), &mut cx);
+    comment_on(&tab, "b", &mut cx);
+    tab.update(&mut cx, |tab, cx| {
+        tab.sent(cx);
+        assert!(tab.picking(), "the other is still being written");
+    });
+    card_of(2, &tab, "send", "two", None, Some(7), &mut cx);
+    let handed = handed.borrow();
+    assert_eq!(handed.len(), 2);
+    assert_eq!(handed[1].text, "Fix: two");
+    assert!(handed[1].parts[0].text.contains("Element: #b"));
+}
+
+/// What can't be done with one card isn't said of the one on its way: its answer still counts.
+#[test]
+fn a_second_send_leaves_the_first_on_its_way() {
+    let mut cx = TestAppContext::single();
+    let (tab, handed) = tab(&mut cx);
+    add(&tab, "a", "one", &mut cx);
+    card_of(1, &tab, "send", "one", Some(1), Some(7), &mut cx);
+    comment_on(&tab, "b", &mut cx);
+    card_of(2, &tab, "send", "two", None, Some(7), &mut cx);
+    card_of(2, &tab, "add", " ", None, Some(7), &mut cx);
+    assert_eq!(handed.borrow().len(), 1);
+    tab.update(&mut cx, |tab, cx| tab.sent(cx));
+    assert!(kept(&tab, &mut cx).is_empty(), "the first is sent");
+    card_of(2, &tab, "add", "two", None, Some(7), &mut cx);
+    assert_eq!(kept(&tab, &mut cx), [(2, "two".into())]);
 }

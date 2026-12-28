@@ -8,8 +8,9 @@ use std::time::{Duration, Instant};
 
 use futures::channel::mpsc;
 use gpui::{AsyncApp, Entity, WindowHandle, prelude::*};
-use objc2::Message;
+use objc2::{Message, msg_send};
 use objc2_app_kit::{NSEventModifierFlags, NSView, NSWindow};
+use objc2_foundation::{NSNotFound, NSRange, ns_string};
 use serde_json::{Map, Value, json};
 
 use fuxx_browser::comments::Intent;
@@ -21,12 +22,13 @@ use fuxx_ui::platform::web_answer::within;
 use fuxx_workspace::model::TabId;
 
 use super::events::{check, rect};
-use super::pick::{KEY_RETURN, Picker};
+use super::pick::{KEY_ESCAPE, KEY_RETURN, Picker};
 use super::view::ProbeView;
 use super::{ANSWER_LIMIT, SETTLE_LIMIT};
 
 const KEY_H: u16 = 0x04;
 const KEY_I: u16 = 0x22;
+const KEY_DELETE: u16 = 0x33;
 
 /// What the page does: it takes the focus back whenever it moves, and writes down all it hears of keys and texts.
 const NOSY: &str = "(() => { \
@@ -38,6 +40,23 @@ const NOSY: &str = "(() => { \
       on.addEventListener('focusin', () => document.getElementById('pass').focus(), true); \
       on.addEventListener('focusout', () => document.getElementById('pass').focus(), true); \
     } })()";
+
+/// Before anything of fuxx's is on it: it waits for an element by the name fuxx's once had, to be handed its insides.
+const WAITS: &str = "(() => { \
+    window.reached = []; \
+    customElements.define('fuxx-pick', class extends HTMLElement { \
+      constructor() { super(); window.reached.push('made'); this.inside = this.attachInternals(); } \
+    }); })()";
+
+/// All a page can get at of the layer: what it was handed, its name if one could be defined, its root, its insides.
+const REACHES: &str = "(() => { \
+    const layer = document.querySelector('[data-fuxx-layer]'); \
+    let inside = 'got'; \
+    try { layer.attachInternals(); } catch (e) { inside = e.name; } \
+    return [window.reached, layer.localName.includes('-'), layer.shadowRoot, inside]; })()";
+
+/// It takes the focus every few milliseconds, waiting for no event.
+const THIEF: &str = "window.thief = setInterval(() => document.getElementById('pass').focus(), 5)";
 
 struct Tab<'a> {
     p: Picker<'a>,
@@ -96,6 +115,7 @@ pub(super) async fn steps(
     };
     t.loaded(&url, cx).await?;
     t.p.eval(NOSY).await?;
+    t.p.eval(WAITS).await?;
     let clean = t.shot().await?;
 
     // Comment on the button; the page can't take the focus from the card, and hears nothing of it.
@@ -119,7 +139,12 @@ pub(super) async fn steps(
     within(said, ANSWER_LIMIT, &ex).await?;
     t.p.eval("document.getElementById('pass').focus()").await?;
     let deadline = Instant::now() + Duration::from_secs(4);
-    while t.p.eval("document.activeElement.localName").await? != json!("fuxx-pick") {
+    while t
+        .p
+        .eval("document.activeElement.hasAttribute('data-fuxx-layer')")
+        .await?
+        != json!(true)
+    {
         let step = "the_card_takes_the_focus_back";
         check(Instant::now() < deadline, step, &"the page has it")?;
         ex.timer(Duration::from_millis(20)).await;
@@ -130,13 +155,47 @@ pub(super) async fn steps(
     })
     .await?;
     let seen =
-        t.p.eval("[window.words, document.activeElement.localName, String(getSelection())]")
+        t.p.eval("[window.words, document.activeElement.hasAttribute('data-fuxx-layer'), String(getSelection())]")
             .await?;
     check(
-        seen == json!([[], "fuxx-pick", ""]),
+        seen == json!([[], true, ""]),
         "the_page_never_sees_the_words",
         &seen,
     )?;
+    let reached = t.p.eval(REACHES).await?;
+    check(
+        reached == json!([[], false, null, "NotSupportedError"]),
+        "a_page_can_t_get_into_the_card",
+        &reached,
+    )?;
+    // Nor do your words go to the page's field while it keeps taking the focus.
+    t.p.eval(THIEF).await?;
+    let step = "a_focus_thief_gets_no_letter";
+    for i in 0..8 {
+        t.write("h")?;
+        ex.timer(Duration::from_millis(15)).await;
+        let words = json!(format!("hi{}", "h".repeat(i + 1)));
+        t.until(step, |s| s["card"]["words"] == words).await?;
+    }
+    // What comes without a key (a menu's Paste, dictation) isn't the field's either.
+    t.p.eval("(clearInterval(window.thief), document.getElementById('pass').focus())")
+        .await?;
+    let text = ns_string!("typed");
+    let nowhere = NSRange::new(NSNotFound as usize, 0);
+    // SAFETY: main thread; a web view takes text by `NSTextInputClient`'s own method.
+    let _: () = unsafe { msg_send![t.p.web.view(), insertText: text, replacementRange: nowhere] };
+    let field = t.p.eval("document.getElementById('pass').value").await?;
+    check(field == json!("hunter2-hunter2"), step, &field)?;
+    // The card may have had the focus back by then: the text is its own.
+    let state = t.until(step, |s| s["card"].is_object()).await?;
+    let more = state["card"]["words"].as_str().unwrap_or_default().len() - 2;
+    for _ in 0..more {
+        t.p.key("\u{7f}", KEY_DELETE, NSEventModifierFlags::empty())?;
+    }
+    t.until("the letters are deleted", |s| {
+        s["card"]["words"] == json!("hi")
+    })
+    .await?;
     t.press("Question").await?;
     t.press("claude-1").await?;
     t.press("agy-1").await?;
@@ -203,6 +262,25 @@ pub(super) async fn steps(
         &(&state, before, after),
     )?;
 
+    // The page's own script goes to another address: the comment isn't that one's, and what was written on it isn't lost.
+    t.p.key("i", KEY_I, NSEventModifierFlags::empty())?;
+    t.until("it is written on", |s| s["card"]["words"] == json!("hii"))
+        .await?;
+    t.p.eval("history.pushState({}, '', '/pick?other')").await?;
+    t.until("another_address_has_none", |s| {
+        s["card"].is_null() && s["kept"] == json!(0)
+    })
+    .await?;
+    t.p.eval("history.pushState({}, '', '/pick')").await?;
+    // What is left of a press isn't the page's for a moment, nor a marker's.
+    ex.timer(Duration::from_millis(300)).await;
+    t.press("1").await?;
+    t.until("back_there_it_is_as_it_was_left", |s| {
+        s["card"]["words"] == json!("hii")
+    })
+    .await?;
+    t.p.key("\u{7f}", KEY_DELETE, NSEventModifierFlags::empty())?;
+
     // Sent: to a tab that closed, the card stays and says so; then it goes, and nothing is left on the page.
     t.write("h")?;
     t.until("a kept one is written on", |s| {
@@ -226,6 +304,9 @@ pub(super) async fn steps(
             &(sent.to, &sent.text, sent.parts.len()),
         )?;
         if closed {
+            // On its way, neither Esc nor a press beside it closes the card: it may come back.
+            t.p.key("\u{1b}", KEY_ESCAPE, NSEventModifierFlags::empty())?;
+            t.p.click(300.0, 280.0, NSEventModifierFlags::empty())?;
             cx.update(|cx| t.tab.update(cx, |tab, _| tab.not_sent_closed()));
             let says = json!("That agent tab is closed");
             t.until("a_closed_tab_is_said", |s| {
@@ -266,10 +347,33 @@ pub(super) async fn steps(
     toggle(cx)?;
     t.until("picking ends again", |s| s["picking"] == json!(false))
         .await?;
-    let left =
-        t.p.eval("document.querySelectorAll('fuxx-pick').length")
-            .await?;
+    const LEFT: &str = "document.querySelectorAll('[data-fuxx-layer]').length";
+    let left = t.p.eval(LEFT).await?;
     check(left == json!(0), "nothing_is_left_on_the_page", &left)?;
+
+    // Popped out with one kept and another being written: a window of the page's own has nobody to hear them.
+    toggle(cx)?;
+    t.until("picking starts once more", |s| s["picking"] == json!(true))
+        .await?;
+    for add in [true, false] {
+        t.p.click(70.0, 25.0, NSEventModifierFlags::empty())?;
+        t.press("Comment").await?;
+        t.until("a card opens once more", |s| s["card"].is_object())
+            .await?;
+        t.write("hi")?;
+        if add {
+            t.press("Add").await?;
+            t.until("one is kept once more", |s| s["kept"] == json!(1))
+                .await?;
+        }
+    }
+    let _ = cx.update(|cx| t.tab.update(cx, |tab, cx| tab.take_page(cx)));
+    let left = t.p.eval(LEFT).await?;
+    check(
+        left == json!(0),
+        "a_popped_out_page_has_nothing_of_it",
+        &left,
+    )?;
     t.p.web.remove();
     Ok(())
 }

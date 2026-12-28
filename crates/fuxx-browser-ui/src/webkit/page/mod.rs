@@ -35,7 +35,7 @@ use fuxx_ui::platform::web_answer::CLOSED;
 
 use crate::engine::{Answer, Engine, EngineEvent, PageState, World};
 
-use answers::{Slot, Unanswered, answer, answers_to, evaluate, is_syntax_error, script_answer};
+use answers::{Slot, Unanswered, answer, answer_script, answers_to, evaluate, is_syntax_error};
 use data::data_store;
 use delegate::{BrowserDelegate, navigate};
 
@@ -171,7 +171,7 @@ impl Engine for Page {
                     Some(view) => evaluate(&view, &statements, slot.clone()),
                     None => answer(&slot, Err(CLOSED.to_string())),
                 },
-                (result, error) => answer(&slot, script_answer(result, error)),
+                (result, error) => answer_script(&slot, result, error),
             }
         });
         let script = NSString::from_str(&scripts::eval_expression_js(js));

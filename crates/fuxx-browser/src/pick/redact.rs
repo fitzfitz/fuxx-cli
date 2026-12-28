@@ -1,5 +1,5 @@
-//! What an agent isn't told of a page: values that look like secrets, in an address and in an element's attributes. Each
-//! becomes `•••`. What a picture shows, and the page's own text, are left as they are.
+//! What an agent isn't told of a page: values that look like secrets, in an address, a selector and an element's
+//! attributes. Each becomes `•••`. What a picture shows, and the page's own text, are left as they are.
 //! Must not: be the only guard: it goes by names and shapes, and a secret can have neither.
 
 /// What a hidden value reads as.
@@ -22,8 +22,9 @@ const SECRET_NAMES: [&str; 14] = [
     "jwt",
     "nonce",
 ];
-/// Names that are a secret's only as they stand, with a value long enough to be one.
-const SECRET_WHEN_LONG: [&str; 4] = ["code", "key", "sig", "state"];
+/// Names that are a secret's only as they stand, with a value long enough to be one; and how such names end.
+const SECRET_WHEN_LONG: [&str; 3] = ["code", "sig", "state"];
+const ENDS_WHEN_LONG: [&str; 2] = ["key", "pass"];
 const LONG: usize = 16;
 
 /// How the keys of services that hand them out start.
@@ -43,8 +44,8 @@ const KEY_STARTS: [&str; 13] = [
     "AIza",
 ];
 
-/// Attributes whose value is an address.
-const ADDRESSES: [&str; 6] = ["href", "src", "action", "formaction", "poster", "data"];
+/// A quote inside an attribute's value.
+const QUOTE: &str = "&quot;";
 
 fn is_secret(name: &str, value: &str) -> bool {
     let name = name.to_ascii_lowercase();
@@ -53,8 +54,11 @@ fn is_secret(name: &str, value: &str) -> bool {
     if value.is_empty() {
         return false;
     }
-    auth || SECRET_NAMES.iter().any(|s| name.contains(s))
-        || (value.len() >= LONG && SECRET_WHEN_LONG.contains(&name.as_str()))
+    let when_long = SECRET_WHEN_LONG.contains(&name.as_str())
+        || ENDS_WHEN_LONG.iter().any(|end| name.ends_with(end));
+    auth || name == "pass"
+        || SECRET_NAMES.iter().any(|s| name.contains(s))
+        || (value.len() >= LONG && when_long)
         || looks_secret(value)
 }
 
@@ -62,12 +66,46 @@ fn is_secret(name: &str, value: &str) -> bool {
 fn looks_secret(value: &str) -> bool {
     let value = value.trim();
     let value = value.strip_prefix("Bearer ").unwrap_or(value);
-    let token = value.starts_with("eyJ") && value.matches('.').count() == 2;
-    let key = KEY_STARTS.iter().any(|start| value.starts_with(start));
+    let token = value.starts_with("eyJ") && value.matches('.').count() >= 2;
+    // A key has digits; a class or a file called `sk-circle-wrapper` hasn't.
+    let key = KEY_STARTS.iter().any(|start| value.starts_with(start))
+        && value.contains(|c: char| c.is_ascii_digit());
     value.len() >= LONG && !value.contains(' ') && (token || key)
 }
 
-/// `url` with the values of secret-looking parameters hidden (after `?` and `#`), and a name and password before its host.
+/// `text` with every part of it that has a secret's shape hidden (in a selector, its characters escaped with `\`).
+pub fn tokens(text: &str) -> String {
+    let in_token = |c: char| c.is_ascii_alphanumeric() || "_-.\\".contains(c);
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find(in_token) {
+        out.push_str(&rest[..start]);
+        let run = &rest[start..];
+        let run = &run[..run.find(|c| !in_token(c)).unwrap_or(run.len())];
+        // Something may be written before it: `reset-eyJ…`.
+        let starts = std::iter::once(0).chain(
+            run.match_indices(['_', '-', '.', '\\'])
+                .map(|(at, _)| at + 1),
+        );
+        let mut starts = starts.filter(|&at| {
+            let mut known = KEY_STARTS.iter().chain(&["eyJ"]);
+            known.any(|start| run[at..].starts_with(start))
+        });
+        match starts.find(|&at| looks_secret(&run[at..].replace('\\', ""))) {
+            Some(at) => {
+                out.push_str(&run[..at]);
+                out.push_str(HIDDEN);
+            }
+            None => out.push_str(run),
+        }
+        rest = &rest[start + run.len()..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// `url` with the values of secret-looking parameters hidden (after `?` and `#`), a name and password before its host, and
+/// what has a secret's shape anywhere.
 pub fn address(url: &str) -> String {
     let mut out = String::with_capacity(url.len());
     let (before, after) = match url.find(['?', '#']) {
@@ -105,12 +143,46 @@ pub fn address(url: &str) -> String {
         }
         rest = &piece[end..];
     }
+    tokens(&out)
+}
+
+/// An attribute's value, a secret inside it hidden: in each address, under each name of JSON, and by its shape.
+fn inside(value: &str) -> String {
+    // The strings of JSON are the odd parts between its quotes; an escaped quote is of its string.
+    let mut parts: Vec<String> = vec![String::new()];
+    let mut rest = value;
+    while let Some(at) = rest.find(QUOTE) {
+        let last = parts.last_mut().expect("never empty");
+        last.push_str(&rest[..at]);
+        if rest[..at].ends_with('\\') {
+            last.push_str(QUOTE);
+        } else {
+            parts.push(String::new());
+        }
+        rest = &rest[at + QUOTE.len()..];
+    }
+    parts.last_mut().expect("never empty").push_str(rest);
+    let mut out = String::with_capacity(value.len());
+    for (i, part) in parts.iter().enumerate() {
+        if i > 0 {
+            out.push_str(QUOTE);
+        }
+        if i >= 2 && parts[i - 1].trim() == ":" && is_secret(&parts[i - 2], part) {
+            out.push_str(HIDDEN);
+            continue;
+        }
+        for word in part.split_inclusive(char::is_whitespace) {
+            let (word, space) = word.split_at(word.trim_end().len());
+            out.push_str(&address(word));
+            out.push_str(space);
+        }
+    }
     out
 }
 
 /// An element's outer HTML, as a browser writes it (each value in double quotes, a quote inside one as `&quot;`), its
 /// secret-looking values hidden: by name, by shape, a password or hidden field's, a `meta`'s by its name. Pictures inside
-/// it (`data:` addresses) are cut to their kind.
+/// it (`data:` addresses) are cut to their kind, and what a script holds is left out.
 pub fn html(html: &str) -> String {
     let mut out = String::with_capacity(html.len());
     let mut rest = html;
@@ -130,6 +202,17 @@ pub fn html(html: &str) -> String {
         let (attributes, after) = attributes(&tag[name_end..]);
         write_attributes(&tag[1..name_end], &attributes, &mut out);
         rest = after;
+        if tag[1..name_end].eq_ignore_ascii_case("script")
+            && let Some(body) = after.strip_prefix('>')
+        {
+            out.push('>');
+            let end = body.to_ascii_lowercase().find("</script");
+            let end = end.unwrap_or(body.len());
+            if end > 0 {
+                out.push('…');
+            }
+            rest = &body[end..];
+        }
     }
     out.push_str(rest);
     out
@@ -193,10 +276,8 @@ fn write_attributes(tag: &str, attributes: &[(&str, Option<&str>)], out: &mut St
             out.push_str(kind);
             out.push(',');
             out.push('…');
-        } else if ADDRESSES.contains(&name.to_ascii_lowercase().as_str()) {
-            out.push_str(&address(value));
         } else {
-            out.push_str(value);
+            out.push_str(&inside(value));
         }
         out.push('"');
     }

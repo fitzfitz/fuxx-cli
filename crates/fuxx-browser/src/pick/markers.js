@@ -2,6 +2,8 @@
   // element isn't on the page any more isn't drawn.
   // Each `{ number, intent, words, place: { at } | { area } }`.
   let kept = [];
+  // Whose they are.
+  let keptPage = '';
   const markers = new Map();
   const markerLayer = make('markers', all);
 

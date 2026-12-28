@@ -7,7 +7,7 @@
   const LANDMARKS = new Set(['banner', 'navigation', 'main', 'contentinfo', 'complementary',
     'search', 'form', 'region']);
   const NOT_TYPED = ['button', 'submit', 'reset', 'image', 'file', 'hidden'];
-  const styles = new Map();
+  const styles = new WeakMap();
   const styleOf = (el) => {
     let s = styles.get(el);
     if (!s) { s = getComputedStyle(el); styles.set(el, s); }

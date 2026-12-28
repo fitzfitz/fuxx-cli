@@ -30,13 +30,16 @@
   const allButton = button(cardRow, 'all-of-them', '', () => go('send-all'));
   const sendButton = button(cardRow, 'main', 'Send', () => go('send'));
 
-  // The one open: `number` (none: a new one, on the pick), its `intent`, who gets it (`to`; null: a new agent tab),
+  // The one open: its `id`, `number` (none: a new one, on the pick), the page it is on (`url`, and `page` as fuxx names
+  // it), its `intent`, who gets it (`to`; null: a new agent tab),
   // whether the `list` of them is open, and whether it is on its way (`busy`).
   let card = null;
   let marked = null;
+  // No other card has had it, nor one of the page before.
+  let lastId = Date.now();
 
   const stands = () => card.intent === 'approve' || words.value.trim() !== '';
-  const tell = (does) => say('card', { url: location.href.slice(0, 8000), does, number: card.number,
+  const tell = (does) => say('card', { card: card.id, url: card.url, does, number: card.number,
     intent: card.intent, words: words.value.slice(0, 10000), to: card.to });
   const go = (does) => {
     if (card.busy) return;
@@ -75,6 +78,7 @@
     says.hidden = !says.textContent;
     const off = card.busy || !stands();
     for (const e of [addButton, sendButton]) e.classList.toggle('off', off);
+    deleteButton.classList.toggle('off', card.busy);
     allButton.classList.toggle('off', card.busy || (!isNew && !stands()));
     if (marked && (!marked.isConnected || marked.hidden)) marked = null;
     for (const e of cardBox.querySelectorAll('.button')) e.classList.toggle('at', e === marked);
@@ -95,9 +99,11 @@
 
   // On the pick (`comment` none), or a kept one.
   const openCard = (comment) => {
-    if (card) closeCard();
+    closeCard();
+    if (card) return;
     const known = look.agents.find(([id]) => id === look.to);
-    card = { number: comment ? comment.number : null, intent: comment ? comment.intent : 'fix',
+    lastId += 1;
+    card = { id: lastId, url: location.href.slice(0, 8000), page: keptPage, number: comment ? comment.number : null, intent: comment ? comment.intent : 'fix',
       was: comment, to: known ? known[0] : null, name: known ? known[1] : NEW, list: false, busy: false, at: null };
     words.value = comment ? comment.words : '';
     says.textContent = '';
@@ -116,9 +122,10 @@
     marked = null;
     sync();
   };
-  // What was changed in a kept one stays changed; a new one is let go of.
-  const closeCard = () => {
-    if (!card) return;
+  // What was changed in a kept one stays changed; a new one is let go of. One on its way stays until it is answered,
+  // but when the page goes (`anyway`).
+  const closeCard = (anyway) => {
+    if (!card || (card.busy && !anyway)) return;
     const { was } = card;
     if (!was) tell('closed');
     else if (stands() && (was.words !== words.value || was.intent !== card.intent)) {

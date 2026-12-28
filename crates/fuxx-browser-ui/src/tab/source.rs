@@ -3,6 +3,7 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Duration;
 
 use gpui::BackgroundExecutor;
@@ -30,7 +31,7 @@ pub async fn find(
     let Ok(noted) = within(noted, SCRIPT_LIMIT, ex).await else {
         return vec![];
     };
-    let mut scripts: HashMap<String, Script> = HashMap::new();
+    let mut scripts: HashMap<String, Arc<Script>> = HashMap::new();
     let mut found = vec![];
     for levels in source::levels(noted) {
         let mut at = None;
@@ -62,7 +63,7 @@ async fn place(
     level: &Level,
     root: &Path,
     call: &impl Fn(World, &str, &Map<String, Value>) -> Option<Answer<Value>>,
-    scripts: &mut HashMap<String, Script>,
+    scripts: &mut HashMap<String, Arc<Script>>,
     ex: &BackgroundExecutor,
 ) -> Option<(PathBuf, Option<u32>)> {
     if !level.file.is_empty() {
@@ -76,7 +77,7 @@ async fn place(
         let script = match scripts.get(&frame.url) {
             Some(script) => script.clone(),
             None => {
-                let script = read(&frame, call, ex).await?;
+                let script = Arc::new(read(&frame, call, ex).await?);
                 scripts.insert(frame.url.clone(), script.clone());
                 script
             }

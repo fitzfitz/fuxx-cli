@@ -14,6 +14,7 @@ use super::pick::{Found, made};
 use super::{BrowserTab, BrowserTabEvent};
 
 const CLOSED: &str = "That agent tab is closed";
+const STILL_GOING: &str = "The last one is still on its way";
 
 /// Where comments go.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,9 +36,20 @@ pub struct PageSend {
 /// What an open card is on: the pick as it was when Comment was pressed.
 #[derive(Clone)]
 struct Draft {
+    /// None other has it.
+    id: u64,
     page: String,
     picked: Picked,
     found: Found,
+}
+
+/// Comments on their way: whoever sends them hasn't answered yet.
+struct Going {
+    page: String,
+    numbers: Vec<u32>,
+    /// The card they were sent from, and what it was on, if that was a pick.
+    card: u64,
+    draft: Option<u64>,
 }
 
 /// A tab's comments.
@@ -45,8 +57,9 @@ struct Draft {
 pub(super) struct Notes {
     kept: Comments,
     draft: Option<Draft>,
-    /// On their way: whoever sends them hasn't answered yet. Their page and numbers.
-    going: Option<(String, Vec<u32>)>,
+    /// How many there were.
+    drafts: u64,
+    going: Option<Going>,
     /// Whether the page shows markers.
     drawn: bool,
 }
@@ -69,14 +82,16 @@ impl BrowserTab {
         let page = page_key(&self.shown.url);
         let was = self.notes.kept.remove(&page, number);
         if was {
-            self.show_kept(false, cx);
+            self.show_kept(None, cx);
         }
         was
     }
 
     /// Comment was pressed: its card is open on `picked`.
     pub(super) fn on_comment(&mut self, picked: Picked, cx: &mut Context<Self>) {
+        self.notes.drafts += 1;
         self.notes.draft = Some(Draft {
+            id: self.notes.drafts,
             page: page_key(&picked.url),
             found: self.find_out(&picked, cx),
             picked,
@@ -100,12 +115,12 @@ impl BrowserTab {
                 if let Some(number) = card.number {
                     self.notes.kept.remove(&page, number);
                 }
-                self.show_kept(false, cx);
+                self.show_kept(None, cx);
             }
-            Does::Add => self.with_draft(card, cx, |this, _, new, cx| {
+            Does::Add => self.with_draft(card, cx, |this, card, new, cx| {
                 // The page it was picked on, wherever the page's own script has gone since.
-                let Some((page, new)) = new else {
-                    return this.not_sent("");
+                let Some((draft, page, new)) = new else {
+                    return this.refuse(card.id, "");
                 };
                 let Comment {
                     intent,
@@ -116,10 +131,10 @@ impl BrowserTab {
                 } = new;
                 match this.notes.kept.add(&page, intent, words, part, place) {
                     Ok(_) => {
-                        this.notes.draft = None;
-                        this.show_kept(true, cx);
+                        this.notes.draft.take_if(|d| d.id == draft);
+                        this.show_kept(Some(card.id), cx);
                     }
-                    Err(full) => this.not_sent(&full.to_string()),
+                    Err(full) => this.refuse(card.id, &full.to_string()),
                 }
             }),
             Does::Send | Does::SendAll => {
@@ -128,21 +143,22 @@ impl BrowserTab {
                     Some(tab) if self.picking.asks.agents.iter().any(|(t, _)| *t == tab) => {
                         SendTo::Tab(tab)
                     }
-                    Some(_) => return self.not_sent(CLOSED),
+                    Some(_) => return self.refuse(card.id, CLOSED),
                 };
                 self.with_draft(card, cx, move |this, card, new, cx| {
-                    this.send_comments(to, &page, card, new.map(|(_, new)| new), cx);
+                    this.send_comments(to, &page, card, new.map(|(_, _, new)| new), cx);
                 });
             }
         }
     }
 
-    /// `then`, with the new comment `card` is of and its page, once its part is made (none: it is of a kept one, or says nothing).
+    /// `then`, with the draft `card` is of (its id, its page, the new comment) once its part is made; none: it is of a
+    /// kept one, or says nothing.
     fn with_draft(
         &mut self,
         card: Card,
         cx: &mut Context<Self>,
-        then: impl FnOnce(&mut Self, Card, Option<(String, Comment)>, &mut Context<Self>) + 'static,
+        then: impl FnOnce(&mut Self, Card, Option<(u64, String, Comment)>, &mut Context<Self>) + 'static,
     ) {
         let says = card.number.is_none() && card.intent.stands_with(&card.words);
         let Some(draft) = self.notes.draft.clone().filter(|_| says) else {
@@ -161,7 +177,7 @@ impl BrowserTab {
                     part,
                     place,
                 };
-                then(this, card, Some((draft.page, new)), cx);
+                then(this, card, Some((draft.id, draft.page, new)), cx);
             });
         })
         .detach();
@@ -175,39 +191,57 @@ impl BrowserTab {
         new: Option<Comment>,
         cx: &mut Context<Self>,
     ) {
-        if self.notes.going.is_some() {
+        if let Some(going) = &self.notes.going {
+            if going.card != card.id {
+                self.refuse(card.id, STILL_GOING);
+            }
             return;
         }
         let kept = self.notes.kept.on(page).iter();
         let kept = kept.filter(|c| card.does == Does::SendAll || Some(c.number) == card.number);
         let sent: Vec<&Comment> = kept.chain(&new).collect();
         if sent.is_empty() {
-            return self.not_sent("");
+            return self.refuse(card.id, "");
         }
         let (text, parts) = message(&sent);
         let numbers = sent.iter().map(|c| c.number).collect();
-        self.notes.going = Some((page.to_string(), numbers));
+        let draft = self.notes.draft.as_ref().map(|d| d.id);
+        self.notes.going = Some(Going {
+            page: page.to_string(),
+            numbers,
+            card: card.id,
+            draft: draft.filter(|_| card.number.is_none()),
+        });
         cx.emit(BrowserTabEvent::Send(PageSend { to, text, parts }));
     }
 
-    /// They were sent: their markers go, their card closes and the picking ends.
+    /// They were sent: their markers go, their card closes and the picking ends, unless another is being written.
     pub fn sent(&mut self, cx: &mut Context<Self>) {
-        let Some((page, numbers)) = self.notes.going.take() else {
+        let Some(going) = self.notes.going.take() else {
             return;
         };
-        for number in numbers {
-            self.notes.kept.remove(&page, number);
+        for number in going.numbers {
+            self.notes.kept.remove(&going.page, number);
         }
-        self.notes.draft = None;
-        self.show_kept(true, cx);
-        self.stop_picking(cx);
+        self.notes.draft.take_if(|d| Some(d.id) == going.draft);
+        self.show_kept(Some(going.card), cx);
+        if self.notes.draft.is_none() {
+            self.stop_picking(cx);
+        }
     }
 
-    /// They weren't, or it couldn't be kept: the card stays, and says `why`.
+    /// They weren't: their card stays, and says `why`.
     pub fn not_sent(&mut self, why: &str) {
-        self.notes.going = None;
-        let args = [("why".to_string(), json!(why))].into_iter().collect();
-        self.tell_picker(pick::says_js(), &args);
+        if let Some(going) = self.notes.going.take() {
+            self.refuse(going.card, why);
+        }
+    }
+
+    /// What `card` was pressed for isn't done: it says `why`, if it is still open.
+    fn refuse(&self, card: u64, why: &str) {
+        let args = [("card", json!(card)), ("why", json!(why))];
+        let args = args.map(|(name, value)| (name.to_string(), value));
+        self.tell_picker(pick::says_js(), &args.into_iter().collect());
     }
 
     /// The agent tab they were for is closed.
@@ -220,20 +254,21 @@ impl BrowserTab {
         if left {
             self.notes.drawn = false;
         } else if !self.shown.loading {
-            self.show_kept(false, cx);
+            self.show_kept(None, cx);
         }
     }
 
-    /// The page's comments, told to it: nothing runs in a page that has none and shows none. `close`: what the open card
-    /// was for is done.
-    pub(super) fn show_kept(&mut self, close: bool, cx: &mut Context<Self>) {
+    /// The page's comments, told to it: nothing runs in a page that has none and shows none. `close`: the card that is
+    /// done with.
+    pub(super) fn show_kept(&mut self, close: Option<u64>, cx: &mut Context<Self>) {
         let kept: Vec<Value> = self.comments().iter().map(told).collect();
-        if kept.is_empty() && !self.notes.drawn && !close {
+        if kept.is_empty() && !self.notes.drawn && close.is_none() {
             return;
         }
         self.notes.drawn = !kept.is_empty();
         let mut args = self.look_args(cx);
         args.insert("kept".into(), json!(kept));
+        args.insert("page".into(), json!(page_key(&self.shown.url)));
         args.insert("close".into(), json!(close));
         self.tell_picker(&pick::kept_js(), &args);
     }

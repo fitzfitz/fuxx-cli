@@ -24,7 +24,7 @@
     },
   };
   const hear = (event) => {
-    const to = guard.on || (guard.host && event.target === guard.host ? guard.marked : null);
+    const to = guard.on || (guard.host && event.composedPath().includes(guard.host) ? guard.marked : null);
     if (!to || !event.isTrusted) return;
     event.stopImmediatePropagation();
     if (!to(event) && event.cancelable) event.preventDefault();

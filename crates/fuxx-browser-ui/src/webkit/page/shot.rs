@@ -8,9 +8,9 @@ use objc2_foundation::{NSError, NSPoint, NSRect, NSSize, NSString};
 use objc2_web_kit::{WKSnapshotConfiguration, WKWebView};
 
 use fuxx_browser::pick::{self, PageRect};
-use fuxx_ui::platform::png::png_bytes;
+use fuxx_ui::platform::png::{png_of_tiff, tiff_bytes};
 
-use super::answers::{Slot, answer};
+use super::answers::{Slot, answer, answer_from};
 use super::content_world;
 use crate::engine::World;
 
@@ -43,10 +43,11 @@ pub(super) fn take(view: &WKWebView, rect: Option<PageRect>, slot: Slot<Vec<u8>>
                 "the screenshot failed: {}",
                 error.localizedDescription()
             )),
-            (Some(image), None) => png_bytes(image),
+            (Some(image), None) => tiff_bytes(image),
             (None, None) => Err("the screenshot came back empty".to_string()),
         };
-        answer(&slot, shot);
+        // Encoding a whole window's picture takes longer than a frame.
+        answer_from(&slot, move || png_of_tiff(&shot?));
     });
     // SAFETY: main thread; no configuration means the whole visible view.
     unsafe { view.takeSnapshotWithConfiguration_completionHandler(part.as_deref(), &block) };

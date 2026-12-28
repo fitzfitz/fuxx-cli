@@ -135,3 +135,12 @@ fn a_box_is_kept_from_the_page_s_top() {
     let kept = PageRect { y: 320.0, ..rect };
     assert_eq!(Place::of(&picked), Place::Area(kept));
 }
+
+#[test]
+fn a_listed_one_s_page_has_no_secret() {
+    let listed = Listed::of(
+        &comment(Intent::Fix, "a", "b"),
+        "http://a.test/x?token=abc&page=2",
+    );
+    assert_eq!(listed.page, "http://a.test/x?token=•••&page=2");
+}

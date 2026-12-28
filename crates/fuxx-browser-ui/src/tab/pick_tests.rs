@@ -176,3 +176,32 @@ fn ask_says_where_the_element_is_written() {
     assert!(asked[0].text.contains("Component: Card, src/Card.tsx:8"));
     assert_eq!(asked[0].png.as_deref(), Some(&b"png"[..]));
 }
+
+/// The page's text says where it is; so does what is asked after a comment on the same pick was let go of.
+#[test]
+fn asked_after_a_comment_it_still_says_where() {
+    let mut cx = TestAppContext::single();
+    let tab = tab(&mut cx);
+    let asked = asked(&tab, &mut cx);
+    let closed = json!({ "kind": "card", "card": 1, "url": "http://a.test/", "does": "closed", "number": null,
+        "intent": "fix", "words": "", "to": null });
+    tab.update(&mut cx, |tab, cx| {
+        let source = Source {
+            component: Some("Card".into()),
+            file: Some("src/Card.tsx".into()),
+            line: Some(8),
+        };
+        tab.picking.on = true;
+        tab.picking.lookup = Some(Task::ready(vec![Some(source)]).shared());
+        tab.on_said(&picked("comment"), cx);
+        tab.on_said(&closed, cx);
+        tab.on_said(&picked("ask"), cx);
+    });
+    cx.run_until_parked();
+    let asked = asked.borrow();
+    assert!(
+        asked[0].text.contains("Component: Card, src/Card.tsx:8"),
+        "{}",
+        asked[0].text
+    );
+}

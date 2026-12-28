@@ -12,6 +12,9 @@ const MAX_WORDS: usize = 10_000;
 /// The card as it was when something was done in it.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Card {
+    /// Which card: each opened one has its own number, and its answer names it.
+    #[serde(rename = "card")]
+    pub id: u64,
     /// The page it is on.
     pub url: String,
     pub does: Does,
