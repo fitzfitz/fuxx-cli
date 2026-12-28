@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en" data-theme="mocha">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fuxx: the resources popover (mockup)</title>
+<style>
+/* Chrome colours: as mockups/worktrees-tab.html (the theme snapshot). --s0 is fuxx itself, --s1..3 the workspaces:
+   checked for colour blindness and contrast against --panel in both themes. */
+[data-theme="mocha"] {
+  --canvas:#1e1e2e; --card:#171724; --border:#2d2d3a; --rule:#2f303f; --text:#dce2f7; --dim:#9ea2ae; --accent:#cba6f7;
+  --tab-on:#343446; --panel:#222230; --panel-border:#3d3f4f; --empty:#313143; --other:#5a5c70; --shadow:rgba(0,0,0,.45);
+  --s0:#a371f7; --s1:#5b8def; --s2:#c9871f; --s3:#1fa08f;
+}
+[data-theme="latte"] {
+  --canvas:#eff1f5; --card:#e7e9ee; --border:#c5c6cd; --rule:#dfe0e5; --text:#35374a; --dim:#575761; --accent:#8839ef;
+  --tab-on:#dfe1e7; --panel:#f7f7f9; --panel-border:#c6c6cb; --empty:#e2e3e9; --other:#a9abb8; --shadow:rgba(38,40,53,.2);
+  --s0:#8839ef; --s1:#1a56c9; --s2:#b8720a; --s3:#008c78;
+}
+* { box-sizing:border-box; margin:0; }
+::selection { background:color-mix(in srgb, var(--accent) 35%, transparent); }
+body { background:var(--canvas); color:var(--text); font:13px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif; padding:32px; -webkit-font-smoothing:antialiased; }
+main { max-width:1400px; margin:0 auto; }
+h1 { font-size:22px; font-weight:650; letter-spacing:-.01em; }
+h2 { font-size:15px; font-weight:600; }
+.lead { color:var(--dim); max-width:72ch; margin-top:4px; }
+.top { display:flex; justify-content:space-between; align-items:flex-start; gap:24px; flex-wrap:wrap; margin-bottom:28px; }
+button { padding:0; font:inherit; color:inherit; background:none; border:0; cursor:pointer; text-align:left; }
+button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+svg { display:block; flex:none; }
+svg.i { fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
+.seg { display:flex; background:var(--card); border:1px solid var(--border); border-radius:9px; padding:2px; }
+.seg button { padding:4px 11px; border-radius:7px; color:var(--dim); font-size:12px; }
+.seg button.on { background:var(--tab-on); color:var(--text); }
+
+.shots { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(440px,100%), 1fr)); gap:44px 32px; align-items:start; }
+figure { width:100%; max-width:440px; }
+figcaption { margin-bottom:14px; min-height:64px; } figcaption p { color:var(--dim); margin-top:2px; }
+.stage { background:var(--canvas); color:var(--text); }
+
+/* The popover and the status bar under it */
+.pop { background:var(--panel); border:1px solid var(--panel-border); border-radius:14px; box-shadow:0 14px 40px var(--shadow); font-size:12px;
+  font-variant-numeric:tabular-nums; overflow:hidden; display:flex; flex-direction:column; max-height:600px; }
+.bar { height:28px; display:flex; align-items:center; gap:6px; padding:0 10px; margin-top:6px; font-size:11.5px; color:var(--dim); font-variant-numeric:tabular-nums; }
+.phead { height:38px; flex:none; display:flex; align-items:center; gap:14px; padding:0 16px; }
+.phead b { font-weight:600; } .phead span { color:var(--dim); }
+
+/* The gauges: a cell per core, a cell per GB. Each is also the sort switch. */
+.gauges { flex:none; display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:0 6px 6px; }
+.gauge { padding:9px 10px 11px; border-radius:10px; transition:background .16s; }
+.gauge:hover { background:color-mix(in srgb, var(--text) 3%, transparent); }
+.gauge.on { background:color-mix(in srgb, var(--text) 6%, transparent); }
+.gauge .l { display:flex; align-items:baseline; justify-content:space-between; color:var(--dim); font-size:11px; }
+.gauge .l b { font-size:12px; font-weight:550; color:var(--dim); } .gauge.on .l b { color:var(--text); }
+.gauge strong { display:block; font-size:24px; font-weight:600; letter-spacing:-.02em; line-height:1.2; margin:1px 0 8px; }
+.cells { display:flex; gap:3px; height:26px; } .cells.many { gap:2px; }
+.cells i { flex:1; border-radius:4px; background:var(--empty); overflow:hidden; display:flex; } .cells.many i { border-radius:2.5px; }
+.cells i u { display:block; height:100%; flex:none; transition:opacity .16s; }
+.pop[data-hot] .cells u:not(.hot) { opacity:.22; }
+.first .cells i { animation:rise .5s cubic-bezier(.16,1,.3,1) backwards; animation-delay:calc(var(--n) * 14ms); }
+@keyframes rise { from { transform:scaleY(.25); opacity:.35; } }
+
+/* The list */
+.scroll { overflow:auto; padding:2px 6px 8px; border-top:1px solid var(--rule); scrollbar-width:thin; scrollbar-color:var(--panel-border) transparent; }
+.ws { width:100%; height:32px; margin-top:6px; display:flex; align-items:center; gap:8px; padding:0 10px; border-radius:8px; }
+.ws:hover { background:color-mix(in srgb, var(--text) 4%, transparent); }
+.ws .chev { color:var(--dim); margin-left:-3px; transition:transform .2s cubic-bezier(.22,1,.36,1); } .open > .ws .chev { transform:rotate(90deg); }
+.ws .nums, .ws .pips { transition:opacity .2s; } .ws .pips { margin-right:2px; }
+/* Open, its tabs have the numbers: the title keeps a quiet total (none for a single tab). Folded, it speaks for them. */
+.open > .ws .pips, .open.one > .ws .nums { opacity:0; }
+section:not(.open) > .ws .nums .key { color:var(--text); font-weight:600; }
+.fold { display:grid; grid-template-rows:0fr; transition:grid-template-rows .22s cubic-bezier(.22,1,.36,1); } .fold > div { overflow:hidden; min-height:0; }
+.open > .fold { grid-template-rows:1fr; }
+.ws b { font-weight:600; } .dot { width:8px; height:8px; border-radius:3px; flex:none; }
+.nums { margin-left:auto; display:flex; flex:none; color:var(--dim); } .nums span { width:62px; text-align:right; } .nums span:first-child { width:40px; }
+.nums .key { color:var(--text); font-weight:600; } .ws .nums .key { font-weight:500; color:var(--dim); }
+.tab { border-radius:10px; position:relative; }
+.tab + .tab { margin-top:2px; }
+.row { width:100%; height:44px; display:flex; align-items:center; gap:10px; padding:0 10px 0 8px; border-radius:10px; position:relative; overflow:hidden; }
+/* What it uses, in the gauge's own cells: one per core, or per GB. */
+.pips { display:flex; justify-content:flex-end; gap:2px; flex:none; margin-left:auto; } .pips i { width:6px; height:14px; border-radius:2px; background:var(--c); }
+.proc .pips { margin-right:4px; } .proc .pips i { height:10px; } .pips + .nums, .goto + .nums { margin-left:0; }
+.row:hover { background:color-mix(in srgb, var(--text) 4%, transparent); }
+.tab.open { background:color-mix(in srgb, var(--text) 4%, transparent); }
+.tile { width:28px; height:28px; border-radius:8px; flex:none; display:grid; place-items:center; background:color-mix(in srgb, var(--text) 8%, var(--panel)); color:var(--dim); }
+.tile .logo { width:15px; height:15px; fill:#d97757; }
+.two { min-width:0; flex:1; display:grid; line-height:1.35; } .two > * { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.two b { font-weight:550; } .two small { font-size:11px; color:var(--dim); }
+.sleep { font-size:11px; border:1px solid var(--panel-border); border-radius:7px; padding:0 8px; line-height:20px; flex:none; background:var(--panel); }
+.sleep:hover { background:var(--tab-on); }
+.procs { padding:2px 0 6px; }
+.proc { display:flex; align-items:center; gap:6px; height:26px; padding:0 10px 0 46px; position:relative; }
+.proc .x { color:var(--dim); }
+/* On the row: go to the tab, in the place of its cells or bars. */
+.goto { display:none; width:24px; height:24px; border-radius:7px; flex:none; margin-left:auto; place-items:center; color:var(--dim); } .goto:hover { background:var(--tab-on); color:var(--text); }
+.row:hover .goto, .row:focus-within .goto, .row.hover .goto { display:grid; } .row:hover .pips, .row:focus-within .pips, .row.hover .pips { display:none; }
+.quiet { width:100%; height:28px; display:flex; align-items:center; gap:10px; padding:0 10px 0 46px; color:var(--dim); border-radius:8px; }
+.quiet:hover { background:color-mix(in srgb, var(--text) 4%, transparent); color:var(--text); }
+
+.notes { margin-top:44px; border-top:1px solid var(--border); padding-top:20px; display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:20px 36px; }
+.notes p { color:var(--dim); margin-top:2px; max-width:60ch; }
+@media (max-width:560px) { body { padding:16px; } }
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; animation:none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div><h1>The resources popover</h1>
+      <p class="lead">Every popover here works: click a gauge to sort by it, click a title or a tab to open or fold it, point at a tab to find it in the gauges. fuxx's totals are the ones in your screenshot; the names, programs and other apps' share are made up.</p></div>
+    <div class="seg" id="theme"><button class="on" data-v="mocha">Mocha</button><button data-v="latte">Latte</button></div>
+  </div>
+  <div class="shots" id="shots"></div>
+  <div class="notes">
+    <div><h2>A cell is one core, or 1 GB</h2><p>7.2 filled cells of 10 is 72% of your Mac. Grey cells are other apps, so what looks empty really is free. A Mac with more memory gets bigger steps per cell.</p></div>
+    <div><h2>The same cells on every row</h2><p>A tab with four cells keeps about four cores busy. Sort by memory and they turn into GB. A quiet tab has none.</p></div>
+    <div><h2>Quiet tabs step back</h2><p>Under 1% CPU and under 100 MB, they fold into one line. A finished agent that still holds memory stays in view, with Sleep.</p></div>
+  </div>
+</main>
+<script>
+const CORES = 10, RAM = 24, GB = 1024;
+const P = (n, x, cpu, mem) => ({ n, x, cpu, mem });
+const DATA = [
+  { id:'app', name:'my-app', c:1, tabs:[
+    { id:'export', name:'Add the export screen', agent:1, procs:[P('next dev',1,169.5,1946),P('tsc --watch',1,112.3,1126),P('vitest',4,98.6,820),P('claude',1,6.1,312),P('MCP servers',5,.4,199)] },
+    { id:'z1', name:'zsh', procs:[P('next start',1,1.8,1119),P('zsh',1,0,8)] } ] },
+  { id:'cli', name:'fuxx-cli', c:2, tabs:[
+    { id:'wt', name:'New worktree from the tab', agent:1, procs:[P('rustc',3,289.4,3482),P('cargo test',1,22.8,540),P('claude',1,8.3,402),P('MCP servers',3,0,78)] },
+    { id:'z2', name:'zsh', procs:[P('zsh',1,0,4)] },
+    { id:'green', name:'Make the app greener', agent:1, asleep:1, procs:[] } ] },
+  { id:'site', name:'website', c:3, tabs:[
+    { id:'home', name:'Refactor the home page', agent:1, done:1, procs:[P('MCP servers',11,0,886),P('Google Chrome',9,.1,790),P('claude',2,.1,270)] } ] },
+  { id:'fuxx', name:'fuxx itself', c:0, tabs:[{ id:'self', name:'fuxx', self:1, procs:[P('App',1,12.6,391),P('Background service',1,1.4,37)] }] },
+];
+const OTHER = { cpu:96, mem:5.4 * GB };
+const LOGO = 'm4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z';
+const D = { go:'<path d="M7 17 17 7M8 7h9v9"/>', chev:'<path d="m9 6 6 6-6 6"/>', term:'<path d="m4 17 6-6-6-6M12 19h8"/>', gauge:'<path d="m12 14 4-4M3.34 19a10 10 0 1 1 17.32 0"/>' };
+const ic = (n, s, c = '') => `<svg class="i ${c}" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${D[n]}</svg>`;
+const sum = (l, f) => l.reduce((a, x) => a + f(x), 0);
+const gb = m => m >= GB ? (m / GB).toFixed(1) + ' GB' : m + ' MB';
+const pct = v => { const s = v / CORES; return s === 0 ? '0%' : s < 1 ? '<1%' : Math.round(s) + '%'; };
+const col = c => `var(--s${c})`;
+
+function mount(root, start) {
+  const S = { sort:'cpu', k:1, open:[], unfold:[], shut:[], ...start };
+  const cpuP = p => p.cpu * S.k, cpu = t => sum(t.procs, cpuP), mem = t => sum(t.procs, p => p.mem);
+  const all = (w, f) => sum(w.tabs, f);
+  const total = { cpu:sum(DATA, w => all(w, cpu)), mem:sum(DATA, w => all(w, mem)) };
+  const nums = (c, m) => `<span class="nums"><span class="${S.sort === 'cpu' ? 'key' : ''}" title="${(c / 100).toFixed(1)} of ${CORES} cores (${c.toFixed(1)}% in Activity Monitor)">${pct(c)}</span><span class="${S.sort === 'mem' ? 'key' : ''}">${gb(m)}</span></span>`;
+  const pips = (c, m) => { const v = S.sort === 'cpu' ? c / 100 : m / GB; return v < .1 ? '' : `<span class="pips" aria-hidden="true">${Array.from({ length:Math.ceil(v) }, (_, i) => `<i style="width:${Math.max(1.5, Math.min(1, v - i) * 6)}px"></i>`).join('')}</span>`; };
+
+  /* `n` cells filled left to right by `parts` ({id, c, v}: v in cells). */
+  function cells(n, parts) {
+    let at = 0;
+    const spans = parts.map(p => ({ ...p, a:at, b:at += p.v }));
+    return `<div class="cells ${n > 14 ? 'many' : ''}">${Array.from({ length:n }, (_, i) => `<i style="--n:${i}">${spans.map(s => {
+      const w = Math.min(s.b, i + 1) - Math.max(s.a, i);
+      return w > .004 ? `<u data-seg="${s.id}" title="${s.name}" style="width:${w * 100}%;background:${s.c}"></u>` : '';
+    }).join('')}</i>`).join('')}</div>`;
+  }
+  const parts = (f, other, unit) => [...DATA.map(w => ({ id:w.id, name:w.name, c:col(w.c), v:all(w, f) / unit })), { id:'other', name:'Other apps', c:'var(--other)', v:other / unit }];
+  const gauges = () => `<div class="gauges">
+    <button class="gauge ${S.sort === 'cpu' ? 'on' : ''}" data-sort="cpu" aria-pressed="${S.sort === 'cpu'}"><span class="l"><b>CPU</b><span>${(total.cpu / 100).toFixed(1)} of ${CORES} cores</span></span><strong>${pct(total.cpu)}</strong>${cells(CORES, parts(cpu, OTHER.cpu, 100))}</button>
+    <button class="gauge ${S.sort === 'mem' ? 'on' : ''}" data-sort="mem" aria-pressed="${S.sort === 'mem'}"><span class="l"><b>Memory</b><span>of ${RAM} GB</span></span><strong>${gb(total.mem)}</strong>${cells(RAM, parts(mem, OTHER.mem, GB))}</button></div>`;
+
+  const order = (l, c, m) => [...l].sort((a, b) => S.sort === 'cpu' ? c(b) - c(a) || m(b) - m(a) : m(b) - m(a));
+  function tab(t) {
+    const o = S.open.includes(t.id), of = p => S.sort === 'cpu' ? cpuP(p) : p.mem, big = order(t.procs, cpuP, p => p.mem), top = big.slice(0, 2).filter(p => of(p) > of(big[0]) / 4).map(p => p.n);
+    const sub = t.asleep ? 'Asleep' : t.done ? 'Finished' : t.self ? 'The app and its background service' : cpu(t) / CORES < 1 && S.sort === 'cpu' ? 'Quiet' : `Mostly ${top.join(' and ')}`;
+    const tile = t.agent ? `<svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="${LOGO}"/></svg>` : ic(t.self ? 'gauge' : 'term', 14);
+    return `<div class="tab ${o ? 'open' : ''}"><div class="row"><span class="tile">${tile}</span><button class="two" data-open="${t.id}" aria-expanded="${o}"><b>${t.name}</b><small>${sub}</small></button>${t.done ? '<button class="sleep">Sleep</button>' : ''}${pips(cpu(t), mem(t))}${t.self ? '' : `<button class="goto" title="Go to tab" aria-label="Go to tab">${ic('go', 13)}</button>`}${nums(cpu(t), mem(t))}</div><div class="fold"><div ${o ? '' : 'inert'}><div class="procs">${order(t.procs, cpuP, p => p.mem).map(p => `<div class="proc"><span>${p.n}</span>${p.x > 1 ? `<span class="x">×${p.x}</span>` : ''}${pips(cpuP(p), p.mem)}${nums(cpuP(p), p.mem)}</div>`).join('')}</div></div></div></div>`;
+  }
+  function space(w) {
+    const calm = t => !t.self && cpu(t) / CORES < 1 && mem(t) < 100, loud = w.tabs.filter(t => !calm(t)), rest = w.tabs.filter(calm), un = S.unfold.includes(w.id);
+    const fold = rest.length ? `<button class="quiet" data-unfold="${w.id}" aria-expanded="${un}">${un ? 'Fold quiet tabs' : `${rest.length} quiet tab${rest.length > 1 ? 's' : ''}`}</button>` : '';
+    const inner = `${order(loud, cpu, mem).map(tab).join('')}${un ? rest.map(tab).join('') : ''}${fold}`;
+    if (w.id === 'fuxx') return `<section data-ws="fuxx" style="--c:${col(w.c)};margin-top:10px">${inner}</section>`;
+    const o = !S.shut.includes(w.id), c = all(w, cpu), m = all(w, mem);
+    return `<section class="${o ? 'open' : ''} ${w.tabs.length > 1 ? '' : 'one'}" data-ws="${w.id}" style="--c:${col(w.c)}"><button class="ws" data-shut="${w.id}" aria-expanded="${o}"><span class="dot" style="background:var(--c)"></span><b>${w.name}</b>${ic('chev', 11, 'chev')}${pips(c, m)}${nums(c, m)}</button><div class="fold"><div ${o ? '' : 'inert'}>${inner}</div></div></section>`;
+  }
+  function draw(first) {
+    const at = root.querySelector('.scroll')?.scrollTop || 0, w = DATA.filter(d => d.id !== 'fuxx');
+    root.innerHTML = `<div class="pop ${first ? 'first' : ''}"><div class="phead"><b>Resources</b><span>Network</span></div>${gauges()}<div class="scroll">${order(w, d => all(d, cpu), d => all(d, mem)).concat(DATA.at(-1)).map(space).join('')}</div></div><div class="bar">${ic('gauge', 13)}${gb(total.mem)} · ${pct(total.cpu)}</div>`;
+    root.querySelector('.scroll').scrollTop = at;
+  }
+  const slide = (b, box) => { const o = box.classList.toggle('open'); b.setAttribute('aria-expanded', o); box.querySelector(':scope > .fold > div').inert = !o; };
+  const flip = (l, id) => l.includes(id) ? l.filter(x => x !== id) : [...l, id];
+  root.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.sort) S.sort = b.dataset.sort; else if (b.dataset.open) { S.open = flip(S.open, b.dataset.open); return slide(b, b.closest('.tab')); } else if (b.dataset.shut) { S.shut = flip(S.shut, b.dataset.shut); return slide(b, b.closest('section')); } else if (b.dataset.unfold) S.unfold = flip(S.unfold, b.dataset.unfold); else return;
+    draw();
+  });
+  root.addEventListener('pointerover', e => {
+    const id = (e.target.closest('[data-ws]') || {}).dataset?.ws, pop = root.querySelector('.pop');
+    if (!id) { delete pop.dataset.hot; return; }
+    pop.dataset.hot = id;
+    pop.querySelectorAll('[data-seg]').forEach(u => u.classList.toggle('hot', u.dataset.seg === id));
+  });
+  root.addEventListener('pointerleave', () => { delete root.querySelector('.pop').dataset.hot; });
+  draw(true);
+}
+
+const SHOTS = [
+  ['As it opens', 'The two numbers, then the tabs behind them, biggest first. Each one names what it is busy with. On a row, an arrow goes to the tab.', {}],
+  ['A tab opened', 'Its programs, one row each: three rustc are “rustc ×3”, an agent\'s MCP servers are one row.', { open:['wt'] }],
+  ['Workspaces folded', 'Click a title to fold its tabs. The title then carries their cells and numbers.', { shut:['app', 'site'] }],
+  ['Sorted by memory', 'Click the Memory gauge. The cells and the “mostly” line follow.', { sort:'mem' }],
+  ['When nothing is busy', 'The rows go plain, so a busy one stands out the moment it starts.', { k:.045 }],
+  ['In the other theme', 'The same popover in the theme you are not using on this page.', { open:['export'] }, 1],
+];
+document.getElementById('shots').innerHTML = SHOTS.map(([t, c, , other]) => `<figure><figcaption><h2>${t}</h2><p>${c}</p></figcaption><div class="stage" ${other ? 'data-theme="latte" style="padding:16px 16px 4px;margin:-2px;border-radius:16px"' : ''}></div></figure>`).join('');
+const stages = [...document.querySelectorAll('.stage')];
+stages.forEach((el, i) => mount(el, SHOTS[i][2]));
+const theme = v => {
+  document.documentElement.dataset.theme = v; stages.at(-1).dataset.theme = v === 'latte' ? 'mocha' : 'latte';
+  document.querySelectorAll('#theme button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+};
+document.getElementById('theme').addEventListener('click', e => { if (e.target.dataset.v) theme(e.target.dataset.v); });
+if (new URLSearchParams(location.search).get('theme') === 'latte') theme('latte');
+</script>
+</body>
+</html>

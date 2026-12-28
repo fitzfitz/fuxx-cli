@@ -339,6 +339,16 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   Design `docs/superpowers/specs/2026-12-28-worktrees-tab-design.md`. M11bm built 2026-12-29 (note 123): a worktree
   with another one inside it, or with a rebase or merge half done, stays too. M11bn built 2026-12-29 (note 124).
 
+- **Resources, Ports and Network, redrawn** (M11bo, after M11bn; your words 2026-12-29: "how can I know it from the popup? …
+  make it more beautiful and informative"; "drop Energy"; "ports ini di taruh di kiri aja"; "ga hilang muncul, kalau 0 ya 0";
+  "layout Network di percantik"; "oke mantap kunci"): the same three readings, drawn as one design. Resources counts in cells, a
+  cell being one core or some GB, with 100% the whole Mac and other apps in grey; its programs are grouped and named. The Ports
+  item moves to the left of the status bar and never goes away. Network shows the last two minutes, and names Anthropic's
+  published addresses. Titles fold, and quiet tabs and workspaces take one line. It takes back two things said above: the energy
+  figure, and "the ports stay on the right" (the update pill does). Not in it: stopping processes from Resources, CPU or memory
+  over time, history kept after fuxx quits, naming other apps, ports outside fuxx, UDP, blocking a connection. Design
+  `docs/superpowers/specs/2026-12-29-status-popovers-design.md`.
+
 - **The agentic browser** (Browser 1–3, after M11bl (it was after Arch 4b until 2026-12-28); your words 2026-12-10: "an agentic browser inside fuxx … that
   can easily [be] controlled by the agent including get target component, comment on it and many more capabilities";
   "keep it as plugin, when user enables chromium, it downloads the chromium under our plugin"; "all good! Approved"):

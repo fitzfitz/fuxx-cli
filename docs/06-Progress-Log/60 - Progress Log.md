@@ -19,6 +19,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 - **Before (2026-12-29):** **M11bn (make a worktree and start an agent in it) built and reviewed** on branch
   `m11bn-new-worktree`. One review (Opus), one fix pass; gate green, suite 4845/4845, screenshots 545/545. Not merged, not
   pushed: waiting for your word (note 124 "Your check").
+- **Before (2026-12-29):** **M11bo (Resources, Ports and Network, redrawn) designed and approved** (note 125), after M11bn on
+  the roadmap. The plan is next. Nothing built.
 - **Before (2026-12-29):** **M11bn (make a worktree and start an agent in it) planned** (note 124, 5 tasks). Nothing built:
   waiting for your OK on the plan.
 - **Before (2026-12-29):** **M11bm merged to master and pushed** (your "yes, merge dan push") as `6393f671`; the merged tree
@@ -313,6 +315,18 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
   not waiting for the program.
 - **Learned:** a blinking caret in a picture is a coin toss when the Mac is busy; scenes with a focused field hold it still.
 - Next: your word to merge and push, then your check on the Mac. After it: Browser 2.
+
+### 2026-12-29 — M11bo designed: Resources, Ports and Network, redrawn
+
+- From your question whether `388.7%` is a real number (it is: 100% was one core). Three mockups, each approved by you, then one
+  design for all three and one milestone after M11bn (note 125).
+- Written on a branch of its own, `m11bo-status-popovers`, since M11bn was still being built in the main checkout.
+- **Learned:** a fourth workspace colour can't be told from the teal with one kind of colour blindness, so three get a colour and
+  the rest are grey. The chosen ones pass on all six themes.
+- **Learned:** `2607:6bc0::10` is Anthropic: its address page publishes `2607:6bc0::/48`. That host has no name to look up.
+- **Learned:** your screenshot had `—` for every Energy figure, so `top` had failed or run past its 4 s cap. Not looked into
+  further, since the column goes.
+- Approved the same day (your "setuju, commit lalu lanjut tulis plan M11bo"). Next: the plan.
 
 ### 2026-12-29 — M11bn planned: a new worktree from the tab
 
