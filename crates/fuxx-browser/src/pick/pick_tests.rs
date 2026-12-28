@@ -188,3 +188,26 @@ fn what_is_done_in_a_card_is_read() {
         assert!(script.contains(&format!("'{does}'")), "{does}");
     }
 }
+
+/// Letters taller than their line reach out of their element, and an edge says what it is against.
+#[test]
+fn an_element_s_picture_has_a_little_around_it_and_a_box_s_is_the_box() {
+    let rect = PageRect {
+        x: 30.0,
+        y: 4.0,
+        width: 100.0,
+        height: 20.0,
+    };
+    let element = Target::Element(Box::new(Element {
+        rect,
+        ..Element::default()
+    }));
+    let pictured = element.pictured();
+    assert_eq!((pictured.x, pictured.y), (22.0, -4.0));
+    assert_eq!((pictured.width, pictured.height), (116.0, 36.0));
+    let area = Target::Area {
+        rect,
+        inside: vec![],
+    };
+    assert_eq!(area.pictured(), rect);
+}

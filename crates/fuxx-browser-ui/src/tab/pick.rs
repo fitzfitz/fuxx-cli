@@ -299,7 +299,7 @@ impl BrowserTab {
     pub(super) fn find_out(&mut self, picked: &Picked, cx: &mut Context<Self>) -> Found {
         let shot = self
             .page()
-            .map(|p| p.screenshot(Some(picked.target.rect())));
+            .map(|p| p.screenshot(Some(picked.target.pictured())));
         let shot = cx.spawn(async move |_, cx| {
             match within(shot?, ASK_LIMIT, &cx.background_executor().clone()).await {
                 Ok(png) => Some(png),

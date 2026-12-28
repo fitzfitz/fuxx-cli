@@ -259,10 +259,16 @@ impl Picked {
 }
 
 impl Target {
-    /// Where it is in the page's window.
-    pub fn rect(&self) -> PageRect {
+    /// What its picture is of: a box as you drew it, an element with a little around it.
+    pub fn pictured(&self) -> PageRect {
+        const AROUND: f64 = 8.0;
         match self {
-            Target::Element(element) => element.rect,
+            Target::Element(element) => PageRect {
+                x: element.rect.x - AROUND,
+                y: element.rect.y - AROUND,
+                width: element.rect.width + 2.0 * AROUND,
+                height: element.rect.height + 2.0 * AROUND,
+            },
             Target::Area { rect, .. } => *rect,
         }
     }
