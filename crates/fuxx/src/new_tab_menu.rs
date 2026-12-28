@@ -1469,8 +1469,8 @@ impl Workspace {
             Choice::New(NewKind::File) => {
                 self.open_palette_with(Scope::Files, String::new(), window, cx)
             }
-            Choice::Agent(n) => self.new_preset_tab(pane, n, false, window, cx),
-            Choice::AgentInTerminal(n) => self.new_preset_tab(pane, n, true, window, cx),
+            Choice::Agent(n) => self.new_preset_tab(pane, n, false, None, window, cx),
+            Choice::AgentInTerminal(n) => self.new_preset_tab(pane, n, true, None, window, cx),
             Choice::Url(url) => self.new_browser_tab_at(pane, Some(url), window, cx),
             Choice::Tab(tab) => self.select_tab(tab, window, cx),
             Choice::Files(query) => self.open_palette_with(Scope::Files, query, window, cx),
@@ -1478,12 +1478,14 @@ impl Workspace {
     }
 
     /// Preset `n` as a new tab at the end of `pane`'s bar: a provider's as its agent tab (unless
-    /// `in_terminal`); another's as a terminal that runs it, where the pane's terminal is.
-    fn new_preset_tab(
+    /// `in_terminal`); another's as a terminal that runs it. In `folder`, its project too (none:
+    /// where the pane's terminal is).
+    pub(crate) fn new_preset_tab(
         &mut self,
         pane: PaneId,
         n: usize,
         in_terminal: bool,
+        folder: Option<PathBuf>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -1492,15 +1494,19 @@ impl Workspace {
         };
         if let Some(provider) = fuxx_agent::presets::provider_for(&preset).filter(|_| !in_terminal)
         {
-            self.new_agent_tab(pane, provider.info().name, window, cx);
+            let provider = provider.info().name;
+            match folder {
+                Some(folder) => self.new_agent_like(pane, provider, folder, None, None, cx),
+                None => self.new_agent_tab(pane, provider, window, cx),
+            };
             return;
         }
         let session = self.pane_session(pane);
-        let project = session
-            .and_then(|s| s.project.clone())
+        let project = (folder.clone())
+            .or_else(|| session.and_then(|s| s.project.clone()))
             .or_else(|| self.active_project());
-        let cwd = session
-            .and_then(|s| self.folder_now(s))
+        let cwd = folder
+            .or_else(|| session.and_then(|s| self.folder_now(s)))
             .or_else(|| self.active_folder_now());
         let launch = Launch {
             saved: SavedSession {

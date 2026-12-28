@@ -317,9 +317,7 @@ impl WorktreesPanel {
             return;
         }
         // What runs now began before: its answers would bring the row back, or show it as it was.
-        self.pass += 1;
-        self.reading = false;
-        self.refreshed = None;
+        self.read_anew();
         if gone {
             self.forget(path);
         }

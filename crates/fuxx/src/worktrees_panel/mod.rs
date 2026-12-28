@@ -3,7 +3,8 @@
 //!
 //! Here: its record in the sidebar's list and what it keeps between frames. `refresh` reads, `rows` puts it in words,
 //! `view`, `row_view`, `detail` and `question_view` draw, `actions` does what a click asks, `delete` asks before one goes
-//! and `delete_run` lets it go; `new` is the form for a new one (M11bn), `new_view` draws it and `new_run` makes it.
+//! and `delete_run` lets it go; `new` is the form for a new one (M11bn), `new_view` draws it,
+//! `new_run` runs it and `making` is what is kept meanwhile.
 //!
 //! Must not: judge what may be deleted, or run git's deletes itself (`fuxx_git::worktrees`).
 
@@ -12,6 +13,7 @@ mod buttons;
 mod delete;
 mod delete_run;
 mod detail;
+mod making;
 mod new;
 mod new_run;
 #[cfg(feature = "ui-shots")]
@@ -105,6 +107,8 @@ pub(crate) struct WorktreesPanel {
     question: Option<delete::Question>,
     /// The new worktree form.
     form: Option<new::Form>,
+    /// What to say of a worktree made while another project was shown, and its project.
+    untold: Option<(PathBuf, delete::Question)>,
     /// It changed between the question and the delete: asked about anew once it is read.
     again: Option<PathBuf>,
     /// On their way out: those of `jobs`, and the one git is at (`at_work`).
@@ -143,6 +147,7 @@ impl WorktreesPanel {
             look_over: false,
             question: None,
             form: None,
+            untold: None,
             again: None,
             deleting: HashSet::new(),
             jobs: VecDeque::new(),
@@ -196,6 +201,13 @@ impl WorktreesPanel {
         self.known.iter().flat_map(|k| &k.listed)
     }
 
+    /// What was read is old: a pass under way says nothing any more, and the next one is due at once.
+    fn read_anew(&mut self) {
+        self.pass += 1;
+        self.reading = false;
+        self.refreshed = None;
+    }
+
     /// Begins a pass if one is due `now`; its number goes with every answer. `signs`: this window's tabs as they are; one
     /// that moved since the last pass cuts a long wait short.
     fn begin(&mut self, now: Instant, signs: Vec<Sign>) -> Option<u64> {
@@ -231,6 +243,10 @@ impl WorktreesPanel {
         let changed = self.known.as_ref() != Some(&found);
         self.known = Some(found);
         self.settle_question();
+        let told = self
+            .untold
+            .take_if(|(p, _)| Some(&*p) == self.project.as_ref());
+        self.question = told.map(|(_, notice)| notice).or(self.question.take());
         changed
     }
 
@@ -270,11 +286,17 @@ impl WorktreesPanel {
     /// Opens `path`'s row with every file it holds, its section unfolded; the question about it is answered.
     fn show_files(&mut self, path: &Path) {
         self.question = None;
-        self.open = Some(path.to_path_buf());
-        self.whole = Whole {
+        let whole = Whole {
             commits: false,
             files: true,
         };
+        self.show_row(path, whole);
+    }
+
+    /// Opens `path`'s row, Not in use unfolded.
+    fn show_row(&mut self, path: &Path, whole: Whole) {
+        self.open = Some(path.to_path_buf());
+        self.whole = whole;
         if self.folded(false) {
             self.toggle_section(false);
         }

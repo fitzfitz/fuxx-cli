@@ -26,6 +26,8 @@ const LABEL_GAP: f32 = 8.0;
 const FIELD: f32 = 28.0;
 const FIELD_RADIUS: f32 = 7.0;
 const FIELD_PAD: f32 = 9.0;
+/// What can't be clicked now.
+const DIM: f32 = 0.5;
 /// The picture over "One folder so far".
 const TILE: f32 = 42.0;
 
@@ -37,12 +39,16 @@ impl Workspace {
         cx: &Context<Self>,
     ) -> Option<Stateful<Div>> {
         self.panels.worktrees.makes_in()?;
+        let being_made = self.panels.worktrees.being_made();
+        let tip = being_made.map_or(NEW.into(), |name| format!("Creating {name}\u{2026}"));
+        let button = header_button("worktrees-new", Icon::Plus, tip, *ui).ml_auto();
         let button =
-            header_button("worktrees-new", Icon::Plus, NEW, *ui)
-                .ml_auto()
-                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+            match being_made {
+                Some(_) => button.opacity(DIM).cursor_default(),
+                None => button.on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                     this.toggle_new_worktree(window, cx)
-                }));
+                })),
+            };
         Some(button)
     }
 
@@ -147,20 +153,23 @@ impl Workspace {
                 cx.listener(|this, _: &ClickEvent, window, cx| this.close_new_worktree(window, cx)),
             )
             .child("Cancel");
-        let create = button_shape("worktree-new-create")
-            .bg(hsla(ui.accent))
-            .border_color(hsla(ui.accent))
-            .text_color(hsla(ui.on_accent))
-            .font_weight(FontWeight::SEMIBOLD)
-            .map(|b| match form.ready() {
-                true => b.hover(|s| s.opacity(0.85)),
-                false => b.opacity(0.5).cursor_default(),
-            })
-            .child(if form.making {
-                "Creating\u{2026}"
-            } else {
-                "Create"
-            });
+        let create =
+            button_shape("worktree-new-create")
+                .bg(hsla(ui.accent))
+                .border_color(hsla(ui.accent))
+                .text_color(hsla(ui.on_accent))
+                .font_weight(FontWeight::SEMIBOLD)
+                .map(|b| match form.ready() {
+                    true => b.hover(|s| s.opacity(0.85)).on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| this.create_worktree(window, cx),
+                    )),
+                    false => b.opacity(DIM).cursor_default(),
+                })
+                .child(if form.making {
+                    "Creating\u{2026}"
+                } else {
+                    "Create"
+                });
         div()
             .flex()
             .flex_wrap()
@@ -172,8 +181,8 @@ impl Workspace {
     }
 }
 
-/// "One folder so far", with the way to a second one.
-pub(super) fn no_worktrees(ui: &UiColors, cx: &Context<Workspace>) -> Div {
+/// "One folder so far", with the way to a second one; `waits`: not while another is made.
+pub(super) fn no_worktrees(waits: bool, ui: &UiColors, cx: &Context<Workspace>) -> Div {
     let tile = div()
         .flex()
         .items_center()
@@ -190,6 +199,7 @@ pub(super) fn no_worktrees(ui: &UiColors, cx: &Context<Workspace>) -> Div {
         .child("One folder so far");
     let new = plain_button("worktrees-first", ui)
         .mt(px(8.0))
+        .when(waits, |b| b.opacity(DIM).cursor_default())
         .on_click(
             cx.listener(|this, _: &ClickEvent, window, cx| this.toggle_new_worktree(window, cx)),
         )

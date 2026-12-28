@@ -5,9 +5,9 @@
 use std::path::Path;
 
 use fuxx_git::worktrees::{NotMade, Offer, Start};
-use gpui::{Context, Window};
+use gpui::{App, Context, Window};
 
-use super::new::{Menu, Said, words};
+use super::new::{Menu, Said, choices, words};
 use crate::workspace::Workspace;
 
 /// How far the new worktree form is.
@@ -60,6 +60,34 @@ impl Workspace {
                 }
             });
         }
+    }
+
+    /// Asks for the worktree `name` with `open` (as Open lists it) in it, as Create does.
+    pub(crate) fn create_for_shots(
+        &mut self,
+        name: &str,
+        open: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let offered = choices(&self.agent_rows(cx));
+        let opens = offered.into_iter().find(|(_, label)| label == open);
+        let form = self.panels.worktrees.form.as_mut().expect("the form");
+        form.name = name.into();
+        form.picked = Some(opens.expect("offered").0);
+        self.create_worktree(window, cx);
+    }
+
+    /// The one being made.
+    pub(crate) fn being_made_for_shots(&self) -> Option<&str> {
+        self.panels.worktrees.being_made()
+    }
+
+    /// What is refused under the form's name, and whether the keyboard is there.
+    pub(crate) fn refused_for_shots(&self, window: &Window, cx: &App) -> Option<(String, bool)> {
+        let form = self.panels.worktrees.form_shown()?;
+        let why = form.input.as_ref()?.input.read(cx).refused()?.to_string();
+        Some((why, self.new_worktree_has_keys(window, cx)))
     }
 
     /// The form as it stands: its name, and the list unfolded; none: no form.

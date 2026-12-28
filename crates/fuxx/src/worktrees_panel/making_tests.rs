@@ -1,0 +1,258 @@
+use std::path::Path;
+use std::time::Instant;
+
+use fuxx_git::worktrees::{BadName, Lock, NotMade, Start};
+
+use super::super::delete::live;
+use super::super::new::{Form, words};
+use super::super::rows::Known;
+use super::*;
+
+const AT: &str = "/r/.fuxx/worktrees/x";
+
+fn listed(path: &str, main: bool) -> Listed {
+    Listed {
+        path: path.into(),
+        head: "1".into(),
+        branch: Path::new(path)
+            .file_name()
+            .map(|n| n.to_string_lossy().into()),
+        main,
+        lock: None,
+    }
+}
+
+fn known(home: &str, linked: &[&str]) -> Known {
+    let linked = linked.iter().map(|path| listed(path, false));
+    let all: Vec<_> = [listed(home, true)].into_iter().chain(linked).collect();
+    let free = |_: &Listed| Placement {
+        held: Held::Free,
+        lock: Lock::None,
+    };
+    Known {
+        home: home.into(),
+        places: all.iter().map(free).collect(),
+        listed: all,
+        ..Known::default()
+    }
+}
+
+/// A pass over the project at `home`.
+fn read(panel: &mut WorktreesPanel, home: &str, linked: &[&str]) {
+    panel.follow(Path::new(home));
+    panel.read_anew();
+    let pass = panel.begin(Instant::now(), Vec::new()).unwrap();
+    panel.list(pass, known(home, linked));
+}
+
+/// The project `/r` with its form filled in.
+fn filled() -> WorktreesPanel {
+    let mut panel = WorktreesPanel::new();
+    read(&mut panel, "/r", &["/r/a"]);
+    let mut form = Form::new("/r".into());
+    form.name = "x".into();
+    let start = |name: &str| Start {
+        name: name.into(),
+        full: format!("refs/heads/{name}"),
+    };
+    form.offer = Some(Offer {
+        main: "/r".into(),
+        starts: vec![start("master"), start("next")],
+        copies: Vec::new(),
+    });
+    form.from = 1;
+    panel.form = Some(form);
+    panel
+}
+
+fn whole() -> Made {
+    Made {
+        at: listed(AT, false),
+        left_out: Vec::new(),
+        said: None,
+    }
+}
+
+fn paths(panel: &WorktreesPanel) -> Vec<&Path> {
+    panel.listed().map(|l| l.path.as_path()).collect()
+}
+
+fn notice(panel: &WorktreesPanel) -> Option<(&str, &str)> {
+    match panel.question.as_ref()? {
+        Question::Refused {
+            words: Words { title, body, .. },
+            ..
+        } => Some((title, body)),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn create_says_what_and_where() {
+    let mut panel = filled();
+    let attempt = panel.attempt().expect("begun");
+    let want = Attempt {
+        project: "/r".into(),
+        name: "x".into(),
+        from: "refs/heads/next".into(),
+        at: AT.into(),
+    };
+    assert_eq!(attempt, want);
+    // No branch yet to choose from: from what is checked out, and git says there is no commit.
+    let mut panel = filled();
+    let form = panel.form.as_mut().unwrap();
+    form.offer.as_mut().unwrap().starts.clear();
+    assert_eq!(panel.attempt().expect("begun").from, "HEAD");
+}
+
+#[test]
+fn a_second_create_waits() {
+    let mut panel = filled();
+    assert_eq!(panel.being_made(), None);
+    assert!(panel.attempt().is_some());
+    assert_eq!(panel.being_made(), Some("x"));
+    assert_eq!(panel.attempt(), None);
+    // In another project too: one at a time in a window.
+    read(&mut panel, "/other", &[]);
+    assert_eq!(panel.being_made(), Some("x"));
+    assert_eq!(panel.attempt(), None);
+}
+
+#[test]
+fn one_being_made_has_no_row() {
+    let making = Making([PathBuf::from(AT), PathBuf::from("/r")].into());
+    let as_it_is = |p: &Path| p.to_path_buf();
+    let all = vec![listed("/r", true), listed("/r/a", false), listed(AT, false)];
+    let left = making.leave_out(all, &as_it_is);
+    let left: Vec<_> = left.iter().map(|l| l.path.as_path()).collect();
+    assert_eq!(
+        left,
+        [Path::new("/r"), Path::new("/r/a")],
+        "nor the main folder left out"
+    );
+    // As the disk has it.
+    let real = |p: &Path| PathBuf::from("/private").join(p.strip_prefix("/").unwrap_or(p));
+    let through_link = Making([PathBuf::from("/private/r/b")].into());
+    let real = |p: &Path| match p.starts_with("/private") {
+        true => p.to_path_buf(),
+        false => real(p),
+    };
+    assert!(
+        through_link
+            .leave_out(vec![listed("/r/b", false)], &real)
+            .is_empty()
+    );
+}
+
+/// What isn't in the pass is taken for used, so neither Delete nor Clean up takes one being made.
+#[test]
+fn clean_up_leaves_one_being_made() {
+    let now = known("/r", &["/r/a"]);
+    assert_eq!(live(&now, &listed(AT, false)), (true, Lock::None));
+}
+
+#[test]
+fn a_bad_name_comes_back_under_the_field() {
+    let mut panel = filled();
+    panel.attempt().unwrap();
+    let said = words(&NotMade::Name(BadName::Branch), "x");
+    assert_eq!(
+        panel.not_made(said).as_deref(),
+        Some("A branch has this name")
+    );
+    let form = panel.form_shown().expect("the form stays");
+    assert_eq!((form.name.as_str(), form.making), ("x", false));
+    assert_eq!(form.said, None);
+    assert!(panel.attempt().is_some(), "and can be tried again");
+    // Something may be left of it: the list is read again, not at the end of a long wait.
+    assert!(panel.begin(Instant::now(), Vec::new()).is_some());
+    panel.not_made(words(&NotMade::Git("no".into()), "x"));
+    assert!(panel.begin(Instant::now(), Vec::new()).is_some());
+}
+
+#[test]
+fn a_failure_waits_for_its_project() {
+    let mut panel = filled();
+    panel.attempt().unwrap();
+    read(&mut panel, "/other", &[]);
+    assert_eq!(
+        panel.not_made(words(&NotMade::Git("fatal: no".into()), "x")),
+        None
+    );
+    assert!(
+        panel.form_shown().is_none(),
+        "not said over another project"
+    );
+    read(&mut panel, "/r", &["/r/a"]);
+    let form = panel.form_shown().expect("said on coming back");
+    let (line, _) = form.said.as_ref().expect("why");
+    assert_eq!(line, "fatal: no\nNothing was made.");
+    // Left once it was seen, it goes.
+    read(&mut panel, "/other", &[]);
+    assert!(panel.form.is_none());
+}
+
+/// Its row is there at once, so a tab in it doesn't look like another project; a pass begun before says nothing.
+#[test]
+fn a_new_one_is_listed_at_once() {
+    let mut panel = filled();
+    panel.attempt().unwrap();
+    let pass = panel
+        .begin(Instant::now(), Vec::new())
+        .expect("Create reads anew");
+    panel.made(Path::new("/r"), "x", &whole(), false);
+    assert!(panel.form.is_none(), "the form closes");
+    assert_eq!(panel.being_made(), None);
+    assert_eq!(paths(&panel), ["/r", "/r/a", AT].map(Path::new));
+    assert!(!panel.list(pass, known("/r", &["/r/a"])), "begun before");
+    panel.follow(Path::new(AT));
+    assert_eq!(paths(&panel).len(), 3, "still the same project");
+    let known = panel.known.as_ref().unwrap();
+    assert_eq!(known.places.len(), known.listed.len());
+    assert_eq!(panel.open, None);
+}
+
+#[test]
+fn nothing_shows_the_new_row() {
+    let mut panel = filled();
+    panel.toggle_section(false);
+    panel.attempt().unwrap();
+    panel.made(Path::new("/r"), "x", &whole(), true);
+    assert_eq!(panel.open.as_deref(), Some(Path::new(AT)));
+    assert!(!panel.folded(false), "Not in use unfolded");
+    // Made under another project: nothing there moves.
+    let mut panel = filled();
+    panel.attempt().unwrap();
+    read(&mut panel, "/other", &[]);
+    panel.made(Path::new("/r"), "x", &whole(), true);
+    assert_eq!((panel.open.as_deref(), paths(&panel).len()), (None, 1));
+}
+
+#[test]
+fn what_went_wrong_beside_it_is_said_once() {
+    let mut made = whole();
+    let mut panel = filled();
+    panel.attempt().unwrap();
+    panel.made(Path::new("/r"), "x", &made, false);
+    assert_eq!(notice(&panel), None);
+
+    made.said = Some("husky: not found".into());
+    made.left_out = vec![".env".into(), "certs/a.pem".into()];
+    let mut panel = filled();
+    panel.attempt().unwrap();
+    panel.made(Path::new("/r"), "x", &made, false);
+    let body = "git said: husky: not found\nNot copied: .env and certs/a.pem";
+    assert_eq!(notice(&panel), Some(("x was made", body)));
+
+    // Another project is shown: said once its own is.
+    let mut panel = filled();
+    panel.attempt().unwrap();
+    read(&mut panel, "/other", &[]);
+    panel.made(Path::new("/r"), "x", &made, false);
+    assert_eq!(notice(&panel), None);
+    read(&mut panel, "/r", &["/r/a", AT]);
+    assert_eq!(notice(&panel), Some(("x was made", body)));
+    panel.question = None;
+    read(&mut panel, "/r", &["/r/a", AT]);
+    assert_eq!(notice(&panel), None);
+}

@@ -29,7 +29,6 @@ pub(super) enum Menu {
 }
 
 /// Why there is no worktree.
-#[allow(dead_code)] // Create says it: the next commit.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Said {
     /// Under the name.
@@ -142,17 +141,23 @@ pub(super) fn first_choice(agents: &[AgentRow], last: &str) -> Opens {
 pub(super) fn hint(name: &str, copies: &[PathBuf]) -> String {
     let name = if name.is_empty() { "\u{2026}" } else { name };
     let goes = format!("Goes in {FOLDER}/{name}, on a new branch of the same name.");
-    let copied = match copies {
-        [] => return goes,
+    if copies.is_empty() {
+        return goes;
+    }
+    format!("{goes} Copies {} (.worktreeinclude).", some_of(copies))
+}
+
+/// `files` in words, two of them by name; not for none.
+pub(super) fn some_of(files: &[PathBuf]) -> String {
+    match files {
+        [] => String::new(),
         [a] => a.display().to_string(),
         [a, b] => format!("{} and {}", a.display(), b.display()),
         [a, b, more @ ..] => format!("{}, {} and {} more", a.display(), b.display(), more.len()),
-    };
-    format!("{goes} Copies {copied} (.worktreeinclude).")
+    }
 }
 
 /// Why `name` wasn't made.
-#[allow(dead_code)]
 pub(super) fn words(no: &NotMade, name: &str) -> Said {
     let form = |line: String| Said::Form { line, left: None };
     match no {

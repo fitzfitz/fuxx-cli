@@ -11,15 +11,22 @@ use fuxx_git::run::find_git;
 use fuxx_git::worktrees::{Listing, base, list, read};
 use fuxx_term::process_cwd::process_cwd;
 use fuxx_term::procs::ps_table;
-use gpui::{AppContext, Context};
+use gpui::{App, AppContext, Context};
 
+use super::making::Making;
 use super::rows::Known;
 use super::seats::{Seat, place, seats_everywhere, settle};
 use super::{KEY, Sign};
 use crate::workspace::Workspace;
 
-/// The worktrees of the repository `root` is in, its default branch and who is where; none: git gave no list.
-pub(super) fn look(git: &Path, root: &Path, mut seats: Vec<Seat>) -> Option<Known> {
+/// The worktrees of the repository `root` is in but those of `making`, its default branch and who is where; none: git
+/// gave no list.
+pub(super) fn look(
+    git: &Path,
+    root: &Path,
+    mut seats: Vec<Seat>,
+    making: &Making,
+) -> Option<Known> {
     let Listing {
         home,
         worktrees: listed,
@@ -27,6 +34,7 @@ pub(super) fn look(git: &Path, root: &Path, mut seats: Vec<Seat>) -> Option<Know
     settle(&mut seats, &process_cwd);
     let table = ps_table().unwrap_or_default();
     let real = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+    let listed = making.leave_out(listed, &real);
     let alive = |pid: u32| i32::try_from(pid).is_ok_and(alive);
     let places = place(&listed, &seats, &table, &alive, &real);
     Some(Known {
@@ -68,13 +76,14 @@ impl Workspace {
         cx.spawn(async move |_, cx| {
             let began = Instant::now();
             // Outside any update: every window's tabs are read.
-            let Some(seats) = cx.update(|cx| Some(seats_everywhere(&own.upgrade()?, cx))) else {
+            let now = |cx: &mut App| Some((seats_everywhere(&own.upgrade()?, cx), Making::now(cx)));
+            let Some((seats, making)) = cx.update(now) else {
                 return;
             };
             let pool = cx.background_executor().clone();
             let looked = pool.spawn(async move {
                 let git = find_git()?;
-                Some((look(&git, &root, seats)?, git))
+                Some((look(&git, &root, seats, &making)?, git))
             });
             let Some((known, git)) = looked.await else {
                 let failed = |this: &mut Self, _: &mut Context<Self>| {

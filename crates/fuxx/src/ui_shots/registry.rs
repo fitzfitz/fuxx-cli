@@ -289,6 +289,7 @@ pub(super) const ORDER: &[&str] = &[
     "worktrees-new-failed",
     "worktrees-new-narrow",
     "worktrees-new-clicks",
+    "worktrees-new-made",
     "worktrees-reading",
     "worktrees-long-names",
     "worktrees-pinned",

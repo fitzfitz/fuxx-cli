@@ -123,7 +123,7 @@ impl Workspace {
                     .iter()
                     .map(|s| self.worktrees_group(s, &live, &inks, cx)),
             )
-            .children(alone.then(|| no_worktrees(&ui, cx)));
+            .children(alone.then(|| no_worktrees(panel.being_made().is_some(), &ui, cx)));
         let room = div()
             .relative()
             .flex_1()
