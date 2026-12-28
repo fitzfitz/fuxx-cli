@@ -16,7 +16,7 @@ pub fn app_settings() -> SettingsList {
     kit_settings()
         .with::<crate::agent_settings::AgentSettings>()
         .with::<crate::agent_settings::PresetSettings>()
-        .with::<crate::browser_settings::BrowserSettings>()
+        .with::<fuxx_browser_ui::settings::BrowserSettings>()
         .with::<crate::terminal_settings::TerminalSettings>()
         .with::<crate::file_tab::FileSettings>()
         .with::<crate::session_settings::SessionSettings>()

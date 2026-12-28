@@ -12,10 +12,12 @@ use gpui::{
 
 use super::{FILE_ICON, FILE_NAME, FILE_ROW};
 use crate::file_tree::Row;
-use crate::panel_kit::{ICON, PILL_INSET, PILL_PAD, PILL_RADIUS, SMALL, file_icon, mark_ink};
 use crate::workspace::Workspace;
 use fuxx_git::status::Mark;
 use fuxx_ui::components::name_input::NameInput;
+use fuxx_ui::components::panel_kit::{
+    ICON, PILL_INSET, PILL_PAD, PILL_RADIUS, SMALL, file_icon, mark_ink,
+};
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::{Theme, UiColors};
 
@@ -111,7 +113,7 @@ type RowBox<'a> = (&'a Entity<NameInput>, Option<&'a str>);
 fn box_problem(problem: Option<&str>, ui: &UiColors) -> Option<AnyElement> {
     let problem = problem?.to_string();
     let ink = ui.menu_danger;
-    let tip = crate::sidebar_toggle::tip_box(problem.into(), ui).text_color(hsla(ink));
+    let tip = fuxx_ui::components::tip::tip_box(problem.into(), ui).text_color(hsla(ink));
     Some(
         div()
             .absolute()

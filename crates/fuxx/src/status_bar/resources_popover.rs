@@ -16,9 +16,9 @@ use super::network_popover::network_columns;
 use super::network_state::View;
 use super::resources_rows::{FOOT, Line, OpenKey, PopRow, energy_text, pop_rows, reachable};
 use super::{TEXT, resources_state::EnergyShown};
-use crate::sidebar::tabular;
 use crate::workspace::Workspace;
 use fuxx_term::resources::memory_text;
+use fuxx_ui::components::figures::tabular;
 use fuxx_ui::icons::{Icon, icon};
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
@@ -49,7 +49,7 @@ impl Workspace {
         let browsers = self.model.workspaces().iter().any(|w| {
             let tabs = self.model.tabs_of(w.id).into_iter();
             tabs.filter_map(|t| self.model.tab(t))
-                .any(|t| crate::browser_tab_item::is_browser(t.data.as_ref()))
+                .any(|t| fuxx_browser_ui::tab::is_browser(t.data.as_ref()))
         });
         let energy = self.resources.energy();
         let network = self.resources.network.view == View::Network;

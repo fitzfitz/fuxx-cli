@@ -127,7 +127,7 @@ fn shell_word(path: &str) -> String {
     if plain {
         path.to_string()
     } else {
-        format!("'{}'", path.replace('\'', "'\\''"))
+        fuxx_base::shell::sh_quote(path)
     }
 }
 

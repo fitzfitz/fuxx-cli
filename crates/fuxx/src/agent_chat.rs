@@ -265,7 +265,7 @@ pub fn group_shape(items: &[Item], ix: usize, alone: &dyn Fn(&Item) -> bool) -> 
 /// that keeps a frame from the fade's tail shows what a full redraw does.
 pub fn thinking_opacity(t: f32) -> f32 {
     let t = ((t - chat::THINKING_HOLD) / (1. - chat::THINKING_HOLD)).clamp(0., 1.);
-    let o = crate::agent_top::ease_out_cubic(t);
+    let o = fuxx_ui::components::easing::ease_out_cubic(t);
     if o >= 0.99 { 1.0 } else { o }
 }
 
@@ -369,18 +369,6 @@ pub fn strip_shows(
     ix > row || (ix == row && height.is_some_and(|h| h - offset <= cover))
 }
 
-/// The jumped-to message's highlight: how long it lasts, and how much of that it holds full.
-pub const FLASH_MS: u64 = 600;
-pub const FLASH_HOLD: f32 = 0.3;
-
-/// The highlight's strength at `t` (0..1 of `FLASH_MS`): full while held, then easing to none.
-pub fn flash_strength(t: f32) -> f32 {
-    if t <= FLASH_HOLD {
-        return 1.0;
-    }
-    1.0 - crate::agent_top::ease_out_cubic((t - FLASH_HOLD) / (1.0 - FLASH_HOLD))
-}
-
 /// The jump's glide: how long it takes, and at most how many screens of it are seen (from
 /// further down it starts that far from your message: the rest would only blur by).
 pub const GLIDE_MS: u64 = 220;
@@ -398,7 +386,7 @@ pub fn glide_from(from: f32, to: f32, screen: f32) -> f32 {
 
 /// The glide's offset at `t` (0..1 of `GLIDE_MS`), eased out.
 pub fn glide_at(from: f32, to: f32, t: f32) -> f32 {
-    from + (to - from) * crate::agent_top::ease_out_cubic(t)
+    from + (to - from) * fuxx_ui::components::easing::ease_out_cubic(t)
 }
 
 #[cfg(test)]

@@ -23,7 +23,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/branch_switcher.rs",
             "crates/fuxx/src/help_panel.rs",
             "crates/fuxx/src/host_picker.rs",
-            "crates/fuxx/src/workspace_browser.rs",
+            "crates/fuxx/src/browser_host/pages.rs",
+            "crates/fuxx-browser-ui/src/address_box.rs",
             "crates/fuxx/src/welcome.rs",
             "crates/fuxx/src/pane_tab_menu.rs",
             "crates/fuxx/src/tab_menu.rs",
@@ -63,7 +64,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/host_picker.rs",
             "crates/fuxx-term/src/ssh_hosts.rs",
             "crates/fuxx-term/src/ssh_target.rs",
-            "crates/fuxx/src/workspace_browser.rs",
+            "crates/fuxx/src/browser_host/pages.rs",
+            "crates/fuxx-browser-ui/src/address_box.rs",
             "crates/fuxx-ui/src/components/overlay_panel.rs",
             "crates/fuxx-ui/src/components/name_input/mod.rs",
         ],
@@ -81,7 +83,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-plugins/src/store.rs",
             "crates/fuxx-plugins/src/source.rs",
             "crates/fuxx/src/agent_settings.rs",
-            "crates/fuxx/src/browser_settings.rs",
+            "crates/fuxx-browser-ui/src/settings.rs",
             "crates/fuxx/src/session_settings.rs",
             "crates/fuxx/src/terminal_settings.rs",
             "crates/fuxx/src/update_settings.rs",
@@ -206,7 +208,7 @@ fn overlays() {
                 }
                 if let Some(a) = ws
                     .overlay
-                    .get::<gpui::Entity<crate::workspace_browser::AddressBox>>()
+                    .get::<gpui::Entity<fuxx_browser_ui::address_box::AddressBox>>()
                 {
                     open.push(("address", a.focus_handle(cx).is_focused(window)));
                 }
@@ -659,7 +661,7 @@ fn panel_scenes() {
                             .is::<gpui::Entity<crate::host_picker::HostPicker>>(),
                         _ => ws
                             .overlay
-                            .is::<gpui::Entity<crate::workspace_browser::AddressBox>>(),
+                            .is::<gpui::Entity<fuxx_browser_ui::address_box::AddressBox>>(),
                     };
                     assert!(open, "{scene}-{slug}: the box is open");
                 });

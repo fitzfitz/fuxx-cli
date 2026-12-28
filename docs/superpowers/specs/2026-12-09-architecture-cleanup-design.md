@@ -224,7 +224,8 @@ and `agent_tab.rs` alone are ~17k lines of code to split): **about 7–8 milesto
 into `fuxx-term` and the other cores once they exist; M11bf (agent tabs calling each other) comes after the shell
 phase because it builds on the tab registry and the events. Feature code written between phases follows the
 2026-12-03 rules inside the crate it will end in (`crates/fuxx/` until its feature crate exists). The names
-"Arch 1 … 4b" are my call.
+"Arch 1 … 4b" are my call. **Since 2026-12-27 phase 4 is four milestones, 4a–4d**
+(`2026-12-27-arch4a-browser-out-design.md`).
 
 ## Success, measured at the end
 

@@ -56,7 +56,6 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/workspace_menu.rs",
             "crates/fuxx/src/file_tab/mod.rs",
             "crates/fuxx/src/file_tab/preview.rs",
-            "crates/fuxx/src/chat_select.rs",
             "crates/fuxx/src/workspace_agent.rs",
         ],
     },
@@ -69,10 +68,10 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/context_menu.rs",
             "crates/fuxx/src/workspace_menu.rs",
-            "crates/fuxx/src/chat_select.rs",
             "crates/fuxx/src/agent_tab/mod.rs",
             "crates/fuxx/src/md_preview.rs",
-            "crates/fuxx/src/link_route.rs",
+            "crates/fuxx/src/browser_host/links.rs",
+            "crates/fuxx-browser-ui/src/links/",
         ],
     },
     Scene {
@@ -102,7 +101,6 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/composer.rs",
             "crates/fuxx/src/right_sidebar/",
             "crates/fuxx/src/files_panel/",
-            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx/src/files_menu.rs",
             "crates/fuxx/src/tab_bar.rs",
         ],
@@ -152,11 +150,13 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/auto_open.rs",
-            "crates/fuxx/src/browser_url.rs",
-            "crates/fuxx/src/link_route.rs",
+            "crates/fuxx-browser/src/open_shims.rs",
+            "crates/fuxx-browser/src/address.rs",
+            "crates/fuxx/src/browser_host/links.rs",
+            "crates/fuxx-browser-ui/src/links/",
             "crates/fuxx/src/workspace_api.rs",
-            "crates/fuxx/src/workspace_browser.rs",
+            "crates/fuxx/src/browser_host/pages.rs",
+            "crates/fuxx-browser-ui/src/state/",
         ],
     },
     Scene {
@@ -166,10 +166,12 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/link_route.rs",
+            "crates/fuxx/src/browser_host/links.rs",
+            "crates/fuxx-browser-ui/src/links/",
             "crates/fuxx-term/src/links.rs",
             "crates/fuxx/src/terminal_view.rs",
-            "crates/fuxx/src/workspace_browser.rs",
+            "crates/fuxx/src/browser_host/pages.rs",
+            "crates/fuxx-browser-ui/src/state/",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/file_tab/mod.rs",
         ],
@@ -186,7 +188,6 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/workspace_menu.rs",
             "crates/fuxx/src/right_sidebar/",
             "crates/fuxx/src/files_panel/",
-            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx/src/file_tree.rs",
             "crates/fuxx-ui/src/components/name_input/mod.rs",
         ],
@@ -846,7 +847,7 @@ fn context_menu_chat() {
                             .iter()
                             .flat_map(|p| p.tabs.iter())
                             .any(|t| {
-                                crate::browser_tab_item::browser_of(t.data.as_ref())
+                                fuxx_browser_ui::tab::browser_of(t.data.as_ref())
                                     .and_then(|b| b.url.as_deref())
                                     == Some(CHAT_URL)
                             })
@@ -1449,7 +1450,7 @@ fn agent_queued_cancel() {
 /// file tab at its line; "A new tab in this pane" opens one in the terminal's pane; "Your
 /// default browser" hands it to the OS.
 fn link_opens_split() {
-    use crate::browser_settings::{BrowserSettings, OpenLinksIn};
+    use fuxx_browser_ui::settings::{BrowserSettings, OpenLinksIn};
     use std::cell::RefCell;
     use std::rc::Rc;
     let dir = fuxx_base::test_temp::dir("fuxx-ui-shots-links");
@@ -1502,7 +1503,7 @@ fn link_opens_split() {
                             .tabs
                             .iter()
                             .filter_map(|t| {
-                                crate::browser_tab_item::browser_of(t.data.as_ref())
+                                fuxx_browser_ui::tab::browser_of(t.data.as_ref())
                                     .and_then(|b| b.url.clone())
                             })
                             .collect();
@@ -1618,7 +1619,7 @@ fn link_opens_split() {
 /// (another file, `mailto:`) is refused (the shim then runs the real `open`); with
 /// "Your default browser" it goes to the OS.
 fn link_auto_open() {
-    use crate::browser_settings::{BrowserSettings, OpenLinksIn};
+    use fuxx_browser_ui::settings::{BrowserSettings, OpenLinksIn};
     use serde_json::json;
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -1658,7 +1659,7 @@ fn link_auto_open() {
                             .tabs
                             .iter()
                             .filter_map(|t| {
-                                crate::browser_tab_item::browser_of(t.data.as_ref())
+                                fuxx_browser_ui::tab::browser_of(t.data.as_ref())
                                     .and_then(|b| b.url.clone())
                             })
                             .collect();
@@ -1704,7 +1705,7 @@ fn link_auto_open() {
         let site = fuxx_base::test_temp::dir("my-app-site");
         std::fs::create_dir_all(&site).expect("the site folder");
         std::fs::write(site.join("index.html"), "<h1>my-app</h1>").expect("the page");
-        let page = crate::browser_url::page_url(&site.join("index.html")).expect("a page");
+        let page = fuxx_browser::address::page_url(&site.join("index.html")).expect("a page");
         assert_eq!(open(cx, json!({"url": page, "caller": id})), Ok(json!({})));
         let now = panes(cx);
         assert_eq!(
@@ -1764,7 +1765,7 @@ fn link_auto_open() {
                     .iter()
                     .flat_map(|p| &p.tabs)
                     .filter_map(|t| {
-                        crate::browser_tab_item::browser_of(t.data.as_ref())
+                        fuxx_browser_ui::tab::browser_of(t.data.as_ref())
                             .and_then(|b| b.url.clone())
                     })
                     .collect();

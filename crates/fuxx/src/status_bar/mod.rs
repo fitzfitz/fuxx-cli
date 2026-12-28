@@ -59,11 +59,11 @@ use std::time::Duration;
 
 use gpui::{AnyElement, Context, FontWeight, SharedString, TextStyle, Window, div, prelude::*, px};
 
-use crate::sidebar::tabular;
 use crate::window_settings::WindowSettings;
 use crate::workspace::Workspace;
 use fuxx_term::procs::ProgramState;
 use fuxx_term::status::{Status, age_label};
+use fuxx_ui::components::figures::tabular;
 use fuxx_ui::theme::tokens::size::STATUS_BAR;
 use fuxx_workspace::status::{Side, StatusItem, StatusPiece, fit};
 

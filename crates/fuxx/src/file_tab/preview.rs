@@ -4,6 +4,7 @@
 
 use super::*;
 use fuxx_ui::components::popup::{self, Placement};
+use fuxx_ui::icons::Icon;
 use fuxx_ui::theme::ActiveTheme;
 use fuxx_ui::theme::tokens::reader;
 use fuxx_ui::theme::tokens::size::TERMINAL_PADDING;
@@ -46,7 +47,7 @@ impl FileTab {
     /// the word, a triple-click the paragraph, ⇧ extends the one there is); anywhere else, the
     /// selection goes.
     fn preview_select_press(&mut self, e: &MouseDownEvent, cx: &mut Context<Self>) {
-        use crate::chat_select::{Pos, Sel, word_at};
+        use fuxx_ui::components::text_select::{Pos, Sel, word_at};
         let select = self.preview_select.clone();
         let Some(at) = select.pos_at(e.position, true) else {
             if select.sel().is_some() {
@@ -92,7 +93,9 @@ impl FileTab {
         if let (Some(s), Some(head)) = (select.sel(), select.pos_at(e.position, false))
             && s.head != head
         {
-            select.set(Some(crate::chat_select::Sel::new(s.anchor, head)));
+            select.set(Some(fuxx_ui::components::text_select::Sel::new(
+                s.anchor, head,
+            )));
             cx.notify();
         }
     }
@@ -1066,7 +1069,7 @@ impl FileTab {
             .occlude()
             .child(Self::icon_button(
                 "md-outline-button",
-                Glyph::Outline,
+                Icon::Outline,
                 "On this page",
                 open,
                 ui,

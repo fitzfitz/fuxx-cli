@@ -1,0 +1,39 @@
+[package]
+name = "fuxx-browser-ui"
+# The app's version, not its own: one binary, and what a core tells others is the app's.
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "fuxx's browser (Arch 4a, layer 3): its settings, the visited pages, the pages and windows it drives, the browser tab, where a link opens. Names no other feature."
+
+[dependencies]
+fuxx-base = { workspace = true }
+fuxx-browser = { workspace = true }
+fuxx-term = { workspace = true }
+fuxx-text = { workspace = true }
+fuxx-ui = { workspace = true }
+fuxx-wire = { workspace = true }
+fuxx-workspace = { workspace = true }
+alacritty_terminal = { workspace = true }
+gpui = { workspace = true }
+# The window's self-test (`fuxx __browser-probe`) runs an application of its own.
+gpui_platform = { workspace = true }
+futures = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+# WebKit, AppKit and Foundation through objc2, at the versions GPUI already locks.
+objc2 = { workspace = true }
+block2 = { workspace = true }
+objc2-app-kit = { workspace = true, features = ["std", "block2", "objc2-core-foundation", "NSActionCell", "NSAppearance", "NSApplication", "NSBitmapImageRep", "NSBox", "NSCell", "NSColor", "NSControl", "NSEvent", "NSGraphics", "NSGraphicsContext", "NSImage", "NSImageRep", "NSImageView", "NSLayoutAnchor", "NSLayoutConstraint", "NSResponder", "NSRunningApplication", "NSText", "NSTextField", "NSTextFieldCell", "NSTextView", "NSToolbar", "NSToolbarItem", "NSView", "NSWindow"] }
+objc2-foundation = { workspace = true, features = ["std", "block2", "NSArray", "NSData", "NSDate", "NSDictionary", "NSError", "NSGeometry", "NSNotification", "NSRunLoop", "NSString", "NSURL", "NSURLError", "NSURLRequest", "NSUserDefaults"] }
+objc2-web-kit = { workspace = true, features = ["std", "block2", "objc2-app-kit", "objc2-core-foundation", "WKError", "WKNavigation", "WKNavigationAction", "WKNavigationDelegate", "WKSnapshotConfiguration", "WKUIDelegate", "WKUserContentController", "WKUserScript", "WKWebView", "WKWebViewConfiguration", "WKWebsiteDataStore", "WKWindowFeatures"] }
+
+[features]
+# What the app's off-screen scenes set (its own `ui-shots` turns this on).
+ui-shots = []
+# `tab::saved`, the shorthand for a saved browser tab, for the app's tests.
+test-support = []
+
+[lints]
+workspace = true

@@ -23,6 +23,7 @@
 use crate::new_tab_menu::OpenNewTabMenu;
 use crate::rename_box::RenameBox;
 use crate::window_settings::{CONFIRM_CLOSE, WindowSettings};
+use fuxx_ui::components::drag_cursor::hold_closed_hand;
 use fuxx_ui::settings::row::OFF;
 use fuxx_ui::theme::ActiveTheme;
 use std::time::{Duration, Instant};
@@ -32,19 +33,19 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    Animation, AnimationExt, AnyElement, AnyView, App, Bounds, ClickEvent, Context, CursorStyle,
-    Div, DragMoveEvent, FontWeight, MouseButton, MouseDownEvent, Pixels, Point, ScrollHandle,
+    Animation, AnimationExt, AnyElement, AnyView, App, Bounds, ClickEvent, Context, Div,
+    DragMoveEvent, FontWeight, MouseButton, MouseDownEvent, Pixels, Point, ScrollHandle,
     SharedString, Window, canvas, div, prelude::*, px, relative,
 };
 
 use crate::block_view::BlockDrag;
 use crate::chrome_cache::BarPlace;
 use crate::restore::{Launch, SavedSession};
-use crate::sidebar_toggle::Tip;
 use crate::tab_facts::TabFacts;
 use crate::workspace::{At, Workspace};
 use crate::workspace_ssh::Place;
 use fuxx_term::status::{self, Status};
+use fuxx_ui::components::tip::Tip;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::MARK_MIN;
@@ -59,8 +60,6 @@ use fuxx_workspace::model::{Pane, PaneId, TabDrop, TabId};
 /// scrolls.
 pub const TAB_MIN_WIDTH: f32 = 100.0;
 pub const TAB_MAX_WIDTH: f32 = 220.0;
-/// A browser tab's title until it shows a page.
-pub const BROWSER_TITLE: &str = "New tab";
 
 /// What a tab's icon tile shows, left of its title (M11al: whatever its status; the status dot
 /// follows the title).
@@ -543,8 +542,6 @@ pub(crate) const BUTTON_GAP: f32 = 4.0;
 /// The gap between the split buttons and the right sidebar's after them.
 pub(crate) const SPLIT_TO_TOGGLE: f32 = 8.0;
 pub(crate) const BUTTONS_PAD: f32 = 10.0;
-/// The bars' line icons' box.
-pub(crate) const ICON: f32 = 12.0;
 
 impl Workspace {
     /// Tab `tab`'s tooltip at `now` (its age then); none for a tab gone.
@@ -920,8 +917,12 @@ impl Workspace {
                     .bg(hsla(ui.accent))
                     .with_animation(
                         ("pane-tab-flash", seq as usize),
-                        Animation::new(Duration::from_millis(crate::link_route::FLASH_MS)),
-                        |d, t| d.opacity(LINK_FLASH * crate::agent_chat::flash_strength(t)),
+                        Animation::new(Duration::from_millis(
+                            fuxx_ui::components::easing::FLASH_MS,
+                        )),
+                        |d, t| {
+                            d.opacity(LINK_FLASH * fuxx_ui::components::easing::flash_strength(t))
+                        },
                     )
             });
         let tab = div()
@@ -1329,17 +1330,6 @@ impl Workspace {
     }
 }
 
-/// A drag just starting (from `on_drag`) shows the closed hand anywhere in the window until it
-/// ends: GPUI takes a drag's cursor from the dragged element's own, which would also be its
-/// hover cursor (a tab's is the arrow), so it is set on the drag once GPUI has made it (right
-/// after `on_drag` returns). While a drag has a cursor, every element GPUI paints asks for it
-/// window-wide, over any element's own (a terminal's I-beam).
-pub(crate) fn hold_closed_hand(window: &Window, cx: &mut App) {
-    window.defer(cx, |window, cx| {
-        cx.set_active_drag_cursor_style(CursorStyle::ClosedHand, window);
-    });
-}
-
 /// One of a bar's buttons (M11al §4.6: `BUTTON` square, its `BUTTON_ICON` glyph): its icon
 /// faint until hovered; a disabled one stays faint and only says why. A `lit` one (the right
 /// sidebar's while it's open, + while its menu is) is drawn as hovered all the time: its icon
@@ -1413,24 +1403,6 @@ pub(crate) fn render_button(
             .tooltip(move |_, cx| -> AnyView { cx.new(|_| Tip(tip.into())).into() })
             .child(icon),
     )
-}
-
-/// The bars' line icons (the tab bars', the browser and file tabs' bars, the sidebar's and the
-/// panels'): the app's icon set, `icons::Icon` (Lucide outlines since 2026-11-20, your call:
-/// "find icon with outline no backgrounds… we need to have icon sets"; drawn here before).
-pub(crate) type Glyph = fuxx_ui::icons::Icon;
-
-/// `kind` in `color`, in a 12 px box.
-pub(crate) fn glyph(kind: Glyph, color: Rgb) -> Div {
-    footer_glyph(kind, color, ICON)
-}
-
-/// `kind` in `color`, in a `size` px box.
-pub(crate) fn footer_glyph(kind: Glyph, color: Rgb, size: f32) -> Div {
-    div()
-        .flex_none()
-        .size(px(size))
-        .child(fuxx_ui::icons::icon(kind, px(size), hsla(color)))
 }
 
 #[cfg(test)]

@@ -9,6 +9,7 @@ description = "fuxx's UI kit (Arch 3a, layer 2): the theme, tokens, icons, statu
 
 [dependencies]
 fuxx-base = { workspace = true }
+fuxx-git = { workspace = true }
 fuxx-term = { workspace = true }
 fuxx-text = { workspace = true }
 alacritty_terminal = { workspace = true }
@@ -19,8 +20,8 @@ futures = { workspace = true }
 # The macOS pieces (platform/): banners, the app icon, dragging out, Reduce motion, sounds.
 objc2 = { workspace = true }
 block2 = { workspace = true }
-objc2-foundation = { workspace = true, features = ["std", "block2", "NSArray", "NSBundle", "NSData", "NSError", "NSGeometry", "NSNotification", "NSOperation", "NSString", "NSURL"] }
-objc2-app-kit = { workspace = true, features = ["std", "block2", "objc2-core-foundation", "NSAccessibility", "NSApplication", "NSColor", "NSDragging", "NSDraggingItem", "NSDraggingSession", "NSEvent", "NSGraphics", "NSGraphicsContext", "NSImage", "NSPasteboard", "NSResponder", "NSSound", "NSStringDrawing", "NSView", "NSWindow", "NSWorkspace"] }
+objc2-foundation = { workspace = true, features = ["std", "block2", "NSArray", "NSBundle", "NSData", "NSDictionary", "NSError", "NSGeometry", "NSNotification", "NSOperation", "NSString", "NSURL"] }
+objc2-app-kit = { workspace = true, features = ["std", "block2", "objc2-core-foundation", "NSAccessibility", "NSApplication", "NSBitmapImageRep", "NSColor", "NSDragging", "NSDraggingItem", "NSDraggingSession", "NSEvent", "NSGraphics", "NSGraphicsContext", "NSImage", "NSImageRep", "NSPasteboard", "NSResponder", "NSSound", "NSStringDrawing", "NSView", "NSWindow", "NSWorkspace"] }
 objc2-user-notifications = { version = "0.3.2", default-features = false, features = ["std", "block2", "UNNotification", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationSettings", "UNNotificationTrigger", "UNUserNotificationCenter"] }
 
 [dev-dependencies]

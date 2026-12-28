@@ -601,7 +601,7 @@ impl Workspace {
             });
         let tip = |text: String| {
             move |_: &mut Window, cx: &mut gpui::App| -> AnyView {
-                cx.new(|_| crate::sidebar_toggle::Tip(text.clone().into()))
+                cx.new(|_| fuxx_ui::components::tip::Tip(text.clone().into()))
                     .into()
             }
         };
@@ -750,7 +750,7 @@ impl Workspace {
                     _ => d
                         .child(icon(
                             Icon::Check,
-                            px(crate::panel_kit::HEADER_ICON),
+                            px(fuxx_ui::components::panel_kit::HEADER_ICON),
                             hsla(if can { send_ink } else { off }),
                         ))
                         .child(SharedString::from(ready.clone())),

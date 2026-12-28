@@ -488,8 +488,7 @@ fn a_workspace_without_a_terminal_keeps_its_row_and_the_rows_below_keep_theirs()
     use fuxx_workspace::model::Model;
     let mut m = Model::new();
     let a = m.new_workspace(0, TerminalData::boxed(1)).unwrap();
-    let web =
-        crate::browser_tab_item::BrowserData::new(Some("http://localhost:3000".into())).boxed();
+    let web = fuxx_browser_ui::tab::BrowserData::new(Some("http://localhost:3000".into())).boxed();
     let b = m.new_workspace(1, web).unwrap();
     let c = m.new_workspace(2, TerminalData::boxed(2)).unwrap();
     m.focus_workspace(c.workspace);

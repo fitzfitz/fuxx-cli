@@ -18,8 +18,12 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/workspace_api.rs",
-            "crates/fuxx/src/workspace_browser.rs",
-            "crates/fuxx/src/browser_tab.rs",
+            "crates/fuxx/src/browser_host/commands.rs",
+            "crates/fuxx/src/browser_host/pages.rs",
+            "crates/fuxx-browser-ui/src/state/",
+            "crates/fuxx-browser-ui/src/tab/mod.rs",
+            "crates/fuxx-browser-ui/src/tab/bar.rs",
+            "crates/fuxx-browser-ui/src/tab/suggest.rs",
             "crates/fuxx-workspace/src/model/",
         ],
     },
@@ -60,8 +64,12 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx-workspace/src/model/",
-            "crates/fuxx/src/browser_tab.rs",
-            "crates/fuxx/src/workspace_browser.rs",
+            "crates/fuxx-browser-ui/src/tab/mod.rs",
+            "crates/fuxx-browser-ui/src/tab/bar.rs",
+            "crates/fuxx-browser-ui/src/tab/suggest.rs",
+            "crates/fuxx/src/browser_host/commands.rs",
+            "crates/fuxx/src/browser_host/pages.rs",
+            "crates/fuxx-browser-ui/src/state/",
             "crates/fuxx-agent/src/presets.rs",
             "crates/fuxx-term/src/ssh_target.rs",
             "crates/fuxx-term/src/procs.rs",
@@ -260,8 +268,8 @@ fn names_workspace(window: &mut Window, cx: &mut Context<Workspace>) -> (Workspa
     use std::path::Path;
     use std::time::Instant;
 
-    use crate::browser_tab::BarState;
     use crate::workspace::At;
+    use fuxx_browser_ui::tab::BarState;
     use fuxx_term::procs::ProgramState::{Prompt, Running};
 
     let mut ws = Workspace::for_shots(window, cx);
@@ -277,7 +285,7 @@ fn names_workspace(window: &mut Window, cx: &mut Context<Workspace>) -> (Workspa
     let npm = ws.open_shot_at(None, invitee, SHELL_TEXT, At::Tab(left), window, cx);
     let api = ws.open_shot_at(Some("api"), fuxx, AGENT_TEXT, At::Tab(left), window, cx);
     let url = Some(PAGE_URL.to_string());
-    let page = crate::browser_tab_item::BrowserData::new(url.clone()).boxed();
+    let page = fuxx_browser_ui::tab::BrowserData::new(url.clone()).boxed();
     let opened = ws.model.split(left, Axis::Row, page).expect("split");
     ws.sync();
     ws.make_missing_views(window, cx);

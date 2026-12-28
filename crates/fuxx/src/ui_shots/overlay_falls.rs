@@ -24,7 +24,7 @@ pub(super) const SCENES: &[Scene] = &[Scene {
     sources: &[
         "crates/fuxx/src/workspace.rs",
         "crates/fuxx/src/rename_box.rs",
-        "crates/fuxx/src/browser_tab_item.rs",
+        "crates/fuxx/src/browser_host/tab_item.rs",
         "crates/fuxx-workspace/src/overlay/mod.rs",
         "crates/fuxx-workspace/src/overlay/slot.rs",
     ],
@@ -48,7 +48,7 @@ fn overlay_falls() {
             .update_window(window, |_, window, cx| {
                 ws.update(cx, |ws, cx| {
                     let focused = ws.model.focused_tab().expect("a focused tab");
-                    let page = crate::browser_tab_item::BrowserData::new(None).boxed();
+                    let page = fuxx_browser_ui::tab::BrowserData::new(None).boxed();
                     let opened = (ws.model.new_workspace(1, page)).expect("a page's workspace");
                     ws.model.select_tab(focused);
                     ws.sync();

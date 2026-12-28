@@ -62,7 +62,7 @@ impl AgentTab {
                 .with_animation(
                     "agent-box-menu-open",
                     Animation::new(std::time::Duration::from_millis(120))
-                        .with_easing(crate::agent_top::ease_out_cubic),
+                        .with_easing(fuxx_ui::components::easing::ease_out_cubic),
                     |d, t| d.opacity(t).mt(px(4. * (1. - t))),
                 )
         });
@@ -778,7 +778,7 @@ impl AgentTab {
             "plan-popover",
             content,
             crate::agent_box::PLAN_WIDTH,
-            MenuPlace::Right(crate::card_view::EDGE),
+            MenuPlace::Right(fuxx_ui::components::folder_tab::EDGE),
             cx,
         )
     }

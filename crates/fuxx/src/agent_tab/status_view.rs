@@ -14,8 +14,8 @@ use gpui::{
 use super::{AgentTab, BLACK, Colors, MARK};
 use crate::agent_box::BoxMenu;
 use crate::agent_status_line::{Chip, ChipKind, ChipState};
-use crate::mark_view::MarkView;
 use fuxx_term::status::Status;
+use fuxx_ui::marks::mark_view::MarkView;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
 
@@ -190,7 +190,7 @@ impl AgentTab {
                 .h(px(20.))
                 .px(px(6.))
                 .rounded(px(6.))
-                .font_features(crate::sidebar::tabular())
+                .font_features(fuxx_ui::components::figures::tabular())
                 .text_color(hsla(ink))
                 .cursor_pointer()
                 .hover(move |s| s.bg(hsla(hover_bg)).text_color(hsla(hover_ink)))

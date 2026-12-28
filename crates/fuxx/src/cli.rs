@@ -5,8 +5,8 @@ use std::collections::{HashMap, HashSet};
 
 use serde_json::{Map, Value, json};
 
-use crate::browser_js::render_outline;
 use fuxx_base::text::plain_text;
+use fuxx_browser::scripts::render_outline;
 use fuxx_term::keys::key_bytes;
 use fuxx_wire::scripting::Request;
 
@@ -368,7 +368,7 @@ fn parse_link(args: &[String], caller: Option<u64>) -> Result<Cli, String> {
     // its `file://` address, its `..` and links resolved when it is there.
     let path = std::path::Path::new(url);
     let page = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    let url = crate::browser_url::page_url(&page)
+    let url = fuxx_browser::address::page_url(&page)
         .filter(|_| path.is_absolute())
         .unwrap_or_else(|| url.clone());
     let mut params = Map::new();

@@ -1,5 +1,6 @@
 use super::*;
 use crate::terminal_layout::{TerminalData, terminal_in};
+use fuxx_browser_ui::tab::BROWSER_TITLE;
 use fuxx_ui::theme::Theme;
 
 #[test]
@@ -122,7 +123,7 @@ fn a_terminal_keeps_its_icon_whatever_its_status_a_browser_a_globe() {
     // `bar_tabs_follow_the_pane_in_order_with_titles_icons_and_the_active_one`).
     // A browser's, as its kind tells the bar (Arch 3b).
     assert_eq!(
-        crate::browser_tab_item::browser_facts(None).icon,
+        crate::browser_host::tab_item::browser_facts(None).icon,
         TabIcon::Globe
     );
 }
@@ -169,7 +170,7 @@ fn bar_tabs_follow_the_pane_in_order_with_titles_icons_and_the_active_one() {
             },
             fuxx_workspace::model::Tab {
                 id: TabId(11),
-                data: crate::browser_tab_item::BrowserData::new(None).boxed(),
+                data: fuxx_browser_ui::tab::BrowserData::new(None).boxed(),
             },
             fuxx_workspace::model::Tab {
                 id: TabId(12),
@@ -190,7 +191,7 @@ fn bar_tabs_follow_the_pane_in_order_with_titles_icons_and_the_active_one() {
                 Some(1) => terminal(1, ("shell", None), Status::Idle, 0, now),
                 Some(2) => terminal(2, ("claude", None), Status::Waiting, 95, now),
                 Some(id) => crate::terminal_tab_item::terminal_facts(id, None),
-                None => crate::browser_tab_item::browser_facts(None),
+                None => crate::browser_host::tab_item::browser_facts(None),
             })
         },
         now,
@@ -229,14 +230,14 @@ fn a_tab_is_marked_as_its_kind_says() {
         id: fuxx_workspace::model::PaneId(1),
         tabs: vec![fuxx_workspace::model::Tab {
             id: TabId(10),
-            data: crate::browser_tab_item::BrowserData::new(None).boxed(),
+            data: fuxx_browser_ui::tab::BrowserData::new(None).boxed(),
         }],
         active: TabId(10),
     };
     let facts = crate::tab_facts::TabFacts {
         mark: Some((crate::sidebar::AGENT_MARK, 4)),
         attachable: true,
-        ..crate::browser_tab_item::browser_facts(None)
+        ..crate::browser_host::tab_item::browser_facts(None)
     };
     let tabs = bar_tabs(&pane, |_, _| Some(facts.clone()), std::time::Instant::now());
     assert_eq!(tabs[0].mark, Some((crate::sidebar::AGENT_MARK, 4)));
@@ -626,11 +627,11 @@ fn a_browser_tab_shows_its_page_s_title() {
         tabs: vec![
             fuxx_workspace::model::Tab {
                 id: TabId(10),
-                data: crate::browser_tab_item::BrowserData::new(None).boxed(),
+                data: fuxx_browser_ui::tab::BrowserData::new(None).boxed(),
             },
             fuxx_workspace::model::Tab {
                 id: TabId(11),
-                data: crate::browser_tab_item::BrowserData::new(Some("https://docs.rs/".into()))
+                data: fuxx_browser_ui::tab::BrowserData::new(Some("https://docs.rs/".into()))
                     .boxed(),
             },
         ],
@@ -639,7 +640,7 @@ fn a_browser_tab_shows_its_page_s_title() {
     let page = |tab| (tab == TabId(11)).then_some("Docs.rs");
     let tabs = bar_tabs(
         &pane,
-        |tab, _| Some(crate::browser_tab_item::browser_facts(page(tab))),
+        |tab, _| Some(crate::browser_host::tab_item::browser_facts(page(tab))),
         std::time::Instant::now(),
     );
     let titles: Vec<&str> = tabs.iter().map(|t| t.title.as_ref()).collect();

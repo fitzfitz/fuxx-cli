@@ -4,8 +4,8 @@
 use gpui::{App, IntoElement, ParentElement, Styled, div, px};
 
 use crate::agent_sessions::{Scope, header_count};
-use crate::panel_kit::{EDGE, SMALL};
 use crate::workspace::Workspace;
+use fuxx_ui::components::panel_kit::{EDGE, SMALL};
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 
@@ -46,7 +46,7 @@ impl Workspace {
                 .child(mark)
                 .child(
                     div()
-                        .text_size(px(crate::panel_kit::NAME))
+                        .text_size(px(fuxx_ui::components::panel_kit::NAME))
                         .font_weight(gpui::FontWeight::SEMIBOLD)
                         .text_color(hsla(ui.text))
                         .child(info.label),

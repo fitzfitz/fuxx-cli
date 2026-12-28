@@ -19,7 +19,6 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx-ui/src/marks/status_mark.rs",
-            "crates/fuxx/src/mark_view.rs",
             "crates/fuxx-term/src/procs.rs",
         ],
     },

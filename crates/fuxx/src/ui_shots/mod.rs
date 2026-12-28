@@ -771,10 +771,8 @@ fn tab_bar_workspace(
         ws.open_shot_tab(s.name, project, s.text, window, cx);
     }
     let pane = ws.model.focused_pane().expect("a pane");
-    ws.model.add_tab(
-        pane,
-        crate::browser_tab_item::BrowserData::new(None).boxed(),
-    );
+    ws.model
+        .add_tab(pane, fuxx_browser_ui::tab::BrowserData::new(None).boxed());
     ws.sync();
     ws.open_shot_session("tests", project, SHELL_TEXT, Some(Axis::Row), window, cx);
     let tests = shot("tests", API, Status::Done, 720, "");
@@ -844,7 +842,7 @@ const PAGE_TITLE: &str = "Acme dashboard";
 /// A workspace for the browser tab scenes: api's terminal on the left; on the right, focused, a
 /// browser tab on `PAGE_URL` (`loading`: still loading, so its third button is stop).
 fn browser_workspace(loading: bool, window: &mut Window, cx: &mut Context<Workspace>) -> Workspace {
-    use crate::browser_tab::BarState;
+    use fuxx_browser_ui::tab::BarState;
 
     let mut ws = Workspace::for_shots(window, cx);
     ws.sidebar.hint_dismissed = true;
@@ -857,7 +855,7 @@ fn browser_workspace(loading: bool, window: &mut Window, cx: &mut Context<Worksp
         .split(
             pane,
             Axis::Row,
-            crate::browser_tab_item::BrowserData::new(url.clone()).boxed(),
+            fuxx_browser_ui::tab::BrowserData::new(url.clone()).boxed(),
         )
         .expect("split");
     ws.sync();

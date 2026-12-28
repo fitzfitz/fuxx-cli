@@ -15,7 +15,7 @@ use gpui::{
 use super::super::side::{RowClick, menu_case, pick_toggle, row_click};
 use super::super::tidy::ListRow;
 use super::group::SessionsGroup;
-use crate::panel_kit::{EDGE, NAME, SMALL};
+use fuxx_ui::components::panel_kit::{EDGE, NAME, SMALL};
 use fuxx_ui::icons::{Icon, icon};
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
@@ -214,7 +214,7 @@ impl SessionsGroup {
             .justify_center()
             .hover(move |s| s.bg(hsla(ui.side_tab_hover)))
             .tooltip(move |_, cx| -> AnyView {
-                cx.new(|_| crate::sidebar_toggle::Tip(tip.into())).into()
+                cx.new(|_| fuxx_ui::components::tip::Tip(tip.into())).into()
             })
             .child(icon(glyph, px(GLYPH), hsla(ink)))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())

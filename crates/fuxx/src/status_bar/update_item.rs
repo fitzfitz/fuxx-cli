@@ -7,9 +7,9 @@ use gpui::{
 };
 
 use super::text_width;
-use crate::tab_bar::{Glyph, glyph};
 use crate::updater::{self, UpdateButton};
 use crate::workspace::Workspace;
+use fuxx_ui::icons::{Icon, glyph};
 use fuxx_ui::theme::hsla;
 use fuxx_workspace::status::{Form, Side, StatusItem, StatusPiece};
 
@@ -100,7 +100,7 @@ fn render_pill(label: UpdateButton, cx: &mut Context<Workspace>) -> impl IntoEle
         .bg(hsla(UPDATE_FILL))
         .font_weight(FontWeight::MEDIUM)
         .text_color(hsla(UPDATE_TEXT))
-        .child(glyph(Glyph::Package, UPDATE_TEXT))
+        .child(glyph(Icon::Package, UPDATE_TEXT))
         .child(
             div()
                 .flex_none()

@@ -1,7 +1,7 @@
 # fuxx's Cargo workspace (a virtual manifest since Arch 1, 2026-12-09): the app is crates/fuxx
 # (the default member, so `cargo build` / `cargo run` / `cargo test` here act on it); GPUI-free
 # parts are crates beside it (note 50, rule 5), built into the one `fuxx` binary; xtask holds the
-# repo tasks (`cargo xtask size`, `cargo xtask tidy`). A release bumps the version below.
+# repo tasks (`cargo xtask size`, `tidy`, `cycle`). A release bumps the version below.
 [workspace]
 members = ["crates/*", "xtask"]
 default-members = ["crates/fuxx"]
@@ -18,6 +18,8 @@ fuxx-acp = { path = "crates/fuxx-acp" }
 fuxx-agent = { path = "crates/fuxx-agent" }
 fuxx-codex = { path = "crates/fuxx-codex" }
 fuxx-base = { path = "crates/fuxx-base" }
+fuxx-browser = { path = "crates/fuxx-browser" }
+fuxx-browser-ui = { path = "crates/fuxx-browser-ui" }
 fuxx-calls = { path = "crates/fuxx-calls" }
 fuxx-plugins = { path = "crates/fuxx-plugins" }
 fuxx-wire = { path = "crates/fuxx-wire" }
@@ -32,6 +34,9 @@ fuxx-workspace = { path = "crates/fuxx-workspace" }
 # to one Zed commit, here once for the app and the UI kit. Bump the rev deliberately (see
 # docs/03-Tech-Stack/30 - Tech Stack.md).
 gpui = { git = "https://github.com/zed-industries/zed", rev = "1d2a4b3f7f194184dccadfa7a091d16a06482752" }
+# Its application loop and macOS platform, for the app and the browser's self-test; font-kit: without it GPUI renders no
+# text on macOS; runtime_shaders: compile Metal shaders at startup instead of build time, so full Xcode is not needed.
+gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "1d2a4b3f7f194184dccadfa7a091d16a06482752", features = ["font-kit", "runtime_shaders"] }
 serde = "1.0.228"
 serde_json = "1.0.150"
 # Telegram Bot API types and the blocking `TelegramApi` trait only (M11bh); fuxx runs the calls on curl.
@@ -49,6 +54,7 @@ objc2 = "0.6.4"
 objc2-foundation = { version = "0.3.2", default-features = false }
 block2 = "0.6.2"
 objc2-app-kit = { version = "0.3.2", default-features = false }
+objc2-web-kit = { version = "0.3.2", default-features = false }
 similar = { version = "3.2.1", default-features = false, features = ["std", "inline"] }
 syntect = { version = "5.3", default-features = false, features = ["parsing", "regex-fancy"] }
 two-face = { version = "0.5", default-features = false, features = ["syntect-fancy"] }

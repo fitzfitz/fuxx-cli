@@ -10,13 +10,13 @@ use fuxx_ui::settings::row::SettingRow;
 
 use super::own_rows::{self as own, OwnRow};
 use crate::agent_settings as agents;
-use crate::browser_settings as browser;
 use crate::session_settings as sessions;
 use crate::temp_files::TEMP_KEEP;
 use crate::terminal_settings as terminal;
 use crate::update_settings::CHECK_UPDATES;
 use crate::usage_ping::USAGE_PING;
 use crate::window_settings as window;
+use fuxx_browser_ui::settings as browser;
 
 /// A part of Preferences, shown on its own beside the section list.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]

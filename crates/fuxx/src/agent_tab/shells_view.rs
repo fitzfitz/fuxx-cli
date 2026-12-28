@@ -15,10 +15,10 @@ use super::{AgentTab, AgentTabEvent, BLACK, Colors, MARK};
 use crate::agent_box::BoxMenu;
 use crate::agent_box::menus::MenuPlace;
 use crate::appearance::Appearance;
-use crate::mark_view::MarkView;
 use fuxx_agent::agent_shells::{Shell, Tone, banner_words, last_line, read_tail, tab_words};
 use fuxx_agent::providers::{Action, ShellEnd};
 use fuxx_term::status::Status;
+use fuxx_ui::marks::mark_view::MarkView;
 use fuxx_ui::theme::hsla;
 
 /// The popover's width (a row carries a command and an output line).
@@ -227,7 +227,7 @@ impl AgentTab {
             "shells-popover",
             content,
             SHELLS_WIDTH,
-            MenuPlace::Right(crate::card_view::EDGE),
+            MenuPlace::Right(fuxx_ui::components::folder_tab::EDGE),
             cx,
         )
     }
@@ -279,7 +279,7 @@ impl AgentTab {
                 .hover(move |s| s.bg(hsla(ui.row_hover)))
                 .child(div().size(px(8.)).rounded(px(1.5)).bg(hsla(ui.text_dim)))
                 .tooltip(|_, cx| {
-                    cx.new(|_| crate::sidebar_toggle::Tip("Stop this shell".into()))
+                    cx.new(|_| fuxx_ui::components::tip::Tip("Stop this shell".into()))
                         .into()
                 })
                 .on_mouse_down(

@@ -368,7 +368,7 @@ impl AgentTab {
                                                                 })
                                                                 .tooltip(move |_, cx| {
                                                                     cx.new(|_| {
-                                                                        crate::sidebar_toggle::Tip(
+                                                                        fuxx_ui::components::tip::Tip(
                                                                             tip.clone(),
                                                                         )
                                                                     })
@@ -476,7 +476,7 @@ impl AgentTab {
                             .child(div().flex_1())
                             .child(
                                 div()
-                                    .font_features(crate::sidebar::tabular())
+                                    .font_features(fuxx_ui::components::figures::tabular())
                                     .text_color(hsla(c.panel_dim))
                                     .child(SharedString::from(format!("{done} of {}", list.len()))),
                             )
@@ -595,7 +595,7 @@ impl AgentTab {
                             .id(SharedString::from(format!("permission-answer-{ix}")))
                             .when(withdrawn, |d| {
                                 d.tooltip(move |_, cx| {
-                                    cx.new(|_| crate::sidebar_toggle::Tip(tip.clone().into()))
+                                    cx.new(|_| fuxx_ui::components::tip::Tip(tip.clone().into()))
                                         .into()
                                 })
                             })
@@ -1229,10 +1229,14 @@ fn selectable(
     child: AnyElement,
 ) -> AnyElement {
     match &look.draw.select {
-        Some((state, wash)) => {
-            crate::chat_select::SelectableText::new(state.clone(), text, layout, child, *wash)
-                .into_any_element()
-        }
+        Some((state, wash)) => fuxx_ui::components::text_select::SelectableText::new(
+            state.clone(),
+            text,
+            layout,
+            child,
+            *wash,
+        )
+        .into_any_element(),
         None => child,
     }
 }
@@ -1256,7 +1260,7 @@ pub(super) fn right_words(words: String, ink: Rgb) -> gpui::Div {
         .min_w(px(0.))
         .max_w(relative(0.4))
         .truncate()
-        .font_features(crate::sidebar::tabular())
+        .font_features(fuxx_ui::components::figures::tabular())
         .text_color(hsla(ink))
         .child(SharedString::from(words))
 }
@@ -1266,12 +1270,16 @@ pub(super) fn right_words(words: String, ink: Rgb) -> gpui::Div {
 pub(super) fn tool_chevron(openable: bool, rest: Rgb, hover: Rgb) -> gpui::Div {
     div()
         .flex_none()
-        .size(px(crate::panel_kit::CHEVRON))
+        .size(px(fuxx_ui::components::panel_kit::CHEVRON))
         .when(openable, |d| {
             let (rest, hover) = (hsla(rest), hsla(hover));
             d.child(
-                icon(Icon::ChevronRight, px(crate::panel_kit::CHEVRON), rest)
-                    .group_hover("agent-tool-row", move |s| s.text_color(hover)),
+                icon(
+                    Icon::ChevronRight,
+                    px(fuxx_ui::components::panel_kit::CHEVRON),
+                    rest,
+                )
+                .group_hover("agent-tool-row", move |s| s.text_color(hover)),
             )
         })
 }

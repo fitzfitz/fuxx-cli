@@ -4,7 +4,7 @@
 
 use std::time::{Duration, Instant};
 
-use crate::agent_top::ease_out_cubic;
+use fuxx_ui::components::easing::ease_out_cubic;
 
 /// How long an opening and a folding take.
 pub(crate) const OPEN_MS: u64 = 200;

@@ -30,7 +30,7 @@ fn a_file_without_the_right_sidebar_opens_it_closed_and_300_wide() {
 fn a_tab_is_followed_as_its_kind_says() {
     let terminal = crate::terminal_tab_item::terminal_facts(7, None);
     assert_eq!(terminal.follow, Follow::Terminal(7));
-    let page = crate::browser_tab_item::browser_facts(None);
+    let page = crate::browser_host::tab_item::browser_facts(None);
     assert_eq!(page.follow, Follow::Keep);
 }
 

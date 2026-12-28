@@ -327,8 +327,6 @@ pub enum Counted {
     SidebarRows,
     /// `Window::set_window_title`, from `Workspace::render`.
     WindowTitle,
-    /// A `MarkView` (M11p Task 6): one status mark, every one counted together.
-    Mark,
 }
 
 #[cfg(feature = "ui-shots")]
@@ -337,7 +335,7 @@ mod counters {
 
     use super::Counted;
 
-    static COUNTS: [AtomicU64; 8] = [const { AtomicU64::new(0) }; 8];
+    static COUNTS: [AtomicU64; 7] = [const { AtomicU64::new(0) }; 7];
 
     pub fn bump(c: Counted) {
         COUNTS[c as usize].fetch_add(1, Ordering::Relaxed);

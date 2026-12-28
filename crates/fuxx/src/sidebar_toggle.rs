@@ -5,12 +5,11 @@
 //! on, the sidebar slides in or out over 160 ms (`shown_fraction`); the pane column takes its
 //! final width at once, so the terminals re-fit one time and not on every frame of the slide.
 
-use fuxx_ui::theme::ActiveTheme;
+use fuxx_ui::components::tip::Tip;
 use std::time::{Duration, Instant};
 
 use gpui::{
-    AnyElement, AnyView, Context, Div, MouseButton, MouseDownEvent, SharedString, Stateful, Window,
-    div, prelude::*, px,
+    AnyElement, AnyView, Context, Div, MouseButton, MouseDownEvent, Stateful, div, prelude::*, px,
 };
 
 use crate::workspace::Workspace;
@@ -109,74 +108,6 @@ pub fn tooltip_text(hidden: bool) -> &'static str {
     } else {
         "Hide sidebar (⌘\\)"
     }
-}
-
-/// The tooltip's view.
-pub(crate) struct Tip(pub SharedString);
-
-/// ui-shots only: the text of the tooltip drawn last, for the scenes to read.
-#[cfg(feature = "ui-shots")]
-pub(crate) static SHOWN_TIP: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
-
-/// The widest a tooltip gets (chore 2026-12-08: a long one spread across the screen); its
-/// side padding.
-pub(crate) const TIP_MAX: f32 = 420.0;
-const TIP_PAD_X: f32 = 8.0;
-
-/// Whether a tooltip whose widest line is `widest` pt wide wraps at `TIP_MAX`: when it, its
-/// padding and its 1 pt edges wouldn't fit.
-pub(crate) fn tip_wraps(widest: f32) -> bool {
-    widest + 2.0 * TIP_PAD_X + 2.0 > TIP_MAX
-}
-
-impl Render for Tip {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(feature = "ui-shots")]
-        if let Ok(mut shown) = SHOWN_TIP.lock() {
-            *shown = Some(self.0.to_string());
-        }
-        let ui = cx.theme().ui();
-        // GPUI lays a tooltip out at its least width, so wrapping text would break at every
-        // word: one line (its own lines) while it fits, else wrapped at `TIP_MAX`.
-        let style = window.text_style();
-        let size = px(fuxx_ui::theme::tokens::text::META);
-        let widest = self
-            .0
-            .lines()
-            .map(|line| {
-                let run = style.to_run(line.len());
-                let shaped = window.text_system().shape_line(
-                    SharedString::from(line.to_string()),
-                    size,
-                    &[run],
-                    None,
-                );
-                f32::from(shaped.width)
-            })
-            .fold(0.0, f32::max);
-        let tip = tip_box(self.0.clone(), &ui);
-        if tip_wraps(widest) {
-            tip.whitespace_normal().w(px(TIP_MAX))
-        } else {
-            tip
-        }
-    }
-}
-
-/// A tooltip's box with `text` (also drawn in place, as the Changes bar's tooltips above
-/// their buttons are, M11v).
-pub(crate) fn tip_box(text: SharedString, ui: &UiColors) -> Div {
-    div()
-        .px(px(TIP_PAD_X))
-        .py(px(4.0))
-        .rounded(px(6.0))
-        .bg(hsla(ui.panel))
-        .border_1()
-        .border_color(hsla(ui.panel_border))
-        .text_size(px(fuxx_ui::theme::tokens::text::META))
-        .text_color(hsla(ui.text))
-        .whitespace_nowrap()
-        .child(text)
 }
 
 /// The icon: the icon set's panel-left, dim, full on hover of the button.

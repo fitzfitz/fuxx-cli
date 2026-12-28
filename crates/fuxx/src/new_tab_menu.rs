@@ -18,18 +18,18 @@ use gpui::{
 
 use crate::agent_detect::Found;
 use crate::agent_settings::PresetSettings;
-use crate::browser_history::{self, BrowserHistory};
-use crate::browser_settings::BrowserSettings;
 use crate::palette_items::Scope;
 use crate::restore::{Launch, SavedSession};
-use crate::sidebar_toggle::Tip;
 use crate::tab_bar::TabIcon;
 use crate::workspace::{At, Workspace};
 use fuxx_agent::presets::{MAX_PRESETS, Preset};
+use fuxx_browser_ui::history::{self, BrowserHistory};
+use fuxx_browser_ui::settings::BrowserSettings;
 use fuxx_text::fuzzy::fuzzy;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::components::overlay_panel;
 use fuxx_ui::components::scrollbar::{self, Axis as ScrollAxis};
+use fuxx_ui::components::tip::Tip;
 use fuxx_ui::icons::Icon;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
@@ -60,7 +60,7 @@ pub enum NewTabPlan {
 pub fn plan_like(shown: Option<&dyn TabData>, local: bool) -> NewTabPlan {
     let agent = shown.and_then(crate::agent_tab::tab_item::agent_of);
     match (shown, agent) {
-        (Some(data), _) if crate::browser_tab_item::is_browser(data) => NewTabPlan::Browser,
+        (Some(data), _) if fuxx_browser_ui::tab::is_browser(data) => NewTabPlan::Browser,
         (_, Some(a)) if local => {
             let (provider, cwd, model, effort) = (&a.provider, &a.cwd, &a.model, &a.effort);
             match fuxx_agent::providers::by_name(provider) {
@@ -214,11 +214,11 @@ pub fn results(query: &str, s: &Sources) -> Vec<Line> {
             lines.extend(rows.into_iter().map(Line::Row));
         }
     };
-    let url = browser_history::enter_target(q).ok().map(|url| {
-        let label = if browser_history::looks_like_address(q) {
+    let url = history::enter_target(q).ok().map(|url| {
+        let label = if history::looks_like_address(q) {
             format!("Open {q}")
         } else {
-            browser_history::search_label(q)
+            history::search_label(q)
         };
         plain(Item::Url(url), Icon::Globe, label)
     });
@@ -1029,7 +1029,9 @@ impl NewTabMenu {
                 Line::Row(row) => self.result_row(at, row, ui, cx),
             })
             .collect();
-        let max_h = crate::palette::list_max_height(f32::from(window.viewport_size().height));
+        let max_h = fuxx_ui::components::pick_rows::list_max_height(f32::from(
+            window.viewport_size().height,
+        ));
         div()
             .id("new-tab-menu-results")
             .flex()
@@ -1078,7 +1080,10 @@ impl NewTabMenu {
                     .min_w(px(0.0))
                     .truncate()
                     .text_color(hsla(ink))
-                    .child(crate::palette::highlighted(&row.label, &row.positions)),
+                    .child(fuxx_ui::components::pick_rows::highlighted(
+                        &row.label,
+                        &row.positions,
+                    )),
             )
             .children(row.meta.clone().map(|meta| {
                 div()
@@ -1136,7 +1141,7 @@ fn history_for(query: &str, cx: &mut App) -> Vec<(String, String)> {
     let now = fuxx_base::clock::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
-    browser_history::suggest(BrowserHistory::list(cx), query, now)
+    history::suggest(BrowserHistory::list(cx), query, now)
         .into_iter()
         .take(HISTORY_RESULTS)
         .map(|v| (v.url.clone(), v.title.clone()))
@@ -1385,7 +1390,7 @@ impl Workspace {
             return;
         }
         self.new_menu.history_loading = true;
-        let read = cx.background_spawn(async { browser_history::read_file() });
+        let read = cx.background_spawn(async { history::read_file() });
         cx.spawn(async move |this, cx| {
             let list = read.await;
             let _ = this.update(cx, |ws, cx| {

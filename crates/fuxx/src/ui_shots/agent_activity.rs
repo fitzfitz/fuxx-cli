@@ -1211,8 +1211,8 @@ fn corner_step_meets_the_line(
         }
         y += device;
     }
-    let mut x = edge_x - crate::terminal_view::TAB_STEP;
-    while x < edge_x - crate::terminal_view::TAB_STEP / 2.0 {
+    let mut x = edge_x - fuxx_ui::components::folder_tab::TAB_STEP;
+    while x < edge_x - fuxx_ui::components::folder_tab::TAB_STEP / 2.0 {
         let p = super::pixel_at(&shot, size, x, line_y);
         assert!(
             super::near(p, c.outer_edge),

@@ -33,21 +33,12 @@ mod api_client;
 mod api_server;
 mod app_log;
 mod appearance;
-mod auto_open;
 mod block_view;
 mod branch_switcher;
-mod browser;
-mod browser_history;
-mod browser_js;
-mod browser_settings;
-mod browser_tab;
-mod browser_tab_item;
-mod browser_tabs_state;
-mod browser_url;
+mod browser_host;
 mod card_view;
 mod changed_files;
 mod changes_panel;
-mod chat_select;
 mod chrome_cache;
 mod cli;
 mod code_ask;
@@ -58,6 +49,9 @@ mod corner_tabs;
 mod daemon_host;
 mod edit_ledger_global;
 mod edit_notes;
+#[cfg(test)]
+#[path = "feature_crates_tests.rs"]
+mod feature_crates;
 mod file_tab;
 mod file_tree;
 mod files_menu;
@@ -74,10 +68,7 @@ mod host_picker;
 mod lane_follow;
 #[cfg(test)]
 mod layout_test_kit;
-mod link_opens;
-mod link_route;
 mod logos;
-mod mark_view;
 mod marks_state;
 mod mcp;
 mod md_preview;
@@ -89,9 +80,7 @@ mod notifier;
 mod palette;
 mod palette_files;
 mod palette_items;
-mod pane_browser;
 mod pane_tab_menu;
-mod panel_kit;
 mod panes;
 mod plan_progress;
 mod plugins;
@@ -121,7 +110,6 @@ mod source_scan;
 mod status_bar;
 mod status_change;
 mod storage;
-mod stroke_stamps;
 mod switcher;
 mod tab_bar;
 mod tab_calls;
@@ -152,7 +140,6 @@ mod workspace;
 mod workspace_accounts;
 mod workspace_agent;
 mod workspace_api;
-mod workspace_browser;
 mod workspace_command;
 mod workspace_daemon;
 mod workspace_flying;
@@ -167,6 +154,7 @@ mod workspace_tabs;
 use crate::agent_settings::PresetSettings;
 use crate::scripting_state::ScriptingSettings;
 use crate::session_settings::SessionSettings;
+use fuxx_browser::open_shims;
 use std::io::{IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
 
@@ -268,6 +256,7 @@ pub(crate) fn new_bindings() -> [KeyBinding; 3] {
 const MENU_KEY: &str = "\u{f735}";
 
 pub(crate) fn key_bindings() -> Vec<KeyBinding> {
+    use fuxx_browser_ui::tab as browser_tab;
     let mut bindings = vec![
         KeyBinding::new("cmd-q", Quit, None),
         KeyBinding::new("cmd-,", OpenPreferences, None),
@@ -1125,15 +1114,15 @@ fn main() {
         .ok()
         .and_then(|s| s.strip_prefix('s')?.parse().ok());
     // An agent tab's process (`FUXX_AGENT_TAB`): its `fuxx link open` opens beside that tab.
-    let agent = std::env::var(auto_open::AGENT_VAR).ok();
+    let agent = std::env::var(open_shims::AGENT_VAR).ok();
     match cli::parse(&args, caller).map(|c| cli::with_agent(c, agent.as_deref())) {
         Ok(Cli::Gui) => {}
         Ok(Cli::Help(usage)) => {
             print!("{usage}");
             std::process::exit(0);
         }
-        Ok(Cli::BrowserProbe) => browser::run_probe(),
-        Ok(Cli::PaneBrowserProbe) => pane_browser::run_probe(),
+        Ok(Cli::BrowserProbe) => fuxx_browser_ui::window::probe::run_probe(),
+        Ok(Cli::PaneBrowserProbe) => browser_host::probe::run_probe(),
         Ok(Cli::Mcp) => std::process::exit(mcp::run(client_socket(), caller)),
         Ok(Cli::TabTools) => std::process::exit(tab_tools::run()),
         Ok(Cli::Daemon(command)) => std::process::exit(run_daemon(command)),
@@ -1159,7 +1148,7 @@ fn main() {
     // missing or changed. A failure is logged and leaves it off.
     shell_integration::setup();
     // And the auto-open shims (`open`, `xdg-open`, `$BROWSER`), written only when changed.
-    auto_open::setup();
+    open_shims::setup();
     // Clicks on fuxx's banners, heard from before the app runs (a click that opened fuxx comes
     // as it starts), wait here for the workspace (from the app bundle only).
     let (clicked, clicks) = futures::channel::mpsc::unbounded();
@@ -1323,7 +1312,7 @@ fn main() {
             // The marks stop animating while this window can't be seen.
             reduce_motion::watch_window(&windows_before, cx);
             // Browser tabs' pages go in this window, over GPUI's view.
-            match pane_browser::NativeWindow::find(&windows_before) {
+            match fuxx_browser_ui::pane::NativeWindow::find(&windows_before) {
                 Some(native) => cx.set_global(native),
                 None => eprintln!(
                     "[fuxx] browser: the main window wasn't found; browser tabs show no page"

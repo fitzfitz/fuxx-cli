@@ -9,6 +9,7 @@
 
 use super::*;
 use fuxx_text::row_map::NoteSpan;
+use fuxx_ui::icons::Icon;
 use gpui::{ShapedLine, WrappedLine};
 use std::collections::HashSet;
 
@@ -438,7 +439,7 @@ impl FileTab {
         let (words, hidden) = self.notes_pill_state()?;
         let (pill_at, eye_at) = (self.notes_at.clone(), self.notes_at.clone());
         let tip = eye_tip(hidden);
-        let kind = if hidden { Glyph::EyeOff } else { Glyph::Eye };
+        let kind = if hidden { Icon::EyeOff } else { Icon::Eye };
         let ink = ensure_contrast(ui.text_dim, ui.card, TEXT_MIN);
         let part = |id: &'static str| {
             div()

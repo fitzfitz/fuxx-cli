@@ -9,7 +9,8 @@ use fuxx_agent::agent_lanes::{Bar, LaneBox, View};
 
 /// How soon after a draft's lane finished under it an Enter only flashes (the lanes chore: the
 /// designer's 600 ms, as `FLASH_MS`).
-pub(crate) const RETARGET_HOLD: Duration = Duration::from_millis(crate::agent_chat::FLASH_MS);
+pub(crate) const RETARGET_HOLD: Duration =
+    Duration::from_millis(fuxx_ui::components::easing::FLASH_MS);
 /// The closing bar's cross-fade with the box.
 pub(crate) const BAR_FADE: Duration = Duration::from_millis(120);
 
@@ -340,9 +341,9 @@ impl AgentTab {
             .flex_none()
             .items_center()
             .gap(px(5.))
-            .h(px(crate::card_view::PILL_H))
+            .h(px(fuxx_ui::components::folder_tab::PILL_H))
             .px(px(8.))
-            .rounded(px(crate::card_view::PILL_H / 2.))
+            .rounded(px(fuxx_ui::components::folder_tab::PILL_H / 2.))
             .bg(hsla(fill))
             .text_size(px(12.))
             // Chore 31: beside the chat's own running mark, a still 🤖 (it says where your
@@ -364,7 +365,7 @@ impl AgentTab {
             })
             .child(words)
             .tooltip(move |_, cx| {
-                cx.new(|_| crate::sidebar_toggle::Tip(tip.clone().into()))
+                cx.new(|_| fuxx_ui::components::tip::Tip(tip.clone().into()))
                     .into()
             });
         let pill = self.marked("relay-target", pill);
@@ -372,9 +373,9 @@ impl AgentTab {
             Some(key) => pill
                 .with_animation(
                     ("relay-target-flash", key),
-                    Animation::new(Duration::from_millis(crate::agent_chat::FLASH_MS)),
+                    Animation::new(Duration::from_millis(fuxx_ui::components::easing::FLASH_MS)),
                     move |d, t| {
-                        let k = crate::agent_chat::flash_strength(t);
+                        let k = fuxx_ui::components::easing::flash_strength(t);
                         d.bg(hsla(mix(fill, accent, 0.35 * k)))
                     },
                 )
@@ -443,7 +444,7 @@ impl AgentTab {
                 div()
                     .min_w(px(0.))
                     .truncate()
-                    .font_features(crate::sidebar::tabular())
+                    .font_features(fuxx_ui::components::figures::tabular())
                     .text_color(hsla(c.bar_dim))
                     .child(SharedString::from(r))
             }));
@@ -455,7 +456,7 @@ impl AgentTab {
                 .flex()
                 .child(words)
                 .tooltip(move |_, cx| {
-                    cx.new(|_| crate::sidebar_toggle::Tip(tip.clone().into()))
+                    cx.new(|_| fuxx_ui::components::tip::Tip(tip.clone().into()))
                         .into()
                 })
                 .into_any_element(),
@@ -568,7 +569,7 @@ impl AgentTab {
             }))
             .when_some(tip, |d, tip| {
                 d.tooltip(move |_, cx| {
-                    cx.new(|_| crate::sidebar_toggle::Tip(tip.clone().into()))
+                    cx.new(|_| fuxx_ui::components::tip::Tip(tip.clone().into()))
                         .into()
                 })
             });
@@ -634,7 +635,7 @@ impl AgentTab {
                             .hover(move |s| s.bg(hsla(hover)).text_color(hsla(ink)))
                             .tooltip(|_, cx| {
                                 cx.new(|_| {
-                                    crate::sidebar_toggle::Tip(super::cancel::CANCEL_TIP.into())
+                                    fuxx_ui::components::tip::Tip(super::cancel::CANCEL_TIP.into())
                                 })
                                 .into()
                             })
@@ -799,7 +800,7 @@ impl AgentTab {
         }
         let at = self.lane_flash.get(id)?;
         let age = at.elapsed();
-        (age < Duration::from_millis(crate::agent_chat::FLASH_MS)).then(|| {
+        (age < Duration::from_millis(fuxx_ui::components::easing::FLASH_MS)).then(|| {
             let mut h = std::collections::hash_map::DefaultHasher::new();
             (id, at).hash(&mut h);
             h.finish()
@@ -969,7 +970,7 @@ impl AgentTab {
                         div()
                             .w_full()
                             .max_w(px(fuxx_ui::theme::tokens::chat::COLUMN_MAX))
-                            .h(px(crate::card_view::PILL_H))
+                            .h(px(fuxx_ui::components::folder_tab::PILL_H))
                             .flex()
                             .items_center()
                             .gap(px(8.))
@@ -1005,14 +1006,14 @@ impl AgentTab {
                                 div()
                                     .id("lane-stats")
                                     .flex_none()
-                                    .font_features(crate::sidebar::tabular())
+                                    .font_features(fuxx_ui::components::figures::tabular())
                                     .text_color(hsla(c.panel_dim))
                                     .child(SharedString::from(stats))
                                     // Resumed (the lanes chore): the time is this run's.
                                     .when_some(run_tip, |d, tip| {
                                         d.tooltip(move |_, cx| {
                                             cx.new(|_| {
-                                                crate::sidebar_toggle::Tip(tip.clone().into())
+                                                fuxx_ui::components::tip::Tip(tip.clone().into())
                                             })
                                             .into()
                                         })
@@ -1044,7 +1045,7 @@ impl AgentTab {
             div()
                 .id("lane-back")
                 .flex_none()
-                .h(px(crate::card_view::PILL_H))
+                .h(px(fuxx_ui::components::folder_tab::PILL_H))
                 .px(px(6.))
                 .ml(px(-6.))
                 .flex()
@@ -1054,7 +1055,7 @@ impl AgentTab {
                 .cursor_pointer()
                 .hover(move |s| s.bg(hsla(c.panel_hover)).text_color(hsla(c.text)))
                 .tooltip(|_, cx| -> gpui::AnyView {
-                    cx.new(|_| crate::sidebar_toggle::Tip("Back to Main".into()))
+                    cx.new(|_| fuxx_ui::components::tip::Tip("Back to Main".into()))
                         .into()
                 })
                 .on_click(on_tab(&view, move |this, cx| this.back_to_main(&id, cx)))

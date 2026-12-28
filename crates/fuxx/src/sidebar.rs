@@ -13,33 +13,32 @@
 //! the right, the age and, on hover, the ⌘1–⌘9 shortcut.
 
 use crate::terminal_layout::{TerminalLayout, terminal_of};
+use fuxx_ui::components::figures::tabular;
 use fuxx_ui::theme::ActiveTheme;
 use std::cell::Cell;
 use std::f32::consts::TAU;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::Path;
 use std::rc::Rc;
-use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use alacritty_terminal::vte::ansi::Rgb;
 use fuxx_ui::components::popup::{self, Buttons};
 use gpui::{
     Animation, AnimationExt, AnyElement, AnyView, App, Bounds, BoxShadow, ClickEvent, Context,
-    DispatchPhase, Div, DragMoveEvent, FontFeatures, FontWeight, Hsla, MouseButton, MouseDownEvent,
+    DispatchPhase, Div, DragMoveEvent, FontWeight, Hsla, MouseButton, MouseDownEvent,
     MouseMoveEvent, MouseUpEvent, Pixels, ScrollHandle, SharedString, Task, Window, canvas, div,
     linear_color_stop, linear_gradient, point, prelude::*, px, relative,
 };
 
 use crate::appearance::Appearance;
-use crate::mark_view::MarkView;
 use crate::palette_items::Scope;
 use crate::preferences;
 use crate::rename_box::{RenameBox, Renaming};
 use crate::restore::SavedState;
 use crate::session_words;
-use crate::sidebar_toggle::{Tip, open_button_at};
-use crate::tab_bar::{DraggedTab, Glyph, glyph, hold_closed_hand};
+use crate::sidebar_toggle::open_button_at;
+use crate::tab_bar::DraggedTab;
 use crate::title_area::NotificationsPopover;
 use crate::title_area::{
     BAND_GAP, BELL_GROUP, FOOTER_BUTTON, FOOTER_DOT_INSET, FOOTER_GAP, FOOTER_SIDE,
@@ -51,7 +50,11 @@ use crate::workspace_agent::{RowWinner, row_winner};
 use fuxx_base::paths::home_relative;
 use fuxx_term::procs::ProgramState;
 use fuxx_term::status::{self, Status};
+use fuxx_ui::components::drag_cursor::hold_closed_hand;
+use fuxx_ui::components::tip::Tip;
+use fuxx_ui::icons::{Icon, glyph};
 use fuxx_ui::marks;
+use fuxx_ui::marks::mark_view::MarkView;
 use fuxx_ui::platform::reduce_motion::WindowVisible;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tab_color::TabColor;
@@ -829,8 +832,6 @@ pub(crate) const SELECTED_BAR: f32 = 3.0;
 pub(crate) const SELECTED_BAR_INSET: f32 = 12.0;
 /// A row's corners (M11al §2.3).
 const ROW_RADIUS: f32 = 12.0;
-/// The slot a status mark (or a header's chevron) sits in; a waiting mark fills it.
-pub(crate) const MARK_SLOT: f32 = 14.0;
 /// A group heading (M11al §2.5, quiet text): room above and below its words and at the
 /// sidebar's sides; its count's size.
 pub(crate) const HEADING_ABOVE: f32 = 16.0;
@@ -854,7 +855,6 @@ const RESIZE_STRIP: f32 = 4.0;
 /// M11al's wider avatar).
 pub(crate) const AGE_MIN_ROW: f32 = 240.0;
 /// The tab colour dot, and the space before it and before the shortcut.
-const COLOR_DOT: f32 = 8.0;
 const META_GAP: f32 = 6.0;
 /// Between line two's who and where.
 const WHO_SEP: &str = " \u{b7} ";
@@ -1063,30 +1063,6 @@ impl Render for DragPreview {
     }
 }
 
-/// Tabular figures, so numbers and times line up.
-pub(crate) fn tabular() -> FontFeatures {
-    FontFeatures(Arc::new(vec![("tnum".into(), 1)]))
-}
-
-/// A waiting mark is drawn bigger than the others.
-pub(crate) fn mark_size(status: Status) -> f32 {
-    if status == Status::Waiting {
-        MARK_SLOT
-    } else {
-        STATUS_MARK
-    }
-}
-
-pub(crate) fn mark_slot(mark: impl IntoElement) -> Div {
-    div()
-        .flex_none()
-        .size(px(MARK_SLOT))
-        .flex()
-        .items_center()
-        .justify_center()
-        .child(mark)
-}
-
 /// An avatar's square (M11r; its colour back in part 10 of the chores after M11q): `side`
 /// across, on its colour (`avatar_color`), its letters' colour and weight set for the children.
 pub(crate) fn avatar(label: &str, color: Option<TabColor>, ui: UiColors, side: f32) -> Div {
@@ -1247,20 +1223,11 @@ fn keycap(keys: &'static str, ui: UiColors) -> Div {
         .child(keys)
 }
 
-/// A tab colour's dot.
-pub(crate) fn color_dot(color: TabColor, ui: UiColors) -> Div {
-    div()
-        .flex_none()
-        .size(px(COLOR_DOT))
-        .rounded_full()
-        .bg(hsla(ui.tab(color)))
-}
-
 /// A header's thin line chevron (M11v part 4: › turning ⌄, was a filled triangle; the icon
 /// set's since 2026-11-20), `angle` radians clockwise from pointing right (a quarter turn: down),
 /// in its `CHEVRON` box.
 fn chevron(angle: f32, color: Rgb) -> impl IntoElement {
-    let side = px(crate::panel_kit::CHEVRON);
+    let side = px(fuxx_ui::components::panel_kit::CHEVRON);
     fuxx_ui::icons::icon(fuxx_ui::icons::Icon::ChevronRight, side, hsla(color))
         .with_transformation(gpui::Transformation::rotate(gpui::radians(angle)))
 }
@@ -1764,7 +1731,7 @@ impl Workspace {
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                 this.open_palette(Scope::Workspaces, window, cx)
             }))
-            .child(glyph(Glyph::Search, ui.text_faint))
+            .child(glyph(Icon::Search, ui.text_faint))
             .child(div().flex_1().min_w(px(0.0)).truncate().child(SEARCH_TEXT))
             .child(keycap(SEARCH_KEYS, ui));
         let list = div()
@@ -1850,7 +1817,7 @@ impl Workspace {
                 let from = if header.collapsed { open } else { closed };
                 div()
                     .flex_none()
-                    .size(px(crate::panel_kit::CHEVRON))
+                    .size(px(fuxx_ui::components::panel_kit::CHEVRON))
                     .with_animation(
                         ("chevron", *n),
                         Animation::new(CHEVRON_TURN),
@@ -1891,9 +1858,9 @@ impl Workspace {
         // your call: "ganti avatar group title jadi ikon folder"); no tile behind it (M11al).
         let icon = div().flex_none().flex().items_center().child(glyph(
             match (&header.key, header.collapsed) {
-                (GroupKey::Host(_), _) => Glyph::Globe,
-                (GroupKey::Folder(_), true) => Glyph::Folder,
-                (GroupKey::Folder(_), false) => Glyph::FolderOpen,
+                (GroupKey::Host(_), _) => Icon::Globe,
+                (GroupKey::Folder(_), true) => Icon::Folder,
+                (GroupKey::Folder(_), false) => Icon::FolderOpen,
             },
             ui.text_faint,
         ));
@@ -2694,7 +2661,7 @@ impl Workspace {
                     .text_size(px(text::UI))
                     .text_color(hsla(if open { ui.text } else { ui.text_dim }))
                     .group_hover("sidebar-new", |s| s.text_color(hsla(ui.text)))
-                    .child(footer_icon(Glyph::Plus, ui, "sidebar-new", open))
+                    .child(footer_icon(Icon::Plus, ui, "sidebar-new", open))
                     .when(words, |b| {
                         b.child(div().whitespace_nowrap().child(NEW_TEXT))
                     })
@@ -2713,7 +2680,7 @@ impl Workspace {
                     .group(BELL_GROUP)
                     .relative()
                     .when(popover, |b| b.bg(hsla(ui.row_hover)))
-                    .child(footer_icon(Glyph::Bell, ui, BELL_GROUP, popover))
+                    .child(footer_icon(Icon::Bell, ui, BELL_GROUP, popover))
                     // Its ring the colour under it, the hover fill's too (no dark halo).
                     .when(unseen, |b| {
                         b.child(
@@ -2732,7 +2699,7 @@ impl Workspace {
             .child(
                 button("sidebar-preferences")
                     .group(PREFERENCES_GROUP)
-                    .child(footer_icon(Glyph::Gear, ui, PREFERENCES_GROUP, false))
+                    .child(footer_icon(Icon::Gear, ui, PREFERENCES_GROUP, false))
                     .tooltip(|_, cx| -> AnyView { cx.new(|_| Tip(PREFERENCES_TIP.into())).into() })
                     .on_click(|_: &ClickEvent, _, cx| preferences::open_or_activate(cx)),
             )

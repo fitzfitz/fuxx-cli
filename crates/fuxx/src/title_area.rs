@@ -44,15 +44,18 @@ use gpui::{
 
 use crate::notification_list::Entry;
 use crate::preferences;
-use crate::sidebar::{FOOTER, MARK_SLOT, mark_size, mark_slot, tabular};
-use crate::sidebar_toggle::{self, HIT, Tip, band_button};
+use crate::sidebar::FOOTER;
+use crate::sidebar_toggle::{self, HIT, band_button};
 use crate::status_bar::status_bar_room;
-use crate::tab_bar::{Glyph, footer_glyph};
 use crate::tab_menu::Dismiss;
 use crate::workspace::Workspace;
 use fuxx_term::status::{self, Status};
+use fuxx_ui::components::figures::tabular;
 use fuxx_ui::components::overlay_panel;
+use fuxx_ui::components::tip::Tip;
+use fuxx_ui::icons::{Icon, glyph_sized};
 use fuxx_ui::marks;
+use fuxx_ui::marks::{MARK_SLOT, mark_size, mark_slot};
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::size::{CHROME_LINE, TOP_BAND};
@@ -580,14 +583,14 @@ impl Workspace {
         let unseen = self.notifications.unseen() > 0;
         let bell = band_button("band-notifications", BAND_BELL_GROUP, bell_x, ui)
             .when(popover, |b| b.bg(hsla(ui.panel_hover)))
-            .child(footer_icon(Glyph::Bell, ui, BAND_BELL_GROUP, popover))
+            .child(footer_icon(Icon::Bell, ui, BAND_BELL_GROUP, popover))
             .when(unseen, |b| b.child(unseen_dot(ui, ui.card, DOT_INSET)))
             .tooltip(|_, cx| -> AnyView { cx.new(|_| Tip(NOTIFICATIONS_TIP.into())).into() })
             .on_click(
                 cx.listener(|this, _: &ClickEvent, window, cx| this.open_notifications(window, cx)),
             );
         let gear = band_button("band-preferences", BAND_PREFERENCES_GROUP, gear_x, ui)
-            .child(footer_icon(Glyph::Gear, ui, BAND_PREFERENCES_GROUP, false))
+            .child(footer_icon(Icon::Gear, ui, BAND_PREFERENCES_GROUP, false))
             .tooltip(|_, cx| -> AnyView { cx.new(|_| Tip(PREFERENCES_TIP.into())).into() })
             .on_click(|_: &ClickEvent, _, cx| preferences::open_or_activate(cx));
         Some(
@@ -631,18 +634,18 @@ fn status_mark(status: Status, ui: UiColors) -> AnyElement {
 /// way: the dim text colour, the full one on hover of `group` (or while `lit`: its menu or
 /// popover is open). A drawn path can't take a hover colour, so a dim copy and a full one are
 /// stacked and the group shows one.
-pub(crate) fn footer_icon(kind: Glyph, ui: UiColors, group: &'static str, lit: bool) -> Div {
+pub(crate) fn footer_icon(kind: Icon, ui: UiColors, group: &'static str, lit: bool) -> Div {
     let dim = if lit { ui.text } else { ui.text_dim };
     div()
         .relative()
         .size(px(ICON))
         .child(
-            footer_glyph(kind, dim, ICON)
+            glyph_sized(kind, dim, ICON)
                 .absolute()
                 .group_hover(group, |s| s.invisible()),
         )
         .child(
-            footer_glyph(kind, ui.text, ICON)
+            glyph_sized(kind, ui.text, ICON)
                 .absolute()
                 .invisible()
                 .group_hover(group, |s| s.visible()),

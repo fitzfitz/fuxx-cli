@@ -1,0 +1,17 @@
+[package]
+name = "fuxx-browser"
+# The app's version, not its own: one binary, and what a core tells others is the app's.
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "fuxx's agent browser without its window (Arch 4a): the page scripts and outline, what is a web address, the shims for a program's own browser opening, the browser commands. No GPUI, no WebKit."
+
+[dependencies]
+fuxx-base = { workspace = true }
+fuxx-wire = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

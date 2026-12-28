@@ -123,7 +123,6 @@ use crate::block_view::BlockDrag;
 use crate::code_ask::{CodeRef, agent_path};
 use crate::composer::{Composer, ComposerEvent};
 use crate::file_tab::{DiffRowColours, diff_row_colours};
-use crate::mark_view::{MarkClock, MarkView};
 use crate::md_preview::{self, LinkTarget};
 use crate::palette_items::FileHit;
 use crate::workspace_agent::Holder;
@@ -139,6 +138,7 @@ use fuxx_text::diff::rows::{RowKind, parse_diff};
 use fuxx_text::markdown::{Md, link_bare_urls, parse};
 use fuxx_ui::icons::{Icon, icon};
 use fuxx_ui::marks;
+use fuxx_ui::marks::mark_view::{MarkClock, MarkView};
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::{MARK_MIN, QUIET_LINE_MIN, TEXT_MIN, ensure_contrast, text};
 use fuxx_ui::theme::{Theme, UiColors, mix, readable};
@@ -1484,7 +1484,7 @@ struct Pane {
     head: bool,
     tail: bool,
     /// Its chat text's selection (chore after M11ar): each view keeps its own.
-    select: Rc<crate::chat_select::ChatSelect>,
+    select: Rc<fuxx_ui::components::text_select::TextSelect>,
     /// The message its latest-prompt strip says (chore after M11ar): Main's your latest, a
     /// lane's its task; its row, and its one line, built once per message.
     latest: Option<latest::Latest>,
@@ -1902,7 +1902,7 @@ pub struct AgentTab {
     waiting: Vec<Change>,
     asked: Asked,
     /// The scripting socket and this tab's `aN` (`set_link_caller`): its process's programs
-    /// open their pages beside it (`auto_open::agent_env`, `fuxx link open`).
+    /// open their pages beside it (`open_shims::agent_env`, `fuxx link open`).
     link_caller: Option<(PathBuf, u64)>,
     /// The command line of the last start (scenes check a restart resumes), and the environment
     /// it was given.
@@ -1964,7 +1964,7 @@ impl AgentTab {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        use crate::chat_select::{Pos, Sel, word_at};
+        use fuxx_ui::components::text_select::{Pos, Sel, word_at};
         // ⌃-click is a right-click on a Mac.
         if e.modifiers.control {
             self.chat_menu(e, window, cx);
@@ -2066,7 +2066,9 @@ impl AgentTab {
         if let (Some(s), Some(head)) = (select.sel(), select.pos_at(p, false))
             && s.head != head
         {
-            select.set(Some(crate::chat_select::Sel::new(s.anchor, head)));
+            select.set(Some(fuxx_ui::components::text_select::Sel::new(
+                s.anchor, head,
+            )));
             cx.notify();
         }
     }
@@ -3121,7 +3123,7 @@ impl AgentTab {
         if self.no_process {
             return;
         }
-        // fuxx's own (socket, tab, shims: `auto_open`), the shims first on the login `PATH`.
+        // fuxx's own (socket, tab, shims: `open_shims`), the shims first on the login `PATH`.
         if let Some((socket, id)) = &self.link_caller {
             let inherited = std::env::var_os("PATH");
             let path = self
@@ -3129,10 +3131,10 @@ impl AgentTab {
                 .as_deref()
                 .map(std::ffi::OsStr::new)
                 .or(inherited.as_deref());
-            env.extend(crate::auto_open::agent_env(
+            env.extend(fuxx_browser::open_shims::agent_env(
                 Some(socket),
                 *id,
-                crate::auto_open::shims(),
+                fuxx_browser::open_shims::shims(),
                 path,
             ));
         }
@@ -6108,7 +6110,7 @@ impl AgentTab {
                     .max_w(relative(0.35))
                     .truncate()
                     .text_size(px(text::META))
-                    .font_features(crate::sidebar::tabular())
+                    .font_features(fuxx_ui::components::figures::tabular())
                     .child(right),
             )
             .child(close);
@@ -6234,7 +6236,7 @@ impl AgentTab {
             Some((open, _)) => panel
                 .with_animation(
                     ("agent-modal-open", opened),
-                    Animation::new(open).with_easing(crate::agent_top::ease_out_cubic),
+                    Animation::new(open).with_easing(fuxx_ui::components::easing::ease_out_cubic),
                     |d, t| d.opacity(t).mt(px(8. * (1. - t))),
                 )
                 .into_any_element(),
@@ -6272,7 +6274,7 @@ impl AgentTab {
             Some((_, fade)) => scrim_box
                 .with_animation(
                     ("agent-modal-scrim", opened),
-                    Animation::new(fade).with_easing(crate::agent_top::ease_out_cubic),
+                    Animation::new(fade).with_easing(fuxx_ui::components::easing::ease_out_cubic),
                     move |d, t| {
                         d.bg(gpui::Hsla {
                             a: scrim.a * t,
@@ -6329,7 +6331,8 @@ impl AgentTab {
         c: &Colors,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
-        use crate::agent_top::{PillMark, animating, ease_out_cubic, pill};
+        use crate::agent_top::{PillMark, animating, pill};
+        use fuxx_ui::components::easing::ease_out_cubic;
         let (status, stopping) = (self.worded_status(), self.stopping.is_some());
         // One working mark (chore 17, your pick B; chore 31: also a live subagent's view): while
         // the chat's mark shows, its spinner is the mark; the tab gets its own back when it goes.
@@ -6399,7 +6402,7 @@ impl AgentTab {
             .flex_none()
             .items_center()
             .gap(px(5.))
-            .h(px(crate::card_view::PILL_H))
+            .h(px(fuxx_ui::components::folder_tab::PILL_H))
             // Its right side flush (the 2026-11-24 chores: "the gap, make it smaller"): the folder
             // chip's own padding is the gap.
             .pl(px(8.))
@@ -6412,7 +6415,7 @@ impl AgentTab {
             .tooltip({
                 let word = self.status_word(theme);
                 move |_, cx| {
-                    cx.new(|_| crate::sidebar_toggle::Tip(word.clone().into()))
+                    cx.new(|_| fuxx_ui::components::tip::Tip(word.clone().into()))
                         .into()
                 }
             });
@@ -6689,9 +6692,8 @@ impl AgentTab {
     /// The cost and the context (`+$1.31 $314.65  Context ▬ 69%`), as the clock's panel shows
     /// them (the 2026-11-24 chores; the top bar's before); none with neither known.
     pub(crate) fn cost_context(&self, c: &Colors) -> Option<AnyElement> {
-        use crate::agent_top::{
-            Band, METER_H, METER_W, Trim, animating, band, ease_out_cubic, meter_fill,
-        };
+        use crate::agent_top::{Band, METER_H, METER_W, Trim, animating, band, meter_fill};
+        use fuxx_ui::components::easing::ease_out_cubic;
         let clock_now = Instant::now();
         let ms = Duration::from_millis;
         let cost = self.conversation.cost_usd();
@@ -6735,7 +6737,7 @@ impl AgentTab {
                 )
                 .tooltip(|_, cx| {
                     cx.new(|_| {
-                        crate::sidebar_toggle::Tip(
+                        fuxx_ui::components::tip::Tip(
                             "Conversation cost · updates when each turn ends".into(),
                         )
                     })
@@ -6805,7 +6807,7 @@ impl AgentTab {
                 )
                 .tooltip(|_, cx| {
                     cx.new(|_| {
-                        crate::sidebar_toggle::Tip(
+                        fuxx_ui::components::tip::Tip(
                             "Context window used · updates as the agent works".into(),
                         )
                     })
@@ -6822,7 +6824,7 @@ impl AgentTab {
                 .flex()
                 .items_center()
                 .text_size(px(text::META))
-                .font_features(crate::sidebar::tabular())
+                .font_features(fuxx_ui::components::figures::tabular())
                 .text_color(hsla(c.dim))
                 .children(cost_group)
                 .when(cost.is_some() && context.is_some(), |d| {
@@ -7257,7 +7259,7 @@ impl Render for AgentTab {
                         .with_animation(
                             ("agent-cleared", self.cleared),
                             Animation::new(Duration::from_millis(220))
-                                .with_easing(crate::agent_top::ease_out_cubic),
+                                .with_easing(fuxx_ui::components::easing::ease_out_cubic),
                             |d, t| d.opacity(t),
                         )
                         .into_any_element()

@@ -5,6 +5,7 @@
 //! the view takes `Status` from the backend and runs no tracker of its own; its owner sees the
 //! same `TerminalEvent`s either way.
 
+use fuxx_ui::components::folder_tab::paint_tab_step;
 use fuxx_ui::theme::ActiveTheme;
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
@@ -33,7 +34,6 @@ use crate::block_view::{
     self, BAR_END_GAP, BAR_RADIUS, BlockDrag, CHIP_GAP, CHIP_HIDE_MS, CHIP_PAD, CHIP_RADIUS,
     GUTTER_BAR, GUTTER_BAR_ACTIVE, GutterHit, Jump, Refusal,
 };
-use crate::sidebar_toggle::Tip;
 use crate::terminal_settings::TerminalSettings;
 use fuxx_term::blocks::{Block, Outcome};
 use fuxx_term::command_name::{Change, CommandMark, CommandRun};
@@ -48,6 +48,7 @@ use fuxx_term::term_dims::{CellPx, TermDims};
 use fuxx_term::terminal::{TermEvent, TerminalCore};
 use fuxx_ui::components::cursor_look::{self, Frames, Glide, PaintShape, Spark};
 use fuxx_ui::components::cursor_prefs::{CursorFun, CursorPrefs, CursorShapeSetting};
+use fuxx_ui::components::tip::Tip;
 use fuxx_ui::theme::tokens::size as ui_size;
 use fuxx_ui::theme::{GlobalTheme, Theme, UiColors, hsla};
 
@@ -1910,7 +1911,8 @@ impl TerminalView {
     }
 
     fn context_row(&self, ui: &UiColors, cx: &mut Context<Self>) -> Option<gpui::AnyElement> {
-        use crate::card_view::{CTX_ROW, EDGE, PILL_GAP, PILL_H, PILL_MAX, TAB_PAD};
+        use crate::card_view::CTX_ROW;
+        use fuxx_ui::components::folder_tab::{EDGE, PILL_GAP, PILL_H, PILL_MAX, TAB_PAD};
         use fuxx_ui::icons::{Icon, icon};
         let (composer, (ox, oy), view) = {
             let cards = self.cards.borrow();
@@ -2118,7 +2120,7 @@ impl TerminalView {
             .w(px(cw))
             .h(px(ch))
             .on_drag(drag, move |_, _, window, cx| {
-                crate::tab_bar::hold_closed_hand(window, cx);
+                fuxx_ui::components::drag_cursor::hold_closed_hand(window, cx);
                 let words = words.clone();
                 cx.new(|_| BlockDragChip { words })
             });
@@ -2796,7 +2798,7 @@ fn chip_element(
             Some(drag) => {
                 let words: SharedString = drag_words(&drag).into();
                 text.on_drag(drag, move |_, _, window, cx| {
-                    crate::tab_bar::hold_closed_hand(window, cx);
+                    fuxx_ui::components::drag_cursor::hold_closed_hand(window, cx);
                     let words = words.clone();
                     cx.new(|_| BlockDragChip { words })
                 })
@@ -3463,73 +3465,6 @@ struct CardPaint<'a> {
 #[cfg(feature = "ui-shots")]
 pub type Spot = (f32, f32);
 
-/// The radius of the concave step where a composer's folder tab meets its box (both boxes).
-pub(crate) const TAB_STEP: f32 = 8.0;
-
-/// The concave corner where a composer's folder tab steps down to its box, from the corner
-/// `(x, y)` (the tab's right edge's left side, the box's top edge's bottom side), radius
-/// `TAB_STEP`: only the wedge inside the curve in the box's colour (it covers the tab's and the
-/// box's straight edges there) and the curved edge. Nothing outside the curve is painted, so
-/// the box's shadow there shows as it falls (the lead designer's review, 2026-11-22: a
-/// page-coloured square cut it with a hard step). Both boxes draw it, as two SVG sprites (paths
-/// cost the GPU a whole-window pass each, 2026-11-25).
-pub(crate) fn paint_tab_step(
-    window: &mut Window,
-    (x, y): (f32, f32),
-    fill: gpui::Hsla,
-    edge: gpui::Hsla,
-    cx: &App,
-) {
-    use fuxx_ui::icons::Icon;
-    paint_step_shapes(
-        window,
-        (x, y),
-        [(Icon::TabStepFill, fill), (Icon::TabStepEdge, edge)],
-        cx,
-    );
-}
-
-/// `paint_tab_step` mirrored, for a tab whose step is on its left (the plan tab, flush with the
-/// box's right edge: the 2026-11-25 chores): (`x`, `y`) is the step's bottom-right corner.
-pub(crate) fn paint_tab_step_left(
-    window: &mut Window,
-    (x, y): (f32, f32),
-    fill: gpui::Hsla,
-    edge: gpui::Hsla,
-    cx: &App,
-) {
-    use fuxx_ui::icons::Icon;
-    paint_step_shapes(
-        window,
-        (x - TAB_STEP, y),
-        [(Icon::TabStepFillLeft, fill), (Icon::TabStepEdgeLeft, edge)],
-        cx,
-    );
-}
-
-/// A step's two sprites in the `TAB_STEP` square whose bottom-left corner is (`x`, `y`).
-fn paint_step_shapes(
-    window: &mut Window,
-    (x, y): (f32, f32),
-    shapes: [(fuxx_ui::icons::Icon, gpui::Hsla); 2],
-    cx: &App,
-) {
-    let square = Bounds::new(
-        point(px(x), px(y - TAB_STEP)),
-        size(px(TAB_STEP), px(TAB_STEP)),
-    );
-    for (shape, color) in shapes {
-        let _ = window.paint_svg(
-            square,
-            shape.path().into(),
-            None,
-            Default::default(),
-            color,
-            cx,
-        );
-    }
-}
-
 /// The composer's pills, built where the box was last frame (`base`) and moved, as they are laid
 /// out, to where it is this frame (`CardsState::composer`, noted by the cards' prepaint, which
 /// runs first): they follow the box as it grows, in the same frame (your report, 2026-11-22).
@@ -3673,9 +3608,9 @@ fn paint_cards(
     cx: &mut App,
 ) {
     use crate::card_view::{
-        CTX_ROW, CardHit, Draw, EDGE, HEADER_H, INNER_PAD_X, OUTER_INSET, Region, SURF_PAD_TOP,
-        SURF_PAD_X, TAB_RISE,
+        CTX_ROW, CardHit, Draw, HEADER_H, INNER_PAD_X, Region, SURF_PAD_TOP, SURF_PAD_X,
     };
+    use fuxx_ui::components::folder_tab::{EDGE, OUTER_INSET, TAB_RISE};
     let corner = px(ui_size::CARD_RADIUS);
     window.paint_quad(
         fill(bounds, hsla(p.theme.background)).corner_radii(Corners {
@@ -4096,7 +4031,7 @@ fn paint_cards(
                         let from = origin_x + crate::card_view::INDENT_COLS as f32 * cell_w;
                         let room = f32::from(inner.right()) - INNER_PAD_X - from;
                         let cols = (room / cell_w).floor().max(0.0) as usize;
-                        let words = crate::card_view::fit_words(PLACEHOLDER, cols);
+                        let words = fuxx_ui::components::folder_tab::fit_words(PLACEHOLDER, cols);
                         paint_words(
                             &words,
                             &[(words.len(), p.ui.text_dim)],

@@ -296,7 +296,7 @@ pub fn rerun_text(
 /// `cd -- '<folder>'` and Return, the folder single-quoted (a `'` in it closed, escaped and
 /// reopened), only at an empty prompt, as Rerun (`rerun_text`'s rules).
 pub fn cd_bytes(folder: &str, facts: fuxx_term::blocks::RerunFacts) -> Result<Vec<u8>, Refusal> {
-    let quoted = format!("'{}'", folder.replace('\'', r"'\''"));
+    let quoted = fuxx_base::shell::sh_quote(folder);
     let cmd = rerun_text(
         Some(&format!("cd -- {quoted}")),
         facts.prompt_ready,

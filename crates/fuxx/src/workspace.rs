@@ -13,13 +13,13 @@
 
 use crate::agent_settings::PresetSettings;
 use crate::agent_tabs::AgentTabs;
-use crate::browser_settings::BrowserSettings;
 use crate::new_tab_menu::MenuAgents;
 use crate::session_settings::SessionSettings;
 use crate::status_change::Standing;
 use crate::terminal_layout::{self, TerminalData, TerminalLayout};
 use crate::terminal_settings::TerminalSettings;
 use crate::window_settings::WindowSettings;
+use fuxx_browser_ui::settings::BrowserSettings;
 use fuxx_ui::components::list;
 use fuxx_ui::theme::ActiveTheme;
 use std::cell::{Cell, RefCell};
@@ -41,12 +41,8 @@ use gpui::{
 
 use crate::adopt::{self, Probe};
 use crate::api_server;
-use crate::browser_tab_item::is_browser;
-use crate::browser_tabs_state::BrowserTabs;
 use crate::file_tab::data::file_of;
 use crate::folder_picker::{KnownFolders, RecentFolders};
-use crate::link_opens::LinkOpens;
-use crate::mark_view::MarkClock;
 use crate::marks_state::Marks;
 use crate::notification_list::NotificationList;
 use crate::notifier;
@@ -80,11 +76,15 @@ use crate::workspace_ssh::{
 };
 use fuxx_agent::presets::Preset;
 use fuxx_base::config as settings;
+use fuxx_browser_ui::links::LinkOpens;
+use fuxx_browser_ui::state::BrowserTabs;
+use fuxx_browser_ui::tab::is_browser;
 use fuxx_term::daemon_client::{self, DaemonClient};
 use fuxx_term::pty::ShellEnv;
 use fuxx_term::ssh_target::SshTarget;
 use fuxx_term::status::Status;
 use fuxx_ui::marks;
+use fuxx_ui::marks::mark_view::MarkClock;
 use fuxx_ui::platform::native_notify::{self, About, PendingShow, Terminal};
 use fuxx_ui::platform::reduce_motion::{SystemReduceMotion, WindowVisible};
 use fuxx_ui::theme::UiColors;
@@ -1232,7 +1232,7 @@ impl Workspace {
             ssh_login_env(&saved),
             program.is_none(),
             zsh_integration(cx),
-            crate::auto_open::shims(),
+            fuxx_browser::open_shims::shims(),
         );
         let env = with_temp(env, terminal_temp(&saved).as_deref());
         let spawned = TerminalView::spawn(cx, program, cwd.as_deref(), startup.as_deref(), &env);
@@ -1331,7 +1331,7 @@ impl Workspace {
             ssh_login_env(saved),
             login_shell,
             zsh_integration(cx),
-            crate::auto_open::shims(),
+            fuxx_browser::open_shims::shims(),
         );
         daemon_client::create_env(&with_temp(env, terminal_temp(saved).as_deref()))
     }
@@ -3525,7 +3525,7 @@ pub(crate) fn window_title(number: usize, name: &str) -> String {
 
 /// The scripting variables for a shell. While this fuxx serves `socket`: the socket, the
 /// session id, and the `fuxx` program's folder (`exe_dir`) at the end of `path`; with the
-/// auto-open shims (`shims`, `auto_open`), their folder first on it and their `BROWSER`.
+/// auto-open shims (`shims`, `open_shims`), their folder first on it and their `BROWSER`.
 /// Otherwise the variables are removed, so one inherited from another fuxx can't make `fuxx`
 /// in this shell drive that fuxx's sessions. `id: None` (a daemon session): the daemon sets
 /// `FUXX_SESSION`, since only it knows the id.
@@ -3543,8 +3543,8 @@ fn scripting_env(
             remove: vec![
                 "FUXX_SOCKET",
                 "FUXX_SESSION",
-                crate::auto_open::SHIMS_VAR,
-                crate::auto_open::AGENT_VAR,
+                fuxx_browser::open_shims::SHIMS_VAR,
+                fuxx_browser::open_shims::AGENT_VAR,
             ],
         };
     };
@@ -3561,13 +3561,13 @@ fn scripting_env(
             path.push(dir);
         }
         let path = match shims {
-            Some(dir) => crate::auto_open::with_shims(Some(&path), dir),
+            Some(dir) => fuxx_browser::open_shims::with_shims(Some(&path), dir),
             None => path.to_string_lossy().into_owned(),
         };
         set.push(("PATH".to_string(), path));
     }
     if let Some(dir) = shims {
-        set.extend(crate::auto_open::shim_vars(dir));
+        set.extend(fuxx_browser::open_shims::shim_vars(dir));
     }
     ShellEnv {
         base: None,

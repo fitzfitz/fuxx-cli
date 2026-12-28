@@ -29,6 +29,7 @@ use fuxx_term::ssh_target::{SshTarget, validate_host};
 use fuxx_term::status::Status;
 use fuxx_ui::theme::tab_color::TabColor;
 use fuxx_wire::events::{Event, EventSession, Subject, Wait, Watch, event_json, wait_reply};
+use fuxx_wire::params::{opt_str, required_str};
 use fuxx_wire::scripting::{self as api, ApiError, Request, SessionRef, Target, WaitFor};
 use fuxx_workspace::model::TabId;
 use fuxx_workspace::model::split_tree::Axis;
@@ -435,7 +436,7 @@ impl Workspace {
                 self.post_banner(title, String::new(), body, about, cx);
                 Ok(json!({}))
             }
-            // A program's own browser opening, from a shim (`link_route`).
+            // A program's own browser opening, from a shim (`browser_host::links`).
             "link.open" => self.link_open(p, window, cx),
             // session.wait and events.subscribe are answered in `reply_to`.
             "session.note" => {
@@ -1116,19 +1117,6 @@ fn caller_param(p: &Value) -> Result<Option<u64>, ApiError> {
             .map(Some)
             .ok_or_else(|| ApiError::bad_request("caller must be a session number")),
     }
-}
-
-/// `p[key]` as text; absent or null is `None`, anything else is a bad request.
-pub(crate) fn opt_str<'a>(p: &'a Value, key: &str) -> Result<Option<&'a str>, ApiError> {
-    match p.get(key) {
-        None | Some(Value::Null) => Ok(None),
-        Some(Value::String(s)) => Ok(Some(s)),
-        Some(_) => Err(ApiError::bad_request(format!("{key} must be text"))),
-    }
-}
-
-pub(crate) fn required_str<'a>(p: &'a Value, key: &str) -> Result<&'a str, ApiError> {
-    opt_str(p, key)?.ok_or_else(|| ApiError::bad_request(format!("{key} is missing")))
 }
 
 /// A switch: absent or null is off; anything but true/false is a bad request.

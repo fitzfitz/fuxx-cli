@@ -254,7 +254,6 @@ const OPEN_BROWSER: &str = "Open Browser\u{2026}";
 
 /// Every palette action, in its order (the agent presets' rows come from `action_rows`).
 pub static COMMANDS: &[Command] = {
-    use crate::browser_tab::{FocusAddress, GoBack, GoForward, Reload, ResetZoom, ZoomIn, ZoomOut};
     use crate::file_tab::{
         Find, FindNext, FindPrev, FoldAll, NextChange, PrevChange, ShowAllUnchanged, UnfoldAll,
     };
@@ -270,6 +269,9 @@ pub static COMMANDS: &[Command] = {
     };
     use Place::{Anywhere as A, Browser as B, File as F, Persistent as P, Terminal as T};
     use ShortcutGroup::*;
+    use fuxx_browser_ui::tab::{
+        FocusAddress, GoBack, GoForward, Reload, ResetZoom, ZoomIn, ZoomOut,
+    };
     const TF: Place = Place::TerminalOrFile;
     &[
         cmd(

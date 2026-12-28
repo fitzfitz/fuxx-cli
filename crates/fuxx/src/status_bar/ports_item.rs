@@ -7,8 +7,8 @@ use gpui::{
 
 use super::ports_rows::chip_text;
 use super::{CHIP, CHIP_PAD, CHIP_RADIUS, text_width};
-use crate::sidebar::tabular;
 use crate::workspace::Workspace;
+use fuxx_ui::components::figures::tabular;
 use fuxx_ui::icons::{Icon, icon};
 use fuxx_ui::theme::{ActiveTheme, hsla};
 use fuxx_workspace::status::{Form, Popover, Side, StatusItem, StatusPiece};

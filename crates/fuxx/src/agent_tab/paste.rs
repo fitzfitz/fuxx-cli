@@ -79,7 +79,7 @@ pub(crate) fn cant_paste(format: &str) -> String {
 /// Decodes and encodes an image: call it off the UI thread.
 pub(crate) fn to_png(bytes: &[u8]) -> Result<Vec<u8>, String> {
     let data = objc2_foundation::NSData::with_bytes(bytes);
-    crate::browser::png_from_data(&data).map_err(|_| UNREADABLE_IMAGE.to_string())
+    fuxx_ui::platform::png::png_from_data(&data).map_err(|_| UNREADABLE_IMAGE.to_string())
 }
 
 /// A 2 × 1 BMP: bottom-up rows of BGR pixels, each row padded to 4 bytes.

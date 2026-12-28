@@ -1074,7 +1074,8 @@ impl AgentTab {
                     .cursor_pointer()
                     .hover(move |s| s.bg(hsla(c.card_hover)))
                     .tooltip(move |_, cx| {
-                        cx.new(|_| crate::sidebar_toggle::Tip(tip.clone())).into()
+                        cx.new(|_| fuxx_ui::components::tip::Tip(tip.clone()))
+                            .into()
                     })
                     .on_click(move |_, window, cx| {
                         view.update(cx, |this, cx| match h {

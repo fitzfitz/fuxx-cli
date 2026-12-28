@@ -30,7 +30,6 @@ use crate::agent_detect::{self, Found};
 use crate::appearance::Appearance;
 use crate::help_shortcuts::keys_for;
 use crate::palette::binding_table;
-use crate::sidebar::tabular;
 use crate::welcome_items::{
     CHOOSE, COPIED, COPY, Choice, Effect, FOLDER_NUDGE, HEADING_AGENT, HEADING_FOLDER,
     HEADING_SHORTCUTS, HINT, NO_PRESETS, Origin, PLAIN_TERMINAL, Row, SHORTCUTS, SKIP, SUBTITLE,
@@ -40,6 +39,7 @@ use crate::welcome_items::{
 use crate::workspace::{At, CloseSession, Opened, Workspace, folder_panel};
 use fuxx_agent::presets::{MAX_PRESETS, Preset};
 use fuxx_base::paths::home_relative;
+use fuxx_ui::components::figures::tabular;
 use fuxx_ui::components::overlay_panel;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;

@@ -1,0 +1,83 @@
+//! The pages the self-tests open, served on 127.0.0.1.
+
+use std::io::{BufRead, BufReader, Write};
+use std::net::{TcpListener, TcpStream};
+
+/// The probe's main page: a heading, a link, a link to a new window, a text field and a
+/// button that changes the heading.
+const PROBE_PAGE: &str = r#"<!doctype html>
+<html><head><meta charset="utf-8"><title>fuxx probe</title></head>
+<body>
+<h1 id="heading">Hello from fuxx</h1>
+<p><a href="/two">page two</a> <a href="/two" target="_blank">page two in a new window</a></p>
+<input id="name" type="text" placeholder="your name">
+<button id="go" onclick="document.getElementById('heading').textContent = 'Hi, ' + document.getElementById('name').value">Go</button>
+</body></html>"#;
+
+/// The page the links lead to.
+const PAGE_TWO: &str = r#"<!doctype html>
+<html><head><meta charset="utf-8"><title>page two</title></head>
+<body><h1>Page two</h1></body></html>"#;
+
+/// A page that replaces `JSON.stringify` with one that throws; its button counts clicks in the
+/// title (and carries a ref already, as no snapshot can be answered there).
+const PATCHED_PAGE: &str = r#"<!doctype html>
+<html><head><meta charset="utf-8"><title>clicks 0</title>
+<script>window.clicks = 0; JSON.stringify = () => { throw new Error('patched'); };</script></head>
+<body><button data-fuxx-ref="e1" onclick="document.title = 'clicks ' + (++window.clicks)">Count</button></body></html>"#;
+
+/// A page whose Content-Security-Policy allows no script at all (as strict sites do).
+const LOCKED_PAGE: &str = r#"<!doctype html>
+<html><head><meta charset="utf-8"><title>locked</title></head>
+<body><h1>Locked page</h1><button>Press</button></body></html>"#;
+
+/// Serve the probe's pages on 127.0.0.1 (one thread per connection, for as long as the probe
+/// runs); the port.
+pub fn serve_probe_pages() -> Result<u16, String> {
+    let listener = TcpListener::bind("127.0.0.1:0")
+        .map_err(|e| format!("couldn't start the test server: {e}"))?;
+    let port = listener.local_addr().map_err(|e| e.to_string())?.port();
+    std::thread::spawn(move || {
+        for stream in listener.incoming().flatten() {
+            std::thread::spawn(move || serve_one(stream));
+        }
+    });
+    Ok(port)
+}
+
+/// Answer one request: `/`, `/two`, `/locked` (with a no-script CSP) or 404.
+fn serve_one(stream: TcpStream) -> std::io::Result<()> {
+    let mut reader = BufReader::new(&stream);
+    let mut request = String::new();
+    reader.read_line(&mut request)?;
+    loop {
+        let mut header = String::new();
+        if reader.read_line(&mut header)? <= 2 {
+            break;
+        }
+    }
+    let (status, extra, body) = match request.split_whitespace().nth(1).unwrap_or("/") {
+        "/" => ("200 OK", "", PROBE_PAGE),
+        "/two" => ("200 OK", "", PAGE_TWO),
+        "/patched" => ("200 OK", "", PATCHED_PAGE),
+        "/locked" => (
+            "200 OK",
+            "Content-Security-Policy: default-src 'none'\r\n",
+            LOCKED_PAGE,
+        ),
+        _ => ("404 Not Found", "", ""),
+    };
+    let mut stream = &stream;
+    write!(
+        stream,
+        "HTTP/1.1 {status}\r\nContent-Type: text/html; charset=utf-8\r\n\
+         Content-Length: {}\r\nConnection: close\r\n{extra}\r\n{body}",
+        body.len()
+    )
+}
+
+/// A local port nothing listens on (just freed).
+pub(super) fn unused_port() -> Result<u16, String> {
+    let listener = TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
+    Ok(listener.local_addr().map_err(|e| e.to_string())?.port())
+}

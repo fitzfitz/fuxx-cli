@@ -78,7 +78,6 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/right_sidebar/",
             "crates/fuxx/src/files_panel/",
-            "crates/fuxx/src/panel_kit.rs",
         ],
     },
     Scene {
@@ -92,7 +91,6 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/panes.rs",
             "crates/fuxx/src/right_sidebar/",
             "crates/fuxx/src/files_panel/",
-            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx/src/sidebar.rs",
         ],
     },
@@ -168,7 +166,6 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/terminal_view.rs",
             "crates/fuxx/src/right_sidebar/",
             "crates/fuxx/src/files_panel/",
-            "crates/fuxx/src/panel_kit.rs",
         ],
     },
     Scene {
@@ -182,7 +179,6 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/panes.rs",
             "crates/fuxx/src/right_sidebar/",
             "crates/fuxx/src/files_panel/",
-            "crates/fuxx/src/panel_kit.rs",
         ],
     },
     Scene {
@@ -197,7 +193,6 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/panes.rs",
             "crates/fuxx/src/right_sidebar/",
             "crates/fuxx/src/files_panel/",
-            "crates/fuxx/src/panel_kit.rs",
             "crates/fuxx/src/sidebar_toggle.rs",
         ],
     },

@@ -11,7 +11,6 @@ use fuxx_ui::settings::Setting;
 
 use super::app_settings;
 use crate::agent_settings::{AgentSettings, PresetSettings};
-use crate::browser_settings::BrowserSettings;
 use crate::file_tab::FileSettings;
 use crate::plugins::PluginSettings;
 use crate::scripting_state::ScriptingSettings;
@@ -21,6 +20,7 @@ use crate::terminal_settings::TerminalSettings;
 use crate::update_settings::UpdateSettings;
 use crate::usage_ping::UsagePingSettings;
 use crate::window_settings::WindowSettings;
+use fuxx_browser_ui::settings::BrowserSettings;
 
 /// Each key with a good value and a wrong one (or what stands in for one).
 const KEYS: &[(&str, &str, &str)] = &[

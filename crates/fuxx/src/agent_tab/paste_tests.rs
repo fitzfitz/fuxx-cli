@@ -87,7 +87,7 @@ fn the_notices_say_what_happened_in_plain_words() {
 
 #[test]
 fn tiff_and_bmp_are_made_png_of_the_same_size() {
-    use crate::browser::png_size;
+    use fuxx_ui::platform::png::png_size;
     let png = to_png(&tiff_3x2()).expect("the TIFF read");
     assert_eq!(png_size(&png), Some((3, 2)), "a PNG of the TIFF's size");
     let png = to_png(&bmp_2x1()).expect("the BMP read");

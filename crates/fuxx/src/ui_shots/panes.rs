@@ -2,8 +2,8 @@
 
 use super::sidebar::{EIGHT, row_point, with_progress};
 use super::*;
-use crate::browser_settings::BrowserSettings;
 use crate::terminal_layout::{TerminalData, terminal_in, terminal_of};
+use fuxx_browser_ui::settings::BrowserSettings;
 use fuxx_workspace::tab::TabData;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
@@ -88,7 +88,6 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/tab_bar.rs",
-            "crates/fuxx/src/mark_view.rs",
             "crates/fuxx-ui/src/marks/status_mark.rs",
             "crates/fuxx-ui/src/theme/",
         ],
@@ -103,7 +102,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx-workspace/src/model/",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/pane_browser.rs",
+            "crates/fuxx-browser-ui/src/pane.rs",
         ],
     },
     Scene {
@@ -131,10 +130,11 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/new_tab_menu.rs",
-            "crates/fuxx/src/browser_history.rs",
+            "crates/fuxx-browser-ui/src/history.rs",
             "crates/fuxx/src/palette.rs",
             "crates/fuxx-text/src/fuzzy.rs",
-            "crates/fuxx/src/workspace_browser.rs",
+            "crates/fuxx/src/browser_host/pages.rs",
+            "crates/fuxx-browser-ui/src/state/",
         ],
     },
     Scene {
@@ -158,10 +158,12 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/browser_tab.rs",
-            "crates/fuxx/src/browser_history.rs",
-            "crates/fuxx/src/pane_browser.rs",
-            "crates/fuxx/src/browser_url.rs",
+            "crates/fuxx-browser-ui/src/tab/mod.rs",
+            "crates/fuxx-browser-ui/src/tab/bar.rs",
+            "crates/fuxx-browser-ui/src/tab/suggest.rs",
+            "crates/fuxx-browser-ui/src/history.rs",
+            "crates/fuxx-browser-ui/src/pane.rs",
+            "crates/fuxx-browser/src/address.rs",
         ],
     },
 ];
@@ -1338,7 +1340,7 @@ pub(super) fn settle_slides(cx: &mut VisualTestAppContext, window: AnyWindowHand
 /// view, a drop elsewhere or Esc changes nothing, and a moved terminal keeps its `sN`, view,
 /// screen, status and running program, with the keyboard.
 fn tab_drag_scenes() {
-    use crate::pane_browser::page_hidden;
+    use fuxx_browser_ui::pane::page_hidden;
     use fuxx_term::grid::TextScope;
     use fuxx_workspace::model::{PaneId, TabDrop, WorkspaceId};
     use gpui::{Focusable, Modifiers, MouseButton};
@@ -1814,8 +1816,7 @@ fn tab_drag_scenes() {
                         .browser_tab(page.0)
                         .expect("its view")
                         .read(cx)
-                        .showing
-                        .get()
+                        .showing()
                 })
             };
             let from = tab(cx, lp, 2).center();
@@ -1926,11 +1927,11 @@ fn tab_drag_scenes() {
 }
 
 /// The pages the suggestions scene remembers.
-fn shot_history() -> Vec<crate::browser_history::Visit> {
+fn shot_history() -> Vec<fuxx_browser_ui::history::Visit> {
     let now = fuxx_base::clock::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
-    let visit = |url: &str, title: &str, days: u64, visits: u32| crate::browser_history::Visit {
+    let visit = |url: &str, title: &str, days: u64, visits: u32| fuxx_browser_ui::history::Visit {
         url: url.into(),
         title: title.into(),
         last_visit: now - days * 24 * 60 * 60,
@@ -1976,9 +1977,9 @@ fn shot_history() -> Vec<crate::browser_history::Visit> {
 /// "New browser tab" makes one ready for typing, a page-only workspace is in ⌘P, and Pop Out
 /// closes a tab with no page.
 fn browser_tab_scenes() {
-    use crate::browser_history::BrowserHistory;
-    use crate::browser_tab::SuggestNext;
     use crate::workspace::{CloseSession, NextTab, OpenSwitcher, PrevTab};
+    use fuxx_browser_ui::history::BrowserHistory;
+    use fuxx_browser_ui::tab::SuggestNext;
     use gpui::{KeyBinding, Modifiers};
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -2042,7 +2043,7 @@ fn browser_tab_scenes() {
                 // Its bar (M11al §9) sits in the card: the card's fill, the card's hairline under it.
                 bar_probe.set(Some((
                     field.left() - px(2.0),
-                    px(bar_bottom + crate::browser_tab::BAR),
+                    px(bar_bottom + fuxx_ui::theme::tokens::size::TOOLBAR),
                 )));
                 if scene == "browser-tab-suggestions" {
                     cx.update(|cx| {
@@ -2170,7 +2171,7 @@ fn browser_tab_scenes() {
             cx.update_window(window, |_, window, cx| {
                 ws.update(cx, |ws, cx| {
                     ws.model
-                        .new_workspace(1, crate::browser_tab_item::BrowserData::new(None).boxed());
+                        .new_workspace(1, fuxx_browser_ui::tab::BrowserData::new(None).boxed());
                     ws.sync();
                     ws.activate(window, cx);
                 })
@@ -2326,10 +2327,8 @@ fn tabs_minimal_scenes() {
                     }
                     let pane = ws.model.focused_pane().expect("a pane");
                     ws.new_agent_tab(pane, "claude", window, cx);
-                    ws.model.add_tab(
-                        pane,
-                        crate::browser_tab_item::BrowserData::new(None).boxed(),
-                    );
+                    ws.model
+                        .add_tab(pane, fuxx_browser_ui::tab::BrowserData::new(None).boxed());
                     ws.sync();
                     ws.preview_file_tab(notes.clone(), FileMode::Plain, window, cx);
                     let api = ws.sessions.position(|x| x.label() == "api").expect("api");
@@ -3144,8 +3143,8 @@ fn new_tab_menu_search_scene() {
     let build = {
         let keep = slot.clone();
         move |window: &mut Window, cx: &mut App| -> AnyView {
-            crate::browser_history::BrowserHistory::set_for_shots(
-                vec![crate::browser_history::Visit {
+            fuxx_browser_ui::history::BrowserHistory::set_for_shots(
+                vec![fuxx_browser_ui::history::Visit {
                     url: "https://webkit.org/".into(),
                     title: "WebKit".into(),
                     last_visit: 1,
@@ -3195,7 +3194,7 @@ fn new_tab_menu_search_scene() {
             labels(cx),
             [
                 "# Open URL",
-                &crate::browser_history::search_label("web"),
+                &fuxx_browser_ui::history::search_label("web"),
                 "# Tabs",
                 "web",
                 "# History",
@@ -3231,8 +3230,7 @@ fn new_tab_menu_search_scene() {
         assert_eq!(
             last_kind(cx),
             Some(
-                crate::browser_tab_item::BrowserData::new(Some("https://webkit.org/".into()))
-                    .boxed()
+                fuxx_browser_ui::tab::BrowserData::new(Some("https://webkit.org/".into())).boxed()
             ),
             "{n}: the history row's page"
         );
@@ -3249,7 +3247,7 @@ fn new_tab_menu_search_scene() {
         assert!(
             opened
                 .as_ref()
-                .and_then(|d| crate::browser_tab_item::browser_of(d.as_ref()))
+                .and_then(|d| fuxx_browser_ui::tab::browser_of(d.as_ref()))
                 .and_then(|b| b.url.as_deref())
                 .is_some_and(|u| u.contains("localhost:3000")),
             "{n}: {opened:?}"
@@ -3356,9 +3354,9 @@ fn new_tab_like_last_scene() {
         ("agy", agent("agy"), "cmd-t", made("agy")),
         (
             "browser",
-            crate::browser_tab_item::BrowserData::new(None).boxed(),
+            fuxx_browser_ui::tab::BrowserData::new(None).boxed(),
             "cmd-t",
-            Some(crate::browser_tab_item::BrowserData::new(None).boxed()),
+            Some(fuxx_browser_ui::tab::BrowserData::new(None).boxed()),
         ),
         ("file", file, "cmd-t", None),
         ("terminal", TerminalData::boxed(0), "cmd-t", None),

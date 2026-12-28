@@ -67,7 +67,7 @@ pub(in crate::status_bar) fn fixture() -> Fixture {
     model
         .add_tab(
             two.pane,
-            crate::browser_tab_item::BrowserData::new(None).boxed(),
+            fuxx_browser_ui::tab::BrowserData::new(None).boxed(),
         )
         .expect("browser tab");
     let owners = vec![

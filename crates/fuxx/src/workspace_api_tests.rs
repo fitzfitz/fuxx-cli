@@ -358,12 +358,6 @@ fn caller_is_a_number_or_absent() {
 #[test]
 fn params_text_and_switches() {
     let p = json!({"text": "hi", "n": 3, "enter": true, "no": false, "off": null});
-    assert_eq!(opt_str(&p, "text"), Ok(Some("hi")));
-    assert_eq!(opt_str(&p, "off"), Ok(None));
-    assert_eq!(opt_str(&p, "missing"), Ok(None));
-    assert_eq!(opt_str(&p, "n").unwrap_err().code, "bad_request");
-    assert_eq!(required_str(&p, "text"), Ok("hi"));
-    assert_eq!(required_str(&p, "off").unwrap_err().code, "bad_request");
     assert_eq!(bool_param(&p, "enter"), Ok(true));
     assert_eq!(bool_param(&p, "no"), Ok(false));
     assert_eq!(bool_param(&p, "missing"), Ok(false));

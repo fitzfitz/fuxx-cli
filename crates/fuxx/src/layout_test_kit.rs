@@ -14,7 +14,7 @@ pub fn term(id: u64) -> Box<dyn TabData> {
 }
 
 pub fn web(url: &str) -> Box<dyn TabData> {
-    crate::browser_tab_item::BrowserData::new(Some(url.into())).boxed()
+    fuxx_browser_ui::tab::BrowserData::new(Some(url.into())).boxed()
 }
 
 pub fn file(path: &str) -> Box<dyn TabData> {

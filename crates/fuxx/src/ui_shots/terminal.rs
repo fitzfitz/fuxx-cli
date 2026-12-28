@@ -1973,7 +1973,7 @@ fn shell_cards_prompt_scene() {
 /// (your words: "the second line is supposed to align with the first line, the icon below
 /// should be empty"); each pill at most `PILL_MAX`, its name ending in "…".
 fn shell_cards_wrap_scene() {
-    use crate::card_view::{PILL_GAP, PILL_MAX};
+    use fuxx_ui::components::folder_tab::{PILL_GAP, PILL_MAX};
     let dims = size(px(640.0), px(360.0));
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
@@ -2031,7 +2031,7 @@ fn shell_cards_wrap_scene() {
             pills_at.expect("the pills were laid out"),
             composer.expect("the box was laid out"),
         );
-        let want = box_top + crate::card_view::TAB_PAD;
+        let want = box_top + fuxx_ui::components::folder_tab::TAB_PAD;
         assert!(
             (pills_top - want).abs() < 0.5,
             "{n}: the pills at {pills_top}, the box's tab at {want} (same frame)"

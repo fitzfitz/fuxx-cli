@@ -16,7 +16,7 @@ fuxx-cli/
 │                         tables only (`--profile debugging` for full debug info)
 ├── crates/fuxx/          Arch 1 · the app (crate `fuxx`; its Cargo.toml has GPUI as a pinned git dependency);
 │                         its sources in crates/fuxx/src/ (below; `src/` at the root until 2026-12-09)
-├── deny.toml            Arch 2a · cargo-deny: GPUI only in the app and zed's platform crates
+├── deny.toml            Arch 2a · cargo-deny: GPUI only in the app, the kit, the shell, the feature crates and zed's platform crates
 ├── Cargo.lock            exact dependency versions, incl. the resolved GPUI commit
 ├── crates/fuxx-acp/      M11av · the ACP client: a GPUI-free, sans-IO workspace crate built into the one binary
 │                         (wire/, session/, event/, profiles/ for Claude, agy, opencode, Gemini and added agents;
@@ -50,12 +50,22 @@ fuxx-cli/
 │                         delivery, requests, naming, the open-tabs list), `tab_tools.rs` (`fuxx tab-tools`, the tool
 │                         server an agent starts), `agent_tab/{called,pending,tab_pills}.rs`, `agent_box/tab_rows.rs`.
 │                         How an agent spells the tools is in its provider's file (`own_step`)
+├── crates/fuxx-browser/  Arch 4a · the browser's core, no GPUI: address (what is a web address, a local page), scripts
+│                         (the page scripts and their answers), open_shims (a program's own browser opening comes to
+│                         fuxx), command (a `browser.*` request read into a command)
+├── crates/fuxx-browser-ui/ Arch 4a · the first feature crate: settings, history, page/ (a web page fuxx drives), window/
+│                         (one popped out, its bar, its self-test `fuxx __browser-probe`), pane (one over its pane),
+│                         tab/ (the browser tab: bar, suggestions, zoom, its data in the layout), address_box (⇧⌘B),
+│                         links/ (where a clicked link opens), state/ (what the window keeps of its browser tabs).
+│                         Names no other feature and not the app. The app's side, until the shell leaves too (4d):
+│                         `browser_host/` (tab_item, pages, commands, links, probe: `fuxx __pane-browser-probe`)
 ├── crates/fuxx-ui/       Arch 3a · the UI kit every GPUI view draws with: theme/ (one global, `cx.theme()`, tokens,
 │                         mixing, tab colours), icons/ (Lucide, file icons, `svg_image`), marks/ (status marks),
 │                         components/ (name_input/ the text input, overlay_panel, popup/ the one placement and
 │                         dismissal, list.rs the one stepper, menu_row, scrollbar, caret_blink, cursor_look,
-│                         cursor_prefs, hover_delay, undo_history, festive/), platform/ (banners, app icon, drag out,
-│                         reduce motion, sounds), settings/ (Arch 3d: `Setting`, `SettingsList`, the rows' descriptions
+│                         cursor_prefs, hover_delay, undo_history, festive/; since Arch 4a also text_select (selecting drawn
+│                         text), pick_rows, panel_kit, tip, folder_tab, color_dot, figures, strokes, easing, drag_cursor),
+│                         platform/ (banners, app icon, drag out, reduce motion, sounds, PNG, a web view's answer), settings/ (Arch 3d: `Setting`, `SettingsList`, the rows' descriptions
 │                         in row.rs; each part's own settings are in that part). The plain filter
 │                         is `fuxx_text::fuzzy::Needle`. The src/ list below still names these files where they were
 │                         added.
@@ -68,10 +78,11 @@ fuxx-cli/
 │                         a fixed list of listeners), drag.rs (paths dragged onto a tab).
 │                         The app's side: `workspace_tabs.rs` (the kinds table), `workspace_seats.rs` (terminals' views
 │                         put in their tabs), `tab_facts.rs` (what the chrome shows), each kind's own module
-│                         (`terminal_tab_item.rs`, `file_tab/tab_item.rs`, `browser_tab_item.rs`,
+│                         (`terminal_tab_item.rs`, `file_tab/tab_item.rs`, `browser_host/tab_item.rs`,
 │                         `agent_tab/tab_item.rs`) with its layout rules (`terminal_layout.rs`, `agent_tab/layout.rs`),
 │                         `workspace_panels.rs` (the right sidebar's list), `status_bar/mod.rs` (the bar's list).
-├── xtask/                Arch 1 · `cargo xtask size` (the file-size budget) and `cargo xtask tidy` (the report)
+├── xtask/                Arch 1 · `cargo xtask size` (the file-size budget), `cargo xtask tidy` (the report), `cargo xtask cycle` (Arch 4a: the
+│                         app's largest group of modules that need each other)
 ├── assets/               fonts, themes, icons/lucide (the icon set), logos (Claude, Antigravity), logo (fuxx's own),
 │                         badges, shell-integration/zsh, vendor/mermaid; compiled into the binary where used
 ├── examples/plugins/     sunset-themes (a theme plugin) and hello-helper (a helper-program plugin)
@@ -146,7 +157,7 @@ src/
 │                         M4 · per-session status rings, window focus, notifications
 │                         M7 · groups, rename, drag/move, presets, save/restore   M8 · split layouts
 │                         Arch 3d · its features' state in structs of their own (at most 70 fields): `agent_tabs.rs`,
-│                         `programs.rs`, `marks_state.rs`, `link_opens.rs`, `browser_tabs_state.rs`, `scripting_state.rs`,
+│                         `programs.rs`, `marks_state.rs`, `scripting_state.rs`, the browser's (`fuxx_browser_ui::{links, state}`),
 │                         `service_state.rs`, `status_bar/usage_state.rs`
 ├── status_change/        Arch 3d · a status changed: `Standing`, the one fact, its listeners in order, the notification
 ├── groups.rs             M7 · names (╭∩╮ default, M11c), group labels/rows, rolled-up ring, ordering rules (since Arch 3c `fuxx-workspace`'s model/groups.rs; the names and ring in `session_words.rs`)
@@ -183,12 +194,7 @@ src/
 ├── host_picker.rs        M10b · the ⇧⌘S host picker: rows, filter, keys, tmux tick box
 │
 │   agent browser (M10c)
-├── browser_url.rs        M10c · browser addresses: http(s) only, scheme added to bare hosts (pure)
-├── browser_js.rs         M10c · page-side scripts (snapshot with refs, click, fill, press, read, wait) and the outline
-├── browser.rs            M10c · one WebKit window per session (objc2): load, eval, screenshot, Edit keys, ⌘W   Follow-up · keep-data store choice and wipe
-├── browser/bar.rs        Follow-up · the compact top bar: back/forward/reload, address field, loading line, 🖕 mark (objc2)
-│   └── browser/probe.rs  M10c · hidden `fuxx __browser-probe` self-test: a real off-screen web view, end to end
-├── workspace_browser.rs  M10c · the session ↔ browser map, ⇧⌘B address box, `browser.*` socket methods   M11b · browser tabs per workspace, Pop Out, agents drive a tab
+├── browser_host/         Arch 4a · what joins `crates/fuxx-browser-ui` to the workspace (M10c's and M11b's browser files are in the two browser crates since)
 │
 │   UI uplift (M11)
 ├── ui_tokens.rs          M11 · sizes, text scale and the WCAG contrast maths behind UiColors (pure)
@@ -227,10 +233,6 @@ src/
 ├── tab_bar.rs            M11b · the tab bar over each pane (replaces pane headers): tabs, marks, ×, buttons, drag, scroll   M11i · 30 pt, tabs merge into the pane, +, sidebar toggle   chores after M11ar · the + opens `new_tab_menu`; Split Right / Split Down buttons replace the ⋯
 ├── drag_gap.rs           M11b · Task 7b: where a dragged tab or row lands (the gap nearest its copy), the others' offsets, the 150 ms ease-out slides; GPUI-free (since Arch 3c `crates/fuxx-workspace/src/model/drag_gap.rs`)
 ├── pane_tab_menu.rs      M11b · a pane tab's right-click menu: Close Tab, Close Other Tabs in Pane, Rename Tab…, Pop Out
-├── pane_browser.rs       M11b · the web view placed over a pane each frame, and the rule for hiding it behind fuxx's own menus
-│   └── pane_browser/probe.rs  M11b · hidden `fuxx __pane-browser-probe` self-test: placing, hiding, keys, focus, a real off-screen page
-├── browser_tab.rs        M11b · a browser tab: the GPUI bar, address field, suggestions, page keys (⌘R / ⌘[ / ⌘] / zoom)
-├── browser_history.rs    M11b · visited pages for the address suggestions; kept only with "Keep history and data" On
 ├── git_branch.rs         M11b · a workspace's folder (OSC 7 or the shell's cwd) and git branch for the row's second line, cached off the UI thread
 ├── notification_list.rs  M11b · this run's notifications for the 🔔 popover: newest first, unseen dot, closed terminals greyed
 ├── title_area.rs         M11m · the app title, the band's 🔔 ⚙ and sidebar buttons when collapsed, the workspace name, the popover from the footer or the band
@@ -258,7 +260,7 @@ src/
 ├── branch_switcher.rs    M11o · the branch switcher modal: list, box, Fetch, confirm step, switch, refresh after; opened from the row's branch, the status bar, ⌘K
 ├── file_tree.rs          M11g · the Files panel's lazy tree model: rows (cached), marks, filter, keyboard selection (pure)
 ├── right_sidebar/       M11g · the right sidebar's frame: toggle, resize (`edge`), panel tabs (`strip`), what it follows and when it looks again (`follow`); names no panel since Arch 3c
-├── files_panel/         M11g · the Files panel: header, filter, rows, keys, refresh, follow   M11i · type icons, guides, root header, collapse all   (`panel_kit.rs`: the sizes and pieces the panels share)
+├── files_panel/         M11g · the Files panel: header, filter, rows, keys, refresh, follow   M11i · type icons, guides, root header, collapse all   (the sizes and pieces the panels share: since Arch 4a `crates/fuxx-ui/src/components/panel_kit.rs`)
 ├── procs.rs              M11i · the `ps` table and `lsof` listening ports (absolute paths, capped, background), parsing, what runs in a terminal and the stable rule (pure)
 ├── status_bar/          M11i · the status bar: a list of items (Arch 3c: `resources_item`, `usage_item`, `ports_item`, `update_item`) with their popovers and watches, fitted by one rule (`fuxx_workspace::status::fit`)
 ├── diff_view.rs          M11h · a file's whole diff against the last commit as rows, the dimmed inks, the copy (pure)
@@ -278,7 +280,7 @@ src/
 │
 │   chrome, icons and small shared parts
 ├── chrome_cache.rs       M11p · the window chrome as cached parts (sidebar, status bar, tab bars, title area) and render counters
-├── mark_view.rs          M11p · the moving status marks in their own small views, so their ticker doesn't redraw the chrome
+├── mark_view.rs          M11p · the moving status marks in their own small views, so their ticker doesn't redraw the chrome (since Arch 4a `crates/fuxx-ui/src/marks/mark_view.rs`)
 ├── icons.rs              chore 2026-11-20 · Lucide's outline icons (lucide-static 0.460.0), embedded and served to GPUI's `svg()`
 ├── logos.rs              chores after M11ab · the Claude and Antigravity marks, drawn in their own colours
 ├── scrollbar.rs          M11ae · the overlay scrollbar of a file tab (File, Diff, Preview)
@@ -356,7 +358,6 @@ src/
 ├── agent_lane_row.rs     chore 2026-11-24 · a subagent's row in Main's chat: its mark, an outlined robot, name, task
 │
 │   chores after M11ar (v0.12.7 to v0.13.1; note 93, "Chores after M11ar")
-├── chat_select.rs        selecting and copying chat text: drag, double/triple-click, ⇧-click, ⌘C, ⌘A
 ├── new_tab_menu.rs       the pane bar's + menu (buttons, agent presets, search) and what ⌘T makes
 ├── mode_memory.rs        modes an agent refused on this Mac, so a new tab starts in the mode it ran in
 ├── prompt_history.rs     ↑/↓ in the box: the tab's own prompts, then the folder's (a JSONL file, per folder, capped)
@@ -365,8 +366,6 @@ src/
 ├── context_menu.rs       the one right-click menu every surface builds its items in (pure)
 ├── workspace_menu.rs     that menu as the workspace opens, draws and acts on it (⇧F10 from the keyboard)
 ├── files_menu.rs         the Files tree's right-click actions: Rename / New boxes, Move to Trash, ⌘Z
-├── link_route.rs         where a clicked link opens ("Open links in": a split on the right, a tab, the default browser)
-├── auto_open.rs          a program's own browser opening lands like a clicked link (`fuxx link open`, the open shims)
 ├── agent_pills.rs        files as pills in the box (dragged from Files or Finder), chips in the sent message
 ├── agent_cancel.rs       taking back a message the agent hasn't read (Claude's `cancel_async_message`)
 ├── agent_ask.rs          the agent's question card: what it shows and what each key does (pure)

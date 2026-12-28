@@ -10,6 +10,7 @@
 //!
 //! `is_markdown`, `link_target`, `inline`, `marker` and `gap_between` are pure and tested.
 
+use fuxx_ui::components::text_select::link_under;
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::ops::Range;
@@ -24,11 +25,11 @@ use gpui::{
 };
 
 use crate::file_tab::expand_tabs;
-use crate::tab_bar::{Glyph, ICON, glyph};
 use fuxx_text::markdown::reader::{
     Badge, BlockLook, Callout, Front, ReaderPlan, RowKind, fence_lang, is_badge_src,
 };
 use fuxx_text::markdown::{Align, Md, Span};
+use fuxx_ui::icons::{GLYPH, Icon, glyph};
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::reader::TABLE_COL_MIN;
 use fuxx_ui::theme::tokens::size::TERMINAL_PADDING;
@@ -284,15 +285,6 @@ pub fn inline_with(spans: &[Span], badges: bool) -> Inline {
     out
 }
 
-/// The address of the link holding character `ix` (a byte of the laid text), for its tooltip
-/// (batch 3, chore 6: hovering a link shows where it goes).
-pub fn link_under(links: &[(Range<usize>, String)], ix: usize) -> Option<&str> {
-    links
-        .iter()
-        .find(|(range, _)| range.contains(&ix))
-        .map(|(_, url)| url.as_str())
-}
-
 /// A badge's alt text as a sentence shows it: trimmed, `badge` when empty.
 fn badge_alt(alt: &str) -> &str {
     match alt.trim() {
@@ -518,13 +510,13 @@ fn callout_palette(kind: Callout) -> usize {
 }
 
 /// A callout's icon.
-fn callout_glyph(kind: Callout) -> Glyph {
+fn callout_glyph(kind: Callout) -> Icon {
     match kind {
-        Callout::Note => Glyph::Info,
-        Callout::Tip => Glyph::Bulb,
-        Callout::Important => Glyph::Report,
-        Callout::Warning => Glyph::Alert,
-        Callout::Caution => Glyph::Octagon,
+        Callout::Note => Icon::Info,
+        Callout::Tip => Icon::Bulb,
+        Callout::Important => Icon::Report,
+        Callout::Warning => Icon::Alert,
+        Callout::Caution => Icon::Octagon,
     }
 }
 
@@ -561,7 +553,7 @@ pub struct Draw {
     pub reader: Option<ReaderDraw>,
     /// Chat's text is selectable (chore after M11ar): its selection and the wash to paint it
     /// with. The reader's is not (`None`).
-    pub select: Option<(Rc<crate::chat_select::ChatSelect>, gpui::Hsla)>,
+    pub select: Option<(Rc<fuxx_ui::components::text_select::TextSelect>, gpui::Hsla)>,
     /// The chat's code blocks get a copy icon (the 2026-11-25 chores): which block was copied
     /// last and when (`code_key`), kept by the view across frames. None: no icon (the reader's
     /// blocks have their header's Copy).
@@ -604,12 +596,17 @@ fn selectable_linked(
     text: SharedString,
     layout: gpui::TextLayout,
     child: AnyElement,
-    links: Option<crate::chat_select::Links>,
+    links: Option<fuxx_ui::components::text_select::Links>,
 ) -> AnyElement {
     match &draw.select {
         Some((state, wash)) => {
-            let piece =
-                crate::chat_select::SelectableText::new(state.clone(), text, layout, child, *wash);
+            let piece = fuxx_ui::components::text_select::SelectableText::new(
+                state.clone(),
+                text,
+                layout,
+                child,
+                *wash,
+            );
             match links {
                 Some(links) => piece.links(links).into_any_element(),
                 None => piece.into_any_element(),
@@ -899,7 +896,7 @@ fn reader_heading(row: usize, level: u8, md: &Md, draw: &Draw, reader: &ReaderDr
             .items_center()
             .gap(px(COPY_GAP))
             .text_size(px(ANCHOR_TEXT))
-            .child(glyph(Glyph::Check, c.dim))
+            .child(glyph(Icon::Check, c.dim))
             .child(word);
         (word, inner)
     } else {
@@ -1058,9 +1055,9 @@ fn reader_code(row: usize, b: usize, md: &Md, draw: &Draw, reader: &ReaderDraw) 
     let lang = fence_lang(lang.as_deref()).map(str::to_string);
     let copied = reader.copied == Some(Copied::Code(row));
     let (word, kind) = if copied {
-        ("Copied", Glyph::Check)
+        ("Copied", Icon::Check)
     } else {
-        ("Copy", Glyph::Copy)
+        ("Copy", Icon::Copy)
     };
     let (dim, bright) = (
         c.code_header_text,
@@ -1072,7 +1069,7 @@ fn reader_code(row: usize, b: usize, md: &Md, draw: &Draw, reader: &ReaderDraw) 
     let icon = div()
         .relative()
         .flex_none()
-        .size(px(ICON))
+        .size(px(GLYPH))
         .child(
             glyph(kind, dim)
                 .absolute()
@@ -1485,7 +1482,7 @@ fn code_copy_button(
         .cursor_pointer()
         .hover(move |st| st.bg(hsla(mix(c.code_bg, c.text, 0.08))))
         .tooltip(move |_, cx| {
-            cx.new(|_| crate::sidebar_toggle::Tip(if done { "Copied" } else { "Copy" }.into()))
+            cx.new(|_| fuxx_ui::components::tip::Tip(if done { "Copied" } else { "Copy" }.into()))
                 .into()
         })
         .on_mouse_down(gpui::MouseButton::Left, |_, _, cx| cx.stop_propagation())
@@ -1858,7 +1855,7 @@ fn text_on(spans: &[Span], draw: &Draw, on_stripe: bool) -> AnyElement {
         .tooltip(move |ix, _, cx| {
             let url = link_under(&tips, ix)?;
             Some(
-                cx.new(|_| crate::sidebar_toggle::Tip(url.to_string().into()))
+                cx.new(|_| fuxx_ui::components::tip::Tip(url.to_string().into()))
                     .into(),
             )
         })

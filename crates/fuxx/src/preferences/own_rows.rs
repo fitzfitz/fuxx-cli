@@ -348,7 +348,7 @@ pub(super) fn size_row(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
                 .min_w(px(56.0))
                 .flex()
                 .justify_center()
-                .font_features(crate::sidebar::tabular())
+                .font_features(fuxx_ui::components::figures::tabular())
                 .child(size_label),
         )
         .child(step_button("size-up", "+", choices::FontStep::Bigger))

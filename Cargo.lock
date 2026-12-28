@@ -2119,6 +2119,8 @@ dependencies = [
  "fuxx-acp",
  "fuxx-agent",
  "fuxx-base",
+ "fuxx-browser",
+ "fuxx-browser-ui",
  "fuxx-calls",
  "fuxx-codex",
  "fuxx-git",
@@ -2180,6 +2182,40 @@ version = "0.17.0"
 dependencies = [
  "objc2 0.6.4",
  "objc2-foundation 0.3.2",
+]
+
+[[package]]
+name = "fuxx-browser"
+version = "0.17.0"
+dependencies = [
+ "fuxx-base",
+ "fuxx-wire",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "fuxx-browser-ui"
+version = "0.17.0"
+dependencies = [
+ "alacritty_terminal",
+ "block2 0.6.2",
+ "futures",
+ "fuxx-base",
+ "fuxx-browser",
+ "fuxx-term",
+ "fuxx-text",
+ "fuxx-ui",
+ "fuxx-wire",
+ "fuxx-workspace",
+ "gpui",
+ "gpui_platform",
+ "objc2 0.6.4",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "objc2-web-kit",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -2289,6 +2325,7 @@ dependencies = [
  "block2 0.6.2",
  "futures",
  "fuxx-base",
+ "fuxx-git",
  "fuxx-term",
  "fuxx-text",
  "gpui",

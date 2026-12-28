@@ -5,6 +5,7 @@
 //! its Workspaces scope.
 
 use fuxx_ui::components::list;
+use fuxx_ui::components::pick_rows::ROW;
 use std::cmp::Ordering;
 use std::ops::Range;
 use std::time::Instant;
@@ -13,10 +14,12 @@ use gpui::{
     App, Context, Div, FontWeight, HighlightStyle, StyledText, Window, div, prelude::*, px,
 };
 
-use crate::sidebar::{MARK_SLOT, color_dot, mark_size, mark_slot, tabular};
 use crate::workspace::Workspace;
 use fuxx_term::status::{self, Status};
+use fuxx_ui::components::color_dot::color_dot;
+use fuxx_ui::components::figures::tabular;
 use fuxx_ui::marks;
+use fuxx_ui::marks::{MARK_SLOT, mark_size, mark_slot};
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tab_color::TabColor;
@@ -26,9 +29,7 @@ use fuxx_workspace::model::groups::{self, GroupKey};
 
 /// The space between rows (the Help panel's and the palette's too).
 pub(crate) const ROW_GAP: f32 = 2.0;
-/// A row, and a waiting one with its question line (the Help panel's rows are `ROW` tall too).
-/// The sidebar's rows were these heights until M11i made them compact; the palette keeps them.
-pub(crate) const ROW: f32 = 28.0;
+/// A waiting row, with its question line (another is a `ROW`, as the Help panel's and the palette's are).
 pub(crate) const WAITING_ROW: f32 = 42.0;
 /// Eight rows, two of them waiting ones, show before the list scrolls (the Help panel's list is
 /// as tall).
@@ -257,7 +258,7 @@ impl Workspace {
                         let pages = tabs
                             .iter()
                             .filter_map(|t| self.browser_tab(*t))
-                            .map(|v| v.read(cx).since);
+                            .map(|v| v.read(cx).since());
                         let files = tabs
                             .iter()
                             .filter_map(|t| self.file_tab(*t))

@@ -16,11 +16,6 @@ pub fn animating(at: Option<Instant>, now: Instant, duration: std::time::Duratio
     at.is_some_and(|at| now.saturating_duration_since(at) < duration)
 }
 
-/// Cubic ease-out: fast, then settling (the bar's blends and the meter's glide).
-pub fn ease_out_cubic(t: f32) -> f32 {
-    1.0 - (1.0 - t.clamp(0.0, 1.0)).powi(3)
-}
-
 /// The meter's size (spec A §C): 56 × 4, radius 2.
 pub const METER_W: f32 = 56.0;
 pub const METER_H: f32 = 4.0;

@@ -85,7 +85,6 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/title_area.rs",
-            "crates/fuxx/src/mark_view.rs",
             "crates/fuxx/src/workspace_agent.rs",
             "crates/fuxx/src/agent_tab/mod.rs",
             "crates/fuxx-agent/src/agent_conversation/",
@@ -114,7 +113,6 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/chrome_cache.rs",
-            "crates/fuxx/src/mark_view.rs",
             "crates/fuxx-ui/src/marks/status_mark.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/status_bar/",
@@ -147,7 +145,6 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/right_sidebar/",
             "crates/fuxx/src/files_panel/",
-            "crates/fuxx/src/panel_kit.rs",
         ],
     },
     Scene {
@@ -306,14 +303,14 @@ fn chrome_ages_current() {
             .clone();
         scroll.bounds_for_item(0).expect("laid out").center()
     });
-    if let Ok(mut shown) = crate::sidebar_toggle::SHOWN_TIP.lock() {
+    if let Ok(mut shown) = fuxx_ui::components::tip::SHOWN_TIP.lock() {
         *shown = None;
     }
     cx.simulate_mouse_move(window, at, None, gpui::Modifiers::none());
     cx.advance_clock(Duration::from_secs(1));
     settle_frames(&mut cx, window);
     draw(&mut cx, window);
-    let tip = crate::sidebar_toggle::SHOWN_TIP
+    let tip = fuxx_ui::components::tip::SHOWN_TIP
         .lock()
         .ok()
         .and_then(|t| t.clone());

@@ -17,8 +17,6 @@ use gpui::{
 };
 
 use crate::changes_panel::{GIT_INDENT, GIT_NAME, GIT_ROW, GIT_SMALL};
-use crate::panel_kit::{PILL_INSET, PILL_PAD, PILL_RADIUS, SECTION_SIDE, SMALL, TEXT};
-use crate::tab_bar::{Glyph, glyph};
 use crate::workspace::Workspace;
 use fuxx_base::dates::civil_date;
 use fuxx_base::dates::local_day;
@@ -26,6 +24,10 @@ use fuxx_git::graph::{self as git_graph, Commit, Details, Ref, Scope};
 use fuxx_git::graph_layout::{self, Row};
 use fuxx_git::run::run_git;
 use fuxx_term::status::age_label;
+use fuxx_ui::components::panel_kit::{
+    PILL_INSET, PILL_PAD, PILL_RADIUS, SECTION_SIDE, SMALL, TEXT,
+};
+use fuxx_ui::icons::{Icon, glyph};
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::MARK_MIN;
 use fuxx_ui::theme::{Theme, UiColors, mix, readable};
@@ -317,7 +319,7 @@ fn lanes(row: &Row, columns: usize, head: bool, inks: Vec<Rgb>, fill: Rgb) -> im
                     // Chore 46: no paths (each batch costs the GPU a whole-window MSAA pass a
                     // frame): straight lines are thin quads, curves runs of round quads, the
                     // dots and rings round quads.
-                    use crate::stroke_stamps;
+                    use fuxx_ui::components::strokes;
                     let o = bounds.origin;
                     let (ox, oy) = (f32::from(o.x), f32::from(o.y));
                     let h = f32::from(bounds.size.height);
@@ -333,8 +335,8 @@ fn lanes(row: &Row, columns: usize, head: bool, inks: Vec<Rgb>, fill: Rgb) -> im
                         ));
                     };
                     let curve = |window: &mut gpui::Window, lane: usize, pts: [(f32, f32); 4]| {
-                        let line = stroke_stamps::cubic(pts[0], pts[1], pts[2], pts[3], 16);
-                        stroke_stamps::paint(window, &line, LINE, hsla(ink(&inks, lane)));
+                        let line = strokes::cubic(pts[0], pts[1], pts[2], pts[3], 16);
+                        strokes::paint(window, &line, LINE, hsla(ink(&inks, lane)));
                     };
                     for &j in &row.through {
                         bar(window, j, top, bottom);
@@ -592,14 +594,9 @@ impl Workspace {
                 }
                 cx.notify();
             }))
-            .child(
-                div()
-                    .flex_none()
-                    .h(px(20.0))
-                    .flex()
-                    .items_center()
-                    .child(crate::panel_kit::thin_chevron(open, ui.text_faint)),
-            )
+            .child(div().flex_none().h(px(20.0)).flex().items_center().child(
+                fuxx_ui::components::panel_kit::thin_chevron(open, ui.text_faint),
+            ))
             .child(
                 div()
                     .flex_none()
@@ -615,7 +612,7 @@ impl Workspace {
             .when(open, |d| {
                 d.child(
                     button("graph-scope")
-                        .child(glyph(Glyph::Branch, ui.text_dim))
+                        .child(glyph(Icon::Branch, ui.text_dim))
                         .child(scope_label(scope))
                         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                             cx.stop_propagation();
@@ -637,7 +634,7 @@ impl Workspace {
                 )))
                 .child(
                     button("graph-refresh")
-                        .child(glyph(Glyph::Reload, ui.text_dim))
+                        .child(glyph(Icon::Reload, ui.text_dim))
                         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                             cx.stop_propagation();
                             this.panels.changes.graph.stamp = None;

@@ -11,8 +11,9 @@
 //! pushing your message off while the chat follows its end).
 
 use super::*;
-use crate::agent_chat::{FLASH_MS, GLIDE_MS, chat, flash_strength, glide_at, glide_from};
+use crate::agent_chat::{GLIDE_MS, chat, glide_at, glide_from};
 use fuxx_agent::agent_lanes::View;
+use fuxx_ui::components::easing::{FLASH_MS, flash_strength};
 use gpui::{ClickEvent, Div, ListOffset, canvas};
 
 /// The strip: a tool row's height, set in from the chat's top by its first row's gap; what of
@@ -195,7 +196,7 @@ impl AgentTab {
                 .with_animation(
                     ("agent-latest-strip", self.strip.appeared),
                     Animation::new(Duration::from_millis(FADE_MS))
-                        .with_easing(crate::agent_top::ease_out_cubic),
+                        .with_easing(fuxx_ui::components::easing::ease_out_cubic),
                     |d, t| d.opacity(t),
                 )
         });
@@ -247,7 +248,7 @@ impl AgentTab {
             .cursor_pointer()
             .hover(move |s| s.bg(hsla(hover)))
             .tooltip(|_, cx| {
-                cx.new(|_| crate::sidebar_toggle::Tip(STRIP_TIP.into()))
+                cx.new(|_| fuxx_ui::components::tip::Tip(STRIP_TIP.into()))
                     .into()
             })
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.jump_to_latest(cx)))
@@ -281,7 +282,7 @@ impl AgentTab {
             .cursor_pointer()
             .hover(move |s| s.bg(hsla(hover)))
             .tooltip(|_, cx| {
-                cx.new(|_| crate::sidebar_toggle::Tip(STRIP_REWIND_TIP.into()))
+                cx.new(|_| fuxx_ui::components::tip::Tip(STRIP_REWIND_TIP.into()))
                     .into()
             })
             // Its own click, not the strip's jump.

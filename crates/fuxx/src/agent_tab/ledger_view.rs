@@ -232,7 +232,7 @@ impl AgentTab {
             .child(counts)
             .tooltip(move |_, cx| {
                 cx.new(|_| {
-                    crate::sidebar_toggle::Tip(
+                    fuxx_ui::components::tip::Tip(
                         if unchanged {
                             "Open the file"
                         } else {

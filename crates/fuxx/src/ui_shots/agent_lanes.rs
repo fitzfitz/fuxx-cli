@@ -603,14 +603,14 @@ pub(super) fn agent_lanes_row_tip() {
             row_group(cx, tab);
             let _ = super::frame_fresh(cx, window);
             let row = part(cx, tab, n, "lane-row-working");
-            if let Ok(mut shown) = crate::sidebar_toggle::SHOWN_TIP.lock() {
+            if let Ok(mut shown) = fuxx_ui::components::tip::SHOWN_TIP.lock() {
                 *shown = None;
             }
             cx.simulate_mouse_move(window, row.center(), None, gpui::Modifiers::none());
             cx.advance_clock(Duration::from_secs(1));
             super::settle_frames(cx, window);
             let shot = super::frame_fresh(cx, window);
-            let tip = crate::sidebar_toggle::SHOWN_TIP
+            let tip = fuxx_ui::components::tip::SHOWN_TIP
                 .lock()
                 .ok()
                 .and_then(|t| t.clone())
