@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-28):** **Arch 4a merged to master and pushed** (your "yes go, merge and push") as `776d80de`, gate green
+- **Latest (2026-12-28):** **Arch 4b (terminal out) designed** on branch `arch4b-terminal-out` (note 120; your "split it":
+  terminal now, files as 4c). Waiting for your word on the design; nothing built.
+- **Before (2026-12-28):** **Arch 4a merged to master and pushed** (your "yes go, merge and push") as `776d80de`, gate green
   on the merged tree; not released. Your check on the Mac still open (note 119 "Your check").
 - **Before (2026-12-27):** **Arch 4a (Browser out) built and reviewed** on branch `arch4a-browser-out`: the browser is two
   crates of its own, and nothing you see changed. One review (Opus), one fix pass; gate green, suite 4477/4477,
@@ -256,6 +258,13 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-28 — Arch 4b designed: the terminal out, and files a milestone of its own
+
+- **What:** measured files and terminal, and split the milestone on your "gas, split it": 4b terminal, 4c files, 4d agent
+  tabs, 4e the shell. Wrote the terminal's design ([[120 - Milestone Arch 4b - Terminal Out]]) and had a fresh reader check
+  it against the code: five findings, all settled in it. No code changed.
+- **Next task:** your word on the design, then the plan.
 
 ### 2026-12-28 — Arch 4a merged to master and pushed
 

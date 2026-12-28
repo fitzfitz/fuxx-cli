@@ -11,7 +11,10 @@ words: "mantap? start design", "oke gas" (option 1: features first, the shell la
 - Design: `docs/superpowers/specs/2026-12-27-arch4a-browser-out-design.md`; parent
   `docs/superpowers/specs/2026-12-09-architecture-cleanup-design.md` (phase 4)
 - Plan: [[Arch4a Plan - Browser Out]] (7 tasks)
-- Before it: [[118 - Milestone 11bf - Agent Tab Calls]]. Next: Arch 4b (files and terminal).
+- Before it: [[118 - Milestone 11bf - Agent Tab Calls]]. Next:
+  [[120 - Milestone Arch 4b - Terminal Out]].
+- **Renumbered 2026-12-28:** 4b became two (terminal, then files), so what this note calls 4c (agent tabs) is now 4d,
+  and what it calls 4d (the shell) is now 4e.
 
 ## What it is
 

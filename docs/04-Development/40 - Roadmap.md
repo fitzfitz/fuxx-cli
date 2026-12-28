@@ -179,7 +179,7 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   "Architecture cleanup". Each part is a milestone of 4–7 tasks, run alone (no other branch in flight); the parts
   interleave with the feature milestones in this order: Arch 1 → Arch 2a → Arch 2b → **Arch 2c (`fuxx-agent`)** → **M11bg (usage ping)** →
   **M11bj (one door)** → **M11bh → M11bi (Flying fuxx: Telegram, Discord)** → M11bb–M11be → Arch 3a → Arch 3b → **Arch 3c** → **M11bk (agent updates)** → **Arch 3d** → M11bf → Arch 4a → Arch 4b → **Browser 1 → Browser 2 → Browser 3 (the agentic browser)**
-  → Arch 4c → Arch 4d. *(M11bg–M11bi slotted in 2026-12-10, your "go with your pick"; M11bg moved after Arch 2b the same day — "after Arch 2b, it can wait" — since Arch 2a was already being built.)* *(M11bj slotted in 2026-12-10, before M11bh, with its design's approval.)* *(Arch 2c slotted in 2026-12-13, right after Arch 2b — your "2c right after 2b"; it holds `fuxx-agent`, split off Arch 2b on 2026-12-11.)*
+  → Arch 4c → Arch 4d → Arch 4e. *(M11bg–M11bi slotted in 2026-12-10, your "go with your pick"; M11bg moved after Arch 2b the same day — "after Arch 2b, it can wait" — since Arch 2a was already being built.)* *(M11bj slotted in 2026-12-10, before M11bh, with its design's approval.)* *(Arch 2c slotted in 2026-12-13, right after Arch 2b — your "2c right after 2b"; it holds `fuxx-agent`, split off Arch 2b on 2026-12-11.)*
 - **Arch 1 — Groundwork** — ✅ **built, reviewed and merged 2026-12-09** (`3234a17`); the screenshot references
   refreshed after it (469 → 20 scenes differing, all `agent-box`). Note [[101 - Milestone Arch 1 - Groundwork]], plan [[Arch1 Plan - Groundwork]]. Root `src/` →
   `crates/fuxx/` (virtual manifest); tests out of code files into `*_tests.rs`; `#[path]` children into folders;
@@ -225,10 +225,11 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   tools) reach any other open agent tab, whatever agent runs in it; the called tab may do work under its own mode.
   Design `docs/superpowers/specs/2026-12-09-agent-tab-calls-design.md`; plan written when it's next. Scope:
   [[12 - Scope]] "Agent tabs calling each other".
-- **Arch 4a / 4b / 4c / 4d — Features out** — Arch 4a 🟡 **merged to master and pushed 2026-12-28, not released: waiting for your check on the Mac**
-  ([[119 - Milestone Arch 4a - Browser Out]]), after M11bf; the rest not started. Four milestones since 2026-12-27 (your
-  "oke gas" to features first, the shell last): **4a** the shared parts, then Browser (`fuxx-browser`,
-  `fuxx-browser-ui`); **4b** files and terminal; **4c** agent tabs; **4d** `Workspace`, Git and the small screens, the
+- **Arch 4a / 4b / 4c / 4d / 4e — Features out** — Arch 4a 🟡 **merged to master and pushed 2026-12-28, not released: waiting for your check on the Mac**
+  ([[119 - Milestone Arch 4a - Browser Out]]), after M11bf. Arch 4b 📝 designed 2026-12-28,
+  waiting for your word ([[120 - Milestone Arch 4b - Terminal Out]]); the rest not started. Five milestones since 2026-12-28
+  (your "oke gas" to features first, the shell last; then "split it"): **4a** the shared parts, then Browser (`fuxx-browser`,
+  `fuxx-browser-ui`); **4b** the terminal; **4c** files; **4d** agent tabs; **4e** `Workspace`, Git and the small screens, the
   screenshot scenes to their features, `xtask tidy` strict, ARCHITECTURE.md in place of STRUCTURE.md.
 - **Browser 1 / Browser 2 / Browser 3 — The agentic browser** — ⬜ not started, design approved 2026-12-10 ("all good!
   Approved"); **after Arch 4b** (your "it's okay to work on it late when everything done, because we would need to
