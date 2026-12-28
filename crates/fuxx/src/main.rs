@@ -114,7 +114,6 @@ mod tab_menu;
 mod tab_tools;
 mod temp_files;
 mod terminal_host;
-mod terminal_tab_item;
 #[cfg(test)]
 #[path = "test_temp_scan_tests.rs"]
 mod test_temp_scan;
@@ -134,15 +133,12 @@ mod workspace;
 mod workspace_accounts;
 mod workspace_agent;
 mod workspace_api;
-mod workspace_command;
 mod workspace_daemon;
 mod workspace_flying;
 mod workspace_git;
 mod workspace_menu;
 mod workspace_panels;
-mod workspace_seats;
 mod workspace_sessions;
-mod workspace_ssh;
 mod workspace_tabs;
 
 use crate::agent_settings::PresetSettings;
@@ -169,9 +165,6 @@ use fuxx_ui::theme::tokens::size::TRAFFIC_LIGHTS;
 use help_panel::HelpPage;
 use preferences::FontStep;
 
-use fuxx_terminal_ui::actions::{
-    CopyCommandOutput, NextCommand, Paste, PrevCommand, ScrollPageDown, ScrollPageUp,
-};
 use fuxx_workspace::actions::{Copy, ShowMenu};
 use workspace::{
     AnswerWaitingQuestion, CloseSession, EqualizePanes, FocusPaneDown, FocusPaneLeft,
@@ -225,6 +218,7 @@ actions!(edit, [Cut, SelectAll]);
 /// nothing. Undo and Redo aren't here: GPUI sends them to itself, never to the web view, so
 /// the browser window takes ⌘Z and ⇧⌘Z itself.
 fn edit_menu() -> Menu {
+    use fuxx_terminal_ui::actions::Paste;
     Menu::new("Edit").items([
         MenuItem::os_action("Cut", Cut, OsAction::Cut),
         MenuItem::os_action("Copy", Copy, OsAction::Copy),
@@ -252,6 +246,9 @@ const MENU_KEY: &str = "\u{f735}";
 
 pub(crate) fn key_bindings() -> Vec<KeyBinding> {
     use fuxx_browser_ui::tab as browser_tab;
+    use fuxx_terminal_ui::actions::{
+        CopyCommandOutput, NextCommand, Paste, PrevCommand, ScrollPageDown, ScrollPageUp,
+    };
     let mut bindings = vec![
         KeyBinding::new("cmd-q", Quit, None),
         KeyBinding::new("cmd-,", OpenPreferences, None),

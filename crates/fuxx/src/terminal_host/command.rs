@@ -1,6 +1,6 @@
 //! What the shell prompt's command does to a session (M11q): `Session::command` follows the
 //! marks the view turned into `Change`s, and a command's end mark settles the session's status
-//! and says which command ended and how, once.
+//! and says which command ended and how, once. Must not: read a mark (`fuxx-term` and the view do).
 
 use gpui::Context;
 

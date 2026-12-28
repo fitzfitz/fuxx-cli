@@ -362,10 +362,10 @@ fn no_kind_in_the_chrome() {
 #[test]
 fn a_session_is_removed_with_its_view() {
     let removes = |code: &str| code.contains("sessions.remove(");
-    let stray = outside(removes, &[("workspace_seats.rs", "remove_session")]);
+    let stray = outside(removes, &[("terminal_host/seats.rs", "remove_session")]);
     assert!(stray.is_empty(), "removed without its view: {stray:#?}");
     in_order(
-        "workspace_seats.rs",
+        "terminal_host/seats.rs",
         "remove_session",
         &["tab_views.close(", "sessions.remove("],
     );
@@ -448,7 +448,7 @@ fn in_order(file: &str, name: &str, steps: &[&str]) {
 /// the box you type in).
 #[test]
 fn seating_never_focuses() {
-    let body = code_of("workspace_seats.rs", "seat_terminals");
+    let body = code_of("terminal_host/seats.rs", "seat_terminals");
     assert!(
         !body
             .iter()

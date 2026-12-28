@@ -1,7 +1,7 @@
 //! The terminal tab on the tab registry (Arch 3c): how its view takes its place on screen, and what the chrome shows and
-//! does for it (its name, its mark, its close and rename), from its session. Its host seats its view
-//! (`workspace_seats`), since a session runs before its tab is there; its data and layout rules are
-//! `terminal_layout`'s. Must not: run a session.
+//! does for it (its name, its mark, its close and rename), from its session. `seats` puts its view in it, since a
+//! session runs before its tab is there; its data and layout rules are `fuxx_terminal_ui::layout`'s. Must not: run a
+//! session.
 
 use std::time::Instant;
 
@@ -106,5 +106,5 @@ impl Workspace {
 }
 
 #[cfg(test)]
-#[path = "terminal_tab_item_tests.rs"]
+#[path = "tab_item_tests.rs"]
 mod tests;

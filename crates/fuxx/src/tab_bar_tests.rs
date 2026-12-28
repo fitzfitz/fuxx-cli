@@ -90,13 +90,13 @@ fn terminal(
     secs: u64,
     now: std::time::Instant,
 ) -> TabFacts {
-    let look = crate::terminal_tab_item::TerminalLook {
+    let look = crate::terminal_host::tab_item::TerminalLook {
         label: label.to_string().into(),
         title: title.map(|t| t.to_string().into()),
         status,
         since: now - Duration::from_secs(secs),
     };
-    crate::terminal_tab_item::terminal_facts(id, Some(look))
+    crate::terminal_host::tab_item::terminal_facts(id, Some(look))
 }
 
 /// The tooltip of a pane's one terminal tab, that long in `status`.
@@ -190,7 +190,7 @@ fn bar_tabs_follow_the_pane_in_order_with_titles_icons_and_the_active_one() {
             Some(match terminal_in(data) {
                 Some(1) => terminal(1, ("shell", None), Status::Idle, 0, now),
                 Some(2) => terminal(2, ("claude", None), Status::Waiting, 95, now),
-                Some(id) => crate::terminal_tab_item::terminal_facts(id, None),
+                Some(id) => crate::terminal_host::tab_item::terminal_facts(id, None),
                 None => crate::browser_host::tab_item::browser_facts(None),
             })
         },

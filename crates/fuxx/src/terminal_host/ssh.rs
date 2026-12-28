@@ -1,8 +1,8 @@
 //! M10b: SSH sessions in the workspace. Opening one (the host checked, then its ssh settings
 //! read off the UI thread, and `ssh` run as the pane's program), holding the pane when the
 //! connection fails (ssh exits 255) with a reconnect line, and reconnecting it in place (Enter,
-//! or with tmux a timer). The rules are `fuxx_term::ssh_session`'s; grouping by host is in
-//! `groups`, saving in `restore`.
+//! or with tmux a timer). Must not: hold a rule of a connection (`fuxx_term::ssh_session` does), group by host
+//! (`groups`), or save (`restore`).
 
 use crate::status_change::Standing;
 use fuxx_terminal_ui::layout::{TerminalData, TerminalLayout};
@@ -451,5 +451,5 @@ fn idle_on_reconnect(
 }
 
 #[cfg(test)]
-#[path = "workspace_ssh_tests.rs"]
+#[path = "ssh_tests.rs"]
 mod tests;

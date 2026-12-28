@@ -1,5 +1,5 @@
 //! The workspace's side of the tab registry (Arch 3b): every tab whose kind the registry makes gets its view at the first
-//! frame that has the window (`make_missing_views`; a terminal's is seated, `workspace_seats`), the chrome asks each
+//! frame that has the window (`make_missing_views`; a terminal's is seated, `terminal_host::seats`), the chrome asks each
 //! tab's kind what it shows (`item_facts`), and a tab closes, renames, takes dropped paths and says it is at work as its
 //! kind does (`close_kind_tab`, `rename_item_tab`, `drop_on_kind_tab`, `item_busy`), else closes plainly
 //! (`close_item_tab`). Must not: name a tab kind; each kind registers itself.
@@ -26,7 +26,7 @@ static KINDS: OnceLock<TabRegistry<Workspace>> = OnceLock::new();
 pub(crate) fn kinds() -> &'static TabRegistry<Workspace> {
     KINDS.get_or_init(|| {
         let mut registry = TabRegistry::default();
-        crate::terminal_tab_item::register(&mut registry);
+        crate::terminal_host::tab_item::register(&mut registry);
         crate::file_tab::tab_item::register(&mut registry);
         crate::browser_host::tab_item::register(&mut registry);
         crate::agent_tab::tab_item::register(&mut registry);

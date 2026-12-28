@@ -41,8 +41,8 @@ use gpui::{
 use crate::chrome_cache::BarPlace;
 use crate::restore::{Launch, SavedSession};
 use crate::tab_facts::TabFacts;
+use crate::terminal_host::Place;
 use crate::workspace::{At, Workspace};
-use crate::workspace_ssh::Place;
 use fuxx_term::blocks::BlockDrag;
 use fuxx_term::status::{self, Status};
 use fuxx_ui::components::tip::Tip;
