@@ -72,6 +72,24 @@ fn the_words_say_how_long_only_while_there_is_news() {
     assert_eq!(word_text(StatusWord::Idle, None), "Idle");
 }
 
+/// M11bl: a finished agent tab with something still running says how many, with no age.
+#[test]
+fn the_bar_says_what_still_runs() {
+    let prompt = ProgramState::Prompt;
+    for status in [Status::Done, Status::Idle] {
+        let word = agent_word(status, &prompt, 2);
+        assert_eq!(word, StatusWord::StillRunning(2));
+        assert!(!news(word));
+        assert_eq!(word_text(word, None), "2 running");
+    }
+    assert_eq!(agent_word(Status::Done, &prompt, 0), StatusWord::Done);
+    assert_eq!(agent_word(Status::Idle, &prompt, 0), StatusWord::Ready);
+    let working = agent_word(Status::Working, &prompt, 0);
+    assert_eq!(working, StatusWord::Working);
+    let asking = agent_word(Status::Waiting, &prompt, 0);
+    assert_eq!(asking, StatusWord::NeedsInput);
+}
+
 /// The bar the fit tests stand on: the resources' total (90 wide, 45 with the memory alone), the ports chip (160 wide, 50 as
 /// its count alone; `pinned`: its popover open), an update with its version (170, 120 without); `strip`: the usage strip
 /// (200, 120 without resets, 50 for one agent). The form each shows in `room`: resources, usage (3: none), ports, update.

@@ -95,6 +95,8 @@ pub enum StatusWord {
     Ready,
     /// Idle, what runs there not known.
     Idle,
+    /// An agent tab finished, with this many things still running (M11bl).
+    StillRunning(usize),
 }
 
 /// The word for a terminal in `status` running `program`.
@@ -109,6 +111,14 @@ pub fn status_word(status: Status, program: &ProgramState) -> StatusWord {
     }
 }
 
+/// The word for an agent tab in `status` (`program`: as an idle one's words go) that still runs `running` things.
+fn agent_word(status: Status, program: &ProgramState, running: usize) -> StatusWord {
+    match running {
+        0 => status_word(status, program),
+        n => StatusWord::StillRunning(n),
+    }
+}
+
 /// The word as the bar says it: `Cultivating` (working), `Needs input` and `Done` with how long (`age`, as a
 /// sidebar row's: `4m`) after ` · `; the idle words alone.
 pub fn word_text(word: StatusWord, age: Option<Duration>) -> String {
@@ -119,6 +129,7 @@ pub fn word_text(word: StatusWord, age: Option<Duration>) -> String {
         StatusWord::Running => return "Running".into(),
         StatusWord::Ready => return "Ready".into(),
         StatusWord::Idle => return "Idle".into(),
+        StatusWord::StillRunning(n) => return crate::tab_facts::running_words(n),
     };
     match age {
         Some(age) => format!("{news}{SEPARATOR}{}", age_label(age)),
@@ -201,7 +212,7 @@ impl Workspace {
                 true => ProgramState::Unknown,
                 false => ProgramState::Prompt,
             };
-            let word = status_word(slot.shown_status(), &program);
+            let word = agent_word(slot.shown_status(), &program, slot.shown_running());
             return Some(BarFacts {
                 status: slot.shown_status(),
                 text: word_text(word, news(word).then(|| slot.standing.since.elapsed())),

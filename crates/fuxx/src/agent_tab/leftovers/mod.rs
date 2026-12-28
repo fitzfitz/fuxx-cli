@@ -144,10 +144,6 @@ pub(crate) fn pill(shells: &Shells, leftovers: usize) -> Option<(String, Tone)> 
 
 impl AgentTab {
     /// How many things still run now that the agent is finished (`still_running`); none for an asleep or ended one.
-    #[expect(
-        dead_code,
-        reason = "the sidebar and the status bar say it: M11bl Task 4"
-    )]
     pub(crate) fn still_running(&self) -> usize {
         if self.agent_pid().is_none() {
             return 0;

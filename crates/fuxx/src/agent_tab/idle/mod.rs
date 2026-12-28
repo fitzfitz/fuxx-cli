@@ -33,6 +33,14 @@ pub(crate) fn shown(status: Status, asleep: bool) -> Status {
     }
 }
 
+/// How many things a tab still runs, as it is said (M11bl): only of a finished, awake one.
+pub(crate) fn shown_running(status: Status, asleep: bool, running: usize) -> usize {
+    match status {
+        Status::Done | Status::Idle if !asleep => running,
+        _ => 0,
+    }
+}
+
 /// A tab's sleep: asleep (its agent's process ended after 10 quiet minutes), the 10-minute timer
 /// while quiet, and the agent's own helpers read once it had settled.
 #[derive(Default)]

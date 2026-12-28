@@ -131,15 +131,20 @@ fn a_terminal_keeps_its_icon_whatever_its_status_a_browser_a_globe() {
 #[test]
 fn the_tooltip_adds_status_and_age_while_busy() {
     assert_eq!(
-        tip("shell", Status::Idle, Duration::from_secs(900)),
+        tip("shell", Status::Idle, Duration::from_secs(900), 0),
         "shell"
     );
     assert_eq!(
-        tip("claude", Status::Waiting, Duration::from_secs(4 * 60 + 12)),
+        tip(
+            "claude",
+            Status::Waiting,
+            Duration::from_secs(4 * 60 + 12),
+            0
+        ),
         "claude — waiting 4m"
     );
     assert_eq!(
-        tip("codex", Status::Working, Duration::from_secs(32)),
+        tip("codex", Status::Working, Duration::from_secs(32), 0),
         "codex — working 32s"
     );
 }
@@ -221,6 +226,21 @@ fn bar_tabs_follow_the_pane_in_order_with_titles_icons_and_the_active_one() {
     assert_eq!(tabs[0].mark, Some(("tab", 1)));
     assert_eq!(tabs[1].mark, None);
     assert!(!tabs[0].attachable && !tabs[1].attachable);
+}
+
+/// M11bl: a finished tab's tip says what still runs in place of its status; a busy one's its status.
+#[test]
+fn the_tabs_tip_says_what_still_runs() {
+    let age = Duration::from_secs(240);
+    for status in [Status::Done, Status::Idle] {
+        let said = tip("fix tests", status, age, 2);
+        assert_eq!(said, "fix tests — 2 running");
+    }
+    let working = tip("fix tests", Status::Working, age, 0);
+    assert_eq!(
+        working,
+        format!("fix tests — {} 4m", Status::Working.as_str())
+    );
 }
 
 /// A tab's mark and whether it attaches are its kind's answer (an agent's `aN`, while its slot says so).
@@ -700,6 +720,7 @@ fn an_agent_tab_shows_its_badge_title_and_tip() {
         status,
         since: now - Duration::from_secs(4 * 60),
         asleep: false,
+        running: 0,
         attachable: false,
     };
     let data = |tab: TabId| {

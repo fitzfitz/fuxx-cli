@@ -200,7 +200,7 @@ fn the_pill_counts_a_leftover()      // no shell: "0/1"; one done shell and a le
   `row_winner(terminal: Option<(usize, Status)>, agents: &[(TabId, Status, usize)])`;
   `pub(crate) fn running_words(n: usize) -> String` in `tab_facts.rs`, the one place that makes `2 running`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```rust
 fn running_words_say_how_many()          // 1 → "1 running", 2 → "2 running"
@@ -213,11 +213,11 @@ fn the_status_underneath_stays()         // slot.standing.status is Done with ru
 fn an_asleep_or_ended_tab_says_nothing_runs()
 ```
 
-- [ ] **Step 2: Run them.** `cargo test -p fuxx running` → FAIL.
-- [ ] **Step 3: Implement.** The sidebar keeps its ✓ for Done; an Idle row with something running gets the filled dot a
+- [x] **Step 2: Run them.** `cargo test -p fuxx running` → FAIL.
+- [x] **Step 3: Implement.** The sidebar keeps its ✓ for Done; an Idle row with something running gets the filled dot a
   running terminal has (`WorkspaceFacts::running`). The status pill's tip follows `status_word`.
-- [ ] **Step 4: Run them** → PASS.
-- [ ] **Step 5: Gate, commit** `feat: the sidebar says when a finished tab still has something running (M11bl)`
+- [x] **Step 4: Run them** → PASS.
+- [x] **Step 5: Gate, commit** `feat: the sidebar says when a finished tab still has something running (M11bl)`
 
 ### Task 5: The details in the popover
 

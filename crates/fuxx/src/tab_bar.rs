@@ -40,7 +40,7 @@ use gpui::{
 
 use crate::chrome_cache::BarPlace;
 use crate::restore::{Launch, SavedSession};
-use crate::tab_facts::TabFacts;
+use crate::tab_facts::{TabFacts, running_words};
 use crate::terminal_host::Place;
 use crate::workspace::{At, Workspace};
 use fuxx_term::blocks::BlockDrag;
@@ -122,9 +122,11 @@ fn labelled(handle: Option<&SharedString>, title: &SharedString) -> SharedString
 /// Between a handle and its title.
 const HANDLE_DOT: &str = " \u{b7} ";
 
-/// A tab's tooltip: `title`, then while not Idle its status and age ("claude — waiting 4m").
-pub fn tip(title: &str, status: Status, age: Duration) -> String {
+/// A tab's tooltip: `title`, then while not Idle its status and age ("claude — waiting 4m"), or what a finished
+/// agent still runs ("claude — 2 running").
+pub fn tip(title: &str, status: Status, age: Duration, running: usize) -> String {
     match status {
+        _ if running > 0 => format!("{title} — {}", running_words(running)),
         Status::Idle => title.to_string(),
         _ => format!("{title} — {} {}", status.as_str(), status::age_label(age)),
     }
@@ -150,9 +152,10 @@ pub fn bar_tabs(
             let age = f
                 .since
                 .map_or(Duration::ZERO, |s| now.saturating_duration_since(s));
-            let line = f
-                .tip
-                .unwrap_or_else(|| tip(&labelled(f.handle.as_ref(), &f.title), f.worded, age));
+            let line = f.tip.unwrap_or_else(|| {
+                let title = labelled(f.handle.as_ref(), &f.title);
+                tip(&title, f.worded, age, f.running)
+            });
             BarTab {
                 tab: t.id,
                 tip: match f.note {

@@ -464,3 +464,14 @@ fn another_agents_monitor_is_work() {
     assert_eq!(left.work, vec![40, 41, 42]);
     assert!(left.helpers.is_empty());
 }
+
+/// M11bl: what still runs is said only of a finished, awake tab.
+#[test]
+fn an_asleep_or_ended_tab_says_nothing_runs() {
+    assert_eq!(shown_running(Status::Done, false, 2), 2);
+    assert_eq!(shown_running(Status::Idle, false, 1), 1);
+    assert_eq!(shown_running(Status::Done, true, 2), 0, "asleep");
+    for busy in [Status::Working, Status::Waiting] {
+        assert_eq!(shown_running(busy, false, 2), 0, "{busy:?}");
+    }
+}

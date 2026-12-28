@@ -280,6 +280,8 @@ pub enum AgentTabEvent {
     OpenClassic(Vec<String>),
     /// The tab fell asleep (`true`: its process ended after 10 quiet minutes) or woke (M11ba).
     Asleep(bool),
+    /// How many things it still runs now that its agent is finished, when that changed (M11bl).
+    Running(usize),
     /// `/flying-fuxx`: remote on or off for this tab (M11bh).
     Flying,
     /// `/rename` (M11bf): the name typed after it, else none: its rename box.
@@ -1573,6 +1575,7 @@ enum Refocus {
 #[derive(Default)]
 struct Said {
     status: Option<Status>,
+    running: usize,
     question: Option<String>,
     title: bool,
     conversation: Option<String>,
@@ -3756,6 +3759,11 @@ impl AgentTab {
         if self.said.status != Some(status) {
             self.said.status = Some(status);
             cx.emit(AgentTabEvent::Status { status, live });
+        }
+        let running = self.still_running();
+        if self.said.running != running {
+            self.said.running = running;
+            cx.emit(AgentTabEvent::Running(running));
         }
         if !self.said.title
             && let Some(title) = called::title_of(&self.conversation)
@@ -6425,7 +6433,10 @@ impl AgentTab {
             // the chat's status line now, `status_strip`); its word is the tip.
             .child(mark)
             .tooltip({
-                let word = self.status_word(theme);
+                let word = match self.still_running() {
+                    0 => self.status_word(theme),
+                    n => crate::tab_facts::running_words(n),
+                };
                 move |_, cx| {
                     cx.new(|_| fuxx_ui::components::tip::Tip(word.clone().into()))
                         .into()
