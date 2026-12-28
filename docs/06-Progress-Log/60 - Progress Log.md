@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-28):** **Arch 4a merged to master and pushed** (your "yes go, merge and push") as `776d80de`, gate green
+- **Latest (2026-12-28):** **M11bl (background work you can see) added to the plan, designed, approved and planned** (note
+  121), before Browser 1 on your word. Nothing built; it starts once Arch 4b is merged.
+- **Before (2026-12-28):** **Arch 4a merged to master and pushed** (your "yes go, merge and push") as `776d80de`, gate green
   on the merged tree; not released. Your check on the Mac still open (note 119 "Your check").
 - **Before (2026-12-27):** **Arch 4a (Browser out) built and reviewed** on branch `arch4a-browser-out`: the browser is two
   crates of its own, and nothing you see changed. One review (Opus), one fix pass; gate green, suite 4477/4477,
@@ -256,6 +258,18 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-28 — M11bl designed and planned: background work you can see
+
+- **What:** your question about idle processes holding memory. fuxx does end quiet agents, but Claude's own git monitor
+  (`git fsmonitor--daemon`) counted as work a turn left behind, so such a tab never slept. The sidebar also ignored
+  running shells, and Claude's list of live tasks was asked for and never read. Design (one fresh reader, nine points,
+  all settled), Scope, Roadmap, plan ([[121 - Milestone 11bl - Background Work]]). The sleep limit goes from 5 to 10
+  minutes on your word. No code changed.
+- **Learned:** M11ba's "its children stay the same" was true when measured and stopped being true with a later Claude. A
+  rule about another program's processes needs a check that can fail when that program changes.
+- **Not reproduced yet:** the empty output page and a shell's missed end. Task 1 records the real messages first.
+- **Next task:** Arch 4b's merge (yours), then M11bl Task 1.
 
 ### 2026-12-28 — Arch 4a merged to master and pushed
 

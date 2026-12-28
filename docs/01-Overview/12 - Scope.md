@@ -263,7 +263,8 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   pick is held until your next message, and after 5 quiet minutes (nothing running: no turn, nothing waiting for you,
   no subagent, tool, background shell or process the agent started) fuxx ends the agent's process; the tab reads Idle
   and your next message starts it again on the same conversation with the held picks. Every agent tab, Terminal
-  Agentic and Native. Not in it: terminals, a setting for the 5 minutes, scripts sending to agent tabs, changes during
+  Agentic and Native. **10 minutes from M11bl on** (your "naikin jadi 10 menit", 2026-12-28). Not in it: terminals, a
+  setting for the minutes, scripts sending to agent tabs, changes during
   a turn. Design `docs/superpowers/specs/2026-12-07-idle-agent-tabs-design.md`.
 
 - **Resource manager** (M11bb, your words 2026-12-08: "the left side of it is rather useless as we already have
@@ -316,7 +317,16 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   call, `fuxx tab …` commands for scripts (M11ba's "scripts sending to agent tabs" stays out), the agent naming its own
   tab. Design `docs/superpowers/specs/2026-12-09-agent-tab-calls-design.md`. Built 2026-12-27 (note 118); an agy Terminal
   Agentic tab can be asked and read but can't ask, since agy takes no tool server for one session there.
-- **The agentic browser** (Browser 1–3, after Arch 4b; your words 2026-12-10: "an agentic browser inside fuxx … that
+- **Background work you can see** (M11bl, after Arch 4b and before Browser 1; your words 2026-12-28: "some of the
+  processes are idle but they still cost memory"; "kalau pun ada git monitor atau background process yang lagi running, di
+  fuxx gw ga ketahuan"; "buka detailnya di popover aja"; "naikin jadi 10 menit"; "setuju"): Claude's own git monitor no
+  longer keeps a quiet tab awake, and a tab sleeps after 10 quiet minutes; the shells list follows Claude's own list of
+  what runs; what a turn left running is listed under "Also running"; the sidebar says `2 running` for a finished tab
+  with work still going; a click on a shell opens its last 10 lines in the popover. Not in it: ending anything for being
+  old, closing idle terminals, an output tab, input to a running shell, stopping a leftover process, new signals from
+  other agents. Design `docs/superpowers/specs/2026-12-28-background-work-design.md`.
+
+- **The agentic browser** (Browser 1–3, after M11bl (it was after Arch 4b until 2026-12-28); your words 2026-12-10: "an agentic browser inside fuxx … that
   can easily [be] controlled by the agent including get target component, comment on it and many more capabilities";
   "keep it as plugin, when user enables chromium, it downloads the chromium under our plugin"; "all good! Approved"):
   you point at an element and comment, the agent gets its context (selector, component, source file and line, styles,
@@ -365,7 +375,8 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   words 2026-12-11: "why is it not goes to shell that we can see?", "its not just claude, we need to cover all others
   too", then "go" and "1 yes"): a call still running at its turn's end is a background shell for every agent; Claude
   native, agy's daemons, Codex (with ■) and Gemini (no ■) each fed from what they really send; agy's late wake-up turn
-  ends; a reopened chat shows such shells as stopped. Not in it: live output of a background shell, posing as
+  ends; a reopened chat shows such shells as stopped. Not in it: live output of a background shell
+  (in since M11bl, in the shells popover only), posing as
   another app to get more signals, agy's non-daemon commands on stream-json.
 
 - **Support fuxx (buy me a coffee)** (chore after M11ba, your words 2026-12-08: "help me setup payhip", "can we skip
