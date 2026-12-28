@@ -9,8 +9,8 @@ use gpui::{IntoElement, div};
 use super::*;
 use crate::restore::decode;
 use crate::right_sidebar::RightSidebarState;
-use crate::terminal_layout::TerminalData;
 use crate::{activity_panel, changes_panel, files_panel, right_sidebar_agents};
+use fuxx_terminal_ui::layout::TerminalData;
 
 /// What the tabs that come and go ask about the followed folder and tab.
 struct Followed {

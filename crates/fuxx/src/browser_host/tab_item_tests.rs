@@ -1,5 +1,5 @@
 use super::*;
-use crate::terminal_layout::TerminalData;
+use fuxx_terminal_ui::layout::TerminalData;
 use fuxx_workspace::model::PaneId;
 use fuxx_workspace::model::split_tree::Axis;
 

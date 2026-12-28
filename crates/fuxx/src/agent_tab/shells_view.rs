@@ -14,12 +14,12 @@ use super::popover::{self, Mark};
 use super::{AgentTab, AgentTabEvent, BLACK, Colors, MARK};
 use crate::agent_box::BoxMenu;
 use crate::agent_box::menus::MenuPlace;
-use crate::appearance::Appearance;
 use fuxx_agent::agent_shells::{Shell, Tone, banner_words, last_line, read_tail, tab_words};
 use fuxx_agent::providers::{Action, ShellEnd};
 use fuxx_term::status::Status;
 use fuxx_ui::marks::mark_view::MarkView;
 use fuxx_ui::theme::hsla;
+use fuxx_ui::typeface::Typeface;
 
 /// The popover's width (a row carries a command and an output line).
 pub(crate) const SHELLS_WIDTH: f32 = 400.0;
@@ -243,7 +243,7 @@ impl AgentTab {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let ui = cx.theme().ui();
-        let mono = cx.global::<Appearance>().font.family.clone();
+        let mono = Typeface::get(cx).font.family.clone();
         let running = shell.running();
         let (title_ink, dim) = if running {
             (ui.text, ui.text_dim)

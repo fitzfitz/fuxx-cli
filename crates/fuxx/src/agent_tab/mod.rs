@@ -118,8 +118,6 @@ pub(crate) use rewind::{fork_tip, fork_title};
 pub(crate) use update_hold::Rest;
 
 use crate::agent_tool_modal::ToolModal;
-use crate::appearance::Appearance;
-use crate::block_view::BlockDrag;
 use crate::code_ask::{CodeRef, agent_path};
 use crate::composer::{Composer, ComposerEvent};
 use crate::file_tab::{DiffRowColours, diff_row_colours};
@@ -133,6 +131,7 @@ use fuxx_agent::providers::{
     TodoState, ToolDetail, Translator,
 };
 use fuxx_calls::words::Ending;
+use fuxx_term::blocks::BlockDrag;
 use fuxx_term::status::Status;
 use fuxx_text::diff::rows::{RowKind, parse_diff};
 use fuxx_text::markdown::{Md, link_bare_urls, parse};
@@ -142,6 +141,7 @@ use fuxx_ui::marks::mark_view::{MarkClock, MarkView};
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::{MARK_MIN, QUIET_LINE_MIN, TEXT_MIN, ensure_contrast, text};
 use fuxx_ui::theme::{Theme, UiColors, mix, readable};
+use fuxx_ui::typeface::Typeface;
 use fuxx_workspace::model::TabId;
 
 // ↑ / ↓ in the `@` file list and the `/` list (bound in main.rs to "AtPopup > Composer", so they
@@ -2201,7 +2201,7 @@ impl AgentTab {
                     let (path, past, holder, carry) = cx
                         .background_executor()
                         .spawn(async move {
-                            let path = crate::workspace_ssh::login_env().and_then(|env| {
+                            let path = fuxx_term::login_env::login_env().and_then(|env| {
                                 env.iter()
                                     .find(|(k, _)| k == "PATH")
                                     .map(|(_, v)| v.clone())
@@ -6889,7 +6889,7 @@ impl AgentTab {
             .child(
                 div()
                     .mt(px(6.))
-                    .font_family(cx.global::<Appearance>().font.family.clone())
+                    .font_family(Typeface::get(cx).font.family.clone())
                     .text_size(px(12.5))
                     .text_color(hsla(c.dim))
                     .child(SharedString::from(place)),
@@ -6903,9 +6903,8 @@ impl Render for AgentTab {
         self.refresh_plan(cx);
         self.refresh_ledger_facts(cx);
         self.plan_frame.set(self.plan_frame.get() + 1);
-        let appearance = cx.global::<Appearance>();
         let theme = *cx.theme();
-        let mono = appearance.font.family.clone();
+        let mono = Typeface::get(cx).font.family.clone();
         let c = Colors::of(&theme);
         let narrow = self.bar_width.get() < lanes_view::NARROW;
         if narrow != self.placeholder_narrow {
@@ -7181,12 +7180,14 @@ impl Render for AgentTab {
             .on_action(cx.listener(Self::rewind_last))
             // ⌘C / ⌘A reach here when the box has nothing to copy or select (chore after M11ar).
             .on_action(cx.listener(|this, _: &crate::composer::Copy, _, cx| this.copy_chat(cx)))
-            .on_action(cx.listener(|this, _: &crate::terminal_view::Copy, _, cx| {
-                match this.composer.read(cx).selected_text() {
-                    Some(t) => cx.write_to_clipboard(gpui::ClipboardItem::new_string(t)),
-                    None => this.copy_chat(cx),
-                }
-            }))
+            .on_action(
+                cx.listener(|this, _: &fuxx_workspace::actions::Copy, _, cx| {
+                    match this.composer.read(cx).selected_text() {
+                        Some(t) => cx.write_to_clipboard(gpui::ClipboardItem::new_string(t)),
+                        None => this.copy_chat(cx),
+                    }
+                }),
+            )
             .on_action(
                 cx.listener(|this, _: &crate::composer::SelectAll, _, cx| this.select_all_chat(cx)),
             )

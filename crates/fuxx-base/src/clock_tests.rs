@@ -20,3 +20,11 @@ fn a_frozen_clock_says_its_instant_and_offset() {
     thaw();
     assert!(now_unix_ms() >= wall);
 }
+
+#[test]
+fn clock_hm_is_local_24_hour() {
+    assert_eq!(clock_hm(0, 0), "00:00");
+    assert_eq!(clock_hm(14 * 3600 + 2 * 60, 0), "14:02");
+    assert_eq!(clock_hm(23 * 3600, 3600), "00:00");
+    assert_eq!(clock_hm(30 * 60, -3600), "23:30");
+}

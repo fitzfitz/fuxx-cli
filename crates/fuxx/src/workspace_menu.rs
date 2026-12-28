@@ -5,7 +5,7 @@
 //! right-click elsewhere opens it again there. The items come from `context_menu`; what they
 //! do to the surface they opened from is here.
 
-use crate::terminal_layout::TerminalLayout;
+use fuxx_terminal_ui::layout::TerminalLayout;
 use fuxx_ui::theme::ActiveTheme;
 use fuxx_workspace::overlay::Overlay;
 use std::path::PathBuf;
@@ -23,18 +23,7 @@ use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_workspace::model::TabId;
 
-actions!(
-    context_menu,
-    [
-        /// ⇧F10 (and the context-menu key): the focused surface's menu, at its caret or
-        /// selection.
-        ShowMenu,
-        MenuUp,
-        MenuDown,
-        MenuChoose,
-        MenuDismiss
-    ]
-);
+actions!(context_menu, [MenuUp, MenuDown, MenuChoose, MenuDismiss]);
 
 /// Where a menu opened, with what it acts on (taken when it opened, so a choice acts on what
 /// was right-clicked whatever changes meanwhile).

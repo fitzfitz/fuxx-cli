@@ -33,10 +33,8 @@ mod api_client;
 mod api_server;
 mod app_log;
 mod appearance;
-mod block_view;
 mod branch_switcher;
 mod browser_host;
-mod card_view;
 mod changed_files;
 mod changes_panel;
 mod chrome_cache;
@@ -58,13 +56,11 @@ mod files_menu;
 mod files_panel;
 mod flying_fuxx;
 mod folder_picker;
-mod fonts;
 mod graph_panel;
 mod help_commands;
 mod help_menu;
 mod help_panel;
 mod help_shortcuts;
-mod host_picker;
 mod lane_follow;
 #[cfg(test)]
 mod layout_test_kit;
@@ -117,10 +113,7 @@ mod tab_facts;
 mod tab_menu;
 mod tab_tools;
 mod temp_files;
-mod terminal_layout;
-mod terminal_settings;
-mod terminal_tab_item;
-mod terminal_view;
+mod terminal_host;
 #[cfg(test)]
 #[path = "test_temp_scan_tests.rs"]
 mod test_temp_scan;
@@ -140,15 +133,12 @@ mod workspace;
 mod workspace_accounts;
 mod workspace_agent;
 mod workspace_api;
-mod workspace_command;
 mod workspace_daemon;
 mod workspace_flying;
 mod workspace_git;
 mod workspace_menu;
 mod workspace_panels;
-mod workspace_seats;
 mod workspace_sessions;
-mod workspace_ssh;
 mod workspace_tabs;
 
 use crate::agent_settings::PresetSettings;
@@ -175,9 +165,7 @@ use fuxx_ui::theme::tokens::size::TRAFFIC_LIGHTS;
 use help_panel::HelpPage;
 use preferences::FontStep;
 
-use terminal_view::{
-    Copy, CopyCommandOutput, NextCommand, Paste, PrevCommand, ScrollPageDown, ScrollPageUp,
-};
+use fuxx_workspace::actions::{Copy, ShowMenu};
 use workspace::{
     AnswerWaitingQuestion, CloseSession, EqualizePanes, FocusPaneDown, FocusPaneLeft,
     FocusPaneRight, FocusPaneUp, LaunchPreset1, LaunchPreset2, LaunchPreset3, LaunchPreset4,
@@ -230,6 +218,7 @@ actions!(edit, [Cut, SelectAll]);
 /// nothing. Undo and Redo aren't here: GPUI sends them to itself, never to the web view, so
 /// the browser window takes ⌘Z and ⇧⌘Z itself.
 fn edit_menu() -> Menu {
+    use fuxx_terminal_ui::actions::Paste;
     Menu::new("Edit").items([
         MenuItem::os_action("Cut", Cut, OsAction::Cut),
         MenuItem::os_action("Copy", Copy, OsAction::Copy),
@@ -257,6 +246,9 @@ const MENU_KEY: &str = "\u{f735}";
 
 pub(crate) fn key_bindings() -> Vec<KeyBinding> {
     use fuxx_browser_ui::tab as browser_tab;
+    use fuxx_terminal_ui::actions::{
+        CopyCommandOutput, NextCommand, Paste, PrevCommand, ScrollPageDown, ScrollPageUp,
+    };
     let mut bindings = vec![
         KeyBinding::new("cmd-q", Quit, None),
         KeyBinding::new("cmd-,", OpenPreferences, None),
@@ -406,8 +398,16 @@ pub(crate) fn key_bindings() -> Vec<KeyBinding> {
         KeyBinding::new("escape", name_input::Cancel, Some("NameInput")),
         // The SSH host picker: its box is a NameInput (Enter, Escape above); these keys
         // move through the hosts and choose.
-        KeyBinding::new("up", host_picker::SelectPrev, Some("HostPicker")),
-        KeyBinding::new("down", host_picker::SelectNext, Some("HostPicker")),
+        KeyBinding::new(
+            "up",
+            fuxx_terminal_ui::host_picker::SelectPrev,
+            Some("HostPicker"),
+        ),
+        KeyBinding::new(
+            "down",
+            fuxx_terminal_ui::host_picker::SelectNext,
+            Some("HostPicker"),
+        ),
         // The agent box's folder picker (the 2026-11-25 chores): ↑/↓ move, ⌘1…⌘8 open Recent's.
         KeyBinding::new("up", agent_tab::FolderUp, Some("FolderPicker > NameInput")),
         KeyBinding::new(
@@ -455,8 +455,16 @@ pub(crate) fn key_bindings() -> Vec<KeyBinding> {
             agent_tab::FolderPick8,
             Some("FolderPicker > NameInput"),
         ),
-        KeyBinding::new("tab", host_picker::ToggleTmux, Some("HostPicker")),
-        KeyBinding::new("alt-enter", host_picker::OpenWithTmux, Some("HostPicker")),
+        KeyBinding::new(
+            "tab",
+            fuxx_terminal_ui::host_picker::ToggleTmux,
+            Some("HostPicker"),
+        ),
+        KeyBinding::new(
+            "alt-enter",
+            fuxx_terminal_ui::host_picker::OpenWithTmux,
+            Some("HostPicker"),
+        ),
         // The command palette: its box is a NameInput too; these keys move through its list
         // and change its scope.
         KeyBinding::new("up", palette::SelectPrev, Some("Palette")),
@@ -530,15 +538,15 @@ pub(crate) fn key_bindings() -> Vec<KeyBinding> {
         KeyBinding::new("down", workspace_menu::MenuDown, Some("ContextMenu")),
         KeyBinding::new("enter", workspace_menu::MenuChoose, Some("ContextMenu")),
         KeyBinding::new("escape", workspace_menu::MenuDismiss, Some("ContextMenu")),
-        KeyBinding::new("shift-f10", workspace_menu::ShowMenu, Some("Terminal")),
-        KeyBinding::new("shift-f10", workspace_menu::ShowMenu, Some("FileTab")),
-        KeyBinding::new("shift-f10", workspace_menu::ShowMenu, Some("FileTree")),
-        KeyBinding::new(MENU_KEY, workspace_menu::ShowMenu, Some("Terminal")),
-        KeyBinding::new(MENU_KEY, workspace_menu::ShowMenu, Some("FileTab")),
-        KeyBinding::new(MENU_KEY, workspace_menu::ShowMenu, Some("FileTree")),
+        KeyBinding::new("shift-f10", ShowMenu, Some("Terminal")),
+        KeyBinding::new("shift-f10", ShowMenu, Some("FileTab")),
+        KeyBinding::new("shift-f10", ShowMenu, Some("FileTree")),
+        KeyBinding::new(MENU_KEY, ShowMenu, Some("Terminal")),
+        KeyBinding::new(MENU_KEY, ShowMenu, Some("FileTab")),
+        KeyBinding::new(MENU_KEY, ShowMenu, Some("FileTree")),
         // Wave 3: the agent tab's box (its Cut / Copy / Paste / Select All menu at the caret).
-        KeyBinding::new("shift-f10", workspace_menu::ShowMenu, Some("Composer")),
-        KeyBinding::new(MENU_KEY, workspace_menu::ShowMenu, Some("Composer")),
+        KeyBinding::new("shift-f10", ShowMenu, Some("Composer")),
+        KeyBinding::new(MENU_KEY, ShowMenu, Some("Composer")),
         // Only so the Edit menu shows ⌘X and ⌘A: no element in fuxx has this context, so
         // these keys never reach the actions (see `edit_menu`).
         KeyBinding::new("cmd-x", Cut, Some("EditMenuOnly")),

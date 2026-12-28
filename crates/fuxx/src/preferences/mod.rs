@@ -43,8 +43,6 @@ use gpui::{
 };
 
 use crate::agent_updates;
-use crate::appearance::Appearance;
-use crate::fonts;
 use crate::plugins;
 use crate::settings_file::apply;
 use crate::workspace::{CloseSession, Workspace};
@@ -52,6 +50,8 @@ use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::platform::sounds::{self, SoundKey};
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::{Theme, UiColors};
+use fuxx_ui::typeface;
+use fuxx_ui::typeface::Typeface;
 
 /// The panel (M11x): this size, or the window less `PANEL_MARGIN` each side when it's smaller.
 const PANEL_WIDTH: f32 = 880.0;
@@ -240,7 +240,7 @@ impl PreferencesView {
         });
 
         let (themes, theme_plugins, swatches) = theme_lists(cx);
-        let families = cx.global::<Appearance>().font_settings.families.clone();
+        let families = Typeface::get(cx).settings.families.clone();
 
         let text_system = cx.text_system().clone();
         let installed = text_system.all_font_names();
@@ -258,7 +258,7 @@ impl PreferencesView {
         };
         let current = current_font(&families, &installed);
         let fonts = choices::font_choices(&installed, &is_mono, current);
-        let default_family = fonts::gpui_font(&fonts::from_entries(&[]), &installed).family;
+        let default_family = typeface::gpui_font(&typeface::from_entries(&[]), &installed).family;
 
         // The sound fields: saved on Enter, and as they lose focus; Escape puts back what was
         // saved (M11s).

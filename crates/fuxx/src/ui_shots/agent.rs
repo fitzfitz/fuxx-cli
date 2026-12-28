@@ -477,10 +477,11 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-agent/src/providers/event.rs",
             "crates/fuxx-agent/src/providers/claude/",
             "crates/fuxx/src/workspace_agent.rs",
-            "crates/fuxx/src/block_view.rs",
+            "crates/fuxx-terminal-ui/src/blocks.rs",
             "crates/fuxx-term/src/blocks/",
             "crates/fuxx-term/src/shell_marks.rs",
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx-workspace/src/model/",
@@ -2117,7 +2118,7 @@ pub(super) fn agent_tab_cached_current() {
         let mut cx = ShotApp::from(VisualTestAppContext::new(gpui_platform::current_platform(
             false,
         )));
-        crate::fonts::register_bundled_fonts(&cx.text_system().all_font_names());
+        fuxx_ui::typeface::register_bundled_fonts(&cx.text_system().all_font_names());
         let slot: Slot = Rc::default();
         let keep = slot.clone();
         let window = cx
@@ -3243,7 +3244,7 @@ fn settle_until(
 fn drag_block(
     cx: &mut VisualTestAppContext,
     window: AnyWindowHandle,
-    shell: &Entity<crate::terminal_view::TerminalView>,
+    shell: &Entity<fuxx_terminal_ui::view::TerminalView>,
     row: usize,
     to: gpui::Point<gpui::Pixels>,
     over: impl FnOnce(&mut VisualTestAppContext),
@@ -3273,7 +3274,9 @@ fn drag_block(
     cx.simulate_mouse_up(window, to, left, Modifiers::none());
     cx.simulate_mouse_move(window, to, None, Modifiers::none());
     settle_frames(cx, window);
-    cx.advance_clock(Duration::from_millis(crate::block_view::CHIP_HIDE_MS));
+    cx.advance_clock(Duration::from_millis(
+        fuxx_terminal_ui::scenes::CHIP_HIDE_MS,
+    ));
     settle_frames(cx, window);
     assert!(
         cx.read(|cx| shell.read(cx).hovered_block().is_none()),
@@ -3294,8 +3297,8 @@ fn drag_block(
 /// - R13: a block dropped on a tab paused for "Open in classic view" only waits there: the tab
 ///   stays paused and starts nothing.
 pub(super) fn agent_tab_attachment() {
-    use crate::block_view::{BlockDrag, attachment_text};
     use fuxx_term::blocks::Outcome;
+    use fuxx_term::blocks::{BlockDrag, attachment_text};
     use gpui::Modifiers;
     let n = "agent-tab-attachment";
     let dims = size(px(1100.0), px(640.0));

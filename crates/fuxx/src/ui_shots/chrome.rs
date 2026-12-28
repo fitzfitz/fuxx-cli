@@ -13,7 +13,7 @@
 
 use crate::agent_settings::PresetSettings;
 use crate::agent_tab::layout::AgentLayout;
-use crate::terminal_layout::TerminalLayout;
+use fuxx_terminal_ui::layout::TerminalLayout;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -23,10 +23,10 @@ use gpui::{
 };
 
 use super::*;
-use crate::terminal_view::TerminalEvent;
 use crate::workspace::Workspace;
 use fuxx_term::command_name::{Change, Ending, Finished};
 use fuxx_term::status::Status;
+use fuxx_terminal_ui::view::TerminalEvent;
 use fuxx_ui::platform::reduce_motion::Motion;
 use fuxx_workspace::model::split_tree::Axis;
 
@@ -77,7 +77,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/notification_list.rs",
             "crates/fuxx/src/title_area.rs",
             "crates/fuxx/src/sidebar.rs",
-            "crates/fuxx/src/workspace_command.rs",
+            "crates/fuxx/src/terminal_host/command.rs",
             "crates/fuxx/src/notifier.rs",
         ],
     },
@@ -252,7 +252,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/tab_bar.rs",
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
             "crates/fuxx-term/src/ssh_target.rs",
         ],
     },
@@ -1488,7 +1489,7 @@ pub(super) fn chrome_agent_tabs() {
             .expect("its pane")
             .tabs
             .iter()
-            .map(|t| crate::terminal_layout::terminal_of(t).is_some())
+            .map(|t| fuxx_terminal_ui::layout::terminal_of(t).is_some())
             .collect();
         assert_eq!(kinds, [false, true], "{n}: a terminal tab joined its pane");
         let classic = ws

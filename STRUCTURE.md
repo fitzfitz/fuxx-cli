@@ -35,7 +35,8 @@ fuxx-cli/
 ├── crates/fuxx-term/     Arch 2b · the terminal core: terminal/ (TerminalCore, io, the daemon replica, screen), grid,
 │                         colours (TermColors), pty, scanners (detector, shell marks, shell integration), blocks/,
 │                         command names, status, the VT snapshot, process facts, keys/mouse/links, the background
-│                         service (daemon/, daemon_session, frame_queue, its client daemon_client/) and SSH; banners
+│                         service (daemon/, daemon_session, frame_queue, its client daemon_client/), SSH (its options, a
+│                         held session's rules in ssh_session, Arch 4b) and the login environment; banners
 │                         go through the app's `DaemonHost` (crates/fuxx/src/daemon_host.rs). The src/ list below
 │                         still names these files where they were added.
 ├── crates/fuxx-agent/    Arch 2c · the agent core: providers/ (fuxx's event language in event.rs, the Provider and
@@ -57,14 +58,23 @@ fuxx-cli/
 │                         (one popped out, its bar, its self-test `fuxx __browser-probe`), pane (one over its pane),
 │                         tab/ (the browser tab: bar, suggestions, zoom, its data in the layout), address_box (⇧⌘B),
 │                         links/ (where a clicked link opens), state/ (what the window keeps of its browser tabs).
-│                         Names no other feature and not the app. The app's side, until the shell leaves too (4d):
+│                         Names no other feature and not the app. The app's side, until the shell leaves too (4e):
 │                         `browser_host/` (tab_item, pages, commands, links, probe: `fuxx __pane-browser-probe`)
+├── crates/fuxx-terminal-ui/ Arch 4b · the terminal tab, the second feature crate: view/ (one running terminal: keys,
+│                         mouse, scroll, blocks, chip, cards, render, and screen.rs, its canvas), paint/ (what a frame
+│                         draws: grid, lines, cards/, fixed_screen for the Preferences preview), cards/ (a shell's
+│                         finished commands as cards: layout, cache, state, frame), blocks (command blocks' bars and
+│                         chip), layout (what the layout keeps of a terminal tab), settings, actions, host_picker (⇧⌘S).
+│                         Names no other feature and not the app. The app's side, until the shell leaves too (4e):
+│                         `terminal_host/` (tab_item, seats, restore, command, ssh)
 ├── crates/fuxx-ui/       Arch 3a · the UI kit every GPUI view draws with: theme/ (one global, `cx.theme()`, tokens,
 │                         mixing, tab colours), icons/ (Lucide, file icons, `svg_image`), marks/ (status marks),
 │                         components/ (name_input/ the text input, overlay_panel, popup/ the one placement and
 │                         dismissal, list.rs the one stepper, menu_row, scrollbar, caret_blink, cursor_look,
 │                         cursor_prefs, hover_delay, undo_history, festive/; since Arch 4a also text_select (selecting drawn
-│                         text), pick_rows, panel_kit, tip, folder_tab, color_dot, figures, strokes, easing, drag_cursor),
+│                         text), pick_rows, panel_kit, tip, folder_tab, color_dot, figures, strokes, easing, drag_cursor;
+│                         since Arch 4b cell_metrics (one cell's size), text_cursor/ (the cursor over a grid of cells)),
+│                         typeface/ (Arch 4b: the font, its size and features, the fonts fuxx brings),
 │                         platform/ (banners, app icon, drag out, reduce motion, sounds, PNG, a web view's answer), settings/ (Arch 3d: `Setting`, `SettingsList`, the rows' descriptions
 │                         in row.rs; each part's own settings are in that part). The plain filter
 │                         is `fuxx_text::fuzzy::Needle`. The src/ list below still names these files where they were
@@ -75,11 +85,12 @@ fuxx-cli/
 │                         layout: workspaces → panes → tabs, split tree, drag gaps, group rows, the saved file;
 │                         GPUI-free), overlay/ (`Overlay`, the one `OverlaySlot`), panel/ (`PanelKind`, `PanelList`),
 │                         status/ (`StatusItem`, `StatusPiece`, the one rule `fit`), events/ (`EventBus`: a fact told once to
-│                         a fixed list of listeners), drag.rs (paths dragged onto a tab).
-│                         The app's side: `workspace_tabs.rs` (the kinds table), `workspace_seats.rs` (terminals' views
-│                         put in their tabs), `tab_facts.rs` (what the chrome shows), each kind's own module
-│                         (`terminal_tab_item.rs`, `file_tab/tab_item.rs`, `browser_host/tab_item.rs`,
-│                         `agent_tab/tab_item.rs`) with its layout rules (`terminal_layout.rs`, `agent_tab/layout.rs`),
+│                         a fixed list of listeners), drag.rs (paths dragged onto a tab), actions.rs (the keys more than
+│                         one feature answers: Copy, ShowMenu, SwitchBranch; Arch 4b).
+│                         The app's side: `workspace_tabs.rs` (the kinds table), `terminal_host/seats.rs` (terminals'
+│                         views put in their tabs), `tab_facts.rs` (what the chrome shows), each kind's own module
+│                         (`terminal_host/tab_item.rs`, `file_tab/tab_item.rs`, `browser_host/tab_item.rs`,
+│                         `agent_tab/tab_item.rs`) with its layout rules (the feature crate's, `agent_tab/layout.rs`),
 │                         `workspace_panels.rs` (the right sidebar's list), `status_bar/mod.rs` (the bar's list).
 ├── xtask/                Arch 1 · `cargo xtask size` (the file-size budget), `cargo xtask tidy` (the report), `cargo xtask cycle` (Arch 4a: the
 │                         app's largest group of modules that need each other)
@@ -123,9 +134,8 @@ src/
 │   settings and looks (M6)
 ├── settings.rs           M6 · read ~/.config/fuxx/config (key = value, includes)
 ├── theme.rs              M6 · Theme (defaults → theme file → your values), built-in themes, UiColors
-├── fonts.rs              M6 · font family/size/features; bundled icon font registered with macOS
 ├── app_icon.rs          M11c · the Dock icon for a build not running from the app package (`cargo run`)
-├── appearance.rs         M6 · the font, its size and where themes come from (Arch 3d: only that)
+├── appearance.rs         M6 · where themes come from: yours, the plugins', the built-in ones (the font is the kit's `typeface/` since Arch 4b)
 ├── settings_file.rs      Arch 3d · the settings file: reading it into every feature's settings (`app_settings`), changing a line
 ├── *_settings.rs         Arch 3d · a feature's own settings and their rows: agent, browser, session, terminal, update, window
 │
@@ -139,11 +149,6 @@ src/
 ├── terminal.rs           M1 · TerminalCore: alacritty_terminal + reader thread + events
 │                         M2 · counts OSC 9 in the output stream
 │                         M5 · input (snaps to bottom), scroll, selection, link_at, CellPx resize
-├── terminal_view.rs      M1 · GPUI view: measure, paint, keys, ticker
-│                         M2 · owns a StatusTracker
-│                         M3 · emits TitleChanged / Exited, focusable
-│                         M4 · emits StatusChanged
-│                         M5 · wheel, mouse, selection, copy/paste, cmd-click links
 ├── mouse.rs              M5 · cell under the pointer, wheel accumulator, xterm mouse reports
 ├── links.rs              M5 · link under the pointer (http/https/mailto only; text and OSC 8)
 │
@@ -160,7 +165,7 @@ src/
 │                         `programs.rs`, `marks_state.rs`, `scripting_state.rs`, the browser's (`fuxx_browser_ui::{links, state}`),
 │                         `service_state.rs`, `status_bar/usage_state.rs`
 ├── status_change/        Arch 3d · a status changed: `Standing`, the one fact, its listeners in order, the notification
-├── groups.rs             M7 · names (╭∩╮ default, M11c), group labels/rows, rolled-up ring, ordering rules (since Arch 3c `fuxx-workspace`'s model/groups.rs; the names and ring in `session_words.rs`)
+├── groups.rs             M7 · names (╭∩╮ default, M11c), group labels/rows, rolled-up ring, ordering rules (since Arch 3c `fuxx-workspace`'s model/groups.rs; the names in `session_words.rs`, the ring in `fuxx-term`'s status.rs)
 ├── name_input.rs         M7 · the rename text box (emoji / IME input)
 ├── presets.rs            M7 · agent presets (claude / opencode / codex + agent-preset lines)
 ├── restore.rs            M7 · session-restore setting, sessions.json format   M8 · layouts
@@ -186,12 +191,13 @@ src/
 ├── workspace_daemon.rs   M10a · the workspace using the service: connect, reopen, lost service, quit count
 ├── adopt.rs              M10a · reopen rules: live sessions into their saved places, the rest restored (pure)
 │
-│   SSH workspaces (M10b)
+│   SSH workspaces (M10b; the workspace's side is `terminal_host/ssh.rs`, the picker `fuxx-terminal-ui`'s since Arch 4b)
 ├── ssh_target.rs         M10b · the `ssh` command line from argv: host check, reuse/keepalive options, tmux name
 ├── ssh_hosts.rs          M10b · hosts from `~/.ssh/config` (Include, no wildcards), recent hosts, `ssh -G` lookup
 ├── ssh_control.rs        M10b · the private shared-connection folder and the health check before reuse
-├── workspace_ssh.rs      M10b · the workspace's SSH sessions: open, hold on disconnect, reconnect, restore
-├── host_picker.rs        M10b · the ⇧⌘S host picker: rows, filter, keys, tmux tick box
+│
+│   the terminal tab
+├── terminal_host/        Arch 4b · what joins `crates/fuxx-terminal-ui` to the workspace (M6's to M11ab's terminal files are in that crate, the kit and `fuxx-term` since)
 │
 │   agent browser (M10c)
 ├── browser_host/         Arch 4a · what joins `crates/fuxx-browser-ui` to the workspace (M10c's and M11b's browser files are in the two browser crates since)
@@ -223,7 +229,6 @@ src/
 ├── shell_marks.rs        M11l · OSC 133 mark scanner over raw bytes (A, B, C with the command, D with the exit code; pure)
 ├── blocks.rs             M11l · command tags kept as hidden hyperlinks on the grid; `advance` splits at each mark; list, visible, output text, prompt_ready
 ├── shell_integration.rs  M11l · installs the zsh scripts, `ZDOTDIR` env for a login zsh, the `command-blocks` switch
-├── block_view.rs         M11l · the view's pure rules: jump, rerun bytes, chip labels, width and right-prompt limit, colours
 ├── overlay_panel.rs      M11 · the shared panel and filter box (switcher, host picker, address box)
 ├── sidebar_toggle.rs     M11m · the sidebar button at the sidebar band's right edge, or at the band's far right when collapsed: position rules, slide curve
 ├── tab_menu.rs           Follow-up · the right-click row menu: actions (close others / to the right), bulk-close text, overlay
@@ -289,8 +294,6 @@ src/
 │
 │   shell tabs: which command, cards (M11q, M11ab)
 ├── command_name.rs       M11q · a command line's short form (program + one subcommand), the only part that leaves the terminal
-├── workspace_command.rs  M11q · what the prompt's command does to a session: its name while it runs, how it ended, once
-├── card_view.rs          M11ab · a shell tab as message cards painted from their grid lines, the live terminal boxed at the bottom
 │
 │   git in the Changes tab (M11v, M11w, M11aq)
 ├── branch_sync.rs        M11v · the branch bar: where the branch stands against origin (local git only), Pull / Push / Publish
@@ -402,14 +405,14 @@ font-feature = -calt            # ligatures off
 How the pieces connect:
 
 ```
-keyboard ─► terminal_view ─► keys ─► pty ─► shell / agent
+keyboard ─► TerminalView  ─► keys ─► pty ─► shell / agent
                  ▲                            │
                  │ snapshot (grid, colors)    │ bytes
                  │                            ▼
             terminal (alacritty_terminal) ◄── reader thread ── detector (OSC 9)
                  │
                  ▼
-             status ─► terminal_view ─► workspace ─► sidebar marks, tab marks, status bar
+             status ─► TerminalView  ─► workspace ─► sidebar marks, tab marks, status bar
                                             └──────► notifier (fuxx's banner, osascript fallback)
 
 agent process (claude / agy, stream-json) ─► providers/<agent>.rs ─► Event ─► agent_conversation

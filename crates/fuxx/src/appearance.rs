@@ -1,5 +1,5 @@
-//! The look fuxx draws with: its font and size, and where its themes come from. The theme itself is the kit's
-//! (`cx.theme()`). Every other setting is its feature's own (`settings_file::app_settings`). Must not: read the
+//! Where fuxx's themes come from: yours, the plugins', the built-in ones. The theme in use and the font are the kit's
+//! (`cx.theme()`, `fuxx_ui::typeface`). Every other setting is its feature's own (`settings_file::app_settings`). Must not: read the
 //! settings file, or hold a feature's setting.
 
 use std::path::{Path, PathBuf};
@@ -8,19 +8,13 @@ use fuxx_base::config::Entry;
 use fuxx_plugins::store::{self as plugin_store, Folders};
 use fuxx_plugins::themes::{self as plugin_themes, PluginTheme};
 use fuxx_ui::theme::{self, Theme};
-use gpui::{App, Font, Global, WindowAppearance};
+use gpui::{App, Global, WindowAppearance};
 
-use crate::fonts;
-
-/// The font, and the themes there are to choose from.
+/// The themes there are to choose from, and the one asked for.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Appearance {
-    pub font: Font,
-    /// In points, used as pixels as-is (as Ghostty does).
-    pub font_size: f32,
     /// The last `theme` entry's value, if any.
     pub theme_name: Option<String>,
-    pub font_settings: fonts::FontSettings,
     pub user_theme_dir: Option<PathBuf>,
     /// Where plugins live (none without `$HOME`).
     pub plugin_folders: Option<Folders>,
@@ -29,13 +23,6 @@ pub struct Appearance {
 }
 
 impl Global for Appearance {}
-
-impl Appearance {
-    /// What sizes text: the rest (the themes there are, the one in use) changes no line's height.
-    pub fn typeface(&self) -> (Font, fonts::FontSettings) {
-        (self.font.clone(), self.font_settings.clone())
-    }
-}
 
 /// The look the settings file's `entries` ask for, and the theme in use. `home` and `xdg` stand for `$HOME` and
 /// `$XDG_CONFIG_HOME`: without a home there is no theme folder of yours and no plugins.
@@ -66,13 +53,6 @@ pub fn read(
     );
     let theme = theme::resolve(entries, dark, &read_theme);
 
-    // Register first, so the bundled fonts are known to CoreText before any text is shaped. The
-    // list from before registering lets it skip JetBrains Mono when the user has their own. It
-    // logs its own failure; the font still names the symbols font as last fallback either way.
-    fonts::register_bundled_fonts(&cx.text_system().all_font_names());
-    let font_settings = fonts::from_entries(entries);
-    // Listed again: the bundled JetBrains Mono only shows up after registering.
-    let font = fonts::gpui_font(&font_settings, &cx.text_system().all_font_names());
     let theme_name = entries
         .iter()
         .rev()
@@ -80,10 +60,7 @@ pub fn read(
         .map(|e| e.value.clone())
         .filter(|v| !v.is_empty());
     let appearance = Appearance {
-        font,
-        font_size: font_settings.size,
         theme_name,
-        font_settings,
         user_theme_dir: user_dir,
         plugin_folders,
         plugin_themes,

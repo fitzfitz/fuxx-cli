@@ -18,7 +18,6 @@ use gpui::{
 
 use crate::agent_catalog::{Catalogs, Lookup};
 use crate::agent_tab::{AgentTab, AgentTabEvent, Colors, chip, tab_pills::tab_query};
-use crate::appearance::Appearance;
 use crate::folder_picker::{
     FolderChecks, KnownFolders, NEW_PROJECT, NO_PROJECT, PickerRow, THIS_COMPUTER,
     computer_folders, folder_row, picker_rows,
@@ -35,6 +34,7 @@ use fuxx_ui::components::pick_rows::name_cell;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
+use fuxx_ui::typeface::Typeface;
 
 /// The box's sizes, named here so the UI uplift (M11al) restyles them in one place.
 /// The room around the box: at its sides, above the folder row, under the box.
@@ -59,7 +59,7 @@ const CONTROL_INSET: f32 = 3.0;
 /// inset from the outer box's inside edges, the notch's square (the circle, 3 around it), the
 /// joints' radius, the outer box's bottom corners.
 const SEND: f32 = 34.0;
-/// As the inner box's gap (`card_view::OUTER_INSET`), so the curves stay concentric.
+/// As the inner box's gap (`folder_tab::OUTER_INSET`), so the curves stay concentric.
 const SEND_INSET: f32 = fuxx_ui::components::folder_tab::OUTER_INSET;
 /// The cut's distance round the circle (your words: "add gap between chatbox with button"; the
 /// designer: 6, twice the box's 3 pt step).
@@ -458,7 +458,7 @@ pub fn limit_line(limit: &RateLimit, utc_offset: i64) -> Option<String> {
         LimitState::Reached => Some(match limit.resets_at {
             Some(at) => format!(
                 "Limit reached \u{b7} resets {}",
-                crate::activity::clock_hm(at, utc_offset)
+                fuxx_base::clock::clock_hm(at, utc_offset)
             ),
             None => "Limit reached".into(),
         }),
@@ -1039,7 +1039,8 @@ impl AgentTab {
     ) -> AnyElement {
         let texts = self.box_texts(cx);
         // The typing on the terminal's cells, after a `❯` (the shell box's, the designer).
-        let cells = crate::terminal_view::CellMetrics::measure(cx.global::<Appearance>(), window);
+        let cells =
+            fuxx_ui::components::cell_metrics::CellMetrics::measure(Typeface::get(cx), window);
         let menu = self.menu.clone();
         let menu_on = |chip: fn(&BoxMenu) -> bool| menu.as_ref().is_some_and(chip);
         // The context as pills in a folder tab, as the shell tab's composer (chores: "redesign
@@ -1733,7 +1734,7 @@ impl AgentTab {
         // The step: the box's fill under a page-coloured square whose rounded corner (its left
         // and bottom edges drawn) carves the concave curve; 1 pt over the tab's right edge.
         // The concave corner where the tab steps down: only the wedge inside the curve and its
-        // edge (`terminal_view::paint_tab_step`), so the box's shadow beside it falls freely.
+        // edge (`folder_tab::paint_tab_step`), so the box's shadow beside it falls freely.
         let step = div().flex_none().ml(px(-EDGE)).size(px(16.)).child(
             gpui::canvas(
                 |_, _, _| (),

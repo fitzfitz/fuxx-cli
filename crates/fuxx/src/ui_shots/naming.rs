@@ -2,7 +2,7 @@
 //! box, a banner's click and a background `session.new`.
 
 use super::*;
-use crate::terminal_layout::TerminalLayout;
+use fuxx_terminal_ui::layout::TerminalLayout;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -87,7 +87,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/session_words.rs",
             "crates/fuxx-term/src/procs.rs",
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-workspace/src/model/",
         ],

@@ -4,9 +4,9 @@
 
 use alacritty_terminal::vte::ansi::Rgb;
 
-use crate::fonts;
 use fuxx_base::config::Entry;
 use fuxx_ui::theme::{self, BUILTIN_THEMES, Theme};
+use fuxx_ui::typeface;
 
 pub use fuxx_base::config::DEFAULT_CHOICE;
 
@@ -76,7 +76,7 @@ pub fn font_size_for(size: f32, step: FontStep) -> f32 {
     match step {
         FontStep::Bigger => step_size(size, 1),
         FontStep::Smaller => step_size(size, -1),
-        FontStep::ActualSize => fonts::DEFAULT_SIZE,
+        FontStep::ActualSize => typeface::DEFAULT_SIZE,
     }
 }
 

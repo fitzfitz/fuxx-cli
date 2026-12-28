@@ -8,12 +8,12 @@ use super::chrome::{claude_beside_api_and_agent, index_of, on_ws};
 use super::*;
 use crate::activity::Kind as Logged;
 use crate::agent_tab::{AgentTab, AgentTabEvent};
-use crate::terminal_layout::TerminalLayout;
-use crate::terminal_view::TerminalEvent;
 use crate::workspace::Workspace;
 use fuxx_term::command_name::{Change, Ending, Finished};
 use fuxx_term::procs::ProgramState;
 use fuxx_term::status::{Status, age_label};
+use fuxx_terminal_ui::layout::TerminalLayout;
+use fuxx_terminal_ui::view::TerminalEvent;
 use fuxx_text::live_lines::Who;
 use fuxx_workspace::model::TabId;
 use gpui::Entity;
@@ -34,7 +34,7 @@ pub(super) const SCENES: &[Scene] = &[Scene {
         "crates/fuxx/src/workspace.rs",
         "crates/fuxx/src/workspace_agent.rs",
         "crates/fuxx/src/workspace_api.rs",
-        "crates/fuxx/src/workspace_command.rs",
+        "crates/fuxx/src/terminal_host/command.rs",
         "crates/fuxx/src/notifier.rs",
         "crates/fuxx/src/activity.rs",
         "crates/fuxx-text/src/edit_ledger.rs",

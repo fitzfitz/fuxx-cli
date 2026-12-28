@@ -2,14 +2,15 @@
 //! places the sessions file gives them (matched by `daemon_id`; M11b: their saved tabs); saved
 //! sessions that no longer run come back through M7 restore; live ones the file doesn't know
 //! are added to the sidebar, each a workspace of its own. Pure and GPUI-free, so the rules are
-//! unit-tested; listing and attaching are the caller's, and `terminal_layout::from_state` lays them out.
+//! unit-tested; listing and attaching are the caller's, and `crate::terminal_host::from_state` lays them out.
 
 use std::path::PathBuf;
 
 use crate::restore::{self, Launch, RestoreMode, SavedSession, SavedState};
-use crate::terminal_layout::{self, SavedFocus, TerminalLayout};
+use crate::terminal_host::SavedFocus;
 use fuxx_agent::presets::Preset;
 use fuxx_term::status::Status;
+use fuxx_terminal_ui::layout::{self as terminal_layout, TerminalLayout};
 use fuxx_wire::daemon::SessionInfo;
 use fuxx_workspace::model::Model;
 use fuxx_workspace::model::split_tree::Node;
@@ -70,7 +71,7 @@ pub enum Slot {
 }
 
 /// The reopened sessions: the saved ones in the file's order, then the live ones it doesn't
-/// know. Where each one goes is the file's (`terminals`, then `terminal_layout::from_state`).
+/// know. Where each one goes is the file's (`terminals`, then `crate::terminal_host::from_state`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Placement {
     pub slots: Vec<Slot>,
@@ -148,7 +149,7 @@ impl Placement {
         }
     }
 
-    /// What `terminal_layout::from_state` takes for a file of `saved` sessions, slot `i` being shown as
+    /// What `crate::terminal_host::from_state` takes for a file of `saved` sessions, slot `i` being shown as
     /// terminal `ids[i]`: per saved session its terminal (none: not shown), then the live ones
     /// the file doesn't know, which no saved tab shows (each becomes a workspace of its own).
     pub fn terminals(&self, ids: &[u64], saved: usize) -> Vec<Option<u64>> {
@@ -217,13 +218,13 @@ fn newcomer(info: &LiveInfo, presets: &[Preset]) -> Adopted {
     }
 }
 
-/// The workspaces the placement comes back as (`terminal_layout::from_state`), slot `i` shown as terminal
+/// The workspaces the placement comes back as (`crate::terminal_host::from_state`), slot `i` shown as terminal
 /// `ids[i]`. When the file's focused session didn't come back, the first live one (an agent
 /// still running, not a restarted shell) gets the focus, as before workspaces (M10a).
 pub fn workspaces(saved: &SavedState, p: &Placement, ids: &[u64]) -> Model {
     let terminals = p.terminals(ids, saved.sessions.len());
-    let mut model = terminal_layout::from_state(saved, &terminals);
-    let came_back = match terminal_layout::saved_focus(saved) {
+    let mut model = crate::terminal_host::from_state(saved, &terminals);
+    let came_back = match crate::terminal_host::saved_focus(saved) {
         Some(SavedFocus::Terminal(i)) => terminals.get(i).copied().flatten().is_some(),
         // A tab of another kind (a page, a file, an agent) needs no terminal to come back: it
         // keeps the focus it had.

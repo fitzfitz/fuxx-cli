@@ -2,7 +2,7 @@
 //! thread, on a focus change and every 2 s while the sidebar can be seen) or an agent tab's, and that folder's root.
 //! Must not: draw.
 
-use crate::terminal_layout::TerminalLayout;
+use fuxx_terminal_ui::layout::TerminalLayout;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 

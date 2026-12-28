@@ -5,9 +5,9 @@ use std::cell::RefCell;
 use gpui::{Div, canvas, div, prelude::*, px};
 
 use super::{CARD_RADIUS, PreferencesView};
-use crate::terminal_view::paint_fixed_screen;
 use fuxx_term::grid::{self, GridSnapshot};
 use fuxx_term::term_dims::TermDims;
+use fuxx_terminal_ui::paint::paint_fixed_screen;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::{Theme, UiColors};
 

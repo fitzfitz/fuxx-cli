@@ -8,3 +8,4 @@ pub mod marks;
 pub mod platform;
 pub mod settings;
 pub mod theme;
+pub mod typeface;

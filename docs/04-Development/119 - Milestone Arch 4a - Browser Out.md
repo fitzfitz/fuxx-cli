@@ -11,7 +11,10 @@ words: "mantap? start design", "oke gas" (option 1: features first, the shell la
 - Design: `docs/superpowers/specs/2026-12-27-arch4a-browser-out-design.md`; parent
   `docs/superpowers/specs/2026-12-09-architecture-cleanup-design.md` (phase 4)
 - Plan: [[Arch4a Plan - Browser Out]] (7 tasks)
-- Before it: [[118 - Milestone 11bf - Agent Tab Calls]]. Next: Arch 4b (files and terminal).
+- Before it: [[118 - Milestone 11bf - Agent Tab Calls]]. Next:
+  [[120 - Milestone Arch 4b - Terminal Out]].
+- **Renumbered 2026-12-28:** 4b became two (terminal, then files), so what this note calls 4c (agent tabs) is now 4d,
+  and what it calls 4d (the shell) is now 4e.
 
 ## What it is
 
@@ -77,7 +80,7 @@ Nothing should look or act differently. On the real Mac, with a build of this br
 4. Pop a tab out, close its window.
 5. Ask an agent to open a page and read it.
 
-## The recipe (for 4b and 4c)
+## The recipe (corrected by 4b; for 4c and 4d)
 
 How a feature leaves the app, as it was done here. Each step compiles, passes the gate and is a commit.
 
@@ -88,14 +91,18 @@ How a feature leaves the app, as it was done here. Each step compiles, passes th
 3. **The part without a window is a crate of its own** if the command line or another feature needs it
    (`fuxx-browser`). `cargo deny` keeps GPUI out of it.
 4. **The rest moves from the leaves in:** settings and history, then the page and its window, then the pane, then the
-   tab, and last the rules that were mixed into `impl Workspace`. A file over 800 lines is split on the way.
+   tab, and last the rules that were mixed into `impl Workspace`. A file over 800 lines becomes a folder in the app
+   first, in a commit of its own; the move after it is then only a move (4b).
 5. **Rules leave, wiring stays.** A function that takes plain values goes. A method that reads a workspace field stays, in
    one folder (`browser_host/`), which says when it goes.
 6. **Tests go with what they test**, names and assertions as they were. Where a test's layout needs another kind of tab,
    the crate has a stand-in (`tests_kit::Other`). A test that needs terminals or agents stays in the app.
 7. **Fields the app used to reach become methods.** What only the app's tests need sits behind `test-support`.
 8. **Repoint, never re-export:** callers name the new path, scene `sources` and the gate's file lists too.
-9. **Rules last:** the list of files that may name the crate, the names its files had, and its line in `deny.toml`.
+9. **Rules last:** the feature's entry in `FEATURES` (`feature_crates_tests.rs`: the files that may name the crate, its
+   host folder, the names its files had) and its line in `deny.toml`. Plant a fault for each and see it fail (4b).
+10. **A function too long for the crate's lints moves whole**, with an `expect` that says so, and is divided afterwards, one
+   function per commit with its scenes between. A picture that differs then names the step (4b).
 
 What to expect:
 
@@ -103,6 +110,10 @@ What to expect:
 - `cargo fix` tidies the imports, but only once the crate compiles.
 - An overlay's `impl Overlay<Workspace> for …` can't leave: Rust wants the trait's parameter or the type to be local.
 - A self-test that prints a type's name shows its new crate in it.
+- An action's key bindings live in `main.rs`: it imports the crate's actions inside the function that binds them, not at
+  the top, where every module could reach them (4b).
+- Something two features draw (4b: the text cursor, a cell's size, the font) belongs to the kit, not to the first of them
+  to leave.
 
 ## Found on the way (not fixed here; your call)
 

@@ -579,3 +579,16 @@ fn messages() {
     assert_eq!(message(Status::Waiting), Some("Needs your input"));
     assert_eq!(message(Status::Working), None);
 }
+
+#[test]
+fn rolled_up_picks_the_most_urgent() {
+    // Your report (2026-11-21): a workspace still working shows it, even beside a finished
+    // tab — Waiting > Working > Done > Idle.
+    assert_eq!(
+        rolled_up([Status::Working, Status::Done, Status::Idle]),
+        Status::Working
+    );
+    assert_eq!(rolled_up([Status::Done, Status::Waiting]), Status::Waiting);
+    assert_eq!(rolled_up([Status::Idle, Status::Working]), Status::Working);
+    assert_eq!(rolled_up([]), Status::Idle);
+}

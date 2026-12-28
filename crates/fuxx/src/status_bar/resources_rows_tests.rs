@@ -1,4 +1,4 @@
-use crate::terminal_layout::TerminalData;
+use fuxx_terminal_ui::layout::TerminalData;
 use fuxx_workspace::tab::TabData;
 use std::collections::HashSet;
 

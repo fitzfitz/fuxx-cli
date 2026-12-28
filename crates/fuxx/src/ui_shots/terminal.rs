@@ -1,11 +1,11 @@
 //! The terminal view: the cursor (M11f), a flood of output (M11n) and command blocks (M11l).
 
 use super::*;
-use crate::appearance::Appearance;
-use crate::terminal_settings::TerminalSettings;
+use fuxx_terminal_ui::settings::TerminalSettings;
 use fuxx_ui::components::cursor_prefs::CursorPrefs;
 use fuxx_ui::platform::reduce_motion::Motion;
 use fuxx_ui::settings::Setting;
+use fuxx_ui::typeface::Typeface;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -22,7 +22,8 @@ pub(super) const SCENES: &[Scene] = &[
         serial: true,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/pty.rs",
@@ -38,7 +39,8 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/pty.rs",
@@ -52,12 +54,13 @@ pub(super) const SCENES: &[Scene] = &[
         serial: true,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/pty.rs",
             "crates/fuxx-term/src/blocks/",
-            "crates/fuxx/src/block_view.rs",
+            "crates/fuxx-terminal-ui/src/blocks.rs",
             "crates/fuxx-term/src/shell_marks.rs",
             "crates/fuxx-ui/src/platform/reduce_motion.rs",
         ],
@@ -69,8 +72,9 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
-            "crates/fuxx/src/card_view.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
+            "crates/fuxx-terminal-ui/src/cards/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/blocks/",
@@ -83,8 +87,9 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
-            "crates/fuxx/src/card_view.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
+            "crates/fuxx-terminal-ui/src/cards/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/blocks/",
@@ -99,7 +104,8 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx-ui/src/theme/",
             "crates/fuxx-term/src/grid.rs",
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
             "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/sidebar.rs",
         ],
@@ -111,8 +117,9 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
-            "crates/fuxx/src/card_view.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
+            "crates/fuxx-terminal-ui/src/cards/",
         ],
     },
     Scene {
@@ -122,8 +129,9 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
-            "crates/fuxx/src/card_view.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
+            "crates/fuxx-terminal-ui/src/cards/",
         ],
     },
     Scene {
@@ -133,8 +141,9 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
-            "crates/fuxx/src/card_view.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
+            "crates/fuxx-terminal-ui/src/cards/",
         ],
     },
     Scene {
@@ -144,8 +153,9 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
-            "crates/fuxx/src/card_view.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
+            "crates/fuxx-terminal-ui/src/cards/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/blocks/",
@@ -158,8 +168,9 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
-            "crates/fuxx/src/card_view.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
+            "crates/fuxx-terminal-ui/src/cards/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/blocks/",
@@ -172,8 +183,9 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
-            "crates/fuxx/src/card_view.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
+            "crates/fuxx-terminal-ui/src/cards/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/blocks/",
@@ -186,8 +198,9 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
-            "crates/fuxx/src/card_view.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
+            "crates/fuxx-terminal-ui/src/cards/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/blocks/",
@@ -200,8 +213,9 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
-            "crates/fuxx/src/card_view.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
+            "crates/fuxx-terminal-ui/src/cards/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/blocks/",
@@ -214,12 +228,13 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/pty.rs",
             "crates/fuxx-term/src/blocks/",
-            "crates/fuxx/src/block_view.rs",
+            "crates/fuxx-terminal-ui/src/blocks.rs",
             "crates/fuxx-term/src/shell_marks.rs",
         ],
     },
@@ -230,12 +245,13 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/pty.rs",
             "crates/fuxx-term/src/blocks/",
-            "crates/fuxx/src/block_view.rs",
+            "crates/fuxx-terminal-ui/src/blocks.rs",
             "crates/fuxx-term/src/shell_marks.rs",
         ],
     },
@@ -246,12 +262,13 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/pty.rs",
             "crates/fuxx-term/src/blocks/",
-            "crates/fuxx/src/block_view.rs",
+            "crates/fuxx-terminal-ui/src/blocks.rs",
             "crates/fuxx-term/src/shell_marks.rs",
         ],
     },
@@ -262,12 +279,13 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/pty.rs",
             "crates/fuxx-term/src/blocks/",
-            "crates/fuxx/src/block_view.rs",
+            "crates/fuxx-terminal-ui/src/blocks.rs",
             "crates/fuxx-term/src/shell_marks.rs",
         ],
     },
@@ -278,12 +296,13 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/pty.rs",
             "crates/fuxx-term/src/blocks/",
-            "crates/fuxx/src/block_view.rs",
+            "crates/fuxx-terminal-ui/src/blocks.rs",
             "crates/fuxx-term/src/shell_marks.rs",
             "crates/fuxx/src/appearance.rs",
         ],
@@ -295,12 +314,13 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/pty.rs",
             "crates/fuxx-term/src/blocks/",
-            "crates/fuxx/src/block_view.rs",
+            "crates/fuxx-terminal-ui/src/blocks.rs",
             "crates/fuxx-term/src/shell_marks.rs",
         ],
     },
@@ -311,12 +331,13 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/pty.rs",
             "crates/fuxx-term/src/blocks/",
-            "crates/fuxx/src/block_view.rs",
+            "crates/fuxx-terminal-ui/src/blocks.rs",
             "crates/fuxx-term/src/shell_marks.rs",
             "crates/fuxx/src/palette_items.rs",
         ],
@@ -328,12 +349,13 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/pty.rs",
             "crates/fuxx-term/src/blocks/",
-            "crates/fuxx/src/block_view.rs",
+            "crates/fuxx-terminal-ui/src/blocks.rs",
             "crates/fuxx-term/src/shell_marks.rs",
         ],
     },
@@ -344,7 +366,7 @@ pub(super) const SCENES: &[Scene] = &[
 /// focus; `key`: it counts its window as the key one (an off-screen window never is).
 struct CursorRig {
     // Before `cx`: fields drop in order, and a handle must go before its app.
-    view: gpui::Entity<crate::terminal_view::TerminalView>,
+    view: gpui::Entity<fuxx_terminal_ui::view::TerminalView>,
     cx: ShotApp,
     window: AnyWindowHandle,
     dims: Size<Pixels>,
@@ -394,7 +416,7 @@ impl CursorRig {
         (focus, key, still): (bool, bool, bool),
         tweak: impl FnOnce(&mut App),
     ) -> Self {
-        use crate::terminal_view::TerminalView;
+        use fuxx_terminal_ui::view::TerminalView;
         use gpui::Focusable;
         use std::cell::RefCell;
         use std::rc::Rc;
@@ -479,7 +501,7 @@ impl CursorRig {
             .expect("painted")
     }
 
-    fn read<R>(&self, f: impl FnOnce(&crate::terminal_view::TerminalView) -> R) -> R {
+    fn read<R>(&self, f: impl FnOnce(&fuxx_terminal_ui::view::TerminalView) -> R) -> R {
         self.cx.read(|cx| f(self.view.read(cx)))
     }
 }
@@ -1094,7 +1116,7 @@ impl BlockGeometry {
             })
             .collect();
         Self {
-            bar_x: origin_x - crate::block_view::gutter_x(split),
+            bar_x: origin_x - fuxx_terminal_ui::scenes::gutter_x(split),
             origin_x,
             // Right of every row's text, inside the grid.
             sep_x: f32::from(rig.cell(20, 0).left()),
@@ -1245,7 +1267,7 @@ fn chip_of(rig: &CursorRig) -> Option<(String, [&'static str; 3], gpui::Bounds<P
 }
 
 /// Draw frames until `done` holds (at most 3 s: the program's echo comes from its own thread).
-fn wait_for(rig: &mut CursorRig, done: impl Fn(&crate::terminal_view::TerminalView) -> bool) {
+fn wait_for(rig: &mut CursorRig, done: impl Fn(&fuxx_terminal_ui::view::TerminalView) -> bool) {
     let start = std::time::Instant::now();
     while !rig.read(&done) && start.elapsed() < std::time::Duration::from_secs(3) {
         prof::sleep(std::time::Duration::from_millis(10));
@@ -1273,7 +1295,7 @@ fn point_at(rig: &mut CursorRig, at: gpui::Point<Pixels>) {
 ///   Nothing moves: two frames 200 ms apart with the chip open are the same pixels, with
 ///   motion on and with Reduce motion on.
 fn command_blocks_scene() {
-    use crate::block_view::{CHIP_GAP, CHIP_HIDE_MS};
+    use fuxx_terminal_ui::scenes::{CHIP_GAP, CHIP_HIDE_MS};
     use std::time::Duration;
     let dims = size(px(480.0), px(240.0));
     for &(slug, name) in shot_themes() {
@@ -1632,7 +1654,7 @@ fn shell_cards_scene() {
         assert!(cards, "{n}: card view");
         assert_eq!(
             term,
-            crate::card_view::card_dims(dims, false, cell.0, cell.1),
+            fuxx_terminal_ui::scenes::card_dims(dims, false, cell.0, cell.1),
             "{n}: the terminal is the box's inside"
         );
         assert_eq!(
@@ -1882,7 +1904,7 @@ fn shell_cards_select_scene() {
 /// `shell-cards-placeholder` (your words: "you see the differences?"): an empty prompt shows
 /// "Type a command" in the terminal's font, from the cursor's own cell (your words, 2026-11-22:
 /// "the placeholder and input cursor is supposed to not have gap"); typing takes it away. (Cut with "…" when the
-/// box is narrower than it: `card_view::fit_words`, unit-tested; the card view's box is wider.)
+/// box is narrower than it: `folder_tab::fit_words`, unit-tested; the card view's box is wider.)
 /// A new shell tab (only the prompt): the welcome in the column's middle — the terminal's mark,
 /// "Run a command", the folder (your words, 2026-11-22: "like in claude/agy on empty"); a column
 /// with a command in it has none.
@@ -1906,7 +1928,7 @@ fn shell_cards_empty_scene() {
 }
 
 fn shell_cards_placeholder_scene() {
-    use crate::terminal_view::PLACEHOLDER;
+    use fuxx_terminal_ui::paint::PLACEHOLDER;
     let (slug, name) = shot_themes()[0];
     let theme = shot_theme(name);
     let n = format!("shell-cards-placeholder-{slug}");
@@ -2083,7 +2105,7 @@ fn shell_cards_alt_screen_scene() {
         assert!(cards, "{n}: cards again after it");
         assert_eq!(
             term,
-            crate::card_view::card_dims(dims, false, cell.0, cell.1)
+            fuxx_terminal_ui::scenes::card_dims(dims, false, cell.0, cell.1)
         );
     }
 }
@@ -2182,7 +2204,7 @@ fn command_blocks_small_font_scene() {
         let ui = theme.ui();
         let n = format!("command-blocks-small-font-{slug}");
         let mut rig = blocks_rig(theme, dims, false, false, |cx| {
-            cx.global_mut::<Appearance>().font_size = 9.0
+            cx.global_mut::<Typeface>().size = 9.0
         });
         let before = rig.frame();
         let g = BlockGeometry::of(&rig, false);
@@ -2241,7 +2263,7 @@ fn command_blocks_small_font_scene() {
 ///
 /// Where the chip ends before the run, the run's pixels are as they were before it opened.
 fn command_blocks_rprompt_scene() {
-    use crate::block_view::{CHIP_GAP, CHIP_MIN_WIDTH, CHIP_PAD};
+    use fuxx_terminal_ui::scenes::{CHIP_GAP, CHIP_MIN_WIDTH, CHIP_PAD};
     let dims = size(px(480.0), px(240.0));
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
@@ -2562,7 +2584,7 @@ fn command_blocks_jump_scene() {
 /// `$ echo hi\nhi`; a click on `sleep 9`'s bar picks it, still no scroll, and ⇧⌘C copies its
 /// output so far. With command blocks off, ⇧⌘C copies nothing.
 fn command_blocks_copy_scene() {
-    use crate::terminal_view::{CopyCommand, CopyCommandAndOutput};
+    use fuxx_terminal_ui::actions::{CopyCommand, CopyCommandAndOutput};
     let dims = size(px(480.0), px(240.0));
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
@@ -2657,8 +2679,8 @@ fn command_blocks_copy_scene() {
 /// cursor stays on that row (no Return). Then the cursor has left the input start: Rerun is
 /// dimmed, its tooltip says why, and pressing it changes nothing.
 fn command_blocks_rerun_scene() {
-    use crate::block_view::Refusal;
     use fuxx_term::grid::TextScope;
+    use fuxx_terminal_ui::scenes::Refusal;
     let dims = size(px(480.0), px(240.0));
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
@@ -2749,7 +2771,7 @@ fn command_blocks_rerun_scene() {
 /// them keeps the chip open and sends and copies nothing. The two-line command's Rerun sends exactly
 /// `ESC [200~echo a\necho b ESC [201~`: wrapped, with no `\r`.
 fn rerun_odd_blocks(theme: Theme, n: &str) {
-    use crate::block_view::Refusal;
+    use fuxx_terminal_ui::scenes::Refusal;
     // (`redraw=0`: a scripted shell, it never redraws its prompt, so a resize must not empty it.)
     const A: &str = "\x1b]133;A;redraw=0\x07";
     const B: &str = "\x1b]133;B\x07";

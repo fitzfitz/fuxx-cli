@@ -33,6 +33,8 @@ fuxx-ui = { workspace = true }
 fuxx-workspace = { workspace = true }
 # The browser (Arch 4a), the first feature crate.
 fuxx-browser-ui = { workspace = true }
+# The terminal tab (Arch 4b).
+fuxx-terminal-ui = { workspace = true }
 gpui_platform = { workspace = true }
 # Terminal core: screen grid + VT/escape parser (the engine behind Alacritty and Zed's terminal).
 alacritty_terminal = { workspace = true }
@@ -77,7 +79,7 @@ proptest = { workspace = true }
 [features]
 # Off-screen screenshots of UI scenes (M11): `cargo run --features ui-shots -- __ui-shots [filter]`.
 # Pulls GPUI's test support, so it is never part of a normal build.
-ui-shots = ["gpui/test-support", "gpui_platform/test-support", "fuxx-text/test-support", "fuxx-agent/ui-shots", "fuxx-ui/ui-shots", "fuxx-browser-ui/ui-shots"]
+ui-shots = ["gpui/test-support", "gpui_platform/test-support", "fuxx-text/test-support", "fuxx-agent/ui-shots", "fuxx-ui/ui-shots", "fuxx-browser-ui/ui-shots", "fuxx-terminal-ui/ui-shots"]
 
 # Not the shared `[workspace.lints]` yet: the app crate keeps its own lints until its cleanup (rule 12).
 [lints]

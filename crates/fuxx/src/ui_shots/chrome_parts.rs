@@ -3,7 +3,7 @@
 
 use super::window::shot_notifications;
 use super::*;
-use crate::terminal_layout::TerminalLayout;
+use fuxx_terminal_ui::layout::TerminalLayout;
 use fuxx_ui::platform::reduce_motion::Motion;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
@@ -1230,7 +1230,7 @@ fn chrome_window_with(
 fn focused_view(
     cx: &mut VisualTestAppContext,
     ws: &gpui::Entity<Workspace>,
-) -> gpui::Entity<crate::terminal_view::TerminalView> {
+) -> gpui::Entity<fuxx_terminal_ui::view::TerminalView> {
     cx.read(|cx| {
         let ws = ws.read(cx);
         let id = ws.focused_terminal().expect("a focused terminal");

@@ -2,8 +2,8 @@
 //! update pill.
 
 use super::*;
-use crate::terminal_layout::TerminalLayout;
 use crate::window_settings::WindowSettings;
+use fuxx_terminal_ui::layout::TerminalLayout;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.

@@ -26,10 +26,11 @@ use gpui::{
     list, prelude::*, px, relative,
 };
 
-use crate::activity::{ActivityLog, Kind, clock_hm, day_heading, event_detail, event_title};
+use crate::activity::{ActivityLog, Kind, day_heading, event_detail, event_title};
 use crate::status_bar;
 use crate::workspace::{Session, Workspace};
 use crate::workspace_agent::AgentSlot;
+use fuxx_base::clock::clock_hm;
 use fuxx_base::dates::local_day;
 use fuxx_term::command_name::Ending;
 use fuxx_term::procs::ProgramState;

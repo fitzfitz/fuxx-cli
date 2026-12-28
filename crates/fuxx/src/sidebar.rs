@@ -12,7 +12,7 @@
 //! middle-click closes, a right-click opens the row's menu (`tab_menu`, with Pin / Unpin); on
 //! the right, the age and, on hover, the ⌘1–⌘9 shortcut.
 
-use crate::terminal_layout::{TerminalLayout, terminal_of};
+use fuxx_terminal_ui::layout::{TerminalLayout, terminal_of};
 use fuxx_ui::components::figures::tabular;
 use fuxx_ui::theme::ActiveTheme;
 use std::cell::Cell;
@@ -31,7 +31,6 @@ use gpui::{
     linear_color_stop, linear_gradient, point, prelude::*, px, relative,
 };
 
-use crate::appearance::Appearance;
 use crate::palette_items::Scope;
 use crate::preferences;
 use crate::rename_box::{RenameBox, Renaming};
@@ -64,6 +63,7 @@ use fuxx_ui::theme::tokens::size::{
 };
 use fuxx_ui::theme::tokens::text;
 use fuxx_ui::theme::{UiColors, mix};
+use fuxx_ui::typeface::Typeface;
 use fuxx_workspace::model::drag_gap::{self, Slid};
 use fuxx_workspace::model::groups::{self, GroupKey, Row};
 use fuxx_workspace::model::{Model, TabDrop, TabId, WorkspaceId};
@@ -362,7 +362,7 @@ pub fn rows(
                     first,
                     count: len,
                     collapsed,
-                    mark: collapsed.then(|| session_words::rolled_up(statuses)),
+                    mark: collapsed.then(|| fuxx_term::status::rolled_up(statuses)),
                 })
             }
             Row::Session { index, grouped } => {
@@ -2077,7 +2077,7 @@ impl Workspace {
             });
         // Under the name, level with it: one line, the first that applies (`line_two`), in the
         // terminal's font (M11r, as the mockup).
-        let mono = cx.global::<Appearance>().font.family.clone();
+        let mono = Typeface::get(cx).font.family.clone();
         let under = || {
             div()
                 .flex()

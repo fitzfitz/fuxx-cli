@@ -19,7 +19,7 @@
 use crate::agent_settings::{AgentSettings, PresetSettings};
 use crate::agent_tab::layout::AgentLayout;
 use crate::status_change::Standing;
-use crate::terminal_layout::TerminalLayout;
+use fuxx_terminal_ui::layout::TerminalLayout;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Instant, UNIX_EPOCH};
@@ -28,19 +28,18 @@ use gpui::{
     App, Context, Div, Entity, FontWeight, PromptLevel, SharedString, Window, div, prelude::*, px,
 };
 
-use crate::activity::{ActivityLog, clock_hm};
+use crate::activity::ActivityLog;
 use crate::agent_tab::tab_item::AgentData;
 use crate::agent_tab::{AgentTab, AgentTabEvent, Attachment};
-use crate::block_view::{self, BlockDrag};
 use crate::code_ask::{AskTo, CodeRef};
 use crate::edit_ledger_global::agent_mark_for;
 use crate::edit_notes::{self, EditNote, Light, LightKind, Note, anchor_in};
 use crate::notifier;
 use crate::restore::{Launch, SavedSession};
-use crate::session_words;
 use crate::workspace::{At, Opened, Workspace};
 use fuxx_agent::presets::{self, Preset};
 use fuxx_agent::providers::{self, Provider, Start};
+use fuxx_term::blocks::{self, BlockDrag};
 use fuxx_term::procs::{self, Foreground, Proc};
 use fuxx_term::status::Status;
 use fuxx_text::edit_ledger;
@@ -127,7 +126,7 @@ pub enum RowWinner {
     Agent(TabId),
 }
 
-/// The most urgent of a workspace's terminal rollup and its agent tabs (`session_words::urgency`); a tie
+/// The most urgent of a workspace's terminal rollup and its agent tabs (`fuxx_term::status::urgency`); a tie
 /// goes to the terminal, then to the first agent tab in reading order. None: neither.
 pub fn row_winner(
     terminal: Option<(usize, Status)>,
@@ -135,7 +134,9 @@ pub fn row_winner(
 ) -> Option<RowWinner> {
     let mut best = terminal.map(|(i, status)| (RowWinner::Terminal(i), status));
     for &(tab, status) in agents {
-        if best.is_none_or(|(_, b)| session_words::urgency(status) > session_words::urgency(b)) {
+        if best
+            .is_none_or(|(_, b)| fuxx_term::status::urgency(status) > fuxx_term::status::urgency(b))
+        {
             best = Some((RowWinner::Agent(tab), status));
         }
     }
@@ -1206,7 +1207,8 @@ impl Workspace {
         let now = fuxx_base::clock::now();
         let ms = now.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis());
         let clock: Arc<str> =
-            clock_hm((ms / 1000) as i64, fuxx_base::clock::utc_offset(ms as u64)).into();
+            fuxx_base::clock::clock_hm((ms / 1000) as i64, fuxx_base::clock::utc_offset(ms as u64))
+                .into();
         let reason_key: Arc<str> = format!("a{slot}:{}", note.reason_id).into();
         let EditNote { reason, texts, .. } = note;
         let light = {
@@ -1312,7 +1314,7 @@ impl Workspace {
     /// Command block `drag` dropped on agent tab `tab` (its body or its tab in a bar, spec
     /// §1.7): the block's output is read off the UI thread (the Term lock held only for the
     /// read, as Copy output does), made into "command + exit code + output" text
-    /// (`block_view::attachment_text`, with the block's outcome when dropped), and attached to the tab's next message, shown as a chip
+    /// (`fuxx_term::blocks::attachment_text`, with the block's outcome when dropped), and attached to the tab's next message, shown as a chip
     /// under its composer. It only waits there: nothing is sent, and a paused tab stays paused
     /// (R13: only your send resumes it, through the holder check). Nothing when the block has
     /// left the grid by then, or the tab is gone.
@@ -1327,7 +1329,7 @@ impl Workspace {
         // the command is the one the chip showed.
         let text = cx.background_spawn(async move {
             let (output, outcome) = core.block_output_and_outcome(&id)?;
-            Some(block_view::attachment_text(
+            Some(blocks::attachment_text(
                 command.as_deref(),
                 outcome,
                 &output,

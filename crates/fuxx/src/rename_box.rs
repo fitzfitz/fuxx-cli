@@ -2,7 +2,7 @@
 //! agent tab's name, drawn by its row or its tab where the name was. Enter names it, Escape or
 //! losing the keyboard leaves it as it was. Must not: draw itself over the window.
 
-use crate::terminal_layout::TerminalLayout;
+use fuxx_terminal_ui::layout::TerminalLayout;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_workspace::model::{TabId, WorkspaceId};
 use fuxx_workspace::overlay::Overlay;

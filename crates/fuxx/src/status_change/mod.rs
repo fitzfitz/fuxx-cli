@@ -16,8 +16,8 @@ use fuxx_workspace::model::TabId;
 use gpui::Context;
 
 use crate::agent_tab::tab_item::AgentData;
-use crate::terminal_layout::TerminalLayout;
 use crate::workspace::Workspace;
+use fuxx_terminal_ui::layout::TerminalLayout;
 
 /// How a terminal or an agent tab stands.
 #[derive(Clone, Copy, Debug, PartialEq)]

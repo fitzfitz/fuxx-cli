@@ -160,7 +160,7 @@ fn the_rest_starts_at_a_peak_and_any_change_ends_it() {
     // Resting asks for no frames.
     assert_eq!(needs_frames(true, true, true, false, false), Frames::None);
     // That a change ends the rest is the view's part (it sets the time of the change, so
-    // the breath clock starts again from 0): `CursorMotion`'s tests in `terminal_view` and
+    // the breath clock starts again from 0): `CursorMotion`'s tests in `text_cursor` and
     // the ui-shots scene `cursor-breath-resumes` cover it.
 }
 

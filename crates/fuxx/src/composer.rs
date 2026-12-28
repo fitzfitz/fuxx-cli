@@ -24,17 +24,20 @@ use gpui::{
     fill, point, prelude::*, px, relative, size,
 };
 
-use crate::appearance::Appearance;
-use crate::terminal_view::CellMetrics;
-use crate::terminal_view::{CursorMotion, CursorSettings, breath_redraw, breath_sleep};
 use fuxx_term::grid::{CellView, CursorView, GridSnapshot};
 use fuxx_term::status::Status;
+use fuxx_ui::components::cell_metrics::CellMetrics;
 use fuxx_ui::components::cursor_look::{self, Frames, PaintShape};
 use fuxx_ui::components::cursor_prefs::{CursorFun, CursorPrefs, CursorShapeSetting};
 use fuxx_ui::components::name_input::{
     next_char, prev_char, utf8_offset, utf16_offset, word_end, word_start,
 };
+use fuxx_ui::components::text_cursor::{
+    CursorLook, CursorMotion, CursorSettings, breath_redraw, breath_sleep, paint_cursor_over,
+    paint_cursor_under,
+};
 use fuxx_ui::theme::hsla;
+use fuxx_ui::typeface::Typeface;
 
 /// Rows shown before the box scrolls.
 const MAX_ROWS: usize = 8;
@@ -1280,7 +1283,7 @@ impl Composer {
     /// ⇧F10: the menu under the caret as last drawn (else near the box's top-left).
     fn show_menu(
         &mut self,
-        _: &crate::workspace_menu::ShowMenu,
+        _: &fuxx_workspace::actions::ShowMenu,
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -1815,7 +1818,7 @@ impl Element for ComposerText {
         cx: &mut App,
     ) -> (LayoutId, Self::RequestLayoutState) {
         // The terminal's font, size and cell (the designer: the agent box types as the shell's).
-        let m = CellMetrics::measure(cx.global::<Appearance>(), window);
+        let m = CellMetrics::measure(Typeface::get(cx), window);
         let (cell, line_height) = (m.cell_width, m.line_height);
         let input = self.input.clone();
         let max_rows = input.read(cx).max_rows;
@@ -1863,7 +1866,7 @@ impl Element for ComposerText {
                 first = caret_row + 1 - shown;
             }
         }
-        let m = CellMetrics::measure(cx.global::<Appearance>(), window);
+        let m = CellMetrics::measure(Typeface::get(cx), window);
         let base = TextRun {
             len: 0,
             font: m.font.clone(),
@@ -1967,8 +1970,7 @@ impl Element for ComposerText {
         window: &mut Window,
         cx: &mut App,
     ) {
-        let appearance = cx.global::<Appearance>();
-        let m = CellMetrics::measure(appearance, window);
+        let m = CellMetrics::measure(Typeface::get(cx), window);
         let (cell_w, line_height) = (m.cell_width, m.line_height);
         let theme = *cx.theme();
         let ui = theme.ui();
@@ -2103,7 +2105,7 @@ impl Element for ComposerText {
             })
         };
         // Where the cursor's cells start: shifted with the words, except a beam (before them).
-        let cursor_origin = |c: &crate::terminal_view::CursorLook| {
+        let cursor_origin = |c: &CursorLook| {
             if c.shape == PaintShape::Bar {
                 origin
             } else {
@@ -2133,7 +2135,7 @@ impl Element for ComposerText {
             window.paint_quad(fill(*rect, pill_fill(PILL)).corner_radii(px(4.)));
         }
         if let Some(c) = &look {
-            crate::terminal_view::paint_cursor_under(c, cursor_origin(c), &m, window);
+            paint_cursor_under(c, cursor_origin(c), &m, window);
         }
         for (n, line) in lines.iter().enumerate() {
             let range = &rows[first + n];
@@ -2287,7 +2289,7 @@ impl Element for ComposerText {
                     .paint(at, line_height, TextAlign::Left, None, window, cx)
                     .ok();
             }
-            crate::terminal_view::paint_cursor_over(c, origin, &m, window);
+            paint_cursor_over(c, origin, &m, window);
             let at = point(origin.x + cell_w * c.at.0, origin.y + line_height * c.at.1);
             drawn_caret = Some((c.shape, c.bounds(at, &m, 1.0)));
         }

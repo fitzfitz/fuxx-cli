@@ -229,9 +229,11 @@ pub struct Block {
     pub ms: Option<u64>,
 }
 
+mod drag;
 mod model;
 mod parse;
 
+pub use drag::*;
 pub use model::*;
 pub use parse::*;
 

@@ -1,5 +1,4 @@
 use super::*;
-use crate::terminal_layout::{self};
 use fuxx_agent::presets::builtins;
 use fuxx_term::ssh_target::SshTarget;
 use fuxx_workspace::model::split_tree::Axis;
@@ -24,7 +23,7 @@ fn a_terminal_and_pages() -> SavedState {
     SavedState {
         sessions: vec![SavedSession::default()],
         workspaces: vec![
-            workspace("build", crate::terminal_layout::saved_terminal(0)),
+            workspace("build", fuxx_terminal_ui::layout::saved_terminal(0)),
             workspace(
                 "docs",
                 fuxx_browser_ui::tab::saved(Some("https://docs.rs/gpui".into())),
@@ -57,7 +56,7 @@ fn a_file_of_pages_only_comes_back_with_its_urls() {
     state.active_workspace = Some(0);
     let state = decode(&encode(&state)).expect("it loads");
     assert!(has_anything(&state), "a workspace of pages is something");
-    let model = terminal_layout::from_state(&state, &[]);
+    let model = crate::terminal_host::from_state(&state, &[]);
     model.check().unwrap();
     assert!(shows_anything(&model, false), "no plain session instead");
     let page = fuxx_browser_ui::tab::BrowserData::new(Some("https://docs.rs/gpui".into())).boxed();
@@ -73,7 +72,7 @@ fn a_dead_terminals_workspace_goes_and_the_pages_one_comes_back() {
     let state = a_terminal_and_pages();
     assert!(has_anything(&state));
     // Session 0 didn't start again: its workspace goes, the focus goes to the pages'.
-    let model = terminal_layout::from_state(&state, &[None]);
+    let model = crate::terminal_host::from_state(&state, &[None]);
     model.check().unwrap();
     assert!(shows_anything(&model, false), "no plain session instead");
     let page = fuxx_browser_ui::tab::BrowserData::new(Some("https://docs.rs/gpui".into())).boxed();
@@ -85,7 +84,7 @@ fn a_dead_terminals_workspace_goes_and_the_pages_one_comes_back() {
     // A file with nothing in it shows nothing: then one plain session opens.
     assert!(!has_anything(&SavedState::default()));
     assert!(!shows_anything(
-        &terminal_layout::from_state(&SavedState::default(), &[]),
+        &crate::terminal_host::from_state(&SavedState::default(), &[]),
         false
     ));
 }
@@ -112,7 +111,7 @@ fn a_file_of_file_tabs_only_comes_back_with_its_paths() {
     assert!(text.contains("\"kind\": \"file\""), "{text}");
     let state = decode(&text).expect("it loads");
     assert!(has_anything(&state));
-    let model = terminal_layout::from_state(&state, &[]);
+    let model = crate::terminal_host::from_state(&state, &[]);
     model.check().unwrap();
     assert!(shows_anything(&model, false), "no plain session instead");
     let file = crate::file_tab::data::FileData::new(
@@ -224,7 +223,7 @@ fn files_hold_workspaces_now_and_older_ones_still_load() {
             placed: None,
             home: None,
             layout: Node::Leaf(SavedPane {
-                tabs: vec![crate::terminal_layout::saved_terminal(1)],
+                tabs: vec![fuxx_terminal_ui::layout::saved_terminal(1)],
                 active: 0,
             }),
             focused: 0,

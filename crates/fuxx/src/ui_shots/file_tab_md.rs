@@ -637,7 +637,7 @@ fn file_tab_md_mermaid_scenes() {
             current_platform(false),
             std::sync::Arc::new(fuxx_ui::icons::Assets),
         );
-        fonts::register_bundled_fonts(&cx.text_system().all_font_names());
+        typeface::register_bundled_fonts(&cx.text_system().all_font_names());
         let build = build_for(theme, slot.clone());
         let window = cx
             .open_offscreen_window(dims, move |window, cx| {
@@ -769,7 +769,7 @@ fn file_tab_md_mermaid_scenes() {
         current_platform(false),
         std::sync::Arc::new(fuxx_ui::icons::Assets),
     );
-    fonts::register_bundled_fonts(&cx.text_system().all_font_names());
+    typeface::register_bundled_fonts(&cx.text_system().all_font_names());
     let path = net.clone();
     let tab_slot = slot.clone();
     let window = cx
@@ -852,7 +852,7 @@ fn file_tab_md_mermaid_scenes() {
         current_platform(false),
         std::sync::Arc::new(fuxx_ui::icons::Assets),
     );
-    fonts::register_bundled_fonts(&cx.text_system().all_font_names());
+    typeface::register_bundled_fonts(&cx.text_system().all_font_names());
     cx.update(|cx| Mermaids::set_limits(2, fuxx_text::markdown::mermaid::CACHE_BYTES, cx));
     let build = build_for(theme, slot.clone());
     let window = cx

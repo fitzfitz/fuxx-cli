@@ -2,7 +2,7 @@
 //! as before the tab registry, and a file naming a kind this build doesn't know reads as absent, as it always did.
 
 use super::{SavedState, VERSION, decode, encode};
-use crate::terminal_layout::{self};
+use fuxx_terminal_ui::layout as terminal_layout;
 
 /// `text` loaded into the model (saved session `i` started as terminal `i + 1`) and saved again.
 fn round_trip(text: &str) -> String {
@@ -13,7 +13,7 @@ fn round_trip(text: &str) -> String {
 fn saved_with(text: &str, session: impl Fn(u64) -> Option<usize>) -> String {
     let state = decode(text).expect("the fixture reads");
     let terminals: Vec<Option<u64>> = (1..=state.sessions.len() as u64).map(Some).collect();
-    let model = terminal_layout::from_state(&state, &terminals);
+    let model = crate::terminal_host::from_state(&state, &terminals);
     let (workspaces, active_workspace) = terminal_layout::to_saved(&model, session);
     encode(&SavedState {
         version: VERSION,

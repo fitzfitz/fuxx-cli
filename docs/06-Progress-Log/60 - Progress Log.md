@@ -16,6 +16,12 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 - **Latest (2026-12-28):** **M11bl (background work you can see) added to the plan, designed, approved and planned** (note
   121), before Browser 1 on your word. Nothing built; it starts once Arch 4b is merged.
+- **Before (2026-12-28):** **Arch 4b (terminal out) built, reviewed and measured** on branch `arch4b-terminal-out`: the
+  terminal is a crate of its own, and nothing you see changed. One review (Opus), one fix pass; gate green, suite
+  4479/4479, screenshots 507/507; the benchmark shows no measurable slowdown. Not merged, not pushed: waiting for your
+  word (note 120 "Your check").
+- **Before (2026-12-28):** **Arch 4b (terminal out) designed** on branch `arch4b-terminal-out` (note 120; your "split it":
+  terminal now, files as 4c). Waiting for your word on the design; nothing built.
 - **Before (2026-12-28):** **Arch 4a merged to master and pushed** (your "yes go, merge and push") as `776d80de`, gate green
   on the merged tree; not released. Your check on the Mac still open (note 119 "Your check").
 - **Before (2026-12-27):** **Arch 4a (Browser out) built and reviewed** on branch `arch4a-browser-out`: the browser is two
@@ -270,6 +276,23 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
   rule about another program's processes needs a check that can fail when that program changes.
 - **Not reproduced yet:** the empty output page and a shell's missed end. Task 1 records the real messages first.
 - **Next task:** Arch 4b's merge (yours), then M11bl Task 1.
+
+### 2026-12-28 — Arch 4b built and reviewed: the terminal is the second feature crate
+
+- `fuxx-terminal-ui` holds the terminal's view, painting, cards, blocks, settings, layout rules and host picker; the kit
+  took the font and the text cursor, `fuxx-term` the SSH session's rules. The app's side is `terminal_host/`, until 4e.
+- `paint_cards` and `render` are divided, each in its own commit with its scenes between: every picture the same.
+- The feature crates' rules are one table; six planted faults, each caught by its rule.
+- One review (Opus): no Critical, no Important, five Minor, all fixed. Gate green, suite 4479/4479, screenshots 507/507.
+- The speed benchmark, old and new in turns, five runs each: no measurable slowdown (table in the note).
+- Open: your check on the Mac, your word to merge.
+
+### 2026-12-28 — Arch 4b designed: the terminal out, and files a milestone of its own
+
+- **What:** measured files and terminal, and split the milestone on your "gas, split it": 4b terminal, 4c files, 4d agent
+  tabs, 4e the shell. Wrote the terminal's design ([[120 - Milestone Arch 4b - Terminal Out]]) and had a fresh reader check
+  it against the code: five findings, all settled in it. No code changed.
+- **Next task:** your word on the design, then the plan.
 
 ### 2026-12-28 — Arch 4a merged to master and pushed
 

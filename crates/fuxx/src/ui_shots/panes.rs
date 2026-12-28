@@ -2,8 +2,8 @@
 
 use super::sidebar::{EIGHT, row_point, with_progress};
 use super::*;
-use crate::terminal_layout::{TerminalData, terminal_in, terminal_of};
 use fuxx_browser_ui::settings::BrowserSettings;
+use fuxx_terminal_ui::layout::{TerminalData, terminal_in, terminal_of};
 use fuxx_workspace::tab::TabData;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
@@ -19,7 +19,8 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
             "crates/fuxx/src/workspace.rs",
         ],
     },

@@ -4,8 +4,8 @@
 //! nothing counted still listed so every tab can be found. The foot line while a browser tab is
 //! open (its pages aren't counted). Pure.
 
-use crate::terminal_layout::terminal_of;
 use fuxx_term::resources::{Breakdown, Cost, Owner, OwnerCost, Row};
+use fuxx_terminal_ui::layout::terminal_of;
 use gpui::SharedString;
 
 use super::resources_state::{EnergyShown, Resources, steady};

@@ -177,38 +177,6 @@ pub(crate) fn pills_in(text: &str, pills: &[String]) -> Vec<String> {
     out
 }
 
-/// A path as a shell reads it when typed (a drop on a terminal, as macOS terminals do): every
-/// character a shell would take for something else escaped with a backslash; one with a
-/// control character (a newline) single-quoted instead.
-pub(crate) fn shell_escaped(path: &str) -> String {
-    if path.chars().any(char::is_control) {
-        return fuxx_base::shell::sh_quote(path);
-    }
-    let mut out = String::with_capacity(path.len());
-    for c in path.chars() {
-        let plain = c.is_alphanumeric()
-            || matches!(c, '_' | '-' | '.' | '/' | ',' | ':' | '+' | '@' | '%' | '=');
-        if !plain {
-            out.push('\\');
-        }
-        out.push(c);
-    }
-    out
-}
-
-/// What a drop of `paths` on a terminal types: each shell-escaped, apart by spaces, a space
-/// after.
-pub(crate) fn typed_paths(paths: &[PathBuf]) -> String {
-    let words: Vec<String> = paths
-        .iter()
-        .map(|p| shell_escaped(&p.to_string_lossy()))
-        .collect();
-    if words.is_empty() {
-        return String::new();
-    }
-    format!("{} ", words.join(" "))
-}
-
 impl super::AgentTab {
     /// What the box draws as pills that edit as one: the pasted images' markers, the path pills'
     /// texts and the tabs'.

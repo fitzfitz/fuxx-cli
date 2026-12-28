@@ -1,5 +1,5 @@
 use super::*;
-use crate::terminal_layout::{TerminalData, TerminalLayout};
+use fuxx_terminal_ui::layout::{TerminalData, TerminalLayout};
 use fuxx_workspace::model::WorkspaceId;
 
 /// A workspace of one terminal pane.

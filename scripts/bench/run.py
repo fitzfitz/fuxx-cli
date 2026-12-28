@@ -6,8 +6,12 @@ HOME and only ever signals PIDs it started (and their descendants, found by walk
                                            bundle id io.github.fitzfitz.fuxx.bench-NAME)
   run.py --bench DIR APP PHASE [--tag N]   APP: fuxx-<name> (any bundle made by `bundle`) | ghostty
                                            PHASE: launch | mem | tput | cpu_base | cpu_working |
-                                           cpu_noglow | cpu_rest | cpu_snow | grid
+                                           cpu_cards | cpu_screen | cpu_noglow | cpu_rest |
+                                           cpu_snow | grid
                                            -> DIR/results/APP-PHASE[N].json
+                                           cpu_working: a loop from .zshrc, so card view's live box only;
+                                           cpu_cards: commands typed at the prompt first (finished cards
+                                           in view); cpu_screen: cpu_working with shell-cards = off
                                            cpu_snow: --tag on<N> | off<N> (Festive on or off), an agent
                                            tab in front; in season only (Dec 1 - Jan 6)
   run.py --bench DIR ghostty-bundle        ditto copy of ~/Applications/Ghostty.app -> DIR/apps/Ghostty-bench.app
@@ -112,7 +116,7 @@ def do_summary():
             for k, label in (("cat100mb", "cat100mb"), ("colors200k", "colors200k")):
                 xs = t[k]["s"]
                 print(f"   {label} {med(xs):.3f} ({min(xs):.3f}-{max(xs):.3f}) {[round(x, 3) for x in xs]}")
-        for phase in ("cpu_base", "cpu_working", "cpu_noglow", "cpu_rest", "cpu_snowon", "cpu_snowoff"):
+        for phase in ("cpu_base", "cpu_working", "cpu_cards", "cpu_screen", "cpu_noglow", "cpu_rest", "cpu_snowon", "cpu_snowoff"):
             ok, dropped = [], []
             for f in sorted(glob.glob(f"{B}/results/{app}-{phase}*.json")):
                 r = json.load(open(f))
@@ -154,7 +158,7 @@ if "--tag" in args and args.index("--tag") + 1 >= len(args):
 tag = args[args.index("--tag") + 1] if "--tag" in args else ""
 if not (app.startswith("fuxx-") or app in ("ghostty", "selftest")):
     sys.exit("APP must be fuxx-<name> | ghostty")
-if app == "ghostty" and phase in ("cpu_noglow", "cpu_rest", "cpu_snow"):
+if app == "ghostty" and phase in ("cpu_cards", "cpu_screen", "cpu_noglow", "cpu_rest", "cpu_snow"):
     sys.exit(f"{phase} is a fuxx phase; not for ghostty")
 if phase == "cpu_snow":
     if not re.fullmatch(r"(on|off)\d*", tag):
@@ -171,6 +175,19 @@ HOME = f"{TMP_ROOT}/fxb-{app}"  # short symlink -> DIR/homes/APP (fuxx's socket 
 ensure_wininfo()
 
 
+# Types BENCH_TYPED's lines at the prompt, one per prompt, so the shell marks each as a command (fuxx's cards).
+TYPE_LINES = """if [[ -n $BENCH_TYPED ]]; then
+  autoload -Uz add-zle-hook-widget
+  _bench_lines=("${(f)BENCH_TYPED}")
+  _bench_next() {
+    (( $#_bench_lines )) || return 0
+    BUFFER=$_bench_lines[1]; shift _bench_lines; zle accept-line
+  }
+  add-zle-hook-widget line-init _bench_next
+fi
+"""
+
+
 def setup_home():
     shutil.rmtree(HOME_REAL, ignore_errors=True)
     for d in ("tmp", "zdot", ".config/fuxx", ".config/ghostty", "Library/Application Support/fuxx", "Library/Preferences"):
@@ -182,14 +199,15 @@ def setup_home():
     open(f"{HOME_REAL}/zdot/.zshrc", "w").write(
         "zmodload zsh/datetime\nPS1='%# '\n"
         '[[ -n $BENCH_MARKER ]] && print $EPOCHREALTIME > $BENCH_MARKER\n'
-        '[[ -n $BENCH_CMD ]] && eval $BENCH_CMD\n')
+        '[[ -n $BENCH_CMD ]] && eval $BENCH_CMD\n' + TYPE_LINES)
     if app == "ghostty":
         open(f"{HOME_REAL}/.config/ghostty/config", "w").write(
             "window-save-state = never\nconfirm-close-surface = false\nauto-update = off\nshell-integration = none\n")
     else:
         glow = "off" if phase == "cpu_noglow" else "on"
         festive = ("festive = off\n" if tag.startswith("off") else "festive = on\n") if phase == "cpu_snow" else ""
-        open(f"{HOME_REAL}/.config/fuxx/config", "w").write(f"cursor-glow = {glow}\n{festive}")
+        cards = "shell-cards = off\n" if phase == "cpu_screen" else ""
+        open(f"{HOME_REAL}/.config/fuxx/config", "w").write(f"cursor-glow = {glow}\n{festive}{cards}")
     seed_state()
 
 
@@ -471,6 +489,9 @@ def run_tput(n):
 
 
 WORKING_CMD = "while true; do print working $EPOCHREALTIME; sleep 0.5; done"
+# Finished cards (one folded, one failed), then a line drawn over itself, so they stay in view.
+CARD_LINES = "\n".join(("seq 1 60", "print -l one two three", "false", "ls /usr", "seq 1 3",
+                        "while true; do print -n \"\\rworking $EPOCHREALTIME\"; sleep 0.5; done"))
 
 
 def run_cpu_once():
@@ -479,10 +500,12 @@ def run_cpu_once():
     rest = phase == "cpu_rest"
     mk = marker_path("cpu")
     extra = {"BENCH_MARKER": mk}
-    if phase == "cpu_working":
+    if phase in ("cpu_working", "cpu_screen"):
         # Keep the terminal Working (M11p): a line every 0.5 s, so StatusTracker holds Working and the marks tick.
         # Unconfirmed until a real run shows the status reading Working.
         extra["BENCH_CMD"] = WORKING_CMD
+    if phase == "cpu_cards":
+        extra["BENCH_TYPED"] = CARD_LINES
     p, t0 = launch(extra)
     t_ready = wait_ready(mk)
     start = t_ready + (REST_SKIP if rest else CPU_SKIP)

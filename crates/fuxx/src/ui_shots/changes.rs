@@ -129,7 +129,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/files_panel/",
             "crates/fuxx-term/src/status.rs",
             "crates/fuxx-term/src/command_name.rs",
-            "crates/fuxx/src/workspace_command.rs",
+            "crates/fuxx/src/terminal_host/command.rs",
             "crates/fuxx-ui/src/platform/reduce_motion.rs",
         ],
     },
@@ -1621,7 +1621,7 @@ fn activity_scenes() {
                         ran: Duration::from_secs(ran),
                     };
                     let ended =
-                        crate::terminal_view::TerminalEvent::Command(Change::Ended(finished));
+                        fuxx_terminal_ui::view::TerminalEvent::Command(Change::Ended(finished));
                     cx.update(|cx| api_view.update(cx, |_, cx| cx.emit(ended)));
                     cx.run_until_parked();
                 }

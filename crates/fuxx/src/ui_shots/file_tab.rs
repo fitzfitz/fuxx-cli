@@ -411,7 +411,7 @@ fn file_tab_scenes() {
                     (kinds, p.tabs[1].id)
                 });
                 assert!(
-                    crate::terminal_layout::terminal_in(kinds[0].as_ref()).is_some(),
+                    fuxx_terminal_ui::layout::terminal_in(kinds[0].as_ref()).is_some(),
                     "{n}"
                 );
                 assert_eq!(
@@ -3923,8 +3923,8 @@ fn file_code_calm_scenes() {
             live_frame(cx, window);
             let line = cx
                 .update_window(window, |_, window, cx| {
-                    let m = crate::terminal_view::CellMetrics::measure(
-                        cx.global::<crate::appearance::Appearance>(),
+                    let m = fuxx_ui::components::cell_metrics::CellMetrics::measure(
+                        fuxx_ui::typeface::Typeface::get(cx),
                         window,
                     );
                     m.line_height
@@ -5227,7 +5227,7 @@ fn file_code_sticky_scenes() {
         let (top, sticky, words, g0) = place(cx);
         assert_eq!(sticky, Some(6), "{n}: wrapped, inside fn refresh");
         assert!(top.is_some_and(|l| l > 6), "{n}: the top line {top:?}");
-        cx.update(|cx| cx.global_mut::<crate::appearance::Appearance>().font_size *= 1.5);
+        cx.update(|cx| cx.global_mut::<fuxx_ui::typeface::Typeface>().size *= 1.5);
         let (after, sticky_after, words_after, g1) = place(cx);
         assert!(g1.line_height > g0.line_height, "{n}: a bigger font");
         assert_eq!(after, top, "{n}: a font change keeps the top line");

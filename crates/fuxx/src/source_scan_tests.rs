@@ -130,10 +130,10 @@ fn no_index_stepping_outside_the_kit() {
     let stray = breaking(
         &[
             "fuxx-ui/src/components/list.rs",
-            // Not lists: calendar days, the activity's day, the snow's drift, the tokens' hues,
+            // Not lists: calendar days, the clock's day, the snow's drift, the tokens' hues,
             // the CLI's columns, the graph's lanes, and the split tree's leaves (a GPUI-free model).
             "fuxx-base/src/dates.rs",
-            "fuxx/src/activity.rs",
+            "fuxx-base/src/clock.rs",
             "fuxx-ui/src/components/festive/snow.rs",
             "fuxx-ui/src/theme/tokens.rs",
             "fuxx/src/cli.rs",
@@ -362,10 +362,10 @@ fn no_kind_in_the_chrome() {
 #[test]
 fn a_session_is_removed_with_its_view() {
     let removes = |code: &str| code.contains("sessions.remove(");
-    let stray = outside(removes, &[("workspace_seats.rs", "remove_session")]);
+    let stray = outside(removes, &[("terminal_host/seats.rs", "remove_session")]);
     assert!(stray.is_empty(), "removed without its view: {stray:#?}");
     in_order(
-        "workspace_seats.rs",
+        "terminal_host/seats.rs",
         "remove_session",
         &["tab_views.close(", "sessions.remove("],
     );
@@ -448,7 +448,7 @@ fn in_order(file: &str, name: &str, steps: &[&str]) {
 /// the box you type in).
 #[test]
 fn seating_never_focuses() {
-    let body = code_of("workspace_seats.rs", "seat_terminals");
+    let body = code_of("terminal_host/seats.rs", "seat_terminals");
     assert!(
         !body
             .iter()

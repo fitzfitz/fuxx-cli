@@ -903,9 +903,9 @@ pub(super) fn agent_box_send_notch() {
 /// hollow without focus); a `❯` 14 in from the box's left, the typing two cells after it, the
 /// first line 12 down; the placeholder from the caret's own cell (no gap: your words, 2026-11-22).
 pub(super) fn agent_box_terminal_text() {
-    use crate::appearance::Appearance;
     use fuxx_ui::components::cursor_look::PaintShape;
     use fuxx_ui::components::cursor_prefs::CursorShapeSetting;
+    use fuxx_ui::typeface::Typeface;
     layout_scene("agent-box-terminal-text", |n, cx, window, tab| {
         // Positions first, without motion (the glide would catch the caret mid-way).
         cx.update(|cx| {
@@ -920,7 +920,7 @@ pub(super) fn agent_box_terminal_text() {
         cx.simulate_click(window, text.center(), Modifiers::none());
         cx.run_until_parked();
         let _ = frame_fresh(cx, window);
-        let font_size = cx.read(|cx| cx.global::<Appearance>().font_size);
+        let font_size = cx.read(|cx| Typeface::get(cx).size);
         let (cell_w, line_h) = cx.read(|cx| composer.read(cx).shot_cell());
         assert_eq!(
             f32::from(line_h),

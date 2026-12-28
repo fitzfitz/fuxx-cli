@@ -6,13 +6,14 @@ use super::{
     edit_menu, file_menu, key_bindings, menu_bar, new_bindings, new_items, quit_title, view_menu,
     window_menu,
 };
-use crate::terminal_view::{Copy, Paste};
 use crate::workspace::{
     CloseSession, EqualizePanes, NewTab, NewTabInWorkspaceFolder, NewWorkspace, NextNeedingYou,
     NextPane, NextTab, OpenPalette, OpenSwitcher, PrevPane, PrevTab, RenameSession, SelectSession1,
     SelectSession9, SplitDown, SplitRight, ToggleRightSidebar, ToggleSidebar,
 };
 use fuxx_browser_ui::tab::{GoBack, GoForward, Reload, ResetZoom, ZoomIn, ZoomOut};
+use fuxx_terminal_ui::actions::Paste;
+use fuxx_workspace::actions::Copy;
 use gpui::{Action, KeyBinding, KeyContext, Keymap, Keystroke};
 
 #[test]
@@ -327,7 +328,7 @@ fn fuxx_keys_still_reach_fuxx_from_a_browser_tab() {
 
 #[test]
 fn shift_command_arrows_jump_between_commands_in_a_terminal() {
-    use crate::terminal_view::{
+    use fuxx_terminal_ui::actions::{
         CopyCommandOutput, NextCommand, PrevCommand, ScrollPageDown, ScrollPageUp,
     };
     let keymap = keymap();
@@ -599,7 +600,8 @@ fn composer_edits_like_the_shell_line() {
 /// while that row is lit, else they stay the caret's.
 #[test]
 fn the_context_menu_opens_from_the_keyboard_and_takes_its_arrows() {
-    use crate::workspace_menu::{MenuChoose, MenuDismiss, MenuDown, MenuUp, ShowMenu};
+    use crate::workspace_menu::{MenuChoose, MenuDismiss, MenuDown, MenuUp};
+    use fuxx_workspace::actions::ShowMenu;
     let keymap = keymap();
     let file_tab: &[&str] = &["Workspace", "FileTab"];
     let tree: &[&str] = &["Workspace", "FileTree"];
@@ -1028,4 +1030,46 @@ fn the_browser_s_actions_are_registered() {
         let name = format!("browser_tab::{name}");
         assert!(known.contains(&name.as_str()), "{name} isn't registered");
     }
+}
+
+/// An action GPUI doesn't know by name, as one a linker dropped would be.
+#[derive(Clone, Default, PartialEq, gpui::Action)]
+#[action(namespace = main_tests, no_json, no_register)]
+struct Dropped;
+
+/// The actions under a menu's items, its submenus' too.
+fn menu_actions(items: &[MenuItem]) -> Vec<&'static str> {
+    items
+        .iter()
+        .flat_map(|item| match item {
+            MenuItem::Action { action, .. } => vec![action.name()],
+            MenuItem::Submenu(menu) => menu_actions(&menu.items),
+            _ => vec![],
+        })
+        .collect()
+}
+
+/// Every action a key, a palette row or a menu item runs is known to GPUI by its name. One in a library crate registers
+/// itself only if the linker keeps it (Arch 4b: the terminal's left the app).
+#[test]
+fn every_action_the_app_binds_or_lists_is_registered() {
+    use crate::palette_items::{COMMANDS, Run};
+    let cx = gpui::TestAppContext::single();
+    let known = cx.read(|cx| cx.all_action_names().to_vec());
+    let missing = |names: Vec<&'static str>| -> Vec<&'static str> {
+        names.into_iter().filter(|n| !known.contains(n)).collect()
+    };
+    let bound: Vec<&str> = key_bindings().iter().map(|b| b.action().name()).collect();
+    let listed: Vec<&str> = COMMANDS
+        .iter()
+        .filter_map(|c| match c.run {
+            Run::Action(make) => Some(make().name()),
+            Run::NewBrowserTab => None,
+        })
+        .collect();
+    let menus = [edit_menu(), file_menu(vec![]), view_menu(), window_menu()];
+    let in_menus: Vec<&str> = menus.iter().flat_map(|m| menu_actions(&m.items)).collect();
+    assert!(bound.len() > 100 && listed.len() > 30 && in_menus.len() > 20);
+    assert_eq!(missing(vec![Dropped.name()]), ["main_tests::Dropped"]);
+    assert_eq!(missing([bound, listed, in_menus].concat()), [""; 0]);
 }

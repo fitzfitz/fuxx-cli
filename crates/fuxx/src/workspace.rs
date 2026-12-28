@@ -16,10 +16,10 @@ use crate::agent_tabs::AgentTabs;
 use crate::new_tab_menu::MenuAgents;
 use crate::session_settings::SessionSettings;
 use crate::status_change::Standing;
-use crate::terminal_layout::{self, TerminalData, TerminalLayout};
-use crate::terminal_settings::TerminalSettings;
 use crate::window_settings::WindowSettings;
 use fuxx_browser_ui::settings::BrowserSettings;
+use fuxx_terminal_ui::layout::{self as terminal_layout, TerminalData, TerminalLayout};
+use fuxx_terminal_ui::settings::TerminalSettings;
 use fuxx_ui::components::list;
 use fuxx_ui::theme::ActiveTheme;
 use std::cell::{Cell, RefCell};
@@ -65,15 +65,12 @@ use crate::status_bar::{Ports, Resources, UsageItem};
 use crate::tab_bar::TabGrab;
 use crate::tab_calls::TabCalls;
 use crate::tab_menu::TabMenu;
-use crate::terminal_view::{TerminalEvent, TerminalView};
+use crate::terminal_host::{Disconnected, Place, checked_launches};
 use crate::title_area::NotificationsPopover;
 use crate::welcome_items::Origin;
 use crate::workspace_daemon::{Service, UNANSWERED_NOTICE, open_refusal};
 use crate::workspace_git::Places;
 use crate::workspace_panels::Panels;
-use crate::workspace_ssh::{
-    Disconnected, ExitAction, Place, checked_launches, on_exit, ssh_program, ssh_refusal,
-};
 use fuxx_agent::presets::Preset;
 use fuxx_base::config as settings;
 use fuxx_browser_ui::links::LinkOpens;
@@ -81,8 +78,10 @@ use fuxx_browser_ui::state::BrowserTabs;
 use fuxx_browser_ui::tab::is_browser;
 use fuxx_term::daemon_client::{self, DaemonClient};
 use fuxx_term::pty::ShellEnv;
+use fuxx_term::ssh_session::{ExitAction, on_exit, ssh_program, ssh_refusal};
 use fuxx_term::ssh_target::SshTarget;
 use fuxx_term::status::Status;
+use fuxx_terminal_ui::view::{TerminalEvent, TerminalView};
 use fuxx_ui::marks;
 use fuxx_ui::marks::mark_view::MarkClock;
 use fuxx_ui::platform::native_notify::{self, About, PendingShow, Terminal};
@@ -92,6 +91,7 @@ use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::size::{CARD_INSET, TOP_BAND};
 use fuxx_wire::daemon::{self as mux_proto, Create};
 use fuxx_wire::events::{Event, Subject};
+use fuxx_workspace::actions::SwitchBranch;
 use fuxx_workspace::model::drag_gap::Slides;
 use fuxx_workspace::model::groups::{self, GroupKey};
 use fuxx_workspace::model::split_tree::{Axis, Dir, Node, Rect};
@@ -130,7 +130,6 @@ actions!(
         LaunchPreset8,
         LaunchPreset9,
         RenameSession,
-        SwitchBranch,
         MoveSessionUp,
         MoveSessionDown,
         SplitRight,
@@ -802,7 +801,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let model = terminal_layout::from_state(&state, terminals);
+        let model = crate::terminal_host::from_state(&state, terminals);
         if !restore::shows_anything(&model, !self.sessions.is_empty()) {
             eprintln!("[fuxx] restore: no saved session could start, opening a new one");
             self.open_first(window, cx);
@@ -3680,7 +3679,7 @@ fn ssh_login_env(saved: &SavedSession) -> Option<&'static [(String, String)]> {
     saved
         .ssh
         .as_ref()
-        .and_then(|_| crate::workspace_ssh::login_env_read())
+        .and_then(|_| fuxx_term::login_env::login_env_read())
 }
 
 /// The background service's `Create` for a session: as `TerminalView::spawn` would start it

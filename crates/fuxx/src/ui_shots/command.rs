@@ -2,8 +2,8 @@
 //! workspace as `Session::command`, name its pane, settle its status and word its banner.
 
 use super::*;
-use crate::terminal_view::TerminalEvent;
-use crate::workspace_ssh::Held;
+use fuxx_term::ssh_session::Held;
+use fuxx_terminal_ui::view::TerminalEvent;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -21,9 +21,11 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-term/src/command_name.rs",
             "crates/fuxx-term/src/blocks/",
             "crates/fuxx-term/src/terminal/",
-            "crates/fuxx/src/terminal_view.rs",
-            "crates/fuxx/src/workspace_command.rs",
-            "crates/fuxx/src/workspace_ssh.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
+            "crates/fuxx/src/terminal_host/command.rs",
+            "crates/fuxx/src/terminal_host/ssh.rs",
+            "crates/fuxx-term/src/ssh_session.rs",
             "crates/fuxx/src/workspace_daemon.rs",
         ],
     },
@@ -36,8 +38,9 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx-term/src/status.rs",
             "crates/fuxx-term/src/command_name.rs",
-            "crates/fuxx/src/terminal_view.rs",
-            "crates/fuxx/src/workspace_command.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
+            "crates/fuxx/src/terminal_host/command.rs",
             "crates/fuxx/src/notifier.rs",
             "crates/fuxx/src/notification_list.rs",
             "crates/fuxx/src/sidebar.rs",
@@ -54,7 +57,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-workspace/src/model/groups.rs",
             "crates/fuxx/src/session_words.rs",
             "crates/fuxx/src/workspace.rs",
-            "crates/fuxx/src/workspace_command.rs",
+            "crates/fuxx/src/terminal_host/command.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/switcher.rs",
@@ -71,9 +74,10 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/notifier.rs",
             "crates/fuxx-term/src/command_name.rs",
             "crates/fuxx-term/src/status.rs",
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
             "crates/fuxx/src/workspace.rs",
-            "crates/fuxx/src/workspace_command.rs",
+            "crates/fuxx/src/terminal_host/command.rs",
             "crates/fuxx/src/workspace_api.rs",
             "crates/fuxx-wire/src/events.rs",
             "crates/fuxx/src/notification_list.rs",
@@ -90,7 +94,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/notification_list.rs",
             "crates/fuxx/src/notifier.rs",
             "crates/fuxx/src/workspace.rs",
-            "crates/fuxx/src/workspace_command.rs",
+            "crates/fuxx/src/terminal_host/command.rs",
             "crates/fuxx-ui/src/theme/tokens.rs",
         ],
     },
@@ -243,7 +247,7 @@ fn command_reaches_workspace() {
 /// `what`, when it hasn't after 20 s.
 fn prints(
     cx: &mut VisualTestAppContext,
-    view: &gpui::Entity<crate::terminal_view::TerminalView>,
+    view: &gpui::Entity<fuxx_terminal_ui::view::TerminalView>,
     line: &[u8],
     what: &str,
     seen: &dyn Fn(&VisualTestAppContext) -> bool,
@@ -466,8 +470,8 @@ fn chrome_words(cx: &VisualTestAppContext, ws: &gpui::Entity<Workspace>) -> Vec<
 /// Panics unless all of that holds.
 fn command_name() {
     use crate::sidebar::SidebarRow;
-    use crate::terminal_view::TerminalEvent;
     use crate::workspace::window_title;
+    use fuxx_terminal_ui::view::TerminalEvent;
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
     use std::time::Instant;

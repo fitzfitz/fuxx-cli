@@ -28,6 +28,8 @@ objc2-user-notifications = { version = "0.3.2", default-features = false, featur
 insta = { workspace = true }
 syntect = { workspace = true }
 gpui = { workspace = true, features = ["test-support"] }
+# The font tests shape real text.
+gpui_platform = { workspace = true }
 
 [features]
 # The colour pairs the token board and the screenshot scenes check (the app's `ui-shots`).
