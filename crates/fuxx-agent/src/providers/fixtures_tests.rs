@@ -8,9 +8,12 @@ use std::path::Path;
 const RECORDED: &[&str] = &[
     "crates/fuxx-agent/src/providers/fixtures/claude-tasks.jsonl",
     "crates/fuxx-agent/src/providers/fixtures/claude-tasks-subagent.jsonl",
+    "crates/fuxx-agent/src/providers/fixtures/claude-background-moved.jsonl",
+    "crates/fuxx-agent/src/providers/fixtures/claude-monitor.jsonl",
     "crates/fuxx-agent/src/providers/fixtures/agy-tasks.jsonl",
     "crates/fuxx-agent/src/providers/fixtures/agy-background-daemon-transcript.jsonl",
     "crates/fuxx-acp/tests/fixtures/acp-claude-tasks.jsonl",
+    "crates/fuxx-acp/tests/fixtures/acp-claude-background-moved.jsonl",
     "crates/fuxx-acp/tests/fixtures/acp-gemini-tasks.jsonl",
     "crates/fuxx-acp/tests/fixtures/acp-opencode-tasks.jsonl",
     "crates/fuxx-acp/tests/fixtures/acp-agy-tasks.jsonl",

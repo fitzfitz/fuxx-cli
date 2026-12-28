@@ -1,0 +1,66 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "toolu_01GMrDGatxuRF1EtLr8orMQG",
+            name: "execute",
+            summary: "for i in 1 2 3 4 5 6 7 8 9 10 11 12; do echo step $i; sleep 1; done",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: Some(
+                Command(
+                    "for i in 1 2 3 4 5 6 7 8 9 10 11 12; do echo step $i; sleep 1; done",
+                ),
+            ),
+            output: Some(
+                "step 1\nstep 2\nstep 3\nstep 4\nCommand did not complete within its 4s timeout and was moved to the background (ID: b2lqa81km). Output is being written to: /private/tmp/claude-502/-tmp-fx/d90f4327-21d0-45f6-b380-bf67362a304e/tasks/b2lqa81km.output. You will be notified when it completes. If it is still running after 30m in the background, it will be stopped and you will be notified. It is running now: do not start a second copy while it runs. To check interim output, use Read on that file path.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Execute,
+                    said: Some(
+                        "Run a 12-step loop with 1-second sleeps",
+                    ),
+                    derived: "Ran for …",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Agent {
+            message: "msg_011CiTh2kxFPwzoxeV4PStja",
+            text: "Started. The loop is running in the background (ID b2lqa81km). Steps 1–4 printed before the 4-second timeout moved it there, and it will notify me when it finishes.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+        Agent {
+            message: "msg_011CiTh3QGa95iSJvaKW1vhK",
+            text: "The background loop finished with exit code 0. I didn't open the output file, since you asked me not to run anything else.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+    Done,
+)

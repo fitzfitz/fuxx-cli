@@ -73,6 +73,8 @@ pub(crate) mod paste;
 mod cancel;
 
 pub(crate) mod idle;
+/// What a turn left running (M11bl).
+mod leftovers;
 
 pub(crate) mod layout;
 pub(crate) mod tab_item;
@@ -276,8 +278,10 @@ pub enum AgentTabEvent {
     LogIn(Vec<Vec<String>>),
     /// "Open in classic view": the command line that resumes it in a terminal.
     OpenClassic(Vec<String>),
-    /// The tab fell asleep (`true`: its process ended after 5 quiet minutes) or woke (M11ba).
+    /// The tab fell asleep (`true`: its process ended after 10 quiet minutes) or woke (M11ba).
     Asleep(bool),
+    /// How many things it still runs now that its agent is finished, when that changed (M11bl).
+    Running(usize),
     /// `/flying-fuxx`: remote on or off for this tab (M11bh).
     Flying,
     /// `/rename` (M11bf): the name typed after it, else none: its rename box.
@@ -1571,6 +1575,7 @@ enum Refocus {
 #[derive(Default)]
 struct Said {
     status: Option<Status>,
+    running: usize,
     question: Option<String>,
     title: bool,
     conversation: Option<String>,
@@ -1647,7 +1652,7 @@ pub struct AgentTab {
     /// Its process was stopped for "Open in classic view" (R13): a send asks the Workspace first
     /// (`ResumeAsked`).
     paused: bool,
-    /// Asleep after 5 quiet minutes (M11ba), and its timer.
+    /// Asleep after 10 quiet minutes (M11ba), and its timer.
     idle: idle::IdleState,
     /// What waits while its program is updated (M11bk).
     update_hold: update_hold::UpdateHold,
@@ -1761,6 +1766,9 @@ pub struct AgentTab {
     shell_poll: Option<Task<()>>,
     /// The watch on shells known only by their process (M11bj: Gemini's).
     pid_watch: Option<Task<()>>,
+    /// What its last turn left running, and the shells popover's open row (M11bl).
+    leftovers: leftovers::Leftovers,
+    shells_open: shells_view::ShellsOpen,
     /// A resumed conversation's state for its first translator (M11bj: `Provider::resume_state`).
     resume_carry: Option<fuxx_agent::providers::Carry>,
     thinking_mark: Entity<MarkView>,
@@ -2675,6 +2683,8 @@ impl AgentTab {
             shell_marks: std::collections::HashMap::new(),
             shell_poll: None,
             pid_watch: None,
+            leftovers: Default::default(),
+            shells_open: Default::default(),
             resume_carry: None,
             thinking_mark,
             checks_mark: None,
@@ -3705,7 +3715,7 @@ impl AgentTab {
         let shell_calls = self
             .conversation
             .shells()
-            .rows(Instant::now())
+            .rows(Instant::now(), None)
             .into_iter()
             .filter(|s| s.running())
             .map(|s| s.call.clone());
@@ -3734,6 +3744,8 @@ impl AgentTab {
         } else {
             self.sync_rows();
         }
+        // Before what counts them: the popover to close, and "n running".
+        self.watch_leftovers(cx);
         self.close_empty_menu(cx);
         self.sync_ask(cx);
         // The modal's tool gone (a restart, a new conversation): back out to what is left.
@@ -3751,6 +3763,11 @@ impl AgentTab {
         if self.said.status != Some(status) {
             self.said.status = Some(status);
             cx.emit(AgentTabEvent::Status { status, live });
+        }
+        let running = self.still_running();
+        if self.said.running != running {
+            self.said.running = running;
+            cx.emit(AgentTabEvent::Running(running));
         }
         if !self.said.title
             && let Some(title) = called::title_of(&self.conversation)
@@ -3944,7 +3961,8 @@ impl AgentTab {
     fn keep_ticking(&mut self, cx: &mut Context<Self>) {
         let running = !self.conversation.running_tools().is_empty()
             || self.conversation.lanes().iter().any(|l| l.status.live())
-            || self.shells_running();
+            || self.shells_running()
+            || self.conversation.shells().waits();
         if !running {
             self.ticker = None;
             return;
@@ -3957,6 +3975,10 @@ impl AgentTab {
                 cx.background_executor().timer(Duration::from_secs(1)).await;
                 let more = this
                     .update(cx, |this, cx| {
+                        // A listed shell whose start never came is shown now (M11bl).
+                        if this.conversation.shells_mut().promote(Instant::now()) {
+                            this.after_change(true, cx);
+                        }
                         // The running calls and the live subagents' calls, from what the
                         // conversation keeps (no scan: the perf chore).
                         let c = &this.conversation;
@@ -3968,7 +3990,7 @@ impl AgentTab {
                         // A background shell's Bash row turns its time too (chore 16).
                         let shells: Vec<usize> = c
                             .shells()
-                            .rows(Instant::now())
+                            .rows(Instant::now(), None)
                             .into_iter()
                             .filter(|s| s.running())
                             .filter_map(|s| c.tool_index(&s.call))
@@ -3982,7 +4004,8 @@ impl AgentTab {
                             .collect();
                         let any = !ticking.is_empty()
                             || c.lanes().iter().any(|l| l.status.live())
-                            || this.shells_running();
+                            || this.shells_running()
+                            || this.conversation.shells().waits();
                         // The shown view's rows of them say their time again.
                         let pane = this.pane();
                         let mut rows: Vec<usize> = ticking
@@ -6413,7 +6436,10 @@ impl AgentTab {
             // the chat's status line now, `status_strip`); its word is the tip.
             .child(mark)
             .tooltip({
-                let word = self.status_word(theme);
+                let word = match self.still_running() {
+                    0 => self.status_word(theme),
+                    n => crate::tab_facts::running_words(n),
+                };
                 move |_, cx| {
                     cx.new(|_| fuxx_ui::components::tip::Tip(word.clone().into()))
                         .into()
@@ -6902,6 +6928,7 @@ impl Render for AgentTab {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.refresh_plan(cx);
         self.refresh_ledger_facts(cx);
+        self.shells_open.window_h = f32::from(window.viewport_size().height);
         self.plan_frame.set(self.plan_frame.get() + 1);
         let theme = *cx.theme();
         let mono = Typeface::get(cx).font.family.clone();

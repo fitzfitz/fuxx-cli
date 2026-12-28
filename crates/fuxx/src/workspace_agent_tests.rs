@@ -491,7 +491,7 @@ fn a_resumed_tab_held_elsewhere_starts_paused() {
 #[test]
 fn waiting_agent_beats_idle_shell() {
     assert_eq!(
-        row_winner(Some((0, Status::Idle)), &[(TabId(7), Status::Waiting)]),
+        row_winner(Some((0, Status::Idle)), &[(TabId(7), Status::Waiting, 0)]),
         Some(RowWinner::Agent(TabId(7)))
     );
 }
@@ -499,17 +499,47 @@ fn waiting_agent_beats_idle_shell() {
 #[test]
 fn a_tie_goes_to_the_terminal() {
     assert_eq!(
-        row_winner(Some((0, Status::Done)), &[(TabId(7), Status::Done)]),
+        row_winner(Some((0, Status::Done)), &[(TabId(7), Status::Done, 0)]),
         Some(RowWinner::Terminal(0))
     );
     // Between agent tabs, to the first in reading order.
     assert_eq!(
         row_winner(
             Some((0, Status::Idle)),
-            &[(TabId(4), Status::Working), (TabId(2), Status::Working)]
+            &[
+                (TabId(4), Status::Working, 0),
+                (TabId(2), Status::Working, 0)
+            ]
         ),
         Some(RowWinner::Agent(TabId(4)))
     );
+}
+
+/// M11bl: between equally urgent ones, the agent tab with something running wins (its row says so); a more urgent
+/// one still comes first.
+#[test]
+fn a_tie_goes_to_the_tab_with_something_running() {
+    let (idle, done) = (Status::Idle, Status::Done);
+    let agent = |id| Some(RowWinner::Agent(TabId(id)));
+    assert_eq!(
+        row_winner(Some((0, idle)), &[(TabId(7), idle, 1)]),
+        agent(7)
+    );
+    assert_eq!(
+        row_winner(Some((0, done)), &[(TabId(7), idle, 1)]),
+        Some(RowWinner::Terminal(0))
+    );
+    assert_eq!(
+        row_winner(Some((0, idle)), &[(TabId(7), idle, 0)]),
+        Some(RowWinner::Terminal(0))
+    );
+    // Between agent tabs too; two that both run something: the first in reading order.
+    let tabs = [
+        (TabId(4), done, 0),
+        (TabId(2), done, 2),
+        (TabId(3), done, 5),
+    ];
+    assert_eq!(row_winner(None, &tabs), agent(2));
 }
 
 #[test]
@@ -524,7 +554,7 @@ fn no_agents_is_the_terminal() {
 #[test]
 fn an_agent_only_workspace_has_an_agent_subject() {
     assert_eq!(
-        row_winner(None, &[(TabId(3), Status::Idle)]),
+        row_winner(None, &[(TabId(3), Status::Idle, 0)]),
         Some(RowWinner::Agent(TabId(3)))
     );
 }
@@ -542,11 +572,11 @@ fn an_unknown_provider_looks_grey_with_its_name() {
 fn a_working_terminal_beats_a_finished_agent_tab() {
     let tab = TabId(7);
     assert_eq!(
-        row_winner(Some((0, Status::Working)), &[(tab, Status::Done)]),
+        row_winner(Some((0, Status::Working)), &[(tab, Status::Done, 0)]),
         Some(RowWinner::Terminal(0))
     );
     assert_eq!(
-        row_winner(Some((0, Status::Working)), &[(tab, Status::Waiting)]),
+        row_winner(Some((0, Status::Working)), &[(tab, Status::Waiting, 0)]),
         Some(RowWinner::Agent(tab))
     );
 }

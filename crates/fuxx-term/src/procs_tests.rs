@@ -1,4 +1,5 @@
 use super::*;
+use std::time::Duration;
 
 #[test]
 fn a_suspended_job_is_found_below_its_shell() {
@@ -372,4 +373,23 @@ fn listeners_finds_a_real_server() {
         "{found:?} lacks {me}:{port}"
     );
     assert_eq!(listeners(&[]), Some(Vec::new()), "no pids: nothing run");
+}
+
+#[test]
+fn ages_read_every_form() {
+    let ages = parse_ages(
+        "  100       05\n\
+         \x20 200    04:12\n\
+         \x20 300 01:02:03\n\
+         \x20 400 01-09:57:33\n\
+         \x20 500 soon\n\
+         \x20 abc 00:01\n\
+         \x20 600\n\n",
+    );
+    let secs = |pid: u32| ages.get(&pid).map(Duration::as_secs);
+    assert_eq!(secs(100), Some(5));
+    assert_eq!(secs(200), Some(252));
+    assert_eq!(secs(300), Some(3723));
+    assert_eq!(secs(400), Some(122_253));
+    assert_eq!(ages.len(), 4, "a line that doesn't read so is skipped");
 }

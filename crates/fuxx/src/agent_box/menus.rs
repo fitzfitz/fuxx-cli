@@ -724,7 +724,7 @@ impl AgentTab {
     /// 17–22).
     pub(crate) fn close_empty_menu(&mut self, cx: &mut Context<Self>) {
         let empty = match self.menu {
-            Some(BoxMenu::Shells) => self.conversation.shells().is_empty(),
+            Some(BoxMenu::Shells) => self.shells_pill().is_none(),
             Some(BoxMenu::Subagents) => self.conversation.lanes().is_empty(),
             Some(BoxMenu::Ledger) => {
                 !self.status_line_shown()

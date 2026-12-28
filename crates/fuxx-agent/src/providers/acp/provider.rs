@@ -286,6 +286,14 @@ impl Provider for AcpProvider {
         Box::new(t)
     }
 
+    /// Its stream twin's answer: the same agent runs under the adapter.
+    fn own_helper(&self, group: &[&str]) -> Option<&'static str> {
+        match &self.look {
+            Look::Twin(twin) => twin.own_helper(group),
+            Look::Own { .. } => None,
+        }
+    }
+
     fn replays_history(&self) -> bool {
         true
     }

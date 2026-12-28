@@ -9,12 +9,15 @@ use fuxx_term::procs::Proc;
 
 use super::*;
 
+mod left;
 mod own;
-pub(crate) use own::{new_descendants, sleepable, sleeps_on};
+pub(crate) use left::{Left, left_running};
+pub(crate) use own::{is_shell, new_descendants, sleepable, sleeps_on};
 
-/// How long a tab stays quiet before its agent's process is ended (your call: "go with 5
-/// minutes"; Claude's prompt cache lives 5 minutes, OpenAI's at least as long).
-pub(crate) const IDLE_AFTER: Duration = Duration::from_secs(5 * 60);
+/// How long a tab stays quiet before its agent's process is ended (your call, 2026-12-28: "naikin jadi 10 menit"; it was
+/// 5). The sleep costs no more than the wait did: a resumed conversation still finds the provider's prompt cache, or
+/// pays for one uncached message, as it would have awake.
+pub(crate) const IDLE_AFTER: Duration = Duration::from_secs(10 * 60);
 
 /// How long after the agent starts its own helpers (your MCP servers…) count as its own: Task 0
 /// found them all there within 20 seconds, and the same 10 minutes later.
@@ -30,7 +33,15 @@ pub(crate) fn shown(status: Status, asleep: bool) -> Status {
     }
 }
 
-/// A tab's sleep: asleep (its agent's process ended after 5 quiet minutes), the 5-minute timer
+/// How many things a tab still runs, as it is said (M11bl): only of a finished, awake one.
+pub(crate) fn shown_running(status: Status, asleep: bool, running: usize) -> usize {
+    match status {
+        Status::Done | Status::Idle if !asleep => running,
+        _ => 0,
+    }
+}
+
+/// A tab's sleep: asleep (its agent's process ended after 10 quiet minutes), the 10-minute timer
 /// while quiet, and the agent's own helpers read once it had settled.
 #[derive(Default)]
 pub(crate) struct IdleState {
@@ -185,7 +196,7 @@ impl AgentTab {
         }
     }
 
-    /// Its agent's process was ended after 5 quiet minutes; your next message starts it again.
+    /// Its agent's process was ended after 10 quiet minutes; your next message starts it again.
     pub fn asleep(&self) -> bool {
         self.idle.asleep
     }
@@ -199,7 +210,7 @@ impl AgentTab {
     }
 
     /// After every change: the agent's own helpers are read once it has settled; while quiet
-    /// the 5 minutes run (from when it became quiet), and anything running drops them.
+    /// the 10 minutes run (from when it became quiet), and anything running drops them.
     pub(crate) fn watch_idle(&mut self, cx: &mut Context<Self>) {
         let Some(pid) = self.agent_pid() else {
             self.idle.timer = None;
@@ -225,8 +236,9 @@ impl AgentTab {
                     this.fall_asleep(cx);
                 } else {
                     // Something of its own still runs, or the list couldn't be read: another
-                    // 5 minutes.
+                    // 10 minutes, and what runs is told (M11bl).
                     this.watch_idle(cx);
+                    this.read_leftovers(cx);
                 }
             });
         }));
@@ -241,13 +253,41 @@ impl AgentTab {
     /// last read's: whether Sleep is offered).
     pub(crate) fn can_sleep_now(&self, table: &[Proc]) -> bool {
         let baseline = self.idle.baseline.as_ref();
-        sleepable(self.agent_pid(), self.still(&self.busy()), baseline, table)
+        let still = self.still(&self.busy());
+        sleepable(self.agent_pid(), still, baseline, table, &self.helper_of())
     }
 
     /// Whether agent `pid`, kept awake by `busy`, sleeps on `fresh`, the list read just now (`own::sleeps_on`).
     pub(super) fn sleeps_on(&self, pid: u32, busy: &Busy, fresh: Option<&[Proc]>) -> bool {
         let baseline = self.idle.baseline.as_ref();
-        sleeps_on(pid, self.agent_pid(), self.still(busy), baseline, fresh)
+        let still = self.still(busy);
+        sleeps_on(
+            pid,
+            self.agent_pid(),
+            still,
+            baseline,
+            fresh,
+            &self.helper_of(),
+        )
+    }
+
+    /// What runs under agent `pid` on `table`, besides itself and the helpers it started with; none until those were
+    /// read (which this asks for).
+    pub(super) fn left_running(
+        &mut self,
+        pid: u32,
+        table: &[Proc],
+        cx: &mut Context<Self>,
+    ) -> Option<Left> {
+        self.read_baseline(pid, cx);
+        let (_, own) = self.idle.baseline.as_ref().filter(|(p, _)| *p == pid)?;
+        Some(left_running(table, pid, own, &self.helper_of()))
+    }
+
+    /// Which helper of the agent's own a shell and all under it are, as its provider says.
+    fn helper_of(&self) -> impl Fn(&[&str]) -> Option<&'static str> {
+        let provider = self.provider;
+        move |group| provider?.own_helper(group)
     }
 
     /// M11bb's Sleep: the process list read afresh (off the UI thread), then the tab falls
@@ -297,7 +337,7 @@ impl AgentTab {
         self.idle.reading = Some((pid, task));
     }
 
-    /// 5 quiet minutes: the agent's process ends as "Open in classic view" ends it (no exit
+    /// 10 quiet minutes: the agent's process ends as "Open in classic view" ends it (no exit
     /// row), and the tab is asleep. Held changes stay held; nothing else changes.
     pub(crate) fn fall_asleep(&mut self, cx: &mut Context<Self>) {
         self.end_process();

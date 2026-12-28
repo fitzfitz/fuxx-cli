@@ -60,3 +60,36 @@ fn gemini_s_log_is_under_its_own_folder() {
         ))
     );
 }
+
+/// Claude's native path reads a command moved to the background as its stream does (M11bl): the same reader.
+#[test]
+fn claude_native_moved_command_is_a_shell() {
+    const MOVED: &str =
+        include_str!("../../../../../fuxx-acp/tests/fixtures/acp-claude-background-moved.jsonl");
+    let mut t = translator("claude+acp", &start(None));
+    decode(&mut t, INIT1);
+    let (events, _) = decode(&mut t, MOVED);
+    let told: Vec<bool> = events
+        .iter()
+        .filter_map(|e| match e {
+            Event::ShellStarted {
+                id,
+                command,
+                output,
+                since: Some(_),
+                stop: false,
+                ..
+            } if id == "b2lqa81km" && command.contains("sleep 1") => Some(output.is_some()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(told, [false, true], "{events:?}");
+    let lists: Vec<usize> = events
+        .iter()
+        .filter_map(|e| match e {
+            Event::ShellsLive(tasks) => Some(tasks.len()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(lists, [1, 0]);
+}

@@ -231,8 +231,8 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   (your "oke gas" to features first, the shell last; then "split it"): **4a** the shared parts, then Browser (`fuxx-browser`,
   `fuxx-browser-ui`); **4b** the terminal; **4c** files; **4d** agent tabs; **4e** `Workspace`, Git and the small screens, the
   screenshot scenes to their features, `xtask tidy` strict, ARCHITECTURE.md in place of STRUCTURE.md.
-- **M11bl — Background work you can see** — 📝 designed, approved and planned 2026-12-28, not started; **after Arch 4b is
-  merged, before Browser 1** ([[121 - Milestone 11bl - Background Work]], plan [[M11bl Plan - Background Work]], 6 tasks).
+- **M11bl — Background work you can see** — 🟨 **built and reviewed 2026-12-28** on branch `m11bl-background-work`, not merged,
+  not pushed: waiting for your word; before Browser 1 ([[121 - Milestone 11bl - Background Work]], plan [[M11bl Plan - Background Work]], 6 tasks).
   Added 2026-12-28 by you ("some of the processes are idle but they still cost memory"; "status di sidebar idle/stop.. jadi
   gw bingung"): a quiet Claude tab really sleeps (after 10 minutes, was 5), and what still runs is seen in the sidebar,
   the shells list and its popover. Design `docs/superpowers/specs/2026-12-28-background-work-design.md`. Scope:

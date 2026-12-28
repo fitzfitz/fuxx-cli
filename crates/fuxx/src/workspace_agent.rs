@@ -85,8 +85,10 @@ pub(crate) struct AgentSlot {
     pub question: Option<String>,
     /// Its status changes, for the Activity panel while it is focused.
     pub activity: ActivityLog,
-    /// Its agent's process ended after 5 quiet minutes (M11ba): its words read Idle.
+    /// Its agent's process ended after 10 quiet minutes (M11ba): its words read Idle.
     pub asleep: bool,
+    /// How many things it still runs now that its agent is finished, as the tab last told it (M11bl).
+    pub running: usize,
 }
 
 impl AgentSlot {
@@ -101,6 +103,7 @@ impl AgentSlot {
             status: self.standing.status,
             since: self.standing.since,
             asleep: self.asleep,
+            running: self.shown_running(),
             attachable: self.attachable,
         }
     }
@@ -109,6 +112,11 @@ impl AgentSlot {
     /// marks, notifications and scripts keep `status`.
     pub(crate) fn shown_status(&self) -> Status {
         crate::agent_tab::idle::shown(self.standing.status, self.asleep)
+    }
+
+    /// How many things its words say still run (M11bl): none of a busy or an asleep tab.
+    pub(crate) fn shown_running(&self) -> usize {
+        crate::agent_tab::idle::shown_running(self.standing.status, self.asleep, self.running)
     }
 }
 
@@ -126,18 +134,19 @@ pub enum RowWinner {
     Agent(TabId),
 }
 
-/// The most urgent of a workspace's terminal rollup and its agent tabs (`fuxx_term::status::urgency`); a tie
-/// goes to the terminal, then to the first agent tab in reading order. None: neither.
+/// The most urgent of a workspace's terminal rollup and its agent tabs (`fuxx_term::status::urgency`), each agent tab
+/// with how many things it still runs; a tie goes to an agent tab with something running (M11bl: its row says so), then
+/// to the terminal, then to the first agent tab in reading order. None: neither.
 pub fn row_winner(
     terminal: Option<(usize, Status)>,
-    agents: &[(TabId, Status)],
+    agents: &[(TabId, Status, usize)],
 ) -> Option<RowWinner> {
-    let mut best = terminal.map(|(i, status)| (RowWinner::Terminal(i), status));
-    for &(tab, status) in agents {
-        if best
-            .is_none_or(|(_, b)| fuxx_term::status::urgency(status) > fuxx_term::status::urgency(b))
-        {
-            best = Some((RowWinner::Agent(tab), status));
+    let rank = |status, running| (fuxx_term::status::urgency(status), running > 0);
+    let mut best = terminal.map(|(i, status)| (RowWinner::Terminal(i), rank(status, 0)));
+    for &(tab, status, running) in agents {
+        let rank = rank(status, running);
+        if best.is_none_or(|(_, b)| rank > b) {
+            best = Some((RowWinner::Agent(tab), rank));
         }
     }
     best.map(|(winner, _)| winner)
@@ -565,6 +574,7 @@ impl Workspace {
                 question: None,
                 activity: ActivityLog::default(),
                 asleep: false,
+                running: 0,
             },
         );
         if self.model.focused_tab() == Some(tab) {
@@ -1061,6 +1071,12 @@ impl Workspace {
             AgentTabEvent::Asleep(asleep) => {
                 if let Some(slot) = self.agents.slot_mut(tab) {
                     slot.asleep = *asleep;
+                }
+                cx.notify();
+            }
+            AgentTabEvent::Running(running) => {
+                if let Some(slot) = self.agents.slot_mut(tab) {
+                    slot.running = *running;
                 }
                 cx.notify();
             }

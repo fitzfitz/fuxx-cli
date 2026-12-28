@@ -72,6 +72,7 @@ fn agent_status_change_shows_in_facts() {
         status: Status::Waiting,
         since,
         asleep: false,
+        running: 0,
         attachable: false,
     };
     let waiting = agent_facts(&agent, Some(&look), None, Some("Forked from fix tests"));
@@ -101,6 +102,30 @@ fn agent_status_change_shows_in_facts() {
     );
 }
 
+/// M11bl: what still runs is said beside the status, which stays what it was (so the done banner, the unseen mark and
+/// scripts behave as before).
+#[test]
+fn the_status_underneath_stays() {
+    use fuxx_term::status::Status;
+    let agent = AgentData::new("claude", "/w".into());
+    let look = AgentLook {
+        id: 4,
+        label: "Claude Code".into(),
+        badge: "CC",
+        rgb: 0x7a4a2a,
+        logo: None,
+        status: Status::Done,
+        since: std::time::Instant::now(),
+        asleep: false,
+        running: 2,
+        attachable: false,
+    };
+    let facts = agent_facts(&agent, Some(&look), None, None);
+    assert_eq!((facts.status, facts.worded), (Status::Done, Status::Done));
+    assert_eq!(facts.running, 2);
+    assert_eq!(agent_facts(&agent, None, None, None).running, 0);
+}
+
 /// The chrome's other questions, as an agent tab answers them: the palette's agent rows; the right sidebar follows its
 /// folder; Open in Classic View only with a conversation; its mark is its slot's `aN` (none before its view); it
 /// attaches while its slot says so; it never pops out.
@@ -125,6 +150,7 @@ fn agent_facts_answer_the_chrome_questions() {
         status: Status::Working,
         since: std::time::Instant::now(),
         asleep: false,
+        running: 0,
         attachable: true,
     };
     let talked = AgentData {

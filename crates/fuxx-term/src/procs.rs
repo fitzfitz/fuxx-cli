@@ -22,6 +22,7 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::process::Command;
+use std::time::Duration;
 
 use fuxx_base::proc::{Ran, run_capped_bytes, run_capped_outcome};
 use fuxx_git::run::GIT_CAP;
@@ -260,6 +261,33 @@ pub fn descendants(procs: &[Proc], root: u32) -> Vec<u32> {
 pub fn ps_table() -> Option<Vec<Proc>> {
     let out = run_capped_bytes(ps_command(), None, GIT_CAP).success()?;
     Some(parse_ps_bytes(&out))
+}
+
+/// How long each process has run (M11bl), by its pid; none when `ps` fails or takes longer than `GIT_CAP`.
+/// Blocks: call it off the UI thread.
+pub fn ages() -> Option<HashMap<u32, Duration>> {
+    let mut ps = Command::new("/bin/ps");
+    ps.args(["-A", "-o", "pid=,etime="])
+        .env("LC_ALL", "en_US.UTF-8");
+    let out = run_capped_bytes(ps, None, GIT_CAP).success()?;
+    Some(parse_ages(&String::from_utf8_lossy(&out)))
+}
+
+/// `ps -A -o pid=,etime=`'s output read: `[[days-]hours:]minutes:seconds` per process. A line that doesn't read so
+/// is skipped.
+pub fn parse_ages(stdout: &str) -> HashMap<u32, Duration> {
+    let line = |line: &str| {
+        let (pid, etime) = line.trim().split_once(char::is_whitespace)?;
+        let (days, clock) = match etime.trim().split_once('-') {
+            Some((days, clock)) => (days.parse::<u64>().ok()?, clock),
+            None => (0, etime.trim()),
+        };
+        let secs = clock
+            .split(':')
+            .try_fold(0u64, |sum, part| Some(sum * 60 + part.parse::<u64>().ok()?))?;
+        Some((pid.parse().ok()?, Duration::from_secs(days * 86_400 + secs)))
+    };
+    stdout.lines().filter_map(line).collect()
 }
 
 /// The `ps` run: in a UTF-8 locale, since in the C locale (an app opened from the Finder) it

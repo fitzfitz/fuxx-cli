@@ -41,6 +41,7 @@ fn facts(
         flying: false,
         folder: None,
         running: false,
+        still: 0,
         title: None,
         here: None,
         working: false,
@@ -614,6 +615,7 @@ fn row_subjects_take_an_agent_tab_more_urgent_than_the_terminals() {
                     } else {
                         Status::Done
                     },
+                    0,
                 )
             })
             .collect::<Vec<_>>()
@@ -1139,6 +1141,38 @@ fn line_two_keeps_not_live_waiting_note_and_title_first() {
     let who = Who::Shell("zsh".into());
     let place = Some("api".into());
     assert_eq!(line(plain), Some(LineTwo::WhoWhere { who, place }));
+}
+
+/// M11bl: a finished agent tab with something still running says how many, before the title and who and where; after
+/// not live, waiting and a script's note.
+#[test]
+fn line_two_says_what_still_runs() {
+    let now = Instant::now();
+    let row = |f: WorkspaceFacts| {
+        let rows = rows(&numbered(vec![f]), &[], None, &[], now);
+        session(&rows[0]).clone()
+    };
+    let base = |status| {
+        let mut f = facts("api", status, now, None);
+        f.folder = Some("~/api".into());
+        f.title = Some("vim");
+        f.still = 2;
+        f
+    };
+    for status in [Status::Done, Status::Idle] {
+        let row = row(base(status));
+        assert_eq!(line_two(&row), Some(LineTwo::Running(2)));
+        assert_eq!(place_lines(&row), ["2 running"]);
+        assert_eq!(row.status, status, "its mark is as it was");
+    }
+    let mut lost = base(Status::Done);
+    lost.lost = true;
+    assert_eq!(line_two(&row(lost)), Some(LineTwo::NotLive));
+    let waiting = row(base(Status::Waiting));
+    assert_eq!(line_two(&waiting), Some(LineTwo::Waiting(None)));
+    let mut noted = base(Status::Done);
+    noted.note = Some("3 of 7");
+    assert_eq!(line_two(&row(noted)), Some(LineTwo::Note("3 of 7".into())));
 }
 
 #[test]

@@ -165,6 +165,8 @@ pub struct AgentLook {
     pub since: Instant,
     /// Asleep (M11ba): its tooltip says Idle; its mark keeps `status`.
     pub asleep: bool,
+    /// How many things it still runs now that it is finished (M11bl).
+    pub running: usize,
     /// It may be dragged onto an agent's prompt.
     pub attachable: bool,
 }
@@ -205,6 +207,7 @@ pub(crate) fn agent_facts(
         icon,
         status,
         worded: super::idle::shown(status, look.is_some_and(|l| l.asleep)),
+        running: look.map_or(0, |l| l.running),
         since: look.map(|l| l.since),
         tip: None,
         note: forked.map(str::to_string),

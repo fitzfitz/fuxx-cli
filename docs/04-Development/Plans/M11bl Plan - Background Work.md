@@ -43,7 +43,7 @@ things still run, and the chrome words it.
    `without_a_list_shells_end_as_before`.
 4. A shell that runs the git monitor and something else is work, and keeps the tab awake — Task 1,
    `a_shell_with_more_than_the_git_monitor_is_work`.
-5. The agent crashes, restarts or sleeps while a row is open: the row closes and nothing reads as running — Task 4,
+5. The agent crashes, restarts or sleeps while a row is open: the row stays, with what it read, and nothing reads as running — Task 4,
    `an_asleep_or_ended_tab_says_nothing_runs`, and Task 5's scene `agent-shells-detail-gone`.
 
 ---
@@ -66,15 +66,15 @@ things still run, and the chrome words it.
   `may_sleep`, `sleepable` and `sleeps_on` take `helper_of` last and ask `left.work.is_empty()`. `new_descendants` stays
   for the baseline read.
 
-- [ ] **Step 1: Record the facts.** Start Claude as fuxx does (stream, then its adapter), on Haiku, in a scratch git repo
+- [x] **Step 1: Record the facts.** Start Claude as fuxx does (stream, then its adapter), on Haiku, in a scratch git repo
   under `target/m11bl-facts`. One short prompt each: a command moved to the background mid-run; a Monitor; anything that
   sends `ambient: true`. Save the first two as the fixtures above, with paths and names scrubbed as the others are. Write
   in note 121: Monitor's `task_type`; whether a moved command's result names its output file; where `ambient` shows and
   whether it has a process; the process tree with the git monitor, before and after Claude's process group is ended.
   Delete the scratch repo and its sessions. This spends a little of your Claude usage.
-- [ ] **Step 2: Stop if a fact differs from the spec** (above all: the git monitor outlives Claude). Change the spec,
+- [x] **Step 2: Stop if a fact differs from the spec** (above all: the git monitor outlives Claude). Change the spec,
   tell the user, then go on.
-- [ ] **Step 3: Write the failing tests.** In `idle/tests.rs`, on the tree of 2026-12-28 (adapter 10, `claude` 11 in
+- [x] **Step 3: Write the failing tests.** In `idle/tests.rs`, on the tree of 2026-12-28 (adapter 10, `claude` 11 in
   group 10; the monitor's shell 40, git 41 and second shell 42 in group 40):
 
 ```rust
@@ -92,14 +92,14 @@ fn the_limit_is_ten_minutes()
 
   In `helpers_tests.rs`: `own_helper` is `Some("Git file monitor")` for the recorded group, `None` for an empty group,
   for `["/bin/zsh -c npm run dev"]`, and for the recorded group plus `node vite`.
-- [ ] **Step 4: Run them.** `cargo test -p fuxx idle::` and `cargo test -p fuxx-agent helpers` → FAIL (names missing).
-- [ ] **Step 5: Implement.** A group is one shell that hangs directly under the agent or one of its own processes, with
+- [x] **Step 4: Run them.** `cargo test -p fuxx idle::` and `cargo test -p fuxx-agent helpers` → FAIL (names missing).
+- [x] **Step 5: Implement.** A group is one shell that hangs directly under the agent or one of its own processes, with
   all under it; zombies are skipped. Claude's rule: the group isn't empty, every line ends in
   ` fsmonitor--daemon run`, and at least one line's program is `git`. Helpers are named even when the baseline holds them.
   Set `IDLE_AFTER` to 10 minutes and correct every comment that says 5, the cache reason too: a resumed conversation still
   finds the provider's cache or pays for one uncached message.
-- [ ] **Step 6: Run them** → PASS, the older `idle` tests unchanged but for the new argument.
-- [ ] **Step 7: Gate, commit** `fix: Claude's git monitor no longer keeps a tab awake; a tab sleeps after 10 minutes (M11bl)`
+- [x] **Step 6: Run them** → PASS, the older `idle` tests unchanged but for the new argument.
+- [x] **Step 7: Gate, commit** `fix: Claude's git monitor no longer keeps a tab awake; a tab sleeps after 10 minutes (M11bl)`
 
 ### Task 2: The list matches what runs
 
@@ -115,7 +115,7 @@ fn the_limit_is_ten_minutes()
 - `Shells::live(&mut self, tasks: Vec<LiveTask>, now: Instant) -> Vec<String>`: the calls of the shells it ended;
   `Shells::promote(&mut self, now: Instant) -> bool`; `pub const START_WAIT: Duration` = 2 s.
 
-- [ ] **Step 1: Write the failing tests.** In `agent_shells_tests.rs`:
+- [x] **Step 1: Write the failing tests.** In `agent_shells_tests.rs`:
 
 ```rust
 fn a_shell_gone_from_the_list_reads_stopped()
@@ -136,14 +136,14 @@ fn its_start_then_fills_the_row_in()
   `a_monitor_is_a_shell`; `an_ambient_task_is_left_out`; `a_foreground_bash_task_is_no_shell` stays green.
   In `background_tests.rs`: `the_list_ends_a_shell_without_a_banner` (the call's row stops running and
   `AgentTab::shell_ending` has nothing to say for `ShellsLive`).
-- [ ] **Step 2: Run them.** `cargo test -p fuxx-agent shells` and `… background` → FAIL.
-- [ ] **Step 3: Implement.** The Claude reader keeps every Bash and Monitor call's command until its result or end, and a
+- [x] **Step 2: Run them.** `cargo test -p fuxx-agent shells` and `… background` → FAIL.
+- [x] **Step 3: Implement.** The Claude reader keeps every Bash and Monitor call's command until its result or end, and a
   foreground start's id, call, description and `Instant`; `task_updated` with `patch.is_backgrounded: true` tells it. Its
   later result tells it again with the output file; the row keeps its time and last line. `Shells` ends only ids an
   earlier list named. Both of Claude's paths read through the same `Shells`; the other providers pass `since: None`.
-- [ ] **Step 4:** `keep_ticking` runs while a listed task waits, and calls `promote` on each tick.
-- [ ] **Step 5: Run them** → PASS.
-- [ ] **Step 6: Gate, commit** `fix: the shells list follows Claude's own list of what runs (M11bl)`
+- [x] **Step 4:** `keep_ticking` runs while a listed task waits, and calls `promote` on each tick.
+- [x] **Step 5: Run them** → PASS.
+- [x] **Step 6: Gate, commit** `fix: the shells list follows Claude's own list of what runs (M11bl)`
 
 ### Task 3: What a turn left behind
 
@@ -162,7 +162,7 @@ fn its_start_then_fills_the_row_in()
   `AgentTab::note_processes(&mut self, table, ages, cx) -> bool` (keep reading for me);
   `AgentTab::still_running(&self) -> usize`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```rust
 fn ages_read_every_form()            // "05" 5 s, "04:12" 252 s, "01:02:03" 3723 s, "01-09:57:33" 122253 s; junk skipped
@@ -175,16 +175,16 @@ fn the_git_monitor_is_never_counted()        // helpers == ["Git file monitor"],
 fn the_pill_counts_a_leftover()      // no shell: "0/1"; one done shell and a leftover: "1/2"; both peach
 ```
 
-- [ ] **Step 2: Run them.** `cargo test -p fuxx leftovers` and `cargo test -p fuxx-term procs` → FAIL.
-- [ ] **Step 3: Implement the model.** A row is a process of `Left::work` whose parent isn't in it.
-- [ ] **Step 4: Implement the read.** One app-wide loop holds weak tabs. It reads `ps_table` and `ages` once on the
+- [x] **Step 2: Run them.** `cargo test -p fuxx leftovers` and `cargo test -p fuxx-term procs` → FAIL.
+- [x] **Step 3: Implement the model.** A row is a process of `Left::work` whose parent isn't in it.
+- [x] **Step 4: Implement the read.** One app-wide loop holds weak tabs. It reads `ps_table` and `ages` once on the
   background executor, gives them to every tab, drops those that answer false, sleeps `READ_EVERY` and ends when none is
   left. While `WindowVisible` is false it doesn't read. A tab watches from the moment its turn and subagents are over,
   when its popover opens, and when the 10-minute check finds work. It keeps on while its helpers' first read
   (`baseline`) is missing, a process is seen, or the popover is open.
-- [ ] **Step 5:** A turn starting, the process ending and falling asleep all `clear` the leftovers.
-- [ ] **Step 6: Run them** → PASS.
-- [ ] **Step 7: Gate, commit** `feat: an agent tab knows what its last turn left running (M11bl)`
+- [x] **Step 5:** A turn starting, the process ending and falling asleep all `clear` the leftovers.
+- [x] **Step 6: Run them** → PASS.
+- [x] **Step 7: Gate, commit** `feat: an agent tab knows what its last turn left running (M11bl)`
 
 ### Task 4: The words
 
@@ -200,7 +200,7 @@ fn the_pill_counts_a_leftover()      // no shell: "0/1"; one done shell and a le
   `row_winner(terminal: Option<(usize, Status)>, agents: &[(TabId, Status, usize)])`;
   `pub(crate) fn running_words(n: usize) -> String` in `tab_facts.rs`, the one place that makes `2 running`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```rust
 fn running_words_say_how_many()          // 1 → "1 running", 2 → "2 running"
@@ -213,11 +213,11 @@ fn the_status_underneath_stays()         // slot.standing.status is Done with ru
 fn an_asleep_or_ended_tab_says_nothing_runs()
 ```
 
-- [ ] **Step 2: Run them.** `cargo test -p fuxx running` → FAIL.
-- [ ] **Step 3: Implement.** The sidebar keeps its ✓ for Done; an Idle row with something running gets the filled dot a
+- [x] **Step 2: Run them.** `cargo test -p fuxx running` → FAIL.
+- [x] **Step 3: Implement.** The sidebar keeps its ✓ for Done; an Idle row with something running gets the filled dot a
   running terminal has (`WorkspaceFacts::running`). The status pill's tip follows `status_word`.
-- [ ] **Step 4: Run them** → PASS.
-- [ ] **Step 5: Gate, commit** `feat: the sidebar says when a finished tab still has something running (M11bl)`
+- [x] **Step 4: Run them** → PASS.
+- [x] **Step 5: Gate, commit** `feat: the sidebar says when a finished tab still has something running (M11bl)`
 
 ### Task 5: The details in the popover
 
@@ -235,8 +235,8 @@ fn an_asleep_or_ended_tab_says_nothing_runs()
   `fn detail(shell: &Shell, end: Option<&FileEnd>) -> Detail`, `fn detail_words(d: &Detail, agent: &str) -> Option<String>`;
   `Shells::rows(&self, now: Instant, open: Option<&str>)` keeps the open row past `DROP_AFTER`.
 
-- [ ] **Step 1: Move** `shells_view.rs` into the folder, gate, commit `refactor: the shells popover is a folder (M11bl)`
-- [ ] **Step 2: Write the failing tests.**
+- [x] **Step 1: Move** `shells_view.rs` into the folder, gate, commit `refactor: the shells popover is a folder (M11bl)`
+- [x] **Step 2: Write the failing tests.**
 
 ```rust
 fn a_huge_or_broken_log_reads_only_its_end()
@@ -251,31 +251,31 @@ fn each_silence_has_its_words()
 fn an_open_row_stays_after_two_minutes()
 ```
 
-- [ ] **Step 3: Run them.** `cargo test -p fuxx-agent agent_shells` → FAIL.
-- [ ] **Step 4: Implement the model** → PASS.
-- [ ] **Step 5: The popover.** A click opens or closes the row in place (`AgentTab::shell_open: Option<String>`, one at a
+- [x] **Step 3: Run them.** `cargo test -p fuxx-agent agent_shells` → FAIL.
+- [x] **Step 4: Implement the model** → PASS.
+- [x] **Step 5: The popover.** A click opens or closes the row in place (`AgentTab::shell_open: Option<String>`, one at a
   time; closing the popover forgets it). The 1-second poll also reads the open row's `read_end`, and redraws while a time
   shown is running. The command wraps to 4 lines, the output box is mono. **Open full log** (only with `FileEnd::Text`)
   does what a row's click did. **Also running** lists the leftovers while no listed shell runs, then each helper dimmed
   with `Claude's own, doesn't keep this tab awake`; neither has ■. Height at most 60% of the window, then it scrolls. The
   footer's new words.
-- [ ] **Step 6: Scenes** in `ui_shots/agent_shells.rs`, both themes: `agent-shells-detail` (10 lines and Open full log),
+- [x] **Step 6: Scenes** in `ui_shots/agent_shells.rs`, both themes: `agent-shells-detail` (10 lines and Open full log),
   `agent-shells-detail-empty`, `agent-shells-detail-gone` (the agent ended with the row open), `agent-shells-also-running`
   (a leftover and the git monitor), `sidebar-still-running`. `agent-shells-popover` changes only in its footer.
-- [ ] **Step 7: Run the changed scenes** with `scripts/ui-shots.sh agent-shells` and `… sidebar-still-running`; look at
+- [x] **Step 7: Run the changed scenes** with `scripts/ui-shots.sh agent-shells` and `… sidebar-still-running`; look at
   each picture against the spec's sketch.
-- [ ] **Step 8: Gate, commit** `feat: a click on a shell shows its output in the popover (M11bl)`
+- [x] **Step 8: Gate, commit** `feat: a click on a shell shows its output in the popover (M11bl)`
 
 ### Task 6: The real app, the review, the docs
 
-- [ ] **Step 1: On this Mac, with a dev build** (its own settings and socket): the spec's on-screen list, items 1–6, as
+- [x] **Step 1: On this Mac, with a dev build** (its own settings and socket): the spec's on-screen list, items 1–6, as
   far as `ps`, the socket and screenshots can show. Item 1 must show `claude` and its git monitor both gone from `ps`.
-- [ ] **Step 2: Cost.** With the window idle and three finished tabs, `top -l 6 -s 5 -pid <pid>` before (master) and after:
+- [x] **Step 2: Cost.** With the window idle and three finished tabs, `top -l 6 -s 5 -pid <pid>` before (master) and after:
   no `ps` child of fuxx's beyond the gauge's, CPU within its usual spread.
-- [ ] **Step 3:** The full `scripts/ui-shots.sh`: only the scenes named in Task 5, and any that show the words of Task 4,
+- [x] **Step 3:** The full `scripts/ui-shots.sh`: only the scenes named in Task 5, and any that show the words of Task 4,
   differ. List them in note 121.
-- [ ] **Step 4:** One whole-branch review on the most capable model, one fix pass (each fix test-first), the full
+- [x] **Step 4:** One whole-branch review on the most capable model, one fix pass (each fix test-first), the full
   screenshot run and the gate again.
-- [ ] **Step 5: Docs:** `11 - Features.md` (10 minutes, `2 running`, the popover), note 121 "Built" and "Your check",
+- [x] **Step 5: Docs:** `11 - Features.md` (10 minutes, `2 running`, the popover), note 121 "Built" and "Your check",
   roadmap, tracker, Progress Log. Delete scratch files, pictures and servers this milestone made.
-- [ ] **Step 6: Commit** `docs: M11bl built and reviewed`. Merge, push and release wait for the user's word.
+- [x] **Step 6: Commit** `docs: M11bl built and reviewed`. Merge, push and release wait for the user's word.

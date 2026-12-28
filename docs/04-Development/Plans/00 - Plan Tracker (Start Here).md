@@ -19,9 +19,9 @@ below. Every task carries a status indicator, and every step is a checkbox.
 
 | | |
 |---|---|
-| **Current milestone** | **Arch 4b — Terminal out**, merged to master and pushed 2026-12-28, not released; waiting for your check on the Mac. [[120 - Milestone Arch 4b - Terminal Out]] |
+| **Current milestone** | **M11bl — Background work you can see**, built and reviewed 2026-12-28 on branch `m11bl-background-work`; not merged, waiting for your word. [[121 - Milestone 11bl - Background Work]] |
 | **Status** | **v0.17.0 released 2026-12-26** (M11bi, M11bb–M11be, Arch 3a, Arch 3b). Merged and pushed since, not released: Arch 3c, M11bk, Arch 3d, M11bf, Arch 4a, Arch 4b. Details per day: [[60 - Progress Log]]. |
-| **▶ Next action** | **M11bl** ([[M11bl Plan - Background Work]], planned) Task 1, on your word; then Browser 1. Yours: the "Your check" lists of notes 109–120. |
+| **▶ Next action** | M11bl's merge, on your word; then Browser 1. Yours: the "Your check" lists of notes 109–121. |
 | **Blocked on** | Nothing. |
 | **Last updated** | 2026-12-28 |
 

@@ -68,6 +68,7 @@ fn background_shells_are_kept_and_touch_their_row() {
         output: None,
         stop: true,
         pid: None,
+        since: None,
     });
     assert_eq!(c.shells().counts(), (0, 1));
     assert!(c.shells().running_for_call("t1").is_some());
@@ -91,6 +92,7 @@ fn background_shells_are_kept_and_touch_their_row() {
         output: None,
         stop: true,
         pid: None,
+        since: None,
     });
     let running = c.version(row);
     c.process_gone();

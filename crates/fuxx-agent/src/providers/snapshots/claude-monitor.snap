@@ -1,0 +1,121 @@
+---
+source: crates/fuxx-agent/src/providers/pins_tests.rs
+expression: "(c.items(), c.lanes(), c.status())"
+---
+(
+    [
+        You {
+            text: "go",
+            attachments: [],
+            id: None,
+            taken: false,
+            to: None,
+        },
+        Tool {
+            id: "toolu_01M4UuuaKNXurS9dqtD3LrvU",
+            name: "ToolSearch",
+            summary: "ToolSearch",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "",
+            detail: None,
+            output: None,
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "ToolSearch",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Tool {
+            id: "toolu_01QnJNiLPNyZQNT75UinQ1qh",
+            name: "Monitor",
+            summary: "for i in 1 2 3; do echo tick $i; sleep 3; done",
+            parent: None,
+            running: false,
+            ok: Some(
+                true,
+            ),
+            result: "Monitor started (task b1pgpcigy, expires in 5m unless the s…",
+            detail: None,
+            output: Some(
+                "Monitor started (task b1pgpcigy, expires in 5m unless the source ends first; you get one notice at expiry — re-arm if you still need the watch). You will be notified on each event. Keep working — do not poll or sleep. Events may arrive while you are waiting for the user — an event is not their reply.",
+            ),
+            dropped_lines: 0,
+            activity: Some(
+                Activity {
+                    kind: Other,
+                    said: None,
+                    derived: "Watch the ticks",
+                    touches: [],
+                    failed: None,
+                    not_run: false,
+                    check: None,
+                    planned_failure: false,
+                    exit: None,
+                },
+            ),
+        },
+        Permission {
+            id: "38e9467d-0dde-4720-b07d-18639d94065c",
+            tool: "Monitor",
+            what: "Watch the ticks",
+            detail: "{\n  \"description\": \"Watch the ticks\",\n  \"timeout_ms\": 300000,\n  \"command\": \"for i in 1 2 3; do echo tick $i; sleep 3; done\"\n}",
+            always: None,
+            about: None,
+            answer: Some(
+                Expired,
+            ),
+            by: None,
+            plan: None,
+        },
+        Agent {
+            message: "msg_011CiTh2VUaFqAqUzGfAfRwM",
+            text: "Started.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+        Agent {
+            message: "msg_011CiTh2ZRTfrK7mmazrqNEq",
+            text: "The monitor is running and has reported `tick 1`. I'm not running anything else, so I'll wait for the remaining ticks and the expiry notice.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+        Agent {
+            message: "msg_011CiTh2jj5eZhPRdRxSgRLN",
+            text: "The monitor has reported `tick 2`. I'm still not running anything else; I'll wait for the last tick.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+        Agent {
+            message: "msg_011CiTh2xWGtoduVgub6CH5o",
+            text: "The monitor has reported `tick 3`, the last of the three ticks. The script will exit after this, which ends the watch.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+        Agent {
+            message: "msg_011CiTh3AKRn44R3fSNUxfV4",
+            text: "The \"Watch the ticks\" monitor finished. All three ticks came through, and the script exited on its own before the 5-minute timeout.",
+            done: true,
+            parent: None,
+            ends_turn: true,
+        },
+    ],
+    [],
+    Done,
+)

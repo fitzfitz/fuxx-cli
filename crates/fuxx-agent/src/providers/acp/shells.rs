@@ -30,6 +30,7 @@ impl AcpTranslator {
                 }),
                 stop,
                 pid,
+                since: None,
             }],
             AcpEvent::ShellEnded { id, end } => vec![Event::ShellEnded {
                 id,

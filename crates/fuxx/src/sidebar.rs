@@ -38,6 +38,7 @@ use crate::restore::SavedState;
 use crate::session_words;
 use crate::sidebar_toggle::open_button_at;
 use crate::tab_bar::DraggedTab;
+use crate::tab_facts::running_words;
 use crate::title_area::NotificationsPopover;
 use crate::title_area::{
     BAND_GAP, BELL_GROUP, FOOTER_BUTTON, FOOTER_DOT_INSET, FOOTER_GAP, FOOTER_SIDE,
@@ -100,6 +101,8 @@ pub struct WorkspaceFacts<'a> {
     pub folder: Option<String>,
     /// A program other than the shell runs in `subject` (M11i: an idle row's filled dot).
     pub running: bool,
+    /// How many things its finished agent tab still runs, when the row is about one (M11bl).
+    pub still: usize,
     /// The program's own title in the terminal it is named after (M11r: under the name, when
     /// it says more than the name).
     pub title: Option<&'a str>,
@@ -320,6 +323,8 @@ pub enum Sub {
     Note(String),
     /// The background service's connection was lost (M10a).
     NotLive,
+    /// Its agent is finished, and this many things still run (M11bl).
+    Running(usize),
 }
 
 /// The sidebar's rows: leading ungrouped workspaces, then each group under its header (a closed
@@ -397,7 +402,7 @@ pub fn rows(
 }
 
 /// The line under a workspace's name, from its most urgent terminal: "not live" for a lost
-/// one; a waiting one's question; else a script's progress label and note.
+/// one; a waiting one's question; else a script's progress label and note; else what a finished agent still runs.
 fn sub(s: &WorkspaceFacts) -> Option<Sub> {
     if s.lost {
         return Some(Sub::NotLive);
@@ -408,7 +413,9 @@ fn sub(s: &WorkspaceFacts) -> Option<Sub> {
             None => Sub::NeedsInput,
         });
     }
-    sub_line(s.progress, s.note).map(Sub::Note)
+    sub_line(s.progress, s.note)
+        .map(Sub::Note)
+        .or((s.still > 0).then_some(Sub::Running(s.still)))
 }
 
 /// A script's line under the name: `label · note`, or whichever of them there is.
@@ -454,6 +461,8 @@ pub enum LineTwo {
     Waiting(Option<String>),
     /// A script's note or progress label.
     Note(String),
+    /// A finished agent tab's "2 running" (M11bl).
+    Running(usize),
     /// The program's own title (M11r).
     Title(String),
     /// Nothing else to say: who is in front and where (M11al §2.4; it replaced the place, the
@@ -462,14 +471,15 @@ pub enum LineTwo {
 }
 
 /// What a row shows under its name (M11i), the first that applies: "not live" for a lost
-/// background session; waiting, "Needs input" and its question; a script's note; the program's
-/// own title; else who is in front and where (M11al).
+/// background session; waiting, "Needs input" and its question; a script's note; what a
+/// finished agent still runs (M11bl); the program's own title; else who is in front and where (M11al).
 pub fn line_two(row: &WorkspaceRow) -> Option<LineTwo> {
     Some(match &row.sub {
         Some(Sub::NotLive) => LineTwo::NotLive,
         Some(Sub::Question(q)) => LineTwo::Waiting(Some(q.clone())),
         Some(Sub::NeedsInput) => LineTwo::Waiting(None),
         Some(Sub::Note(note)) => LineTwo::Note(note.clone()),
+        Some(Sub::Running(n)) => LineTwo::Running(*n),
         None => match &row.title {
             Some(title) => LineTwo::Title(title.clone()),
             None => LineTwo::WhoWhere {
@@ -539,6 +549,7 @@ pub fn place_lines(row: &WorkspaceRow) -> Vec<String> {
         Some(LineTwo::NotLive) => NOT_LIVE.to_string(),
         Some(LineTwo::Waiting(q)) => q.unwrap_or_else(|| NEEDS_INPUT.into()),
         Some(LineTwo::Note(t) | LineTwo::Title(t)) => t,
+        Some(LineTwo::Running(n)) => running_words(n),
         Some(LineTwo::WhoWhere { who, place }) => who_where(&who, place.as_deref()),
     };
     vec![line]
@@ -559,13 +570,13 @@ pub const BROWSER_NAME: &str = "Browser";
 /// Each workspace in display order with what its row is about: its terminal rollup, the most
 /// urgent terminal (`Model::rollup`; `index_of` gives a terminal's place in the session list;
 /// none for a workspace with no terminal, which still gets its row), and the agent tab (of
-/// `agents`, its tabs in reading order with their statuses) when one is more urgent (R3,
+/// `agents`, its tabs in reading order with their statuses and how many things each still runs) when one is more urgent (R3,
 /// `row_winner`: a tie goes to the terminal).
 pub fn row_subjects(
     model: &Model,
     index_of: impl Fn(u64) -> Option<usize>,
     status: impl Fn(u64) -> Status,
-    agents: impl Fn(WorkspaceId) -> Vec<(TabId, Status)>,
+    agents: impl Fn(WorkspaceId) -> Vec<(TabId, Status, usize)>,
 ) -> Vec<(WorkspaceId, Option<usize>, Option<TabId>)> {
     model
         .display_order()
@@ -1254,12 +1265,9 @@ impl Workspace {
         let agents = |ws: WorkspaceId| {
             (crate::agent_tab::tab_item::agent_tabs(&self.model, ws).into_iter())
                 .map(|tab| {
-                    (
-                        tab,
-                        self.agents
-                            .slot(tab)
-                            .map_or(Status::Idle, |a| a.standing.status),
-                    )
+                    let slot = self.agents.slot(tab);
+                    let status = slot.map_or(Status::Idle, |a| a.standing.status);
+                    (tab, status, slot.map_or(0, |a| a.shown_running()))
                 })
                 .collect::<Vec<_>>()
         };
@@ -1322,6 +1330,7 @@ impl Workspace {
                         s.and_then(|s| s.question.as_deref()),
                     ),
                 };
+                let still = slot.map_or(0, |a| a.shown_running());
                 WorkspaceFacts {
                     workspace: ws,
                     label,
@@ -1339,9 +1348,11 @@ impl Workspace {
                     flying: (crate::agent_tab::tab_item::agent_tabs(&self.model, ws).iter())
                         .any(|tab| self.flying.contains_key(tab)),
                     folder,
-                    running: row_running(status, s.map(|s| s.id), self.named_terminal(ws), |id| {
-                        matches!(self.programs.state(id), ProgramState::Running(_))
-                    }),
+                    running: still > 0
+                        || row_running(status, s.map(|s| s.id), self.named_terminal(ws), |id| {
+                            matches!(self.programs.state(id), ProgramState::Running(_))
+                        }),
+                    still,
                     title: self
                         .named_terminal(ws)
                         .and_then(|id| items.iter().find(|s| s.id == id))
@@ -2137,6 +2148,7 @@ impl Workspace {
                     )
                 }),
             LineTwo::Note(note) => under().child(text(note, ui.text_faint)),
+            LineTwo::Running(n) => under().child(text(running_words(n), ui.text_faint)),
             LineTwo::Title(title) => under().child(text(title, ui.text_faint)),
             // Who is in front and where (M11al §2.4), cut at its end.
             // An agent's mark before its name (the icons chore), else its glyph.

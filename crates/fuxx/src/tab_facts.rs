@@ -11,6 +11,12 @@ use crate::right_sidebar::Follow;
 use crate::tab_bar::TabIcon;
 use fuxx_term::status::Status;
 
+/// What is said of a finished agent tab with `n` things still running (M11bl): the sidebar's line two, the status bar and
+/// the tab's tooltip.
+pub(crate) fn running_words(n: usize) -> String {
+    format!("{n} running")
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct TabFacts {
     /// Its handle (an agent tab's, M11bf), shown before its title.
@@ -21,6 +27,8 @@ pub struct TabFacts {
     pub status: Status,
     /// What its tooltip says of it: `status`, but Idle for an agent asleep (M11ba).
     pub worded: Status,
+    /// How many things a finished agent tab still runs (M11bl): its tooltip says them in place of `worded`.
+    pub running: usize,
     /// Since when it has had `status` (none: no age to tell).
     pub since: Option<Instant>,
     /// Its whole tooltip when its kind says it (a file: its path); none: the title, then its words and age.
@@ -56,6 +64,7 @@ impl TabFacts {
             icon,
             status: Status::Idle,
             worded: Status::Idle,
+            running: 0,
             since: None,
             tip: None,
             note: None,
@@ -70,3 +79,7 @@ impl TabFacts {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "tab_facts_tests.rs"]
+mod tests;

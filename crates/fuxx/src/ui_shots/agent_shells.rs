@@ -2,7 +2,6 @@
 //! plan tab (with the plan, alone, all done, one failed) and their popover.
 
 use std::cell::RefCell;
-use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -17,9 +16,9 @@ use fuxx_agent::providers::{Event, TodoItem, TodoState};
 
 pub(super) const FILE: &str = file!();
 
-const SOURCES: &[&str] = &[
+pub(super) const SOURCES: &[&str] = &[
     "crates/fuxx-agent/src/agent_shells.rs",
-    "crates/fuxx/src/agent_tab/shells_view.rs",
+    "crates/fuxx/src/agent_tab/shells_view/",
     "crates/fuxx/src/agent_tab/popover.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_box/menus.rs",
@@ -102,7 +101,7 @@ pub(super) fn ended(n: usize, status: &str, code: i32) -> String {
 
 /// You asked; shells `0..count` started (as Claude says it), dated back as `SHELLS` says, with
 /// their last lines; then `ends` (Claude's notifications) came.
-fn run_shells(
+pub(super) fn run_shells(
     cx: &mut VisualTestAppContext,
     tab: &Entity<AgentTab>,
     count: usize,
@@ -309,7 +308,7 @@ pub(super) fn agent_shells_cleared() {
 }
 
 /// The popover over the chat, its right edge on the box's: "1 of 3 done · 2 running", each
-/// shell's time, command and last line; ■ stops one (`stop_task`); a row opens its output.
+/// shell's time, command and last line; ■ stops one (`stop_task`); a row opens and closes in place.
 pub(super) fn agent_shells_popover() {
     shoot("agent-shells-popover", DIMS, |n, cx, window, tab, told| {
         run_shells(cx, tab, 3, &[ended(2, "completed", 0)]);
@@ -332,16 +331,14 @@ pub(super) fn agent_shells_popover() {
             "{n}: the popover ends at the box's right edge ({popover:?} vs {outer:?})"
         );
         assert!(popover.bottom() < pill.top(), "{n}: over the chat");
-        // A row: its output in a file tab (the popover closes); open it again for the shot.
-        click(cx, window, part(cx, tab, n, "shell-row"));
-        let _ = frame_fresh(cx, window);
-        assert_eq!(
-            told.files.borrow().as_slice(),
-            [PathBuf::from("/tmp/fx/tasks/bsh0.output")],
-            "{n}: the first row opens its output"
-        );
-        click(cx, window, part(cx, tab, n, "shells-tab"));
-        let _ = frame_fresh(cx, window);
+        // A row opens in place, and closes (`agent_shells_detail` shows one open).
+        for open in [true, false] {
+            click(cx, window, part(cx, tab, n, "shell-row"));
+            let _ = frame_fresh(cx, window);
+            let shown = cx.read(|cx| tab.read(cx).shot_part("shell-detail"));
+            assert!(!open || shown.is_some(), "{n}: the first row opens");
+        }
+        assert!(told.files.borrow().is_empty(), "{n}: no file tab");
         // ■ stops it as a subagent is stopped (it keeps running until Claude says).
         click(cx, window, part(cx, tab, n, "shell-stop"));
         let _ = frame_fresh(cx, window);

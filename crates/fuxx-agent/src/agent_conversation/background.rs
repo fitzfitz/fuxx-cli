@@ -8,7 +8,7 @@ use std::time::Instant;
 
 use super::*;
 use crate::agent_shells::Shell;
-use crate::providers::{ShellEnd, ToolDetail};
+use crate::providers::{LiveTask, ShellEnd, ToolDetail};
 
 impl Conversation {
     /// You pressed Stop: this turn's still-running calls end with it (no shell is kept for them).
@@ -31,6 +31,7 @@ impl Conversation {
             output,
             stop,
             pid,
+            since,
         } = event
         else {
             return;
@@ -42,12 +43,20 @@ impl Conversation {
             description,
             command,
             output,
-            started: Instant::now(),
+            started: since.unwrap_or_else(Instant::now),
             ended: None,
             last_line: None,
             stop,
             pid,
         });
+    }
+
+    /// `Event::ShellsLive`: what the agent says runs now; the shells it no longer names end (no banner: no end was
+    /// told).
+    pub(super) fn shells_live(&mut self, tasks: Vec<LiveTask>) {
+        for call in self.shells.live(tasks, Instant::now()) {
+            self.touch_call(&call);
+        }
     }
 
     /// `Event::ShellLine`: a shell's latest output line, as its agent pushed it.

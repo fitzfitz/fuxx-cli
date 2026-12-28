@@ -83,9 +83,14 @@ Added 2026-11-13 by you; see [[79 - Milestone 11aa - Agent Tabs]] and [[93 - Mil
   folder or all, and right-click Resume / Go to Tab / Open in Classic View / Select / Delete…. *(Chore after M11bh,
   2026-12-19; redesigned 2026-12-21.)*
 - Idle agent tabs: a model, effort, mode or folder picked between turns waits for your next message, which applies it
-  and then goes. After 5 quiet minutes the agent's process is ended and the tab reads **Idle**; your next message
+  and then goes. After 10 quiet minutes the agent's process is ended and the tab reads **Idle**; your next message
   starts it again on the same conversation. A turn, a question for you, a subagent, a tool, a background shell or a
-  process the agent started keeps it awake. *(M11ba.)*
+  process the agent started keeps it awake; Claude's own git monitor doesn't. *(M11ba; 10 minutes and the git monitor
+  since M11bl.)*
+- Background work you can see: a finished agent tab with something still running reads `2 running` in the sidebar, the
+  status bar and the tips. The shells list follows Claude's own list of what runs; under it, "Also running" names the
+  processes a turn left behind and Claude's git file monitor. A click on a shell shows its whole command and its last 10
+  lines in the popover, moving while it runs; **Open full log** opens the file. *(M11bl.)*
 - **Flying fuxx**: agent tabs from your phone. Settings → Remote pairs your own bot — in a private Telegram group with
   Topics, or (since M11bi) a private Discord server of your own — and `/flying-fuxx` turns a tab remote: it gets its
   own topic or thread, where final answers, questions, permission asks and plans come with buttons and you type to

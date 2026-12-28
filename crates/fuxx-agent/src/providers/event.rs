@@ -2,6 +2,7 @@
 //! questions, plans, pictures and todos inside it, and what fuxx asks an agent to do (`Action`).
 
 use super::*;
+use std::time::Instant;
 
 /// What the host can do to one subagent, and how its agent tells of it, as the agent says when
 /// it starts (M11ar; the lanes chore, 2026-11-24).
@@ -29,6 +30,15 @@ pub enum LaneEnd {
     Done,
     Failed(String),
     Stopped,
+}
+
+/// One background shell in the agent's own list of what runs (M11bl).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LiveTask {
+    pub id: String,
+    pub description: String,
+    /// ■ works on it, as `Event::ShellStarted::stop`.
+    pub stop: bool,
 }
 
 /// How a background shell ended (chore 16).
@@ -231,7 +241,11 @@ pub enum Event {
         stop: bool,
         /// Its process, when only that is known (M11bj: Gemini's, watched by the tab for its end).
         pid: Option<u32>,
+        /// When it started, when that was before it is told (M11bl: a command moved to the background); else now.
+        since: Option<Instant>,
     },
+    /// Every background shell the agent says runs now (M11bl: Claude's own list, sent whole on every change).
+    ShellsLive(Vec<LiveTask>),
     /// Background shell `id`'s output's latest line, as the agent pushed it (M11bj: Codex).
     ShellLine {
         id: String,

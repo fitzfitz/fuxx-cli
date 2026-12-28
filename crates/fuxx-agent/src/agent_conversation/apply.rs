@@ -56,6 +56,7 @@ impl Conversation {
             } => self.tool_finished(&id, ok, summary, output),
             Event::QuestionReplied { id, answers } => self.question_replied(&id, answers),
             e @ Event::ShellStarted { .. } => self.shell_started(e),
+            Event::ShellsLive(tasks) => self.shells_live(tasks),
             Event::ShellLine { id, line } => self.shell_line(&id, line),
             Event::ShellEnded { id, end, output } => self.shell_ended(&id, end, output),
             Event::Todo(list) => self.todo(list),

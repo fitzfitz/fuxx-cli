@@ -1,4 +1,4 @@
-//! M11ba's scenes (note 100): a Claude tab asleep after 5 quiet minutes — its pill and its sidebar row read Idle, the
+//! M11ba's scenes (note 100): a Claude tab asleep after 10 quiet minutes — its pill and its sidebar row read Idle, the
 //! box shows the model and effort held for your next message — and (State) agy with a model picked and a message
 //! typed mid-turn: at the turn's end the change goes first (a restart on the same conversation), then the message.
 

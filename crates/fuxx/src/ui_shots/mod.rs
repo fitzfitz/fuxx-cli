@@ -70,6 +70,7 @@ mod agent_sessions;
 mod agent_sessions_reach;
 mod agent_sessions_sidebar;
 mod agent_shells;
+mod agent_shells_detail;
 mod agent_subagents;
 mod agent_tracks_fit;
 mod agent_turn_clicks;
