@@ -11,7 +11,7 @@
 //! ⌘R, ⌘[ / ⌘] and ⌘= / ⌘- / ⌘0 are the page's (`page_bindings`): reload, back / forward, and
 //! its zoom (`zoomed`, kept by the web view for the run). Everywhere else they stay fuxx's.
 //!
-//! `bar` draws the bar, `suggest` the rows under the field, `zoom` is the page's zoom steps, `data` what the layout
+//! `bar` draws the bar, `suggest` the rows under the field, `pick` points at parts of the page, `zoom` is the page's zoom steps, `data` what the layout
 //! keeps of the tab. Must not: know the workspace; it is told by `BrowserTabEvent`.
 
 use fuxx_ui::theme::ActiveTheme;
@@ -33,12 +33,14 @@ use crate::settings::BrowserSettings;
 use crate::showing::{Showing, page_hidden};
 use crate::webkit::page::follow_system_appearance;
 use crate::webkit::{NativeWindow, Page, PaneWebView};
+use fuxx_browser::pick::Picked;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::theme::hsla;
 use fuxx_workspace::model::TabId;
 
 mod bar;
 mod data;
+mod pick;
 mod suggest;
 mod zoom;
 
@@ -51,10 +53,12 @@ pub use zoom::{Zoom, zoomed};
 // Bound in main.rs: ⌘L in a browser tab; ↑ / ↓ in its address field.
 actions!(browser_tab, [FocusAddress, SuggestPrev, SuggestNext]);
 
-// A browser tab's page keys (`page_bindings`): reload, back, forward, and the page's zoom.
+// A browser tab's page keys (`page_bindings`): reload, back, forward, the page's zoom, and point or draw a box.
 actions!(
     browser_tab,
-    [Reload, GoBack, GoForward, ZoomIn, ZoomOut, ResetZoom]
+    [
+        Reload, GoBack, GoForward, ZoomIn, ZoomOut, ResetZoom, PointAt
+    ]
 );
 
 /// A browser tab's title: the page's, else its address's host, else "New tab".
@@ -92,6 +96,7 @@ pub fn page_bindings() -> Vec<KeyBinding> {
                 KeyBinding::new("cmd-+", ZoomIn, context),
                 KeyBinding::new("cmd--", ZoomOut, context),
                 KeyBinding::new("cmd-0", ResetZoom, context),
+                KeyBinding::new("cmd-shift-c", PointAt, context),
             ]
         })
         .collect()
@@ -114,6 +119,8 @@ pub enum BrowserTabEvent {
     /// The page's address or title changed (the tab's title, its saved address, the visited
     /// list), or it started or stopped loading.
     Changed,
+    /// Ask was pressed with this picked in the page.
+    Ask(Box<Picked>),
 }
 
 /// The address field while it is being typed in.
@@ -151,6 +158,8 @@ pub struct BrowserTab {
     last_used: Cell<u64>,
     /// When it opened (the ⌘P list's age for a workspace of browser tabs only).
     since: Instant,
+    /// Pointing at a part of the page, or drawing a box over it.
+    picking: pick::Picking,
     /// The page's address last recorded as a visit.
     recorded: Option<String>,
     events: UnboundedSender<EngineEvent>,
@@ -196,6 +205,7 @@ impl BrowserTab {
             field_bounds: Rc::new(Cell::new(None)),
             last_used: Cell::new(0),
             since: Instant::now(),
+            picking: pick::Picking::default(),
             recorded: None,
             events,
             _events: task,
@@ -377,6 +387,7 @@ impl BrowserTab {
                     BrowserHistory::retitle(&state.url, &state.title, keep, cx);
                 }
             }
+            self.picking_follows(&next);
             self.shown = next;
             cx.emit(BrowserTabEvent::Changed);
             cx.notify();
@@ -387,7 +398,7 @@ impl BrowserTab {
         match event {
             EngineEvent::Clicked => cx.emit(BrowserTabEvent::Clicked),
             EngineEvent::Changed => self.refresh(cx),
-            EngineEvent::Said(_) => {}
+            EngineEvent::Said(said) => self.on_said(&said, cx),
         }
     }
 
@@ -431,7 +442,8 @@ impl BrowserTab {
 
     /// The page, out of fuxx's window (Pop Out); none without one (or if a frame still holds
     /// it, which can't happen between frames).
-    pub fn take_page(&mut self) -> Option<Page> {
+    pub fn take_page(&mut self, cx: &mut Context<Self>) -> Option<Page> {
+        self.stop_picking(cx);
         let web = self.web.take()?;
         match Rc::try_unwrap(web) {
             Ok(web) => Some(web.into_page()),
@@ -597,6 +609,7 @@ impl Render for BrowserTab {
             .on_action(cx.listener(|this, _: &ZoomIn, _, _| this.zoom(Zoom::In)))
             .on_action(cx.listener(|this, _: &ZoomOut, _, _| this.zoom(Zoom::Out)))
             .on_action(cx.listener(|this, _: &ResetZoom, _, _| this.zoom(Zoom::Reset)))
+            .on_action(cx.listener(|this, _: &PointAt, window, cx| this.toggle_pick(window, cx)))
             .child(bar)
             .child(page)
             .children(popover)

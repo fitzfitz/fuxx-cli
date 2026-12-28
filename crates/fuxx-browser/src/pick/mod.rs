@@ -1,12 +1,176 @@
 //! A part of a page someone picked (Browser 1): an element, or a box drawn over the page and the elements in it.
-//! `redact` keeps secrets out of what an agent is told of it.
+//! `redact` keeps secrets out of what an agent is told of it. The picker itself runs in the page, in fuxx's world:
+//! `guard.js` before the page's scripts, `overlay.js` (with `context.js` and the snapshot's `names.js`) while picking; it
+//! says what the person did, which `parse` reads.
 //! Must not: reach a page (the tab runs the scripts), or word anything for an agent (`crate::message`).
 
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value, json};
+
+use crate::scripts::NAMES_JS;
+use fuxx_base::text::cut;
 
 pub mod redact;
+
+/// The script every page starts with, in fuxx's world: it hears the mouse and the keyboard before the page does, and does
+/// nothing with them until something is being picked.
+pub fn guard_js() -> &'static str {
+    include_str!("guard.js")
+}
+
+/// The picker: a function's body whose one parameter is `look` (`Look::args`).
+pub fn start_js() -> String {
+    [
+        NAMES_JS,
+        include_str!("context.js"),
+        include_str!("overlay.js"),
+    ]
+    .join("\n")
+}
+
+/// Ends the picking, if any: a function's body.
+pub fn stop_js() -> &'static str {
+    "if (globalThis.fuxxPick) globalThis.fuxxPick.stop();"
+}
+
+/// Renames the Ask button while picking: a function's body whose one parameter is `ask`.
+pub fn words_js() -> &'static str {
+    "if (globalThis.fuxxPick) globalThis.fuxxPick.words(ask);"
+}
+
+/// How the picker looks in the page.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Look {
+    /// The Ask button's words.
+    pub ask: String,
+    pub colors: Colors,
+}
+
+/// fuxx's theme for it, each as CSS has a colour's channels (`137, 180, 250`).
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub struct Colors {
+    pub accent: String,
+    pub on_accent: String,
+    pub panel: String,
+    pub hover: String,
+    pub border: String,
+    pub text: String,
+    pub dim: String,
+}
+
+impl Look {
+    /// The arguments of `start_js`.
+    pub fn args(&self) -> Map<String, Value> {
+        Map::from_iter([("look".to_string(), json!(self))])
+    }
+}
+
+/// What the picker says.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Said {
+    /// This is picked now (instead of what was).
+    Selected(Picked),
+    /// Nothing is picked now; the picking goes on.
+    Cleared,
+    /// The picking ended in the page: Esc with nothing picked, or the page is going.
+    Stopped,
+    /// Ask was pressed, or Comment, with this picked.
+    Ask(Picked),
+    Comment(Picked),
+}
+
+/// Texts are cut to these many characters: what a page says has no other limit.
+const MAX_LINE: usize = 1000;
+const MAX_URL: usize = 8000;
+const MAX_HTML: usize = 32_000;
+/// A box lists this many elements, and an element this many styles.
+const MAX_INSIDE: usize = 8;
+const MAX_STYLES: usize = 24;
+
+/// What the page's picker said, if it is something it says.
+pub fn parse(said: &Value) -> Option<Said> {
+    let pick = || picked(said.get("pick")?);
+    match said.get("kind")?.as_str()? {
+        "selected" => pick().map(Said::Selected),
+        "cleared" => Some(Said::Cleared),
+        "stopped" => Some(Said::Stopped),
+        "ask" => pick().map(Said::Ask),
+        "comment" => pick().map(Said::Comment),
+        _ => None,
+    }
+}
+
+fn picked(pick: &Value) -> Option<Picked> {
+    #[derive(Deserialize)]
+    struct Area {
+        rect: PageRect,
+        inside: Vec<Element>,
+    }
+    #[derive(Deserialize)]
+    #[serde(rename_all = "lowercase")]
+    enum Raw {
+        Element(Box<Element>),
+        Area(Area),
+    }
+    #[derive(Deserialize)]
+    struct Pick {
+        url: String,
+        title: String,
+        window: (f64, f64),
+        #[serde(flatten)]
+        target: Raw,
+    }
+    let pick = Pick::deserialize(pick).ok()?;
+    let target = match pick.target {
+        Raw::Element(element) => Target::Element(Box::new(kept(*element)?)),
+        Raw::Area(Area { rect, inside }) => Target::Area {
+            rect: drawn(rect)?,
+            inside: inside
+                .into_iter()
+                .take(MAX_INSIDE)
+                .map(kept)
+                .collect::<Option<_>>()?,
+        },
+    };
+    Some(Picked {
+        url: cut(&pick.url, MAX_URL),
+        title: cut(&pick.title, MAX_LINE),
+        window: pick.window,
+        target,
+    })
+}
+
+/// `element` within its limits; none when it can't be found again, or has no place.
+fn kept(element: Element) -> Option<Element> {
+    let line = |text: &str| cut(text, MAX_LINE);
+    (!element.selector.is_empty()).then_some(())?;
+    Some(Element {
+        selector: line(&element.selector),
+        tag: line(&element.tag),
+        role: line(&element.role),
+        name: line(&element.name),
+        text: line(&element.text),
+        html: cut(&element.html, MAX_HTML),
+        styles: element
+            .styles
+            .iter()
+            .take(MAX_STYLES)
+            .map(|(name, value)| (line(name), line(value)))
+            .collect(),
+        rect: drawn(element.rect)?,
+        source: None,
+    })
+}
+
+/// `rect`, if it is one: finite, and not inside out.
+fn drawn(rect: PageRect) -> Option<PageRect> {
+    let sides = [rect.x, rect.y, rect.width, rect.height];
+    let holds = sides.iter().all(|n| n.is_finite()) && rect.width >= 0.0 && rect.height >= 0.0;
+    holds.then_some(rect)
+}
 
 /// A rectangle in a page's window, in CSS pixels from the window's top left.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -86,3 +250,7 @@ pub struct Source {
     pub file: Option<PathBuf>,
     pub line: Option<u32>,
 }
+
+#[cfg(test)]
+#[path = "pick_tests.rs"]
+mod tests;

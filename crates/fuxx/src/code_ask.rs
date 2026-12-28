@@ -39,6 +39,14 @@ impl Default for AskTo {
     }
 }
 
+/// An Ask button's words for `to`: the agent it names and the key; none: Ask isn't offered.
+pub fn ask_words(to: AskTo) -> Option<String> {
+    match to {
+        AskTo::Agent(name) => Some(format!("Ask {name} \u{2318}\u{21b5}")),
+        AskTo::CopyOnly => None,
+    }
+}
+
 /// Some code and where it is. `path` is as the tab shows it, `real` the file it stands for when
 /// that differs (a link); `body` has no `\r` and keeps its tabs.
 #[derive(Clone, Debug, PartialEq)]

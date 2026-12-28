@@ -1,4 +1,4 @@
-//! The browser tab's bar: back, forward, reload or stop, and the address field (or the page's title). Must not: decide
+//! The browser tab's bar: back, forward, reload or stop, the address field (or the page's title), and Point or draw a box. Must not: decide
 //! what a press does; the tab does.
 
 use gpui::{
@@ -34,11 +34,13 @@ pub(crate) fn button_colors(ui: &UiColors) -> (Rgb, Rgb) {
 }
 
 /// One of the bar's buttons: its element id, glyph, tooltip and whether it can be used.
-struct BarButton {
-    id: &'static str,
-    kind: Icon,
-    tip: &'static str,
-    enabled: bool,
+pub(super) struct BarButton {
+    pub(super) id: &'static str,
+    pub(super) kind: Icon,
+    pub(super) tip: &'static str,
+    pub(super) enabled: bool,
+    /// What it does is going on.
+    pub(super) on: bool,
 }
 
 impl BrowserTab {
@@ -51,6 +53,7 @@ impl BrowserTab {
             kind,
             tip,
             enabled,
+            on,
         }: BarButton,
         ui: UiColors,
         on_click: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
@@ -66,10 +69,11 @@ impl BrowserTab {
             .justify_center()
             .size(px(BUTTON))
             .rounded(px(5.0))
-            .child(glyph(kind, color))
+            .child(glyph(kind, if on { ui.on_accent } else { color }))
+            .when(on, |b| b.bg(hsla(ui.accent)))
             .when(enabled, |b| {
                 b.cursor_pointer()
-                    .hover(move |s| s.bg(hsla(ui.panel_hover)))
+                    .when(!on, |b| b.hover(move |s| s.bg(hsla(ui.panel_hover))))
                     .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                         on_click(this, window, cx)
                     }))
@@ -185,6 +189,7 @@ impl BrowserTab {
                 kind: Icon::Back,
                 tip: "Back",
                 enabled: s.can_back,
+                on: false,
             },
             ui,
             |this, _, cx| this.go(|p| p.back(), true, cx),
@@ -196,6 +201,7 @@ impl BrowserTab {
                 kind: Icon::Forward,
                 tip: "Forward",
                 enabled: s.can_forward,
+                on: false,
             },
             ui,
             |this, _, cx| this.go(|p| p.forward(), true, cx),
@@ -208,6 +214,7 @@ impl BrowserTab {
                     kind: Icon::Stop,
                     tip: "Stop loading this page",
                     enabled: true,
+                    on: false,
                 },
                 ui,
                 |this, _, cx| this.go(|p| p.stop(), false, cx),
@@ -220,6 +227,7 @@ impl BrowserTab {
                     kind: Icon::Reload,
                     tip: "Reload this page",
                     enabled: has_page && !s.url.is_empty(),
+                    on: false,
                 },
                 ui,
                 |this, _, cx| this.go(|p| p.reload(), true, cx),
@@ -239,6 +247,7 @@ impl BrowserTab {
                 .child(SharedString::from(self.title()))
                 .into_any_element()
         };
+        let pick = self.button(self.pick_button(), ui, Self::toggle_pick, cx);
         div()
             .flex()
             .flex_none()
@@ -256,6 +265,8 @@ impl BrowserTab {
             .child(reload)
             .child(div().w(px(4.0)).flex_none())
             .child(middle)
+            .child(div().w(px(4.0)).flex_none())
+            .child(pick)
             .into_any_element()
     }
 }

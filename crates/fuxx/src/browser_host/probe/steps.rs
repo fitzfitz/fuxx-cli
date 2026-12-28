@@ -567,6 +567,8 @@ impl Probe {
             &(left_window, &popped_url, &still_marked, in_browser_window),
         )?;
         drop(popped);
+        // 10. Picking a part of a page (Browser 1).
+        let picking = pick::steps(&ns_window, &content, &gpui_view, &home, self.mtm, &ex).await?;
         // A closed tab's page leaves the window at once (and stops), whoever still holds it.
         self.web.remove();
         let removed =
@@ -639,6 +641,7 @@ impl Probe {
                 "closed_page_removed": removed,
                 "browser_keys": browser_keys,
             },
+            "picking": picking,
             "ms": started.elapsed().as_millis() as u64,
         }))
     }

@@ -212,10 +212,20 @@ pub(super) fn mouse_event(
     at: NSPoint,
 ) -> Result<Retained<NSEvent>, String> {
     let at = content.convertPoint_toView(at, None);
+    mouse_event_with(window, kind, at, NSEventModifierFlags::empty())
+}
+
+/// A mouse event of `kind` at `at` (the window's coordinates) with `flags` held.
+pub(super) fn mouse_event_with(
+    window: &NSWindow,
+    kind: NSEventType,
+    at: NSPoint,
+    flags: NSEventModifierFlags,
+) -> Result<Retained<NSEvent>, String> {
     NSEvent::mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure(
         kind,
         at,
-        NSEventModifierFlags::empty(),
+        flags,
         0.0,
         window.windowNumber(),
         None,

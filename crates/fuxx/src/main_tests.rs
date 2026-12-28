@@ -1006,7 +1006,7 @@ fn the_page_s_keys_come_last() {
     };
     let page = said(fuxx_browser_ui::tab::page_bindings());
     let all = said(key_bindings());
-    assert_eq!(page.len(), 14, "each key for the tab and for its field");
+    assert_eq!(page.len(), 16, "each key for the tab and for its field");
     assert_eq!(all[all.len() - page.len()..], page);
 }
 
@@ -1026,6 +1026,7 @@ fn the_browser_s_actions_are_registered() {
         "ZoomIn",
         "ZoomOut",
         "ResetZoom",
+        "PointAt",
     ] {
         let name = format!("browser_tab::{name}");
         assert!(known.contains(&name.as_str()), "{name} isn't registered");

@@ -43,6 +43,7 @@ use events::*;
 use view::*;
 
 mod events;
+mod pick;
 mod steps;
 mod view;
 

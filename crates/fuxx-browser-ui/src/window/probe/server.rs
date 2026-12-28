@@ -31,6 +31,9 @@ const LOCKED_PAGE: &str = r#"<!doctype html>
 <html><head><meta charset="utf-8"><title>locked</title></head>
 <body><h1>Locked page</h1><button>Press</button></body></html>"#;
 
+/// A page with parts to pick, and listeners that count what they hear.
+const PICK_PAGE: &str = include_str!("pick.html");
+
 /// Serve the probe's pages on 127.0.0.1 (one thread per connection, for as long as the probe
 /// runs); the port.
 pub fn serve_probe_pages() -> Result<u16, String> {
@@ -45,7 +48,7 @@ pub fn serve_probe_pages() -> Result<u16, String> {
     Ok(port)
 }
 
-/// Answer one request: `/`, `/two`, `/locked` (with a no-script CSP) or 404.
+/// Answer one request: `/`, `/two`, `/locked` (with a no-script CSP), `/pick` (its own scripts and styles only) or 404.
 fn serve_one(stream: TcpStream) -> std::io::Result<()> {
     let mut reader = BufReader::new(&stream);
     let mut request = String::new();
@@ -64,6 +67,12 @@ fn serve_one(stream: TcpStream) -> std::io::Result<()> {
             "200 OK",
             "Content-Security-Policy: default-src 'none'\r\n",
             LOCKED_PAGE,
+        ),
+        "/pick" => (
+            "200 OK",
+            "Content-Security-Policy: default-src 'none'; frame-src 'self'; script-src 'nonce-fuxx'; \
+             style-src 'nonce-fuxx'; style-src-attr 'unsafe-inline'\r\n",
+            PICK_PAGE,
         ),
         _ => ("404 Not Found", "", ""),
     };

@@ -31,7 +31,7 @@ use objc2_web_kit::{
 };
 use serde_json::{Map, Value};
 
-use fuxx_browser::pick::PageRect;
+use fuxx_browser::pick::{self, PageRect};
 use fuxx_browser::scripts;
 use fuxx_ui::platform::png::png_bytes;
 use fuxx_ui::platform::web_answer::CLOSED;
@@ -64,7 +64,7 @@ pub struct Page {
 
 impl Page {
     /// What a page's web view is made with: the data store `keep_data` picks (see `data_store`)
-    /// and a `window.open` that loads in the same view.
+    /// a `window.open` that loads in the same view, and the picker's guard.
     pub fn configuration(
         keep_data: bool,
         mtm: MainThreadMarker,
@@ -80,6 +80,14 @@ impl Page {
                 true,
             );
             config.userContentController().addUserScript(&shim);
+            let guard = WKUserScript::initWithSource_injectionTime_forMainFrameOnly_inContentWorld(
+                mtm.alloc(),
+                &NSString::from_str(pick::guard_js()),
+                WKUserScriptInjectionTime::AtDocumentStart,
+                true,
+                &content_world(World::Fuxx, mtm),
+            );
+            config.userContentController().addUserScript(&guard);
             config
         }
     }

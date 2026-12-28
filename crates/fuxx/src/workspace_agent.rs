@@ -1850,7 +1850,7 @@ impl Workspace {
         self.agents.used(ws, tab, Some(provider));
     }
 
-    /// Tell every file tab which agent its bar's Ask names (`set_ask` draws it only on a change).
+    /// Tell every file and browser tab which agent its Ask names (`set_ask` draws it only on a change).
     pub(crate) fn tell_ask_targets(&mut self, cx: &mut Context<Self>) {
         let files: Vec<_> = self
             .file_views()
@@ -1859,6 +1859,11 @@ impl Workspace {
         for (ws, view) in files {
             let to = self.ask_target(ws, cx);
             view.update(cx, |view, cx| view.set_ask(to, cx));
+        }
+        let pages: Vec<_> = self.browser_views().map(|(t, v)| (t, v.clone())).collect();
+        for (tab, view) in pages {
+            let ask = self.browser_ask(tab, cx);
+            view.update(cx, |view, cx| view.set_ask(ask, cx));
         }
     }
 

@@ -266,7 +266,7 @@ pub static COMMANDS: &[Command] = {
     use Place::{Anywhere as A, Browser as B, File as F, Persistent as P, Terminal as T};
     use ShortcutGroup::*;
     use fuxx_browser_ui::tab::{
-        FocusAddress, GoBack, GoForward, Reload, ResetZoom, ZoomIn, ZoomOut,
+        FocusAddress, GoBack, GoForward, PointAt, Reload, ResetZoom, ZoomIn, ZoomOut,
     };
     use fuxx_terminal_ui::actions::{
         CopyCommand, CopyCommandAndOutput, CopyCommandOutput, NextCommand, Paste, PrevCommand,
@@ -550,6 +550,13 @@ pub static COMMANDS: &[Command] = {
             "",
             B,
             Run::Action(act::<ResetZoom>),
+        ),
+        cmd(
+            "Point or Draw a Box",
+            BrowserPages,
+            "pick element area ask comment",
+            B,
+            Run::Action(act::<PointAt>),
         ),
         cmd(
             "Toggle Sidebar",
