@@ -262,7 +262,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 - **What:** your "yes go, merge and push", without a release: `arch4a-browser-out` merged as `776d80de` (master hadn't
   moved since the branch started, so the merged tree is the reviewed one); the gate on it green, 8 of 8; the outgoing
   commits' privacy grep clean, all as the gmail address; the branch deleted.
-- **Open, your call:** fixing `scripts/prune-target.sh`, which frees nothing since cargo 1.100 (note 119 "Found on the way").
+- **Then:** `scripts/prune-target.sh` fixed (your "okeh gas"). It looked in the folder cargo used before 1.100 and said
+  "removed 0"; now it reads the new layout, covers every crate of ours, and fails if it can't find the binaries. Seven
+  tests, four of which failed first. No app code changed.
 - **Next task:** your checks on the real Mac (notes 109–119 "Your check"); a release only on your word; then Arch 4b (files
   and terminal), design first.
 

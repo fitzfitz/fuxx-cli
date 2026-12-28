@@ -109,6 +109,10 @@ What to expect:
 - **The build folder isn't pruned any more.** Since cargo 1.100 a build's objects are in `target/debug/build/<crate>/`,
   not `target/debug/deps/`, so `scripts/prune-target.sh` finds nothing ("removed 0 stale object files") and the folder
   grew to 53 GB in this milestone. Until it is fixed, `cargo clean` does it.
+  **Fixed 2026-12-28** (your "okeh gas"): it reads cargo's new layout, prunes every `fuxx-*` crate and `xtask` (it only
+  knew the app's own objects), prints the folder's real size before and after, and fails when a fuxx is built but no
+  binary is where it looks, so a new layout can't pass as "nothing to do". Seven tests, `scripts/test_prune_target.py`.
+  Measured: three rebuilds after an edit to 150 files added 198 MB; pruning gave 191 MB back.
 - **Apple features nobody uses.** The app's manifest still lists some that older moves left (sounds, dragging, the
   pasteboard). It costs nothing at run time.
 - **No test closes a tab while a command waits on its page.** The code answers `browser closed`, and did before. 4d

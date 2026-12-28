@@ -429,6 +429,7 @@ scripts/
 ├── ui-shots.sh           M11aj · the screenshot suite in parallel shards, then its serial scenes; `--changed <base>`;
 │                         ends by running prune-target.sh
 ├── prune-target.sh       chore 2026-11-23 · deletes fuxx's stale object files from target/ (none a current binary uses)
+├── test_prune_target.py  its tests, against a made-up build folder (run by hand: python3 -I)
 ├── record-agent-fixture.py  M11aa · records a real headless claude / agy session as a scrubbed JSONL fixture
 ├── generate_logos.py     the logo suite: multi-resolution PNGs from the master SVGs (run by hand)
 ├── test_logo_assets.py, test_make_app_icon.py   checks for the two logo scripts
