@@ -4,8 +4,8 @@ tags: [milestone, architecture]
 
 # 120 - Milestone Arch 4b - Terminal Out
 
-**Status:** 🟡 **built, reviewed and measured 2026-12-28** on branch `arch4b-terminal-out`; not merged, not pushed:
-waiting for your word. Designed and approved the same day. Your words: "gas,
+**Status:** 🟡 **merged to master and pushed 2026-12-28** (your "yes go, merge and push") as `39f586de`, not released:
+waiting for your check on the Mac. Built, reviewed and measured the same day. Designed and approved the same day. Your words: "gas,
 split it, write the terminal design", "approved, write the plan and build it".
 
 - Design: `docs/superpowers/specs/2026-12-28-arch4b-terminal-out-design.md`; parent

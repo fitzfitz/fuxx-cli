@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-28):** **M11bl (background work you can see) added to the plan, designed, approved and planned** (note
+- **Latest (2026-12-28):** **Arch 4b merged to master and pushed** (your "yes go, merge and push") as `39f586de`, gate green
+  on the merged tree; not released. Your check on the Mac still open (note 120 "Your check"). Next: M11bl, on your word.
+- **Before (2026-12-28):** **M11bl (background work you can see) added to the plan, designed, approved and planned** (note
   121), before Browser 1 on your word. Nothing built; it starts once Arch 4b is merged.
 - **Before (2026-12-28):** **Arch 4b (terminal out) built, reviewed and measured** on branch `arch4b-terminal-out`: the
   terminal is a crate of its own, and nothing you see changed. One review (Opus), one fix pass; gate green, suite
@@ -264,6 +266,11 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-28 — Arch 4b merged to master and pushed
+
+- Merged as `39f586de` on your word; three docs clashed with M11bl's plan, both sides kept. Gate green on the merged tree.
+- Not released. Next: M11bl Task 1, on your word; your checks on the real Mac (notes 109–120).
 
 ### 2026-12-28 — M11bl designed and planned: background work you can see
 
