@@ -4,8 +4,8 @@ tags: [milestone, agent-tabs]
 
 # 121 - Milestone 11bl - Background Work You Can See
 
-**Status:** 🟨 **built and reviewed 2026-12-28** on branch `m11bl-background-work` (your "yes go, start M11bl"); designed,
-approved and planned the same day. Not merged, not pushed: waiting for your word, and your check (below). Your words: "some of the processes are idle but they still cost memory"; "status di sidebar idle/stop.. jadi gw bingung"; "buka
+**Status:** 🟨 **built, reviewed, merged to master and pushed 2026-12-28** (`574a61e6`, your "yes go, merge and push"; your "yes go, start M11bl"); designed,
+approved and planned the same day. Not released. Waiting for your check (below). Your words: "some of the processes are idle but they still cost memory"; "status di sidebar idle/stop.. jadi gw bingung"; "buka
 detailnya di popover aja"; "naikin jadi 10 menit... setuju, update scope dan roadmap, lanjut tulis plan-nya".
 
 - Design: `docs/superpowers/specs/2026-12-28-background-work-design.md`
@@ -113,7 +113,7 @@ On the real Mac, with a build of this branch:
 - [x] Task 4 — the words
 - [x] Task 5 — the details in the popover
 - [x] Task 6 — the real app, the review, the docs
-- [ ] Your word to merge and push
+- [x] Your word to merge and push
 - [ ] Your check on the real Mac
 
 ## Every call I made while building
