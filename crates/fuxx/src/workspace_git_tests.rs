@@ -102,7 +102,7 @@ fn branches_of_folders_no_terminal_is_in_are_forgotten() {
     p.set_folder(2, Some("/w/web".into()), t0);
     p.set_branch(Path::new("/w/api"), Some("main".into()));
     p.set_branch(Path::new("/w/web"), Some("dev".into()));
-    p.retain(|id| id == 1);
+    p.retain(|id| id == 1, &[]);
     assert_eq!(p.branch(Path::new("/w/api")), Some("main"));
     assert_eq!(p.branch(Path::new("/w/web")), None);
     assert_eq!(p.folder(2), None);
@@ -122,4 +122,35 @@ fn a_terminal_gets_its_folder_with_its_branch() {
         (Some(PathBuf::from("/w/api")), Some("main".to_string()))
     );
     assert_eq!(p.place(2), (None, None), "a terminal with no folder yet");
+}
+
+#[test]
+fn a_worktree_s_folder_is_looked_up_once_and_shown_as_its_project_s() {
+    let (main, at) = (PathBuf::from("/w/app"), PathBuf::from("/wt/fix"));
+    let key = |p: &Path| GroupKey::Folder(p.to_path_buf());
+    let mut p = Places::default();
+    let both = vec![at.clone(), main.clone(), at.clone()];
+    assert_eq!(p.unknown_homes(both.clone()), [at.clone(), main.clone()]);
+    assert!(p.unknown_homes(both.clone()).is_empty(), "asked");
+    assert_eq!(p.project_key(key(&at)), key(&at), "not known yet");
+    let home = Home {
+        main: main.clone(),
+        worktree: at.clone(),
+    };
+    p.learn_homes(vec![(at.clone(), home.clone())]);
+    assert_eq!(p.home_in(&at), Some(&home));
+    assert_eq!(p.project_key(key(&at)), key(&main));
+    assert_eq!(p.project_key(key(&main)), key(&main));
+    let host = GroupKey::Host("box".into());
+    assert_eq!(p.project_key(host.clone()), host);
+
+    // Kept while a tab is there, its branch too (an agent's tab is no terminal's folder).
+    p.set_branch(&at, Some("fix".into()));
+    p.retain(|_| false, std::slice::from_ref(&at));
+    assert_eq!((p.branch(&at), p.home_in(&at)), (Some("fix"), Some(&home)));
+    p.retain(|_| false, &[]);
+    assert_eq!((p.branch(&at), p.home_in(&at)), (None, None));
+    // Frozen (screenshots): nothing is looked up.
+    p.frozen = true;
+    assert!(p.unknown_homes(both).is_empty());
 }

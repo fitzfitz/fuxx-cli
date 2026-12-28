@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use gpui::{App, Context, Window};
+use gpui::{App, Context, Window, WindowHandle, WindowId};
 
 use crate::restore::{Launch, SavedSession};
 use crate::workspace::{At, Opened, Workspace};
@@ -99,6 +99,18 @@ pub(crate) fn reach_in(windows: &[Shows], id: &str, order: [Kind; 2]) -> Option<
     })
 }
 
+/// Every window's workspace, but `skip`'s: inside its own update, a workspace can't be read here.
+pub(crate) fn every_workspace(
+    skip: Option<WindowId>,
+    cx: &App,
+) -> impl Iterator<Item = (WindowHandle<Workspace>, &Workspace)> {
+    let windows = cx.windows().into_iter();
+    windows
+        .filter(move |w| Some(w.window_id()) != skip)
+        .filter_map(|w| w.downcast::<Workspace>())
+        .filter_map(|handle| Some((handle, handle.read(cx).ok()?)))
+}
+
 impl Workspace {
     /// What this window shows of the record (its classic terminals still there).
     fn shows(&self, cx: &App) -> Shows {
@@ -146,28 +158,37 @@ impl Workspace {
     ) -> bool {
         let own = window.window_handle().window_id();
         let (mut handles, mut windows) = (vec![None], vec![self.shows(cx)]);
-        let others = cx.windows().into_iter().filter(|w| w.window_id() != own);
-        for handle in others.filter_map(|w| w.downcast::<Workspace>()) {
-            if let Ok(ws) = handle.read(cx) {
-                windows.push(ws.shows(cx));
-                handles.push(Some(handle));
-            }
+        for (handle, ws) in every_workspace(Some(own), cx) {
+            windows.push(ws.shows(cx));
+            handles.push(Some(handle));
         }
         let Some((i, reach)) = reach_in(&windows, id, order) else {
             return false;
         };
-        let Some(handle) = handles[i] else {
-            then(self, reach, window, cx);
-            return true;
+        self.in_window(handles[i], window, cx, move |ws, window, cx| {
+            then(ws, reach, window, cx)
+        });
+        true
+    }
+
+    /// Runs `then` in `other` window's workspace, brought forward; none: in this one.
+    pub(crate) fn in_window(
+        &mut self,
+        other: Option<WindowHandle<Workspace>>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        then: impl FnOnce(&mut Workspace, &mut Window, &mut Context<Workspace>) + 'static,
+    ) {
+        let Some(handle) = other else {
+            return then(self, window, cx);
         };
         cx.defer(move |cx| {
             let _ = handle.update(cx, |ws, window, cx| {
                 window.activate_window();
                 cx.activate(true);
-                then(ws, reach, window, cx);
+                then(ws, window, cx);
             });
         });
-        true
     }
 
     /// Go to tab (the panel's open row, its menu's Go to Tab): the tab that shows session `id`, here or in another

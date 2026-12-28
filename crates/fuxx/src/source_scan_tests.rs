@@ -17,6 +17,8 @@
 //!   file.
 //! - WebKit is behind the browser's engine (Browser 1): its crate is named only in `fuxx-browser-ui`'s `webkit/`, in the
 //!   popped-out window's folder, and where a diagram is drawn.
+//! - A worktree is deleted by git alone, never forced (M11bm): no `--force`, `-f`, `-D` or `remove_dir` in the
+//!   worktrees' code, and `worktree remove` in one file.
 //! - A popup or tip is placed in one place (`fuxx_ui::components::popup`, Arch 3a): GPUI's
 //!   `anchored()` appears nowhere else, so every popup sits and snaps the same way.
 
@@ -705,4 +707,30 @@ fn webkit_is_named_only_behind_the_engine() {
             && !l.starts_with("fuxx-browser-ui/src/window/")
     });
     assert!(named.is_empty(), "WebKit outside its folder: {named:#?}");
+}
+
+/// A line that could delete work: a forced git, a forced branch, or a folder removed by fuxx itself.
+fn forces(code: &str) -> bool {
+    ["--force", "\"-f\"", "\"-D\"", "remove_dir"]
+        .iter()
+        .any(|w| code.contains(w))
+}
+
+#[test]
+fn worktrees_go_only_through_git() {
+    let of_worktrees = |rel: &str| rel.contains("/worktrees/") || rel.contains("/worktrees_panel/");
+    let mut stray = breaking(&[], forces);
+    stray.retain(|at| of_worktrees(at));
+    assert!(
+        stray.is_empty(),
+        "a worktree goes only by git's own unforced remove: {stray:#?}"
+    );
+    let removes = |code: &str| code.contains("\"worktree\", \"remove\"");
+    let stray = breaking(&["fuxx-git/src/worktrees/remove.rs"], removes);
+    assert!(
+        stray.is_empty(),
+        "delete a worktree through fuxx_git::worktrees::remove (it judges first): {stray:#?}"
+    );
+    // The rule reads the folder it is about.
+    assert!(sources().iter().any(|(rel, _)| of_worktrees(rel)));
 }

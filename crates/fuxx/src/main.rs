@@ -136,10 +136,12 @@ mod workspace_api;
 mod workspace_daemon;
 mod workspace_flying;
 mod workspace_git;
+mod workspace_homes;
 mod workspace_menu;
 mod workspace_panels;
 mod workspace_sessions;
 mod workspace_tabs;
+mod worktrees_panel;
 
 use crate::agent_settings::PresetSettings;
 use crate::scripting_state::ScriptingSettings;

@@ -16,7 +16,6 @@ use fuxx_terminal_ui::layout::{TerminalLayout, terminal_of};
 use fuxx_ui::components::figures::tabular;
 use fuxx_ui::theme::ActiveTheme;
 use std::cell::Cell;
-use std::f32::consts::TAU;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::Path;
 use std::rc::Rc;
@@ -25,10 +24,10 @@ use std::time::{Duration, Instant};
 use alacritty_terminal::vte::ansi::Rgb;
 use fuxx_ui::components::popup::{self, Buttons};
 use gpui::{
-    Animation, AnimationExt, AnyElement, AnyView, App, Bounds, BoxShadow, ClickEvent, Context,
-    DispatchPhase, Div, DragMoveEvent, FontWeight, Hsla, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, Pixels, ScrollHandle, SharedString, Task, Window, canvas, div,
-    linear_color_stop, linear_gradient, point, prelude::*, px, relative,
+    AnyElement, AnyView, App, Bounds, BoxShadow, ClickEvent, Context, DispatchPhase, Div,
+    DragMoveEvent, FontWeight, Hsla, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
+    Pixels, ScrollHandle, SharedString, Task, Window, canvas, div, linear_color_stop,
+    linear_gradient, point, prelude::*, px, relative,
 };
 
 use crate::palette_items::Scope;
@@ -115,6 +114,8 @@ pub struct WorkspaceFacts<'a> {
     pub who: Who,
     /// An SSH workspace's host: line two's where.
     pub ssh_host: Option<&'a str>,
+    /// The branch of the linked worktree it is in (M11bm).
+    pub branch: Option<&'a str>,
 }
 
 /// Who is in front in a workspace (M11al §2.4): an agent (its provider's glyph and name), else
@@ -299,7 +300,7 @@ pub struct WorkspaceRow {
     pub pinned: bool,
     /// One of its agent tabs is reached from Telegram: a ✈.
     pub flying: bool,
-    /// Where it is: the folder (the branch no longer shows in a row; it is on the Changes
+    /// Where it is: the folder (its branch shows only in a linked worktree; it is on the Changes
     /// tab's bar and the status bar).
     pub folder: Option<String>,
     /// A program other than the shell runs in its subject: idle, its mark is a filled dot, not
@@ -310,6 +311,8 @@ pub struct WorkspaceRow {
     /// Who is in front, and where (`where_of`): line two's words (M11al §2.4).
     pub who: Who,
     pub place: Option<String>,
+    /// In a linked worktree: its branch.
+    pub branch: Option<String>,
 }
 
 /// The line under a workspace's name.
@@ -395,6 +398,7 @@ pub fn rows(
                     title: session_words::extra_title(s.label, s.title).map(String::from),
                     who: s.who.clone(),
                     place: where_of(s),
+                    branch: s.branch.map(String::from),
                 })
             }
         })
@@ -463,6 +467,8 @@ pub enum LineTwo {
     Note(String),
     /// A finished agent tab's "2 running" (M11bl).
     Running(usize),
+    /// The branch of the linked worktree it is in (M11bm).
+    Branch(String),
     /// The program's own title (M11r).
     Title(String),
     /// Nothing else to say: who is in front and where (M11al §2.4; it replaced the place, the
@@ -472,7 +478,7 @@ pub enum LineTwo {
 
 /// What a row shows under its name (M11i), the first that applies: "not live" for a lost
 /// background session; waiting, "Needs input" and its question; a script's note; what a
-/// finished agent still runs (M11bl); the program's own title; else who is in front and where (M11al).
+/// finished agent still runs (M11bl); in a linked worktree, its branch (M11bm); the program's own title; else who is in front and where (M11al).
 pub fn line_two(row: &WorkspaceRow) -> Option<LineTwo> {
     Some(match &row.sub {
         Some(Sub::NotLive) => LineTwo::NotLive,
@@ -480,9 +486,10 @@ pub fn line_two(row: &WorkspaceRow) -> Option<LineTwo> {
         Some(Sub::NeedsInput) => LineTwo::Waiting(None),
         Some(Sub::Note(note)) => LineTwo::Note(note.clone()),
         Some(Sub::Running(n)) => LineTwo::Running(*n),
-        None => match &row.title {
-            Some(title) => LineTwo::Title(title.clone()),
-            None => LineTwo::WhoWhere {
+        None => match (&row.branch, &row.title) {
+            (Some(branch), _) => LineTwo::Branch(branch.clone()),
+            (None, Some(title)) => LineTwo::Title(title.clone()),
+            (None, None) => LineTwo::WhoWhere {
                 who: row.who.clone(),
                 place: row.place.clone(),
             },
@@ -548,7 +555,7 @@ pub fn place_lines(row: &WorkspaceRow) -> Vec<String> {
         None => return Vec::new(),
         Some(LineTwo::NotLive) => NOT_LIVE.to_string(),
         Some(LineTwo::Waiting(q)) => q.unwrap_or_else(|| NEEDS_INPUT.into()),
-        Some(LineTwo::Note(t) | LineTwo::Title(t)) => t,
+        Some(LineTwo::Note(t) | LineTwo::Branch(t) | LineTwo::Title(t)) => t,
         Some(LineTwo::Running(n)) => running_words(n),
         Some(LineTwo::WhoWhere { who, place }) => who_where(&who, place.as_deref()),
     };
@@ -879,6 +886,8 @@ const PIN: &str = "📌";
 /// the other (M11i).
 const NEEDS_INPUT: &str = "Needs input";
 const NOT_LIVE: &str = "not live";
+/// The branch icon of a row in a worktree.
+const BRANCH_MARK: f32 = 11.0;
 /// A waiting row's button to its terminal (M11r).
 const OPEN: &str = "Open";
 /// The search button above the list (M11r): its height, words and keys.
@@ -900,8 +909,6 @@ const AVATAR_GROUP: &str = "sidebar-avatar";
 const MENU_WIDTH: f32 = 230.0;
 /// The + menu's first items (the presets follow): label and shortcut.
 const NEW_MENU: [(&str, &str); 2] = [("New Workspace", "⌘N"), ("New Workspace in Folder…", "⌘O")];
-/// How long a header's chevron takes to turn.
-const CHEVRON_TURN: Duration = Duration::from_millis(120);
 /// The first-run hint card.
 const HINT_TITLE: &str = "Three things to know";
 const HINT_LINES: [&str; 3] = [
@@ -1234,15 +1241,6 @@ fn keycap(keys: &'static str, ui: UiColors) -> Div {
         .child(keys)
 }
 
-/// A header's thin line chevron (M11v part 4: › turning ⌄, was a filled triangle; the icon
-/// set's since 2026-11-20), `angle` radians clockwise from pointing right (a quarter turn: down),
-/// in its `CHEVRON` box.
-fn chevron(angle: f32, color: Rgb) -> impl IntoElement {
-    let side = px(fuxx_ui::components::panel_kit::CHEVRON);
-    fuxx_ui::icons::icon(fuxx_ui::icons::Icon::ChevronRight, side, hsla(color))
-        .with_transformation(gpui::Transformation::rotate(gpui::radians(angle)))
-}
-
 impl Workspace {
     /// The terminal a row's (and a header's) place and shell are read from: the workspace's
     /// focused terminal, else its first (as `sidebar_rows` reads it).
@@ -1369,6 +1367,7 @@ impl Workspace {
                         .and_then(|id| items.iter().find(|s| s.id == id))
                         .and_then(|s| s.ssh.as_ref())
                         .map(|ssh| ssh.host.as_str()),
+                    branch: self.worktree_branch(ws),
                 }
             })
             .collect();
@@ -1820,24 +1819,15 @@ impl Workspace {
     ) -> AnyElement {
         let key = header.key.clone();
         let add = header.key.clone();
-        let (open, closed) = (TAU / 4.0, 0.0);
-        let angle = if header.collapsed { closed } else { open };
-        let color = ui.text_faint;
-        let chevron = match &self.sidebar.turned {
-            Some((turned, n)) if *turned == header.key => {
-                let from = if header.collapsed { open } else { closed };
-                div()
-                    .flex_none()
-                    .size(px(fuxx_ui::components::panel_kit::CHEVRON))
-                    .with_animation(
-                        ("chevron", *n),
-                        Animation::new(CHEVRON_TURN),
-                        move |slot, t| slot.child(chevron(from + (angle - from) * t, color)),
-                    )
-                    .into_any_element()
-            }
-            _ => chevron(angle, color).into_any_element(),
-        };
+        let turned = self.sidebar.turned.as_ref();
+        let turned = turned
+            .filter(|(key, _)| *key == header.key)
+            .map(|(_, n)| *n);
+        let chevron = fuxx_ui::components::panel_kit::turning_chevron(
+            !header.collapsed,
+            turned,
+            ui.text_faint,
+        );
         // Closed: its status, not who's inside (chore, 2026-11-17: the small avatars' colours
         // read as status lights): how many wait, else Working's mark, else Done's muted ✓.
         let closed_marks = closed_mark(header).map(|closed| {
@@ -2149,6 +2139,13 @@ impl Workspace {
                 }),
             LineTwo::Note(note) => under().child(text(note, ui.text_faint)),
             LineTwo::Running(n) => under().child(text(running_words(n), ui.text_faint)),
+            LineTwo::Branch(branch) => under()
+                .gap(px(3.0))
+                .child(
+                    fuxx_ui::icons::glyph_sized(Icon::Branch, ui.text_faint, BRANCH_MARK)
+                        .flex_none(),
+                )
+                .child(text(branch, ui.text_faint)),
             LineTwo::Title(title) => under().child(text(title, ui.text_faint)),
             // Who is in front and where (M11al §2.4), cut at its end.
             // An agent's mark before its name (the icons chore), else its glyph.

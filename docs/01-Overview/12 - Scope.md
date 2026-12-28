@@ -336,7 +336,8 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   a branch goes only when the default branch has all of it. **M11bn** makes one (in `.fuxx/worktrees/`) and starts an agent in
   it, copying what `.worktreeinclude` lists. Not in it: merging, rebasing or pull requests from the tab, setup commands,
   ports per worktree, worktrees over SSH, moving or renaming one, Files and Changes following an agent that moves by itself.
-  Design `docs/superpowers/specs/2026-12-28-worktrees-tab-design.md`.
+  Design `docs/superpowers/specs/2026-12-28-worktrees-tab-design.md`. M11bm built 2026-12-29 (note 123): a worktree
+  with another one inside it, or with a rebase or merge half done, stays too.
 
 - **The agentic browser** (Browser 1–3, after M11bl (it was after Arch 4b until 2026-12-28); your words 2026-12-10: "an agentic browser inside fuxx … that
   can easily [be] controlled by the agent including get target component, comment on it and many more capabilities";

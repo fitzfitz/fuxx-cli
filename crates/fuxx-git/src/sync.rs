@@ -306,10 +306,10 @@ pub fn read(git: &Path, root: &Path) -> Option<Sync> {
     })
 }
 
-/// HEAD against origin's default branch: `origin/HEAD` as git knows it, else `origin/main`, else
+/// Origin's default branch as `origin/<name>`: `origin/HEAD` as git knows it, else `origin/main`, else
 /// `origin/master`; none when origin has none of them (or git fails).
-fn base_of(git: &Path, root: &Path) -> Option<Base> {
-    let name = run_git(git, root, &["rev-parse", "--abbrev-ref", "origin/HEAD"])
+pub(crate) fn origin_default(git: &Path, root: &Path) -> Option<String> {
+    run_git(git, root, &["rev-parse", "--abbrev-ref", "origin/HEAD"])
         .map(|s| s.trim().to_string())
         .filter(|s| s.starts_with("origin/") && s != "origin/HEAD")
         .or_else(|| {
@@ -317,7 +317,12 @@ fn base_of(git: &Path, root: &Path) -> Option<Base> {
                 let full = format!("refs/remotes/{b}");
                 run_git(git, root, &["rev-parse", "-q", "--verify", &full]).map(|_| b.to_string())
             })
-        })?;
+        })
+}
+
+/// HEAD against origin's default branch (`origin_default`).
+fn base_of(git: &Path, root: &Path) -> Option<Base> {
+    let name = origin_default(git, root)?;
     let range = format!("HEAD...{name}");
     let out = run_git(git, root, &["rev-list", "--left-right", "--count", &range])?;
     let (ahead, behind) = parse_counts(&out)?;

@@ -673,3 +673,22 @@ fn bar_inks_read_on_the_bar_and_warn_in_yellow() {
     }
     assert!(failures.is_empty(), "\n{}", failures.join("\n"));
 }
+
+/// The Worktrees tab's rule (M11bm): there only in a repository on this Mac, and not gone for a moment while another
+/// folder of the window is looked up.
+#[test]
+fn the_worktrees_tab_needs_a_repository() {
+    let mut panel = ChangesPanel::new();
+    assert!(!panel.in_git(), "not known yet");
+    panel.rooted(PathBuf::from("/r/app"), true);
+    assert!(panel.in_git());
+    panel.folder = Some(PathBuf::from("/r/other"));
+    panel.rooting = true;
+    assert!(panel.in_git(), "as before while the next is looked up");
+    panel.rooted(PathBuf::from("/notes"), false);
+    assert!(!panel.in_git());
+    panel.rooted(PathBuf::from("/r/app"), true);
+    // An SSH terminal, or no folder.
+    panel.forget();
+    assert!(!panel.in_git());
+}

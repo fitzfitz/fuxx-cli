@@ -112,6 +112,7 @@ mod right_sidebar;
 mod settings_reload;
 mod shared_commands;
 mod sidebar;
+mod sidebar_worktrees;
 mod status_bar;
 mod status_facts;
 mod storage;
@@ -123,6 +124,7 @@ mod temp_files;
 mod terminal;
 mod welcome;
 mod window;
+mod worktrees;
 
 pub use args::{RunOptions, parse_args};
 pub(super) use harness::*;

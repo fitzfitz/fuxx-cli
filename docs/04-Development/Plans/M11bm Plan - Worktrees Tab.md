@@ -126,28 +126,28 @@ pub fn remove(git: &Path, project: &Path, asked: &Listed, live: &dyn Fn(&Listed)
 pub enum Refused { Blocked(Block), Git(String) }
 ```
 
-- [ ] **Step 1: Failing tests, parsing.** `list_tests.rs`: `locks_and_detached_read` (`locked` alone gives `Some("")`, a
+- [x] **Step 1: Failing tests, parsing.** `list_tests.rs`: `locks_and_detached_read` (`locked` alone gives `Some("")`, a
   reason whole; `detached` gives no branch), `odd_names_read_whole` (`/r/my app/a b`, `feat/x/y`), `a_bare_main_is_left_out`.
-- [ ] **Step 2: Failing tests, the table.** `judge_tests.rs`, one per row of the design's Delete table; when several apply
+- [x] **Step 2: Failing tests, the table.** `judge_tests.rs`, one per row of the design's Delete table; when several apply
   the first of Main, Unread, Used, Locked, Files, Orphans is told; plus `the_default_branch_stays`, `a_shared_branch_stays`,
   `no_default_branch_is_never_nothing_to_lose`, `a_lock_left_behind_does_not_block`.
-- [ ] **Step 3: Failing tests, real repositories** in `test_temp::dir`, `remove_tests.rs`: ignored files go; an untracked file
+- [x] **Step 3: Failing tests, real repositories** in `test_temp::dir`, `remove_tests.rs`: ignored files go; an untracked file
   blocks; `a_branch_with_its_own_commits_stays` (the branch still at its commit after); a merged branch goes, with its
   `branch.⟨name⟩` settings; `what_changed_since_the_question_blocks` (a file written, then a commit made, after `asked`);
   a detached commit blocks; a stale lock is unlocked, a live one is `Blocked(Locked(_))` and stays locked; a submodule inside
   is `Refused::Git` with git's words and everything still there. `read_tests.rs`: `files` counts a staged and re-edited file
   once; a commit only origin's default branch has isn't `ahead`.
-- [ ] **Step 4: Run** `cargo test -p fuxx-git worktrees` → FAIL (nothing defined).
-- [ ] **Step 5: Implement.** `base`: origin's default as `sync::base_of` finds it (share that lookup), its local twin when there
+- [x] **Step 4: Run** `cargo test -p fuxx-git worktrees` → FAIL (nothing defined).
+- [x] **Step 5: Implement.** `base`: origin's default as `sync::base_of` finds it (share that lookup), its local twin when there
   is one, else a local `main` or `master`. `ahead` and `commits`: `rev-list` / `log` of `HEAD --not ⟨refs⟩`; `orphans`:
   `HEAD --not --branches --tags --remotes`. `remove`, in order: list again (path and head as `asked`, else judge what is there now),
   read, `live`, judge; `worktree unlock` for `Lock::Gone` only; `worktree remove ⟨path⟩` with a cap of its own,
   `REMOVE_CAP` 15 minutes; then for `Branch::Goes` `update-ref -d refs/heads/⟨b⟩ ⟨head⟩` and the `branch.⟨b⟩` section. A branch
   that moved meanwhile answers `Kept`, not an error.
-- [ ] **Step 6: The rule.** `worktrees_go_only_through_git`: under `worktrees/` and `worktrees_panel/` no `--force`, `"-f"`,
+- [x] **Step 6: The rule.** `worktrees_go_only_through_git`: under `worktrees/` and `worktrees_panel/` no `--force`, `"-f"`,
   `"-D"`, `remove_dir`; `"worktree", "remove"` only in `remove.rs`.
-- [ ] **Step 7: Run** `cargo test -p fuxx-git` and `cargo test -p fuxx worktrees_go_only` → PASS. Storage's tests unchanged.
-- [ ] **Step 8: Gate, commit** `feat: what a worktree holds, and whether it may go (M11bm)`.
+- [x] **Step 7: Run** `cargo test -p fuxx-git` and `cargo test -p fuxx worktrees_go_only` → PASS. Storage's tests unchanged.
+- [x] **Step 8: Gate, commit** `feat: what a worktree holds, and whether it may go (M11bm)`.
 
 ### Task 2: Who works where
 
@@ -171,17 +171,17 @@ pub(crate) fn place(listed: &[Listed], seats: &[Seat], table: &[Proc], alive: &d
 impl Workspace { pub(crate) fn worktree_seats(&self, window: Option<..>, cx: &App) -> Vec<Seat>; }
 ```
 
-- [ ] **Step 1: Failing tests.** `worktree_lock_tests.rs`: the line in the table above → 13576; `claude agent a1 (pid 7)` → 7;
+- [x] **Step 1: Failing tests.** `worktree_lock_tests.rs`: the line in the table above → 13576; `claude agent a1 (pid 7)` → 7;
   `on a USB disk`, `(pid 7)` alone and `claude session x` → none. `seats_tests.rs`: `the_deepest_worktree_holds_a_tab` (a
   worktree inside the main folder); `a_sibling_with_the_same_start_is_another` (`/r/app` and `/r/app-2`);
   `a_moved_claude_sits_where_its_lock_is` (folder says main, lock says the worktree: only the worktree);
   `a_lock_under_a_terminal_is_that_tab`; `every_window_counts`; `a_live_lock_of_no_tab_is_outside`; `a_dead_pid_is_gone`;
   `a_reason_nobody_reads_is_unknown`; `a_file_tab_is_no_seat`.
-- [ ] **Step 2: Run** `cargo test -p fuxx-agent worktree_lock` and `cargo test -p fuxx worktrees_panel` → FAIL.
-- [ ] **Step 3: Implement.** A seat is an agent tab (its folder and `agent_pid`) or a local terminal (what it reported, else its
+- [x] **Step 2: Run** `cargo test -p fuxx-agent worktree_lock` and `cargo test -p fuxx worktrees_panel` → FAIL.
+- [x] **Step 3: Implement.** A seat is an agent tab (its folder and `agent_pid`) or a local terminal (what it reported, else its
   shell's own folder by `process_cwd` off the UI thread, else its project; its shell's pid). A lock's pid belongs to the seat
   whose `procs::descendants` hold it. Without a process list (`ps` failed), a lock with a pid is `Live` if `alive`.
-- [ ] **Step 4: Run** both → PASS. **Step 5: Gate, commit** `feat: which tab works in which worktree (M11bm)`.
+- [x] **Step 4: Run** both → PASS. **Step 5: Gate, commit** `feat: which tab works in which worktree (M11bm)`.
 
 ### Task 3: The tab
 
@@ -205,32 +205,32 @@ pub(crate) fn sections(..the last pass, the seats, sizes, now..) -> Vec<Section>
 pub struct SavedFold { pub project: PathBuf, pub used: bool, pub unused: bool }
 ```
 
-- [ ] **Step 1: Failing tests.** `rows_tests.rs`: the words of every state; `7 files · 4 commits`, `1 file`, `2 commits`, none →
+- [x] **Step 1: Failing tests.** `rows_tests.rs`: the words of every state; `7 files · 4 commits`, `1 file`, `2 commits`, none →
   `Nothing to lose` and the size (no size yet: nothing there, never `0`); not read yet → `…`; `the_main_folder_leads`; a
   detached one is named by its short commit; `an_empty_section_is_left_out`; `a_folder_deleted_outside_drops_its_row`.
   `mod_tests.rs`: `the_tab_needs_a_repository` (unknown and SSH: absent; while another folder of the same window is looked up:
   as before); `a_late_answer_for_another_project_is_dropped`; `it_waits_ten_times_what_a_pass_took` (at least 2 s, at most 30);
   `opening_a_row_closes_the_other`; `folding_a_section_keeps_its_open_row`; `folds_are_kept_per_project`.
-- [ ] **Step 2: Run** `cargo test -p fuxx worktrees_panel` → FAIL.
-- [ ] **Step 3: The panel's record and refresh.** Key `worktrees`, after Changes; `Icon::GitFork` is new (its
+- [x] **Step 2: Run** `cargo test -p fuxx worktrees_panel` → FAIL.
+- [x] **Step 3: The panel's record and refresh.** Key `worktrees`, after Changes; `Icon::GitFork` is new (its
   Lucide file is there already); `shown_when` `ChangesPanel::
   in_git` (rooted in a repository, kept while the next root is looked up). A pass: seats taken on the UI thread; off it `list`,
   `base`, `place`, then `read` per worktree, each answer applied as it comes, redrawn only when it differs. This window's
   statuses are read live when drawing. The state is kept by project (`Listed::main`'s path), so another worktree of the same
   project keeps it. Sizes (`disk::disk_usage`) follow the first pass, one at a time, and again after a delete, for a new
   worktree, or when the tab is shown after 10 minutes *(my call)*.
-- [ ] **Step 4: Draw it** to the mockup's sizes: group radius 12, header 36, row 48, tile 28 with the mark on its corner, inset
+- [x] **Step 4: Draw it** to the mockup's sizes: group radius 12, header 36, row 48, tile 28 with the mark on its corner, inset
   10. Colours from `UiColors` only (`side`, `card_lift`, `side_hover`, `count_inks`, `mark_ink`). The header of the section on
   top stays while its rows scroll, as Changes' does. The fold animates its height and chevron over `CHEVRON_TURN` through
   `with_animation`, so Reduce Motion draws it still. Icon buttons have tooltips; names cut at the end, whole in the tooltip.
-- [ ] **Step 5: What it does.** A tab's line: `select_tab`, or that window brought forward first (as `at_reach`). A file:
+- [x] **Step 5: What it does.** A tab's line: `select_tab`, or that window brought forward first (as `at_reach`). A file:
   `open_file_tab(⟨worktree⟩/⟨path⟩, FileMode::Diff)`; a folder entry or a deleted file as Changes handles it. New agent:
   `new_agent_like` in the focused pane with `agents.last_provider()`, else Claude *(my call)*. Terminal: `terminal_in_folder`,
   its project the worktree.
-- [ ] **Step 6: Scenes** (both themes for the first two): `worktrees`, `worktrees-open-row`, `worktrees-folded`,
+- [x] **Step 6: Scenes** (both themes for the first two): `worktrees`, `worktrees-open-row`, `worktrees-folded`,
   `worktrees-unused-open`, `worktrees-main-only`, `worktrees-reading`, `worktrees-long-names`, and in
   `right-sidebar` one not in git. Look at each picture beside the mockup.
-- [ ] **Step 7: Run** the tests and `scripts/ui-shots.sh` for these scenes and Changes' (the pill moved) → PASS, Changes'
+- [x] **Step 7: Run** the tests and `scripts/ui-shots.sh` for these scenes and Changes' (the pill moved) → PASS, Changes'
   pictures unchanged. **Step 8: Gate, commit** `feat: the Worktrees tab (M11bm)`.
 
 ### Task 4: Delete and Clean up
@@ -241,17 +241,17 @@ pub struct SavedFold { pub project: PathBuf, pub used: bool, pub unused: bool }
 usize }, Refused { at: PathBuf, words: Words } }`; `fn question(row: &Row, base: Option<&str>, size: Option<u64>) -> Question`;
 `fn clean_up(sections: &[Section]) -> Option<Question>` (none: nothing to clean, so no button); both pure.
 
-- [ ] **Step 1: Failing tests.** `delete_tests.rs`: the words for each `Block` and each `Branch`, exactly, one and many;
+- [x] **Step 1: Failing tests.** `delete_tests.rs`: the words for each `Block` and each `Branch`, exactly, one and many;
   `clean_up_takes_only_nothing_to_lose` (one with a kept default branch counts, one unread doesn't); `a_question_falls_with_
   its_row`; `a_tab_opened_meanwhile_blocks`; `a_long_delete_holds_nothing_up` (rows, folds and other deletes' questions go on;
   that row has no buttons); `clean_up_goes_on_past_a_refusal` (the refused one is named after).
-- [ ] **Step 2: Run** `cargo test -p fuxx worktrees_panel::delete` → FAIL.
-- [ ] **Step 3: Implement.** The question sits under the list, above the foot; one at a time; it falls when the panel's project
+- [x] **Step 2: Run** `cargo test -p fuxx worktrees_panel::delete` → FAIL.
+- [x] **Step 3: Implement.** The question sits under the list, above the foot; one at a time; it falls when the panel's project
   changes. Delete runs `remove` off the UI thread, one at a time, whichever panel shows; `live` takes fresh seats of every
   window on the UI thread first. A tab that opens there after that check is git's to refuse or yours to close: the row says
   `Deleting…` and offers nothing. `Refused::Blocked` asks again with the new words; `Refused::Git` shows git's own line.
-- [ ] **Step 4: Scenes** `worktrees-delete`, `worktrees-delete-files` (both themes), `worktrees-clean-up`, `worktrees-deleting`.
-- [ ] **Step 5: Run** → PASS. **Step 6: Gate, commit** `feat: delete a finished worktree, never work (M11bm)`.
+- [x] **Step 4: Scenes** `worktrees-delete`, `worktrees-delete-files` (both themes), `worktrees-clean-up`, `worktrees-deleting`.
+- [x] **Step 5: Run** → PASS. **Step 6: Gate, commit** `feat: delete a finished worktree, never work (M11bm)`.
 
 ### Task 5: Tabs stay with their project
 
@@ -262,27 +262,27 @@ usize }, Refused { at: PathBuf, words: Words } }`; `fn question(row: &Row, base:
 from `dir` to the first `.git`; none unless that is a file naming `⟨main⟩/.git/worktrees/⟨name⟩`, absolute or relative);
 `Places::project_key(&self, key: GroupKey) -> GroupKey`, the one place a worktree's folder becomes its project's.
 
-- [ ] **Step 1: Failing tests.** `home_tests.rs`: from the top and from deep inside; a relative `gitdir`;
+- [x] **Step 1: Failing tests.** `home_tests.rs`: from the top and from deep inside; a relative `gitdir`;
   `a_submodule_is_its_own_project` (`…/.git/modules/x`), a bare repository's worktree and a plain folder → none.
   `workspace_git_tests.rs` and `workspace_tests.rs`: a terminal's and an agent-only workspace's group is the main folder's;
   dragged out and back, `placed` is none again; a group closed before stays closed; `a_new_tab_still_starts_in_the_worktree`.
-- [ ] **Step 2: Run** `cargo test -p fuxx-git home_of`, `cargo test -p fuxx workspace_git` → FAIL.
-- [ ] **Step 3: Implement.** Looked up once per folder: with the saved file at launch, so groups don't jump, and off the UI
+- [x] **Step 2: Run** `cargo test -p fuxx-git home_of`, `cargo test -p fuxx workspace_git` → FAIL.
+- [x] **Step 3: Implement.** Looked up once per folder: with the saved file at launch, so groups don't jump, and off the UI
   thread for a folder first met later, then regrouped. `session.project` and a workspace's `home` keep the worktree's path.
-- [ ] **Step 4: The chip.** A row whose folder is in a linked worktree says `⟨branch icon⟩ ⟨branch⟩` in place of its title or who
+- [x] **Step 4: The chip.** A row whose folder is in a linked worktree says `⟨branch icon⟩ ⟨branch⟩` in place of its title or who
   and where; a question, a note, `not live` and `2 running` still win *(my call: a question matters more than a branch)*. The
   branch comes from `ask_branch`, for agent-only workspaces too; `Places::retain` keeps those folders.
-- [ ] **Step 5: Scene** `sidebar-worktrees` (both themes). **Step 6: Run** → PASS; the other sidebar scenes unchanged.
-- [ ] **Step 7: Gate, commit** `feat: a worktree's tabs stay in their project's group (M11bm)`.
+- [x] **Step 5: Scene** `sidebar-worktrees` (both themes). **Step 6: Run** → PASS; the other sidebar scenes unchanged.
+- [x] **Step 7: Gate, commit** `feat: a worktree's tabs stay in their project's group (M11bm)`.
 
 ### Task 6: In the real app, and closing
 
-- [ ] **Step 1: Live, in a dev build on a throwaway repository** (Claude on Haiku): Claude enters a worktree mid-conversation
+- [x] **Step 1: Live, in a dev build on a throwaway repository** (Claude on Haiku): Claude enters a worktree mid-conversation
   and its row moves there within one pass; a `claude` typed in a terminal does the same; Claude ended, its lock reads as left
   behind; delete, Clean up and each block once, with git's own list compared after; a 5 GB ignored folder deleted while the
   panel is used; 12 worktrees with the tab open for 5 minutes: fuxx's and git's CPU written down, and none with the tab closed.
-- [ ] **Step 2:** the full `scripts/ui-shots.sh`; one whole-branch review on the most capable model, given this plan's Review
+- [x] **Step 2:** the full `scripts/ui-shots.sh`; one whole-branch review on the most capable model, given this plan's Review
   Focus; one fix wave; the full screenshot run again.
-- [ ] **Step 3: Docs.** Note 123 (what was built, the measurements, "Your check"), Roadmap, Scope ("Built …"), [[11 - Features]],
+- [x] **Step 3: Docs.** Note 123 (what was built, the measurements, "Your check"), Roadmap, Scope ("Built …"), [[11 - Features]],
   `STRUCTURE.md`, Progress Log. Throwaway repositories, their sessions and pictures deleted.
-- [ ] **Step 4: Gate, commit** `docs: M11bm built`. Merge and push on your word.
+- [x] **Step 4: Gate, commit** `docs: M11bm built`. Merge and push on your word.

@@ -28,6 +28,25 @@ pub fn collapsed_keys(folders: &[PathBuf], hosts: &[String]) -> Vec<GroupKey> {
         .collect()
 }
 
+/// The closed groups once each of `before` is shown as `to` says (a worktree's folder in its project's group): one that
+/// was a group stays as it was; one that wasn't is closed when every group that went into it was.
+pub fn closed_after(
+    collapsed: &[GroupKey],
+    before: &[Option<GroupKey>],
+    to: impl Fn(&GroupKey) -> GroupKey,
+) -> Vec<GroupKey> {
+    let mut closed: Vec<GroupKey> = Vec::new();
+    for key in collapsed {
+        let project = to(key);
+        let mut into = before.iter().flatten().filter(|k| to(k) == project);
+        let stays = project == *key || into.all(|k| collapsed.contains(k));
+        if stays && !closed.contains(&project) {
+            closed.push(project);
+        }
+    }
+    closed
+}
+
 fn last_component(path: &Path) -> Option<String> {
     path.file_name().map(|n| n.to_string_lossy().into_owned())
 }

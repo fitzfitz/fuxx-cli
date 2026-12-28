@@ -250,8 +250,9 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   Chrome for Testing for your chip; the page streamed into the tab; Playwright tests can connect and run in a fuxx tab —
   was M11at). WebKit stays built in, so fuxx's download stays small. Design
   `docs/superpowers/specs/2026-12-10-agentic-browser-design.md`; Scope: [[12 - Scope]] "The agentic browser".
-- **M11bm / M11bn — The Worktrees tab** — ⬜ not started (M11bm planned 2026-12-28, waiting for your OK on the plan:
-  [[123 - Milestone 11bm - Worktrees Tab]], plan [[M11bm Plan - Worktrees Tab]], 6 tasks); **after Browser 1, before Browser 2**.
+- **M11bm / M11bn — The Worktrees tab** — 🟨 **M11bm built and reviewed 2026-12-29 on branch
+  `m11bm-worktrees-tab`, waiting for your word to merge**; M11bn not started ([[123 - Milestone 11bm - Worktrees Tab]], plan
+  [[M11bm Plan - Worktrees Tab]], 6 tasks); **after Browser 1, before Browser 2**.
   Design approved 2026-12-28 ("setuju"). A tab in the right sidebar for git projects: **M11bm** every working folder of the
   project, who works in it and what it holds that the default branch doesn't, go to it, delete a finished one, Clean up;
   **M11bn** make one and start an agent in it (its plan is written when it's next). Design

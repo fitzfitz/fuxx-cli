@@ -769,6 +769,7 @@ impl Workspace {
         }
         self.note_recent_folder(cwd, cx);
         self.sync();
+        self.look_up_homes(cx);
         self.save();
         cx.notify();
         Some(opened.tab)
@@ -2014,11 +2015,8 @@ impl Workspace {
 
 /// Every window's agent tabs.
 pub(crate) fn agent_tabs_everywhere(cx: &App) -> Vec<Entity<AgentTab>> {
-    let windows = cx.windows().into_iter();
-    windows
-        .filter_map(|w| w.downcast::<Workspace>())
-        .filter_map(|w| w.read(cx).ok())
-        .flat_map(Workspace::agent_views)
+    crate::workspace_sessions::every_workspace(None, cx)
+        .flat_map(|(_, w)| w.agent_views())
         .cloned()
         .collect()
 }
