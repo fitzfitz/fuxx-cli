@@ -11,7 +11,7 @@ words: "nambah tab baru lagi khusus untuk worktree yang dibuat di project yang l
 
 - Design: `docs/superpowers/specs/2026-12-28-worktrees-tab-design.md` (Part 1); mockup `mockups/worktrees-tab.html`
 - Plan: [[M11bm Plan - Worktrees Tab]] (6 tasks)
-- Before it: [[122 - Milestone Browser 1 - Point, Box and Ask]]. Next: M11bn (make a worktree and start an agent in it).
+- Before it: [[122 - Milestone Browser 1 - Point, Box and Ask]]. Next: [[124 - Milestone 11bn - New Worktree]].
   Builds on [[112 - Milestone 11be - Disk Footprint]].
 
 ## What it is

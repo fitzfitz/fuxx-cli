@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-29):** **M11bm merged to master and pushed** (your "yes, merge dan push") as `6393f671`; the merged tree
+- **Latest (2026-12-29):** **M11bn (make a worktree and start an agent in it) planned** (note 124, 5 tasks). Nothing built:
+  waiting for your OK on the plan.
+- **Before (2026-12-29):** **M11bm merged to master and pushed** (your "yes, merge dan push") as `6393f671`; the merged tree
   is the one the gate passed on, suite 4787/4787; not released. Your check on the Mac still open (note 123 "Your check").
   Next: M11bn, on your word.
 - **Before (2026-12-29):** **M11bm (the Worktrees tab) built and reviewed** on branch `m11bm-worktrees-tab`: every working
@@ -286,6 +288,16 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-29 — M11bn planned: a new worktree from the tab
+
+- The plan for Part 2 of the Worktrees design (note 124, 5 tasks): what is copied, making one or nothing, the form, what opens in
+  it, the real app. The local branch `m11bm-worktrees-tab` is deleted; it was merged.
+- **Learned:** when `git worktree add -b` fails, git takes the folder back and leaves the new branch. A failing `post-checkout`
+  hook leaves both. So fuxx makes the branch itself first, create-only, and knows what is its own to take back.
+- **Learned:** a plain `.env` in `.worktreeinclude` also matches inside `node_modules`; Claude Code doesn't go in there, and
+  fuxx won't either.
+- Next: your OK on the plan, then building it.
 
 ### 2026-12-29 — M11bm merged to master and pushed
 
