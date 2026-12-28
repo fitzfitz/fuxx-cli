@@ -39,6 +39,11 @@ fn no_browser(session: u64) -> ApiError {
     ))
 }
 
+/// The page has no comment `number`.
+fn no_comment(number: u32) -> ApiError {
+    ApiError::not_found(format!("no comment {number} on this page"))
+}
+
 /// A page's own error as the reply's: a time limit passed is `timeout`, the rest `refused`.
 fn page_error(message: String) -> ApiError {
     if message.starts_with("the page didn't answer") {
@@ -51,7 +56,7 @@ fn page_error(message: String) -> ApiError {
 impl Workspace {
     /// A `browser.*` request for the target session (by default the caller's), on its
     /// workspace's browser tab (`agent_place`). Bad parameters and a workspace with no browser
-    /// tab are answered now, as are `url` and `close`; the rest (`None`) reply to `conn` from a
+    /// tab are answered now, as are `url`, `close` and `comments`; the rest (`None`) reply to `conn` from a
     /// GPUI task once the page has loaded or answered.
     pub(crate) fn browser_request(
         &mut self,
@@ -99,6 +104,9 @@ impl Workspace {
                 self.close_browser_tab(tab, window, cx);
                 return Ok(Some(json!({})));
             }
+            BrowserCommand::Comments { resolve } => {
+                return self.page_comments(tab, *resolve, cx).map(Some);
+            }
             _ => {}
         }
         let (conn, id) = (conn.clone(), request.id);
@@ -114,6 +122,24 @@ impl Workspace {
         })
         .detach();
         Ok(None)
+    }
+
+    /// The unsent comments of the page browser tab `tab` shows, once `resolve` is taken away.
+    fn page_comments(
+        &self,
+        tab: TabId,
+        resolve: Option<u32>,
+        cx: &mut App,
+    ) -> Result<Value, ApiError> {
+        let view = self
+            .browser_tab(tab)
+            .ok_or_else(|| ApiError::refused(CLOSED))?;
+        if let Some(number) = resolve
+            && !view.update(cx, |view, cx| view.resolve(number, cx))
+        {
+            return Err(no_comment(number));
+        }
+        Ok(json!({ "comments": view.read(cx).listed() }))
     }
 
     /// Browser tab `tab`'s page, if it has one.
@@ -133,7 +159,7 @@ struct TabPage {
 }
 
 impl TabPage {
-    /// `command`'s reply (`url` and `close` are answered before any task).
+    /// `command`'s reply (`url`, `close` and `comments` are answered before any task).
     async fn run(&self, command: BrowserCommand, cx: &mut AsyncApp) -> Result<Value, ApiError> {
         match command {
             // `browser_request` has started the load.
@@ -178,7 +204,7 @@ impl TabPage {
                 self.shows(cx, &check, limit).await
             }
             BrowserCommand::Screenshot { path } => self.screenshot(cx, path).await,
-            BrowserCommand::Url | BrowserCommand::Close => {
+            BrowserCommand::Url | BrowserCommand::Close | BrowserCommand::Comments { .. } => {
                 unreachable!("answered in browser_request")
             }
         }

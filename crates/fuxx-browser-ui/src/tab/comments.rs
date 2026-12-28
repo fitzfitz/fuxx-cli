@@ -5,7 +5,7 @@
 use gpui::Context;
 use serde_json::{Value, json};
 
-use fuxx_browser::comments::{Comment, Comments, Place, message, page_key};
+use fuxx_browser::comments::{Comment, Comments, Listed, Place, message, page_key};
 use fuxx_browser::message::PagePart;
 use fuxx_browser::pick::{self, Card, Does, Picked};
 use fuxx_workspace::model::TabId;
@@ -55,6 +55,23 @@ impl BrowserTab {
     /// The unsent comments of the page it shows.
     pub fn comments(&self) -> &[Comment] {
         self.notes.kept.on(&page_key(&self.shown.url))
+    }
+
+    /// The same, as an agent reads them.
+    pub fn listed(&self) -> Vec<Listed> {
+        let page = page_key(&self.shown.url);
+        let kept = self.notes.kept.on(&page).iter();
+        kept.map(|c| Listed::of(c, &page)).collect()
+    }
+
+    /// Comment `number` of the page it shows is done, as an agent says: it goes, and its marker. Whether there was one.
+    pub fn resolve(&mut self, number: u32, cx: &mut Context<Self>) -> bool {
+        let page = page_key(&self.shown.url);
+        let was = self.notes.kept.remove(&page, number);
+        if was {
+            self.show_kept(false, cx);
+        }
+        was
     }
 
     /// Comment was pressed: its card is open on `picked`.

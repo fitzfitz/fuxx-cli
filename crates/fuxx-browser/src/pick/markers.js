@@ -36,6 +36,8 @@
       e.className = 'marker';
       markers.set(number, e);
     }
+    // Its comment was resolved meanwhile.
+    if (card && card.was && !now.has(card.number)) { card = null; endCard(); }
     if (card) showCard();
     sync();
   };

@@ -240,6 +240,32 @@ pub(super) async fn steps(
             .await?;
         }
     }
+    // Another, resolved by an agent while its card is open: both go.
+    toggle(cx)?;
+    t.until("picking starts again", |s| s["picking"] == json!(true))
+        .await?;
+    t.p.click(70.0, 25.0, NSEventModifierFlags::empty())?;
+    t.press("Comment").await?;
+    t.until("the card opens again", |s| s["card"].is_object())
+        .await?;
+    t.write("hi")?;
+    t.press("Add").await?;
+    t.until("it is kept", |s| {
+        s["card"].is_null() && s["kept"] == json!(1)
+    })
+    .await?;
+    t.press("2").await?;
+    t.until("its card opens", |s| s["card"]["words"] == json!("hi"))
+        .await?;
+    let was = cx.update(|cx| t.tab.update(cx, |tab, cx| tab.resolve(2, cx)));
+    check(was, "a_resolved_one_goes", &"there is no comment 2")?;
+    t.until("a_resolved_one_goes", |s| {
+        s["card"].is_null() && s["kept"] == json!(0)
+    })
+    .await?;
+    toggle(cx)?;
+    t.until("picking ends again", |s| s["picking"] == json!(false))
+        .await?;
     let left =
         t.p.eval("document.querySelectorAll('fuxx-pick').length")
             .await?;

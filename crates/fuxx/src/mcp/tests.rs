@@ -33,7 +33,7 @@ fn initialize_and_list_tools() {
         .iter()
         .map(|t| t["name"].as_str().unwrap().to_string())
         .collect();
-    assert_eq!(names.len(), 27);
+    assert_eq!(names.len(), 28);
     assert!(names.contains(&"answer".to_string()) && names.contains(&"wait".to_string()));
 }
 
@@ -308,8 +308,13 @@ fn mcp_browser_tools_map() {
         ("browser_back", serde_json::json!({}), "browser.back"),
         ("browser_reload", serde_json::json!({}), "browser.reload"),
         ("browser_close", serde_json::json!({}), "browser.close"),
+        (
+            "browser_comments",
+            serde_json::json!({"resolve": 3}),
+            "browser.comments",
+        ),
     ];
-    assert_eq!(cases.len(), 13);
+    assert_eq!(cases.len(), 14);
     for (name, args, method) in cases {
         assert!(listed.contains(&name.to_string()), "{name} isn't listed");
         let tool = schema(name);

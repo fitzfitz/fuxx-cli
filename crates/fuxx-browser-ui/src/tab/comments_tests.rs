@@ -185,3 +185,16 @@ fn a_card_let_go_of_leaves_nothing() {
     card(&tab, "add", "late", None, Some(7), &mut cx);
     assert!(kept(&tab, &mut cx).is_empty() && handed.borrow().is_empty());
 }
+
+#[test]
+fn a_resolved_comment_is_gone_and_an_unknown_one_said() {
+    let mut cx = TestAppContext::single();
+    let (tab, _) = tab(&mut cx);
+    add(&tab, "a", "one", &mut cx);
+    add(&tab, "b", "two", &mut cx);
+    let resolve = |number, cx: &mut TestAppContext| tab.update(cx, |t, cx| t.resolve(number, cx));
+    assert!(resolve(1, &mut cx));
+    assert_eq!(kept(&tab, &mut cx), [(2, "two".to_string())]);
+    assert!(!resolve(1, &mut cx), "there is none any more");
+    assert_eq!(kept(&tab, &mut cx), [(2, "two".to_string())]);
+}

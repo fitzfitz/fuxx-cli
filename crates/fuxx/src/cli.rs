@@ -6,6 +6,7 @@ use std::collections::{HashMap, HashSet};
 use serde_json::{Map, Value, json};
 
 use fuxx_base::text::plain_text;
+use fuxx_browser::comments::render_list;
 use fuxx_browser::scripts::render_outline;
 use fuxx_term::keys::key_bytes;
 use fuxx_wire::scripting::Request;
@@ -91,6 +92,8 @@ usage: fuxx [command]   (no command opens the app)
                                        until the page shows it (default 30 s, max 300)
   browser screenshot [PATH]            save a PNG of the page (default: a temp file); prints the path
   browser back | reload | close        go back, reload, or close the browser tab
+  browser comments [--resolve N]       the comments you left on the page and haven't sent; --resolve
+                                       takes comment N away (it is done)
        Every browser command takes --session TARGET (default: your session).
   link open URL                        open URL as a clicked link in your terminal or agent tab
                                        would (\"Open links in\"); returns at once. The open,
@@ -150,12 +153,14 @@ const BROWSER_COMMANDS: &[(&str, &str)] = &[
     ("browser back", "browser.back"),
     ("browser reload", "browser.reload"),
     ("browser close", "browser.close"),
+    ("browser comments", "browser.comments"),
 ];
 
 /// The flags a command accepts: (takes a value, switches).
 fn flag_spec(cmd: &str) -> (&'static [&'static str], &'static [&'static str]) {
     match cmd {
         "browser wait" => (&["session", "text", "selector", "timeout"], &[]),
+        "browser comments" => (&["session", "resolve"], &[]),
         browser if browser.starts_with("browser ") => (&["session"], &[]),
         "new" => (
             &["folder", "preset", "run", "name", "split", "of", "ssh"],
@@ -268,7 +273,7 @@ fn parse_browser(args: &[String], caller: Option<u64>) -> Result<Cli, String> {
         return Err(usage_err(
             "browser",
             "needs a command: open, snapshot, click, fill, press, read, eval, wait, \
-             screenshot, url, back, reload or close",
+             screenshot, url, back, reload, close or comments",
         ));
     };
     let Some(&(cmd, method)) = BROWSER_COMMANDS
@@ -322,6 +327,14 @@ fn parse_browser(args: &[String], caller: Option<u64>) -> Result<Cli, String> {
             }
             if let Some(t) = a.val("timeout") {
                 params.insert("timeout_ms".into(), json!(timeout_ms(cmd, t)?));
+            }
+        }
+        "browser comments" => {
+            take(&[], &[])?;
+            if let Some(n) = a.val("resolve") {
+                let number: u32 = (n.parse())
+                    .map_err(|_| usage_err(cmd, "--resolve needs a comment's number"))?;
+                params.insert("resolve".into(), json!(number));
             }
         }
         _ => take(&[], &[])?,
@@ -780,6 +793,10 @@ pub fn render(command: &str, result: &Value, json: bool) -> String {
             &serde_json::to_string_pretty(&result["value"])
                 .expect("a JSON value always serializes"),
         ),
+        "browser comments" => match serde_json::from_value(result["comments"].clone()) {
+            Ok::<Vec<_>, _>(comments) => plain_text(&render_list(&comments)),
+            Err(_) => result.to_string(),
+        },
         "browser screenshot" => str_of(result, "path").unwrap_or_default().to_string(),
         "ls" => {
             let list = result.get("sessions").unwrap_or(result);

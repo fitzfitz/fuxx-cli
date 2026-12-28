@@ -151,20 +151,24 @@ pub fn page_key(url: &str) -> String {
     }
 }
 
+/// What you want done, and your words.
+fn said(intent: Intent, words: &str) -> String {
+    match words.trim() {
+        "" => intent.word().to_string(),
+        words => format!("{}: {words}", intent.word()),
+    }
+}
+
 /// What is sent for `comments`: your words, and the part of the page each is on. Several are numbered, and each part and
 /// its picture carry their comment's number.
 pub fn message(comments: &[&Comment]) -> (String, Vec<PagePart>) {
-    let said = |c: &Comment| match c.words.trim() {
-        "" => c.intent.word().to_string(),
-        words => format!("{}: {words}", c.intent.word()),
-    };
     if let [only] = comments {
-        return (said(only), vec![only.part.clone()]);
+        return (said(only.intent, &only.words), vec![only.part.clone()]);
     }
     let numbered = || (1..).zip(comments);
     // A second line of yours stays under its number.
     let lines: Vec<String> = numbered()
-        .map(|(n, c)| format!("{n}. {}", said(c).replace('\n', "\n   ")))
+        .map(|(n, c)| format!("{n}. {}", said(c.intent, &c.words).replace('\n', "\n   ")))
         .collect();
     let parts = numbered().map(|(n, c)| PagePart {
         label: format!("{n} · {}", c.part.label),
@@ -172,6 +176,41 @@ pub fn message(comments: &[&Comment]) -> (String, Vec<PagePart>) {
         png: c.part.png.clone(),
     });
     (lines.join("\n"), parts.collect())
+}
+
+/// A comment as an agent reads it (`browser.comments`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Listed {
+    pub number: u32,
+    pub intent: Intent,
+    pub words: String,
+    pub page: String,
+    /// What it is on, as the page has it.
+    pub text: String,
+}
+
+impl Listed {
+    pub fn of(comment: &Comment, page: &str) -> Listed {
+        Listed {
+            number: comment.number,
+            intent: comment.intent,
+            words: comment.words.clone(),
+            page: page.to_string(),
+            text: comment.part.text.clone(),
+        }
+    }
+}
+
+/// `comments` as `fuxx browser comments` prints them.
+pub fn render_list(comments: &[Listed]) -> String {
+    if comments.is_empty() {
+        return "no comments on this page".to_string();
+    }
+    let lines = comments.iter().map(|c| {
+        let said = said(c.intent, &c.words);
+        format!("{}. {said}\n{}", c.number, c.text).replace('\n', "\n   ")
+    });
+    lines.collect::<Vec<_>>().join("\n")
 }
 
 #[cfg(test)]

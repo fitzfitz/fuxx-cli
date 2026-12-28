@@ -49,6 +49,10 @@ pub enum BrowserCommand {
     Back,
     Reload,
     Close,
+    /// The comments of the page shown, after `resolve` is taken away.
+    Comments {
+        resolve: Option<u32>,
+    },
 }
 
 impl BrowserCommand {
@@ -76,12 +80,26 @@ impl BrowserCommand {
             "browser.back" => Self::Back,
             "browser.reload" => Self::Reload,
             "browser.close" => Self::Close,
+            "browser.comments" => Self::Comments {
+                resolve: comment_number(p)?,
+            },
             other => {
                 return Err(ApiError::unknown_method(format!(
                     "unknown method \"{other}\" (see system.version)"
                 )));
             }
         })
+    }
+}
+
+/// `browser.comments`' `resolve`: the number of the comment that is done, if one is.
+fn comment_number(p: &Value) -> Result<Option<u32>, ApiError> {
+    match p.get("resolve") {
+        None | Some(Value::Null) => Ok(None),
+        Some(number) => (number.as_u64())
+            .and_then(|n| u32::try_from(n).ok())
+            .map(Some)
+            .ok_or_else(|| ApiError::bad_request("resolve must be a comment's number")),
     }
 }
 
