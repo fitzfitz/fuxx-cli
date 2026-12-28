@@ -31,7 +31,9 @@ fuxx-cli/
 ├── crates/fuxx-wire/     Arch 2a · the scripting socket's protocol and events, the daemon's frames, private sockets
 ├── crates/fuxx-text/     Arch 2a · syntax colours, colour maths, diffs, the row map, outlines, fuzzy matching, the edit
 │                         ledger, Markdown (agent subset, reader, Mermaid blocks)
-├── crates/fuxx-git/      Arch 2a · the capped git runner, status, staging, commits, branches, sync, the history graph
+├── crates/fuxx-git/      Arch 2a · the capped git runner, status, staging, commits, branches, sync, the history graph,
+│                         worktrees/ (M11bm: list, read what one holds, judge what may go, remove, the only code that
+│                         deletes one, home: a folder's project)
 ├── crates/fuxx-term/     Arch 2b · the terminal core: terminal/ (TerminalCore, io, the daemon replica, screen), grid,
 │                         colours (TermColors), pty, scanners (detector, shell marks, shell integration), blocks/,
 │                         command names, status, the VT snapshot, process facts, keys/mouse/links, the background
@@ -270,6 +272,8 @@ src/
 ├── status_bar/          M11i · the status bar: a list of items (Arch 3c: `resources_item`, `usage_item`, `ports_item`, `update_item`) with their popovers and watches, fitted by one rule (`fuxx_workspace::status::fit`)
 ├── diff_view.rs          M11h · a file's whole diff against the last commit as rows, the dimmed inks, the copy (pure)
 ├── changes_panel.rs      M11h · the right sidebar's Changes panel: files changed since the last commit, counts, click → diff
+├── worktrees_panel/      M11bm · the right sidebar's Worktrees panel: refresh (one pass at a time), seats (which tab works where), rows (the words), view, row_view, detail, buttons, question_view; delete (the questions, Clean up), delete_run (lets them go one by one), actions, shots
+├── workspace_homes.rs    M11bm · a worktree's tabs in their project's sidebar group: which folders are worktrees, looked up off the UI thread; the row's branch
 ├── activity.rs           M11h · each terminal's activity log: status changes, notes, progress (in memory, last 200; pure)
 ├── activity_panel.rs     M11h · the right sidebar's Activity panel: header, the waiting question, the timeline
 ├── file_tab.rs           M11g · read-only file tabs: colours, line numbers, change bars, live reload, find, selection, Open in Editor
@@ -327,6 +331,7 @@ src/
 │   agent tabs (M11aa onward)
 ├── providers/mod.rs      M11aa · fuxx's own event language for an agent conversation; knows no agent by name
 ├── providers/claude.rs   M11aa · Claude Code's stream-json to events and back (recorded fixtures in providers/fixtures/)
+│   └── providers/claude/worktree_lock.rs   M11bm · the lock Claude leaves on a worktree: its session, process and start
 │   └── providers/claude/activity.rs   activity view · Claude's tool calls as activities (files, `Exit code N`, tool errors)
 ├── providers/agy.rs      M11aa · Antigravity's (`agy`) stream-json to events and back
 ├── providers/protocol.rs M11av · Terminal Agentic or Native: a tab's provider id (`claude+native`), `agent-protocol`

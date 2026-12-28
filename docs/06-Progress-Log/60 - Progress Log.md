@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-28):** **Browser 1 merged to master and pushed** (your "yes") as `f7b3eb0b`, gate green on the merged
+- **Latest (2026-12-29):** **M11bm (the Worktrees tab) built and reviewed** on branch `m11bm-worktrees-tab`: every working
+  folder of a git project, who works there, what it holds; delete a finished one, never work. One review (Opus), one fix
+  pass; gate green, suite 4787/4787, screenshots 537/537. Not merged, not pushed: waiting for your word (note 123 "Your check").
+- **Before (2026-12-28):** **Browser 1 merged to master and pushed** (your "yes") as `f7b3eb0b`, gate green on the merged
   tree, suite 4614/4614; not released. Your check on the Mac still open (note 122 "Your check"). Next: M11bm, on your word.
 - **Before (2026-12-28):** **Browser 1 (point, box and ask) built and reviewed** on branch `browser1-point-box-ask`: click or
   box a part of a page, Ask puts it in your agent's box, Comment keeps notes on the page. One review (Opus), one fix pass;
@@ -280,6 +283,20 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-29 — M11bm built and reviewed: the Worktrees tab
+
+- A tab in the right sidebar for git projects: every working folder, in use or not, who works there and what it holds that
+  the default branch doesn't. Go there, start an agent or a terminal, delete a finished one, Clean up. A worktree's tabs stay
+  in their project's group on the left.
+- Tried with real Claude in a throwaway project behind a hidden window: rows follow it within one pass, and git's own list
+  agreed with every delete and every refusal.
+- The review found one critical fault: a worktree inside another one went with it, work and all. Fixed, with five more;
+  four small ones are left (note 123).
+- **Learned:** git protects a worktree's own files, not what lies in its ignored folders: another worktree there, a stash of a
+  paused rebase and files it was told to overlook all go without a word.
+- **Learned:** ask git from a folder that no delete can take away. In a bare repository the "first" worktree isn't one.
+- Next: your word to merge and push, then your check on the Mac. After it: M11bn (make a worktree and start an agent in it).
 
 ### 2026-12-28 — Browser 1 merged to master and pushed
 

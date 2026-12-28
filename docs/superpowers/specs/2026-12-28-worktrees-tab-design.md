@@ -93,6 +93,8 @@ fuxx never passes git's `--force`. It checks again at the moment of deleting, no
 | A lock fuxx can't read, or one you set yourself | Blocked, showing the lock's reason |
 | A lock left by a process that is gone | Unlocked, then handled as the rows below |
 | No branch (detached) and commits nothing else holds | Blocked |
+| Another worktree inside it (added 2026-12-29, the review) | Blocked: it would go too |
+| A merge, rebase, cherry-pick or revert half done, or a file git was told to overlook (added 2026-12-29) | Blocked |
 | A branch with commits the default branch lacks | The folder goes, **the branch stays**, and the question says so |
 | Everything already in the default branch | The folder and the branch go |
 | The default branch itself, or one another worktree has too | The folder goes, the branch stays |

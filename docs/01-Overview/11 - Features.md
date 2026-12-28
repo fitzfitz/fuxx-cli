@@ -149,6 +149,9 @@ Added 2026-11-13 by you; see [[79 - Milestone 11aa - Agent Tabs]] and [[93 - Mil
 - The right sidebar's Files, Changes (stage, revert, commit, branch bar, Graph) and Activity; read-only file tabs
   with live changes, the agent's notes, a richer code view and a Markdown reader. *(M11g–M11h, M11t–M11w, M11ac,
   M11ae–M11ai, M11aq.)*
+- The right sidebar's **Worktrees** tab, in a git project: every working folder, in use or not, which agent works there and what
+  it holds that the default branch doesn't; go to its tab, start an agent or a terminal in it, delete a finished one, Clean up.
+  Work is never deleted. A worktree's tabs stay in their project's sidebar group. *(M11bm.)*
 
 ## I. Distribution & platform
 
