@@ -8,8 +8,8 @@ use fuxx_ui::components::panel_kit::{SECTION_SIDE, TEXT, TITLE};
 use fuxx_ui::theme::{ActiveTheme, UiColors, hsla};
 use gpui::{ClickEvent, Context, Div, FontWeight, SharedString, div, prelude::*, px};
 
+use super::buttons::{button_shape, plain_button};
 use super::delete::{Question, Way, clean_up_words};
-use super::detail::{button_shape, plain_button};
 use super::rows::{Row, name};
 use super::seats::Seat;
 use crate::changes_panel::bar_inks;

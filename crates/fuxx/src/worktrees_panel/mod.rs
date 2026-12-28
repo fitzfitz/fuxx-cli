@@ -8,6 +8,7 @@
 //! Must not: judge what may be deleted, or run git's deletes itself (`fuxx_git::worktrees`).
 
 mod actions;
+mod buttons;
 mod delete;
 mod delete_run;
 mod detail;

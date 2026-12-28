@@ -1,10 +1,11 @@
 //! A repository's worktrees: listed with their locks (`list`), what each holds that nothing else does
-//! (`read`), whether one may go (`judge`) and the only code that deletes one (`remove`), M11bm; and the
+//! (`read`), whether one may go (`judge`) and the only code that deletes one (`remove`), M11bm; the project a folder's worktree belongs to (`home`); and the
 //! shorter list Storage shows (M11be). Blocking where git runs; `parse_list` and `judge` are pure.
 //!
 //! Must not: force git (it never loses work that way), delete a folder itself, or know who works in a
 //! worktree (the caller says: `Facts::used`, `Lock`).
 
+mod home;
 mod judge;
 mod list;
 mod read;
@@ -12,6 +13,7 @@ mod remove;
 
 use std::path::{Path, PathBuf};
 
+pub use home::{Home, home_of};
 pub use judge::{Block, Branch, Facts, Lock, Verdict, judge};
 pub use list::{Listed, list, parse_list};
 pub use read::{Base, Holds, Line, base, read};

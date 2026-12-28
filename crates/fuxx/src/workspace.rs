@@ -812,8 +812,9 @@ impl Workspace {
                 "[fuxx] restore: a session didn't start; its neighbours take its place in its workspace"
             );
         }
-        self.set_model(model);
+        // Before the model: a worktree's closed group goes into its project's (`know_homes`).
         self.collapsed = groups::collapsed_keys(&state.collapsed, &state.collapsed_hosts);
+        self.set_model(model);
         // The normal route, so the focused workspace's group opens.
         self.activate(window, cx);
         self.finish_restoring(window, cx);
@@ -826,6 +827,7 @@ impl Workspace {
         // Its tab ids start again at 0: a view kept under one of the old layout's would show in another tab.
         self.tab_views.clear();
         self.model.reconcile(&self.session_ids());
+        self.know_homes();
         self.sync();
     }
 
@@ -1390,7 +1392,8 @@ impl Workspace {
                 saved.ssh.as_ref().map(|t| t.host.as_str()),
                 saved.project.as_deref(),
             );
-            let at = groups::insert_index(&key_refs(&keys), key.as_ref());
+            let shown = key.clone().map(|key| self.places.project_key(key));
+            let at = groups::insert_index(&key_refs(&keys), shown.as_ref());
             let Some(opened) = self.model.new_workspace(at, data) else {
                 eprintln!("[fuxx] session: s{session_id} is already shown");
                 return false;
@@ -1431,6 +1434,7 @@ impl Workspace {
             },
         );
         self.sync();
+        self.look_up_homes(cx);
         self.emit(&Event::Opened, self.index_of(session_id));
         self.activate(window, cx);
         true
@@ -1457,7 +1461,7 @@ impl Workspace {
         let sessions = self.sessions.items();
         let groups: Vec<u64> = sessions
             .iter()
-            .filter_map(|s| s.group().map(|g| group_hash(&g)))
+            .filter_map(|s| Some(group_hash(&self.places.project_key(s.group()?))))
             .collect();
         self.marks.retain_views(|place, key| {
             if place == HEADER_MARK {
@@ -1473,16 +1477,21 @@ impl Workspace {
             self.overlay.fall();
         }
         let ids = self.session_ids();
-        self.places.retain(|id| ids.contains(&id));
+        let folders = self.tab_folders();
+        self.places.retain(|id| ids.contains(&id), &folders);
         self.programs.retain(|id| ids.contains(&id));
         // The same groups the sidebar draws (an agent-only workspace by its home folder).
         let sessions = self.sessions.items();
-        self.model.regroup(|id| {
-            sessions
-                .iter()
-                .find(|s| s.id == id)
-                .and_then(Session::group)
-        });
+        let places = &self.places;
+        self.model.regroup(
+            |id| {
+                sessions
+                    .iter()
+                    .find(|s| s.id == id)
+                    .and_then(Session::group)
+            },
+            |key| places.project_key(key),
+        );
         let order: Vec<u64> = self
             .model
             .display_order()
@@ -1569,7 +1578,11 @@ impl Workspace {
 
     /// A workspace's sidebar group (`TerminalLayout::shown_group_of`).
     pub(crate) fn workspace_group(&self, ws: WorkspaceId) -> Option<GroupKey> {
-        self.model.shown_group_of(ws, |id| self.session_group(id))
+        self.model.shown_group_of(
+            ws,
+            |id| self.session_group(id),
+            |key| self.places.project_key(key),
+        )
     }
 
     /// The group session `id` is in (its host, else its folder).
@@ -1582,8 +1595,13 @@ impl Workspace {
     }
 
     /// The group a workspace's folder (or host) puts it in, wherever a drag put it (`placed`):
-    /// its first terminal's, else the folder it remembers (`own_group`).
+    /// its first terminal's, else the folder it remembers (`own_group`); a worktree's, its project's.
     pub(crate) fn folder_group(&self, ws: WorkspaceId) -> Option<GroupKey> {
+        self.own_key(ws).map(|key| self.places.project_key(key))
+    }
+
+    /// A workspace's own folder (or host), a worktree's as it is.
+    fn own_key(&self, ws: WorkspaceId) -> Option<GroupKey> {
         let terminal = self
             .model
             .terminals(ws)
@@ -2380,7 +2398,7 @@ impl Workspace {
     /// one is there (before a tab closes, or a shell ends by itself).
     pub(crate) fn learn_home(&mut self, ws: WorkspaceId) {
         if self.model.workspace(ws).is_some_and(|w| w.home.is_none())
-            && let Some(key) = self.folder_group(ws)
+            && let Some(key) = self.own_key(ws)
         {
             self.model.set_home(ws, Some(home_of(key)));
         }

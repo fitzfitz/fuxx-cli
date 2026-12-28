@@ -15,8 +15,10 @@ use gpui::{App, Context};
 use crate::sidebar::SidebarRow;
 use crate::workspace::Workspace;
 use fuxx_git::run::{branch_at, find_git};
+use fuxx_git::worktrees::Home;
 use fuxx_term::process_cwd::process_cwd;
 use fuxx_ui::platform::reduce_motion::WindowVisible;
+use fuxx_workspace::model::groups::GroupKey;
 
 /// How often a row's folder and branch are looked up again, at most.
 pub const REFRESH: Duration = Duration::from_secs(5);
@@ -66,6 +68,8 @@ pub struct Places {
     folders: HashMap<u64, (Option<PathBuf>, Instant)>,
     /// Each folder's branch (none: not in a repo) and when it was last asked for.
     branches: HashMap<PathBuf, (Option<String>, Instant)>,
+    /// The linked worktree each folder is in, looked up once (none: in none, or not known yet).
+    homes: HashMap<PathBuf, Option<Home>>,
     /// git, once looked for (inner none: not on this Mac).
     git: Option<Option<PathBuf>>,
     /// Nothing is looked up (the UI screenshots set what they show).
@@ -120,6 +124,41 @@ impl Places {
         (folder.map(Path::to_path_buf), branch)
     }
 
+    /// The linked worktree `folder` is in, as far as looked up.
+    pub fn home_in(&self, folder: &Path) -> Option<&Home> {
+        self.homes.get(folder)?.as_ref()
+    }
+
+    /// The group `key`'s tabs are shown in: a worktree's folder is its project's.
+    pub fn project_key(&self, key: GroupKey) -> GroupKey {
+        match key {
+            GroupKey::Folder(folder) => {
+                let main = self.home_in(&folder).map(|home| home.main.clone());
+                GroupKey::Folder(main.unwrap_or(folder))
+            }
+            host => host,
+        }
+    }
+
+    /// Those of `folders` whose worktree was never looked up, each once; noted as asked.
+    pub fn unknown_homes(&mut self, folders: Vec<PathBuf>) -> Vec<PathBuf> {
+        let mut unknown = folders;
+        unknown.retain(|folder| {
+            let new = !self.frozen && !self.homes.contains_key(folder);
+            if new {
+                self.homes.insert(folder.clone(), None);
+            }
+            new
+        });
+        unknown
+    }
+
+    pub fn learn_homes(&mut self, found: Vec<(PathBuf, Home)>) {
+        for (folder, home) in found {
+            self.homes.insert(folder, Some(home));
+        }
+    }
+
     /// Whether terminal `id`'s folder is looked up `now` (its row is on screen).
     pub fn folder_due(&self, id: u64, now: Instant) -> bool {
         !self.frozen && due(self.folders.get(&id).map(|(_, at)| *at), now, true)
@@ -169,16 +208,18 @@ impl Places {
         }
     }
 
-    /// Forget terminals that are gone (by their ids still open), and the branches of folders
-    /// no terminal is in any more.
-    pub fn retain(&mut self, open: impl Fn(u64) -> bool) {
+    /// Forget terminals that are gone (by their ids still open), and what was looked up for folders
+    /// no terminal is in any more, but for those `used` otherwise (`Workspace::tab_folders`).
+    pub fn retain(&mut self, open: impl Fn(u64) -> bool, used: &[PathBuf]) {
         self.folders.retain(|id, _| open(*id));
         let held: Vec<&PathBuf> = self
             .folders
             .values()
             .filter_map(|(f, _)| f.as_ref())
+            .chain(used)
             .collect();
         self.branches.retain(|folder, _| held.contains(&folder));
+        self.homes.retain(|folder, _| held.contains(&folder));
     }
 }
 
@@ -220,7 +261,9 @@ impl Workspace {
     /// Whether the places' refresh should run: they can be seen and a place is on screen.
     fn places_wanted(&self, cx: &App) -> bool {
         self.places_seen(cx)
-            && (!self.place_subjects().is_empty() || self.right_sidebar.followed_agent.is_some())
+            && (!self.place_subjects().is_empty()
+                || self.right_sidebar.followed_agent.is_some()
+                || !self.worktree_rows().is_empty())
     }
 
     /// Look up again, where due (`due`), the place of each terminal whose place is on screen
@@ -272,6 +315,11 @@ impl Workspace {
         {
             self.ask_branch_at(folder, now, cx);
         }
+        // The rows in worktrees, those with only an agent tab too: they say their branch.
+        for folder in self.worktree_rows() {
+            self.ask_branch_at(folder, now, cx);
+        }
+        self.look_up_homes(cx);
         changed
     }
 

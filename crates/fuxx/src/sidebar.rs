@@ -114,6 +114,8 @@ pub struct WorkspaceFacts<'a> {
     pub who: Who,
     /// An SSH workspace's host: line two's where.
     pub ssh_host: Option<&'a str>,
+    /// The branch of the linked worktree it is in (M11bm).
+    pub branch: Option<&'a str>,
 }
 
 /// Who is in front in a workspace (M11al §2.4): an agent (its provider's glyph and name), else
@@ -298,7 +300,7 @@ pub struct WorkspaceRow {
     pub pinned: bool,
     /// One of its agent tabs is reached from Telegram: a ✈.
     pub flying: bool,
-    /// Where it is: the folder (the branch no longer shows in a row; it is on the Changes
+    /// Where it is: the folder (its branch shows only in a linked worktree; it is on the Changes
     /// tab's bar and the status bar).
     pub folder: Option<String>,
     /// A program other than the shell runs in its subject: idle, its mark is a filled dot, not
@@ -309,6 +311,8 @@ pub struct WorkspaceRow {
     /// Who is in front, and where (`where_of`): line two's words (M11al §2.4).
     pub who: Who,
     pub place: Option<String>,
+    /// In a linked worktree: its branch.
+    pub branch: Option<String>,
 }
 
 /// The line under a workspace's name.
@@ -394,6 +398,7 @@ pub fn rows(
                     title: session_words::extra_title(s.label, s.title).map(String::from),
                     who: s.who.clone(),
                     place: where_of(s),
+                    branch: s.branch.map(String::from),
                 })
             }
         })
@@ -462,6 +467,8 @@ pub enum LineTwo {
     Note(String),
     /// A finished agent tab's "2 running" (M11bl).
     Running(usize),
+    /// The branch of the linked worktree it is in (M11bm).
+    Branch(String),
     /// The program's own title (M11r).
     Title(String),
     /// Nothing else to say: who is in front and where (M11al §2.4; it replaced the place, the
@@ -471,7 +478,7 @@ pub enum LineTwo {
 
 /// What a row shows under its name (M11i), the first that applies: "not live" for a lost
 /// background session; waiting, "Needs input" and its question; a script's note; what a
-/// finished agent still runs (M11bl); the program's own title; else who is in front and where (M11al).
+/// finished agent still runs (M11bl); in a linked worktree, its branch (M11bm); the program's own title; else who is in front and where (M11al).
 pub fn line_two(row: &WorkspaceRow) -> Option<LineTwo> {
     Some(match &row.sub {
         Some(Sub::NotLive) => LineTwo::NotLive,
@@ -479,9 +486,10 @@ pub fn line_two(row: &WorkspaceRow) -> Option<LineTwo> {
         Some(Sub::NeedsInput) => LineTwo::Waiting(None),
         Some(Sub::Note(note)) => LineTwo::Note(note.clone()),
         Some(Sub::Running(n)) => LineTwo::Running(*n),
-        None => match &row.title {
-            Some(title) => LineTwo::Title(title.clone()),
-            None => LineTwo::WhoWhere {
+        None => match (&row.branch, &row.title) {
+            (Some(branch), _) => LineTwo::Branch(branch.clone()),
+            (None, Some(title)) => LineTwo::Title(title.clone()),
+            (None, None) => LineTwo::WhoWhere {
                 who: row.who.clone(),
                 place: row.place.clone(),
             },
@@ -547,7 +555,7 @@ pub fn place_lines(row: &WorkspaceRow) -> Vec<String> {
         None => return Vec::new(),
         Some(LineTwo::NotLive) => NOT_LIVE.to_string(),
         Some(LineTwo::Waiting(q)) => q.unwrap_or_else(|| NEEDS_INPUT.into()),
-        Some(LineTwo::Note(t) | LineTwo::Title(t)) => t,
+        Some(LineTwo::Note(t) | LineTwo::Branch(t) | LineTwo::Title(t)) => t,
         Some(LineTwo::Running(n)) => running_words(n),
         Some(LineTwo::WhoWhere { who, place }) => who_where(&who, place.as_deref()),
     };
@@ -878,6 +886,8 @@ const PIN: &str = "📌";
 /// the other (M11i).
 const NEEDS_INPUT: &str = "Needs input";
 const NOT_LIVE: &str = "not live";
+/// The branch icon of a row in a worktree.
+const BRANCH_MARK: f32 = 11.0;
 /// A waiting row's button to its terminal (M11r).
 const OPEN: &str = "Open";
 /// The search button above the list (M11r): its height, words and keys.
@@ -1357,6 +1367,7 @@ impl Workspace {
                         .and_then(|id| items.iter().find(|s| s.id == id))
                         .and_then(|s| s.ssh.as_ref())
                         .map(|ssh| ssh.host.as_str()),
+                    branch: self.worktree_branch(ws),
                 }
             })
             .collect();
@@ -2128,6 +2139,13 @@ impl Workspace {
                 }),
             LineTwo::Note(note) => under().child(text(note, ui.text_faint)),
             LineTwo::Running(n) => under().child(text(running_words(n), ui.text_faint)),
+            LineTwo::Branch(branch) => under()
+                .gap(px(3.0))
+                .child(
+                    fuxx_ui::icons::glyph_sized(Icon::Branch, ui.text_faint, BRANCH_MARK)
+                        .flex_none(),
+                )
+                .child(text(branch, ui.text_faint)),
             LineTwo::Title(title) => under().child(text(title, ui.text_faint)),
             // Who is in front and where (M11al §2.4), cut at its end.
             // An agent's mark before its name (the icons chore), else its glyph.

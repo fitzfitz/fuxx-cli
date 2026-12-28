@@ -118,15 +118,20 @@ pub trait TerminalLayout {
         status: impl Fn(u64) -> Status,
     ) -> Option<(u64, Status)>;
     /// The group the sidebar shows workspace `ws` in: where a drag put it, else its own (`own_group`: its first
-    /// terminal's, by `terminal_group`, else its home).
+    /// terminal's, by `terminal_group`, else its home), as `project` shows it (a worktree's folder in its project's).
     fn shown_group_of(
         &self,
         ws: WorkspaceId,
         terminal_group: impl Fn(u64) -> Option<GroupKey>,
+        project: impl Fn(GroupKey) -> GroupKey,
     ) -> Option<GroupKey>;
     /// `group_together` by the groups the sidebar shows (`shown_group_of`), so an agent-only workspace stays in its
     /// home folder's run. True when something moved.
-    fn regroup(&mut self, terminal_group: impl Fn(u64) -> Option<GroupKey>) -> bool;
+    fn regroup(
+        &mut self,
+        terminal_group: impl Fn(u64) -> Option<GroupKey>,
+        project: impl Fn(GroupKey) -> GroupKey,
+    ) -> bool;
 }
 
 impl TerminalLayout for Model {
@@ -189,17 +194,22 @@ impl TerminalLayout for Model {
         &self,
         ws: WorkspaceId,
         terminal_group: impl Fn(u64) -> Option<GroupKey>,
+        project: impl Fn(GroupKey) -> GroupKey,
     ) -> Option<GroupKey> {
         let w = self.workspace(ws)?;
         let terminal = self.terminals(ws).first().and_then(|&t| terminal_group(t));
-        shown_group(w.placed.as_ref(), own_group(terminal, w.home.as_ref()))
+        shown_group(w.placed.as_ref(), own_group(terminal, w.home.as_ref())).map(project)
     }
 
-    fn regroup(&mut self, terminal_group: impl Fn(u64) -> Option<GroupKey>) -> bool {
+    fn regroup(
+        &mut self,
+        terminal_group: impl Fn(u64) -> Option<GroupKey>,
+        project: impl Fn(GroupKey) -> GroupKey,
+    ) -> bool {
         let shown: Vec<(WorkspaceId, Option<GroupKey>)> = self
             .workspaces()
             .iter()
-            .map(|w| (w.id, self.shown_group_of(w.id, &terminal_group)))
+            .map(|w| (w.id, self.shown_group_of(w.id, &terminal_group, &project)))
             .collect();
         self.group_together(|w| {
             shown

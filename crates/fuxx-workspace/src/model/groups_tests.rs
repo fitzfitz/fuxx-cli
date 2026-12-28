@@ -1,3 +1,5 @@
+use std::slice::from_ref;
+
 use super::*;
 
 fn folder(path: &str) -> GroupKey {
@@ -116,4 +118,34 @@ fn groups_key_by_folder_or_host() {
         collapsed_keys(&[PathBuf::from("/w/work/api")], &["devbox".to_string()]),
         vec![api, dev]
     );
+}
+
+#[test]
+fn a_group_closed_before_stays_closed() {
+    let (app, web) = (folder("/app"), folder("/web"));
+    let (one, two) = (folder("/wt/one"), folder("/wt/two"));
+    let to = |key: &GroupKey| match key {
+        GroupKey::Folder(p) if p.starts_with("/wt") => folder("/app"),
+        key => key.clone(),
+    };
+    let before = |keys: &[&GroupKey]| -> Vec<Option<GroupKey>> {
+        keys.iter()
+            .map(|k| Some((*k).clone()))
+            .chain([None])
+            .collect()
+    };
+    let all = before(&[&app, &one, &web]);
+    // The project's own group keeps how it was, whatever its worktrees' were.
+    assert_eq!(closed_after(from_ref(&app), &all, to), from_ref(&app));
+    assert_eq!(closed_after(from_ref(&one), &all, to), []);
+    let both = [web.clone(), one.clone(), app.clone()];
+    assert_eq!(closed_after(&both, &all, to), [web.clone(), app.clone()]);
+    // It had none: closed only if every one of its worktrees' was.
+    let all = before(&[&one, &two, &one, &web]);
+    let closed = [one.clone(), two.clone()];
+    assert_eq!(closed_after(&closed, &all, to), from_ref(&app));
+    assert_eq!(closed_after(&closed[..1], &all, to), []);
+    // Nothing moves: nothing changes.
+    let same = |key: &GroupKey| key.clone();
+    assert_eq!(closed_after(&closed, &all, same), closed);
 }

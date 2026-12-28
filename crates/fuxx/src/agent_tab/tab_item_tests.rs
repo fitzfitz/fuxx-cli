@@ -187,12 +187,48 @@ fn an_agent_only_workspace_is_regrouped_with_its_home_folder() {
         _ => None,
     };
     assert_eq!(
-        m.shown_group_of(agent_a, folder),
+        m.shown_group_of(agent_a, folder, |key| key),
         Some(groups::GroupKey::Folder("/x/a".into()))
     );
-    assert!(m.regroup(folder));
+    assert!(m.regroup(folder, |key| key));
     let order: Vec<_> = m.workspaces().iter().map(|w| w.id).collect();
     assert_eq!(order, [lone, agent_a, term_a, agent_b, term_b]);
+    ok(&m);
+}
+
+/// M11bm: a terminal and an agent-only workspace in worktrees are shown with their project; what they remember stays.
+#[test]
+fn a_worktree_s_workspaces_are_in_their_project_s_group() {
+    let app = || groups::GroupKey::Folder("/app".into());
+    let project = |key| match key {
+        groups::GroupKey::Folder(p) if p.starts_with("/wt") => app(),
+        key => key,
+    };
+    let mut m = Model::new();
+    let main = m.new_workspace(0, term(1)).unwrap().workspace;
+    let web = m.new_workspace(1, term(2)).unwrap().workspace;
+    let shell = m.new_workspace(2, term(3)).unwrap().workspace;
+    let lone = m.new_workspace(3, agent(Some("a"), None)).unwrap();
+    let home = Placed::Folder("/wt/two".into());
+    m.set_home(lone.workspace, Some(home.clone()));
+    let folder = |id: u64| {
+        let at = ["/app", "/web", "/wt/one"][id as usize - 1];
+        Some(groups::GroupKey::Folder(at.into()))
+    };
+    for ws in [main, shell, lone.workspace] {
+        assert_eq!(m.shown_group_of(ws, folder, project), Some(app()));
+    }
+    assert!(m.regroup(folder, project));
+    let order: Vec<_> = m.workspaces().iter().map(|w| w.id).collect();
+    assert_eq!(order, [main, shell, lone.workspace, web]);
+    assert_eq!(
+        m.workspace(lone.workspace).unwrap().home,
+        Some(home.clone())
+    );
+
+    // Dragged there before its group was the project's.
+    m.set_placed(web, Some(home));
+    assert_eq!(m.shown_group_of(web, folder, project), Some(app()));
     ok(&m);
 }
 

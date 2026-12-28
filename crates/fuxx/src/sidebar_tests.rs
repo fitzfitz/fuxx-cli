@@ -47,6 +47,7 @@ fn facts(
         working: false,
         who: Who::Shell("zsh".into()),
         ssh_host: None,
+        branch: None,
     }
 }
 
@@ -1535,4 +1536,37 @@ fn a_grouped_row_with_nothing_else_to_say_shows_where_it_is() {
     assert_eq!(line(Status::Done, Some("~/api")), at(Some("api")));
     assert_eq!(line(Status::Working, Some("~/api/src")), at(Some("src")));
     assert_eq!(line(Status::Idle, None), at(None));
+}
+
+/// M11bm: in a worktree a row says its branch over its title and who and where; what is asked of you still wins.
+#[test]
+fn a_row_in_a_worktree_says_its_branch() {
+    let t0 = Instant::now();
+    let label: SharedString = "codex".into();
+    let row = |f: WorkspaceFacts| session(&rows(&[f], &[], None, &[], t0)[0]).clone();
+    let there = |status| WorkspaceFacts {
+        title: Some("vim"),
+        branch: Some("fix-login"),
+        ..facts(&label, status, t0, None)
+    };
+    let line = |f| line_two(&row(f));
+    let branch = Some(LineTwo::Branch("fix-login".into()));
+    assert_eq!(line(there(Status::Idle)), branch);
+    assert_eq!(place_lines(&row(there(Status::Working))), ["fix-login"]);
+    assert_eq!(line(there(Status::Waiting)), Some(LineTwo::Waiting(None)));
+    let lost = WorkspaceFacts {
+        lost: true,
+        ..there(Status::Idle)
+    };
+    assert_eq!(line(lost), Some(LineTwo::NotLive));
+    let noted = WorkspaceFacts {
+        note: Some("3 of 7"),
+        ..there(Status::Working)
+    };
+    assert_eq!(line(noted), Some(LineTwo::Note("3 of 7".into())));
+    let running = WorkspaceFacts {
+        still: 2,
+        ..there(Status::Done)
+    };
+    assert_eq!(line(running), Some(LineTwo::Running(2)));
 }

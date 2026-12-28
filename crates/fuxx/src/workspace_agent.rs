@@ -769,6 +769,7 @@ impl Workspace {
         }
         self.note_recent_folder(cwd, cx);
         self.sync();
+        self.look_up_homes(cx);
         self.save();
         cx.notify();
         Some(opened.tab)
