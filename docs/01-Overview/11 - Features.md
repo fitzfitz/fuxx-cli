@@ -151,7 +151,9 @@ Added 2026-11-13 by you; see [[79 - Milestone 11aa - Agent Tabs]] and [[93 - Mil
   M11ae–M11ai, M11aq.)*
 - The right sidebar's **Worktrees** tab, in a git project: every working folder, in use or not, which agent works there and what
   it holds that the default branch doesn't; go to its tab, start an agent or a terminal in it, delete a finished one, Clean up.
-  Work is never deleted. A worktree's tabs stay in their project's sidebar group. *(M11bm.)*
+  Work is never deleted. A worktree's tabs stay in their project's sidebar group. *(M11bm.)* **+** makes a new one on a
+  branch of its own, with the files `.worktreeinclude` lists (such as `.env`), and starts an agent or a terminal in it; if a
+  step fails, nothing is left of it. *(M11bn.)*
 
 ## I. Distribution & platform
 

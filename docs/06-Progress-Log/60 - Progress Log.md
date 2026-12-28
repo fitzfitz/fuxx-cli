@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-29):** **M11bn (make a worktree and start an agent in it) planned** (note 124, 5 tasks). Nothing built:
+- **Latest (2026-12-29):** **M11bn (make a worktree and start an agent in it) built and reviewed** on branch
+  `m11bn-new-worktree`. One review (Opus), one fix pass; gate green, suite 4845/4845, screenshots 545/545. Not merged, not
+  pushed: waiting for your word (note 124 "Your check").
+- **Before (2026-12-29):** **M11bn (make a worktree and start an agent in it) planned** (note 124, 5 tasks). Nothing built:
   waiting for your OK on the plan.
 - **Before (2026-12-29):** **M11bm merged to master and pushed** (your "yes, merge dan push") as `6393f671`; the merged tree
   is the one the gate passed on, suite 4787/4787; not released. Your check on the Mac still open (note 123 "Your check").
@@ -288,6 +291,21 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-29 — M11bn built and reviewed: a new worktree from the tab
+
+- **+** in the Worktrees tab: a name, the branch to start from, what to open. fuxx makes the worktree on a new branch, copies
+  what `.worktreeinclude` lists, and starts the agent there. If a step fails, only what that attempt made goes away.
+- Tried with real Claude in throwaway projects behind a hidden window, also with 50,000 files; the review's fixes after that
+  were checked by tests on real git.
+- The review's most serious finding: `.env` was copied to branches that don't ignore it, one `git add` away from a commit. Fixed,
+  with seven more; one small one is left (note 124).
+- **Learned:** whether git ignores a file depends on the branch that is checked out: ask in the folder it goes to, not in the
+  one it comes from.
+- **Learned:** a program can end while something it started still holds its output open. Waiting for the end of the output is
+  not waiting for the program.
+- **Learned:** a blinking caret in a picture is a coin toss when the Mac is busy; scenes with a focused field hold it still.
+- Next: your word to merge and push, then your check on the Mac. After it: Browser 2.
 
 ### 2026-12-29 — M11bn planned: a new worktree from the tab
 

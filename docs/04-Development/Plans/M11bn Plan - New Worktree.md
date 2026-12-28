@@ -1,7 +1,7 @@
 # M11bn — New worktree Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
-> superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 > In this repo: superpowers:executing-plans (AGENTS.md, "How a milestone is built").
 
 **Goal:** the Worktrees tab's **+** makes a worktree on a new branch, with the files `.worktreeinclude` lists, and opens an
@@ -100,19 +100,19 @@ pub(super) struct NotCopied { pub file: PathBuf, pub why: String }
 pub(super) fn copy_in(main: &Path, to: &Path, files: &[PathBuf]) -> Result<Vec<PathBuf>, NotCopied>;
 ```
 
-- [ ] **Step 1: Failing tests,** in real repositories (`repo_tests::Repo`): `no_file_copies_nothing`;
+- [x] **Step 1: Failing tests,** in real repositories (`repo_tests::Repo`): `no_file_copies_nothing`;
   `only_what_git_ignores_too` (an untracked `notes.txt` it lists: no); `a_tracked_file_is_not_listed`; `an_exclamation_takes_one_out`;
   `a_wholly_ignored_folder_is_not_reached_into` (`.env` gives `.env` and `sub/.env`, where only `sub/.env` itself is ignored,
   not `node_modules/x/.env`); `a_named_folder_is` (`config/s.json` and `config/` with `/config/` ignored);
   `another_worktree_is_never_copied` (line `.fuxx/`, a worktree in it).
-- [ ] **Step 2: Failing tests, copying:** folders are made as needed; the mode is kept (`0600`); `a_link_gives_its_content`;
+- [x] **Step 2: Failing tests, copying:** folders are made as needed; the mode is kept (`0600`); `a_link_gives_its_content`;
   `a_dead_link_or_a_link_to_a_folder_is_left_out`; `what_the_branch_has_stays`; `nothing_goes_through_a_link` (in `to`,
   `config` is a link to a folder outside); a file that can't be read → `NotCopied` naming it.
-- [ ] **Step 3: Run** `cargo test -p fuxx-git worktrees::include` → FAIL (nothing defined).
-- [ ] **Step 4: Implement.** `ls-files -z --others --ignored -X ⟨main⟩/.worktreeinclude`, entries ending in `/` dropped; then one
+- [x] **Step 3: Run** `cargo test -p fuxx-git worktrees::include` → FAIL (nothing defined).
+- [x] **Step 4: Implement.** `ls-files -z --others --ignored -X ⟨main⟩/.worktreeinclude`, entries ending in `/` dropped; then one
   `check-ignore -z --stdin` over those files and each folder above them (with a `/`). A file stays if it is ignored and its
   topmost ignored folder, if any, is reached.
-- [ ] **Step 5: Run** → PASS. **Step 6: Gate, commit** `feat: what .worktreeinclude copies (M11bn)`.
+- [x] **Step 5: Run** → PASS. **Step 6: Gate, commit** `feat: what .worktreeinclude copies (M11bn)`.
 
 ### Task 2: Make one, or nothing
 
@@ -137,26 +137,26 @@ fn make_checked(git: &Path, home: &Path, name: &str, from: &str, checked: &dyn F
 pub(super) fn take_back(git: &Path, home: &Path, path: &Path, name: &str, commit: &str) -> bool;
 ```
 
-- [ ] **Step 1: Failing tests, names:** each name git refuses in the table, and `@` → `Refused`; `A` beside branch `a` → `Branch`
+- [x] **Step 1: Failing tests, names:** each name git refuses in the table, and `@` → `Refused`; `A` beside branch `a` → `Branch`
   (this Mac's disk takes them for one); `feat/x` beside `feat`, and `feat` beside `feat/x` → `Beside`; a folder with files →
   `Folder`, an empty one is fine; `a_name_inside_another_worktree` (worktree `feat`, now detached and its branch gone, then
   `feat/x`) → `Inside`. After each: `git worktree list`, the branches and `info/exclude` as before.
-- [ ] **Step 2: Failing tests, making:** the branch is at `from`'s commit with no upstream, also from `origin/x` and with a tag
+- [x] **Step 2: Failing tests, making:** the branch is at `from`'s commit with no upstream, also from `origin/x` and with a tag
   of the same name on another commit; asked from inside a linked worktree it still goes in the main folder; a submodule's goes in
   the submodule, its own `info/exclude` written; `status` of the main folder says nothing new; `the_line_is_written_once`, on a line
   of its own when the file didn't end with one, and not at all when git already ignores the folder; `.env` is in the new one.
-- [ ] **Step 3: Failing tests, going wrong:** `a_failed_checkout_leaves_nothing` (a filter that is `required` and fails);
+- [x] **Step 3: Failing tests, going wrong:** `a_failed_checkout_leaves_nothing` (a filter that is `required` and fails);
   `a_failed_copy_leaves_nothing`; `a_branch_made_meanwhile_stays` (`checked` makes it, at the same commit);
   `a_failing_hook_keeps_it` (`said` is its line); `what_cant_go_is_named` (a hook writes an untracked file, then the copy fails:
   `Left`, the file and the branch still there); no commit yet → `NoCommit`.
-- [ ] **Step 4: Run** `cargo test -p fuxx-git worktrees::make` → FAIL.
-- [ ] **Step 5: Implement `make`,** in order: `list` for the main folder; the name; `from` to its commit; `included`; the line
+- [x] **Step 4: Run** `cargo test -p fuxx-git worktrees::make` → FAIL.
+- [x] **Step 5: Implement `make`,** in order: `list` for the main folder; the name; `from` to its commit; `included`; the line
   `.fuxx/worktrees/` in `rev-parse --git-path info/exclude`; `update-ref` create-only; `worktree add ⟨path⟩ ⟨name⟩` with a cap of
   15 minutes; `copy_in`. After a git that failed, `list` decides: there and not locked is made (`said` keeps git's line), anything
   else is taken back. The line in `info/exclude` stays *(my call: the next one needs it)*, and so do empty parent folders.
-- [ ] **Step 6: The rule.** `worktrees_go_only_through_git` also says: `"worktree", "add"` only in `make.rs`.
-- [ ] **Step 7: Run** `cargo test -p fuxx-git` and `cargo test -p fuxx worktrees_go_only` → PASS.
-- [ ] **Step 8: Gate, commit** `feat: make a worktree, or nothing at all (M11bn)`.
+- [x] **Step 6: The rule.** `worktrees_go_only_through_git` also says: `"worktree", "add"` only in `make.rs`.
+- [x] **Step 7: Run** `cargo test -p fuxx-git` and `cargo test -p fuxx worktrees_go_only` → PASS.
+- [x] **Step 8: Gate, commit** `feat: make a worktree, or nothing at all (M11bn)`.
 
 ### Task 3: The form
 
@@ -186,24 +186,24 @@ pub(super) fn hint(name: &str, copies: &[PathBuf]) -> String;
 pub(super) fn words(no: &NotMade, name: &str) -> Said;
 ```
 
-- [ ] **Step 1: Failing tests.** `hint` with no name, 0, 1, 2 and 5 files; `words` for every `NotMade` and `BadName`, exactly;
+- [x] **Step 1: Failing tests.** `hint` with no name, 0, 1, 2 and 5 files; `words` for every `NotMade` and `BadName`, exactly;
   `choices_leave_out_what_isnt_installed` (still checking counts as there); `the_agent_used_last_is_chosen`, else the first found,
   else Terminal; `leaving_the_name_box_keeps_the_form` (`NameInputEvent::Cancel` with the focus gone) and `escape_closes_it`
   (an open list first); `the_form_goes_with_its_project`, but not while `making`; `plus_needs_a_main_folder` (bare: no +).
-- [ ] **Step 2: Run** `cargo test -p fuxx worktrees_panel::new` → FAIL.
-- [ ] **Step 3: Implement the state.** + opens it with Name focused, or closes it, and takes a delete's question away; `offer` is
+- [x] **Step 2: Run** `cargo test -p fuxx worktrees_panel::new` → FAIL.
+- [x] **Step 3: Implement the state.** + opens it with Name focused, or closes it, and takes a delete's question away; `offer` is
   read off the UI thread (From shows `…` until then). Typing takes the words under Name away, as `refuse` does already.
-- [ ] **Step 4: Draw it** to the mockup: under the header, margin 4/10/10, padding 12, radius 10, gap 10, fill `side_field`; labels
+- [x] **Step 4: Draw it** to the mockup: under the header, margin 4/10/10, padding 12, radius 10, gap 10, fill `side_field`; labels
   52 wide; fields 28 high, radius 7; hint 11 px dim; Cancel quiet, Create filled. Create is dim while the name is empty, From is
   unread or it is `Creating…`.
-- [ ] **Step 5: No worktrees yet.** With only the main folder and no form, the card (tile 42, `Icon::Fork`, title, sentence,
+- [x] **Step 5: No worktrees yet.** With only the main folder and no form, the card (tile 42, `Icon::Fork`, title, sentence,
   **New worktree**) stands under the main folder's row and the foot goes *(my call: the mockup has no row there, but it says who
   works in that folder)*.
-- [ ] **Step 6: Scenes:** `worktrees-new` and `worktrees-none` (both themes), `worktrees-new-taken`, `worktrees-new-from-open`,
+- [x] **Step 6: Scenes:** `worktrees-new` and `worktrees-none` (both themes), `worktrees-new-taken`, `worktrees-new-from-open`,
   `worktrees-new-creating`, `worktrees-new-failed`, `worktrees-new-narrow`. `worktrees-main-only` becomes `worktrees-none`. Look at
   each beside the mockup.
-- [ ] **Step 7: Run** the tests, these scenes and Preferences' font ones → PASS, the font pictures unchanged.
-- [ ] **Step 8: Gate, commit** `feat: the new worktree form (M11bn)`.
+- [x] **Step 7: Run** the tests, these scenes and Preferences' font ones → PASS, the font pictures unchanged.
+- [x] **Step 8: Gate, commit** `feat: the new worktree form (M11bn)`.
 
 ### Task 4: Create, and what opens in it
 
@@ -218,29 +218,29 @@ pub(crate) struct Making(HashSet<PathBuf>);
 fn new_preset_tab(&mut self, pane: PaneId, n: usize, in_terminal: bool, folder: Option<PathBuf>, window: .., cx: ..);
 ```
 
-- [ ] **Step 1: Failing tests.** `one_being_made_has_no_row` and `clean_up_leaves_one_being_made` (another window too);
+- [x] **Step 1: Failing tests.** `one_being_made_has_no_row` and `clean_up_leaves_one_being_made` (another window too);
   `an_agent_starts_in_the_new_folder` (its cwd is the worktree, its group the project's, at once);
   `an_agent_without_tabs_of_its_own_runs_in_a_terminal_there`; `nothing_shows_the_new_row` (open, Not in use unfolded, no tab);
   `a_closed_pane_gives_way_to_the_focused_one`; `a_bad_name_comes_back_under_the_field` with the text kept;
   `a_failure_waits_for_its_project` (another project shown meanwhile: seen on coming back); `a_second_create_waits` (+ is dim
   while one is made, its tooltip `Creating ⟨name⟩…`).
-- [ ] **Step 2: Run** `cargo test -p fuxx worktrees_panel::new_run` → FAIL.
-- [ ] **Step 3: Implement.** Create, or Enter in Name: `making`, the path into `Making`, `make` off the UI thread, then on the UI
+- [x] **Step 2: Run** `cargo test -p fuxx worktrees_panel::new_run` → FAIL.
+- [x] **Step 3: Implement.** Create, or Enter in Name: `making`, the path into `Making`, `make` off the UI thread, then on the UI
   thread the path out of `Making`, the worktree's project told to `workspace_homes` (so the tab doesn't start in a group of its
   own), the form closed, a fresh pass, and the tab in the pane that had the focus at Create. It takes the focus, as New agent
   does. Cancel while it is made isn't offered; the rest of the panel works.
-- [ ] **Step 4: What to say after.** `said` or `left_out` show as the panel's one notice, with Close, and the tab opens anyway.
-- [ ] **Step 5: Run** → PASS; the + menu's own tests unchanged. **Step 6: Gate, commit** `feat: a new worktree with an agent in
+- [x] **Step 4: What to say after.** `said` or `left_out` show as the panel's one notice, with Close, and the tab opens anyway.
+- [x] **Step 5: Run** → PASS; the + menu's own tests unchanged. **Step 6: Gate, commit** `feat: a new worktree with an agent in
   it (M11bn)`.
 
 ### Task 5: In the real app, and closing
 
-- [ ] **Step 1: Live, in a hidden dev build with its own home folder, on throwaway repositories** (Claude on Haiku), git's own
+- [x] **Step 1: Live, in a hidden dev build with its own home folder, on throwaway repositories** (Claude on Haiku), git's own
   list compared after each: Claude, a terminal and nothing; the agent's `pwd`, Files and Changes are the new folder's; `.env` is
   there; the tab is in the project's group from the start; a taken name, a failing hook, a failing checkout; made, then deleted
   from the tab; a repository of 50,000 files, the panel used meanwhile, its longest pause written down.
-- [ ] **Step 2:** the full `scripts/ui-shots.sh`; one whole-branch review on the most capable model, given this plan's Review
+- [x] **Step 2:** the full `scripts/ui-shots.sh`; one whole-branch review on the most capable model, given this plan's Review
   Focus; one fix wave; the full screenshot run again.
-- [ ] **Step 3: Docs.** Note 124 (what was built, what was seen, "Your check"), Roadmap, Scope ("Built …"), [[11 - Features]],
+- [x] **Step 3: Docs.** Note 124 (what was built, what was seen, "Your check"), Roadmap, Scope ("Built …"), [[11 - Features]],
   `STRUCTURE.md`, Plan Tracker, Progress Log. Throwaway repositories, their sessions and pictures deleted.
-- [ ] **Step 4: Gate, commit** `docs: M11bn built`. Merge and push on your word.
+- [x] **Step 4: Gate, commit** `docs: M11bn built`. Merge and push on your word.

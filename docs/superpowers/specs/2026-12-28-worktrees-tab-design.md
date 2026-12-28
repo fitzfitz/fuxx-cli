@@ -120,7 +120,8 @@ A tab whose folder is in a worktree joins the main project's group in the left s
 - The folder is `.fuxx/worktrees/<name>` in the project, on a new branch with that name. fuxx adds `.fuxx/worktrees/` to
   the repository's own `.git/info/exclude`, so it never shows as a change and your `.gitignore` isn't touched.
 - Files that `.worktreeinclude` lists and git ignores (such as `.env`) are copied in. Claude Code reads the same file,
-  so one list serves both. No file means nothing is copied.
+  so one list serves both. No file means nothing is copied. One that the new branch doesn't ignore isn't copied, and is
+  named (added 2026-12-29, the review).
 - A name that is taken or that git refuses is said under the field, before anything is made.
 - If creating fails halfway, fuxx removes only what that attempt made.
 - An agent opened this way starts in the new folder, so Files and Changes follow it.
