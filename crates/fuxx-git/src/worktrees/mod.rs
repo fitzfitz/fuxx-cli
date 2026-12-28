@@ -6,6 +6,7 @@
 //! worktree (the caller says: `Facts::used`, `Lock`).
 
 mod home;
+mod include;
 mod judge;
 mod list;
 mod read;
@@ -14,6 +15,7 @@ mod remove;
 use std::path::{Path, PathBuf};
 
 pub use home::{Home, home_of};
+pub use include::included;
 pub use judge::{Block, Branch, Facts, Lock, Verdict, inside, judge};
 pub use list::{Listed, Listing, list, parse_list};
 pub use read::{Base, Holds, Line, base, read};
