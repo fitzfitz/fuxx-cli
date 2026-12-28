@@ -4,8 +4,8 @@ tags: [milestone, architecture]
 
 # 120 - Milestone Arch 4b - Terminal Out
 
-**Status:** 🟡 **built and reviewed 2026-12-28** on branch `arch4b-terminal-out`; not merged, not pushed. The speed
-benchmark waits for your word (it opens a fuxx of its own in front). Designed and approved the same day. Your words: "gas,
+**Status:** 🟡 **built, reviewed and measured 2026-12-28** on branch `arch4b-terminal-out`; not merged, not pushed:
+waiting for your word. Designed and approved the same day. Your words: "gas,
 split it, write the terminal design", "approved, write the plan and build it".
 
 - Design: `docs/superpowers/specs/2026-12-28-arch4b-terminal-out-design.md`; parent
@@ -61,8 +61,24 @@ Gate green, suite 4479/4479 (4477 before), screenshots 507/507 with all 857 pict
 
 ### Benchmark
 
-Not run yet: it needs the screen. The old and the new build take turns, five runs each of `tput`, `cpu_working`,
-`cpu_cards`, `cpu_screen` and `cpu_base`.
+Run 2026-12-28 on your word: the old and the new build in turns, five runs each. **No measurable slowdown:** every median
+of the new build is inside the old build's lowest to highest. Median (lowest–highest):
+
+| Load | Before | After |
+|---|---|---|
+| Finished cards in view, one line changing (`cpu_cards`, CPU) | 1.90% (1.73–1.96) | 1.90% (1.73–2.20) |
+| Cards on, a line every half second (`cpu_working`, CPU) | 1.56% (1.37–1.83) | 1.70% (1.50–1.83) |
+| The same, cards off (`cpu_screen`, CPU) | 2.50% (2.20–2.96) | 2.50% (2.40–2.73) |
+| At the prompt (`cpu_base`, CPU) | 3.63% (2.97–3.73) | 3.56% (3.23–3.79) |
+| Printing 100 MB (`tput`) | 0.553 s (0.532–0.570) | 0.555 s (0.547–0.568) |
+| Printing 200,000 coloured lines (`tput`) | 0.187 s (0.183–0.190) | 0.186 s (0.167–0.187) |
+
+`cpu_working`'s median is 0.13 of a percentage point higher. The five pairs disagree (two higher, two lower, one the
+same), so it reads as noise; runs of one build differ by up to half a point, so a smaller change than that would not show.
+
+A run counted only with its window in front all the time and no key or mouse touched; the others were thrown away and
+repeated. That `cpu_cards` draws finished cards was checked by sampling the running app: it makes the finished cards'
+hover areas there, and never under `cpu_working`. There is no picture (this session may not record the screen).
 
 ### Review and fixes
 
@@ -106,7 +122,7 @@ The sidebar, status bar and menus use the terminal's layout rules, and the shell
 - [x] Your word on the design ("approved, write the plan and build it")
 - [x] Plan: [[Arch4b Plan - Terminal Out]] (7 tasks)
 - [x] Built, reviewed
-- [ ] Benchmark, old against new (needs your screen)
+- [x] Benchmark, old against new: no measurable slowdown
 - [ ] Your check on the Mac
 
 ## Every call I made while building
@@ -125,3 +141,5 @@ In the order made, each with what it costs if it was wrong.
 - **Task 6:** FEATURES is one table (name, named_in, host, files) and no_feature_crate_uses_another also checks every feature crate has its entry — a crate without rules would pass silently — one more thing to fill in for 4c.
 - **Final:** the review's five minors are all fixed, not deferred — you want a milestone closed without leftovers — cost if wrong: none, small edits under the same checks
 - **Final:** the scenes get the crate's sizes through a `scenes` module that only exists for them — the alternative was a door open for everyone — cost if wrong: a value changed in two lines instead of one
+- **Final:** the benchmark ran only while nobody touched the Mac, and threw away any run that was touched — the first try lost its window to other apps — cost if wrong: none, only a longer wait
+- **Final:** `cpu_working`'s +0.13 point is taken as noise, not chased — it is inside the old build's range, as the plan asks, and the pairs disagree — cost if wrong: a very small slowdown ships

@@ -14,9 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-28):** **Arch 4b (terminal out) built and reviewed** on branch `arch4b-terminal-out`: the terminal is
-  a crate of its own, and nothing you see changed. One review (Opus), one fix pass. Gate green, suite 4479/4479, screenshots 507/507. Not merged, not pushed: the
-  speed benchmark needs your screen, then your word (note 120 "Your check").
+- **Latest (2026-12-28):** **Arch 4b (terminal out) built, reviewed and measured** on branch `arch4b-terminal-out`: the
+  terminal is a crate of its own, and nothing you see changed. One review (Opus), one fix pass; gate green, suite
+  4479/4479, screenshots 507/507; the benchmark shows no measurable slowdown. Not merged, not pushed: waiting for your
+  word (note 120 "Your check").
 - **Before (2026-12-28):** **Arch 4b (terminal out) designed** on branch `arch4b-terminal-out` (note 120; your "split it":
   terminal now, files as 4c). Waiting for your word on the design; nothing built.
 - **Before (2026-12-28):** **Arch 4a merged to master and pushed** (your "yes go, merge and push") as `776d80de`, gate green
@@ -269,7 +270,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 - `paint_cards` and `render` are divided, each in its own commit with its scenes between: every picture the same.
 - The feature crates' rules are one table; six planted faults, each caught by its rule.
 - One review (Opus): no Critical, no Important, five Minor, all fixed. Gate green, suite 4479/4479, screenshots 507/507.
-- Open: the speed benchmark (your screen), your check on the Mac, your word to merge.
+- The speed benchmark, old and new in turns, five runs each: no measurable slowdown (table in the note).
+- Open: your check on the Mac, your word to merge.
 
 ### 2026-12-28 — Arch 4b designed: the terminal out, and files a milestone of its own
 

@@ -177,7 +177,7 @@ RerunCommand}, paint::paint_fixed_screen}`; with `ui-shots`, the `shot_*` reader
   binary size beside the baseline.
 - [x] **Step 2:** one whole-branch review (Opus) with this plan, the spec, Review Focus and the rulings.
 - [x] **Step 3:** one fix pass, each fix's test failing first; the gate; the full screenshots again.
-- [ ] **Step 4:** ask for the screen, once: the benchmark, the kept build and the new one in turns, five runs each of
+- [x] **Step 4:** ask for the screen, once: the benchmark, the kept build and the new one in turns, five runs each of
   `tput`, `cpu_working` (cards on, and with `shell-cards = off`) and `cpu_base`. A median outside the old build's lowest to
   highest, on the bad side, is explained and fixed.
-- [ ] **Step 5:** note 120 ("Built", figures, "Your check"), Roadmap, Tracker, Progress Log. Commit. Clean up.
+- [x] **Step 5:** note 120 ("Built", figures, "Your check"), Roadmap, Tracker, Progress Log. Commit. Clean up.

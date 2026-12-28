@@ -19,9 +19,9 @@ below. Every task carries a status indicator, and every step is a checkbox.
 
 | | |
 |---|---|
-| **Current milestone** | **Arch 4b — Terminal out**, built and reviewed 2026-12-28 on branch `arch4b-terminal-out`; not merged. [[120 - Milestone Arch 4b - Terminal Out]] |
+| **Current milestone** | **Arch 4b — Terminal out**, built, reviewed and measured 2026-12-28 on branch `arch4b-terminal-out`; not merged. [[120 - Milestone Arch 4b - Terminal Out]] |
 | **Status** | **v0.17.0 released 2026-12-26** (M11bi, M11bb–M11be, Arch 3a, Arch 3b). Merged and pushed since, not released: Arch 3c, M11bk, Arch 3d, M11bf, Arch 4a. Details per day: [[60 - Progress Log]]. |
-| **▶ Next action** | Your screen for Arch 4b's benchmark, then your word to merge. Yours too: the "Your check" lists of notes 109–120. |
+| **▶ Next action** | Your word to merge Arch 4b. Yours too: the "Your check" lists of notes 109–120. |
 | **Blocked on** | Nothing. |
 | **Last updated** | 2026-12-28 |
 
