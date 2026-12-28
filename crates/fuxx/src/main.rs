@@ -175,8 +175,9 @@ use fuxx_ui::theme::tokens::size::TRAFFIC_LIGHTS;
 use help_panel::HelpPage;
 use preferences::FontStep;
 
+use fuxx_workspace::actions::{Copy, ShowMenu};
 use terminal_view::{
-    Copy, CopyCommandOutput, NextCommand, Paste, PrevCommand, ScrollPageDown, ScrollPageUp,
+    CopyCommandOutput, NextCommand, Paste, PrevCommand, ScrollPageDown, ScrollPageUp,
 };
 use workspace::{
     AnswerWaitingQuestion, CloseSession, EqualizePanes, FocusPaneDown, FocusPaneLeft,
@@ -530,15 +531,15 @@ pub(crate) fn key_bindings() -> Vec<KeyBinding> {
         KeyBinding::new("down", workspace_menu::MenuDown, Some("ContextMenu")),
         KeyBinding::new("enter", workspace_menu::MenuChoose, Some("ContextMenu")),
         KeyBinding::new("escape", workspace_menu::MenuDismiss, Some("ContextMenu")),
-        KeyBinding::new("shift-f10", workspace_menu::ShowMenu, Some("Terminal")),
-        KeyBinding::new("shift-f10", workspace_menu::ShowMenu, Some("FileTab")),
-        KeyBinding::new("shift-f10", workspace_menu::ShowMenu, Some("FileTree")),
-        KeyBinding::new(MENU_KEY, workspace_menu::ShowMenu, Some("Terminal")),
-        KeyBinding::new(MENU_KEY, workspace_menu::ShowMenu, Some("FileTab")),
-        KeyBinding::new(MENU_KEY, workspace_menu::ShowMenu, Some("FileTree")),
+        KeyBinding::new("shift-f10", ShowMenu, Some("Terminal")),
+        KeyBinding::new("shift-f10", ShowMenu, Some("FileTab")),
+        KeyBinding::new("shift-f10", ShowMenu, Some("FileTree")),
+        KeyBinding::new(MENU_KEY, ShowMenu, Some("Terminal")),
+        KeyBinding::new(MENU_KEY, ShowMenu, Some("FileTab")),
+        KeyBinding::new(MENU_KEY, ShowMenu, Some("FileTree")),
         // Wave 3: the agent tab's box (its Cut / Copy / Paste / Select All menu at the caret).
-        KeyBinding::new("shift-f10", workspace_menu::ShowMenu, Some("Composer")),
-        KeyBinding::new(MENU_KEY, workspace_menu::ShowMenu, Some("Composer")),
+        KeyBinding::new("shift-f10", ShowMenu, Some("Composer")),
+        KeyBinding::new(MENU_KEY, ShowMenu, Some("Composer")),
         // Only so the Edit menu shows ⌘X and ⌘A: no element in fuxx has this context, so
         // these keys never reach the actions (see `edit_menu`).
         KeyBinding::new("cmd-x", Cut, Some("EditMenuOnly")),

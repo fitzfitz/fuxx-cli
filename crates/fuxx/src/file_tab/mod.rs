@@ -135,7 +135,7 @@ use crate::code_ask::{AskTo, CodeRef};
 use crate::edit_notes::{self, Note, NoteStore, Placed};
 use crate::md_preview::{self, LinkTarget, is_markdown, link_target};
 use crate::mermaid_render::{Drawn, Mermaids, Waiter};
-use crate::terminal_view::{CellMetrics, Copy};
+use crate::terminal_view::CellMetrics;
 use crate::workspace::Workspace;
 use fuxx_base::proc::run_capped_outcome;
 use fuxx_git::run::{GIT_CAP, find_git, run_git};
@@ -171,6 +171,7 @@ use fuxx_ui::theme::tokens::code::{self, BAR_WIDTH, GUTTER_LEFT, NUMBER_GAP, TEX
 use fuxx_ui::theme::tokens::size::CARD_RADIUS;
 use fuxx_ui::theme::tokens::{MARK_MIN, TEXT_MIN, contrast, ensure_contrast, text};
 use fuxx_ui::theme::{Theme, UiColors, mix};
+use fuxx_workspace::actions::Copy;
 use fuxx_workspace::model::{TabId, WorkspaceId};
 
 // Bound in main.rs in the "FileTab" key context: ⌘F, ⌘G, ⇧⌘G, and Esc to close the find bar.
@@ -9505,7 +9506,7 @@ impl Render for FileTab {
             }))
             .on_action(cx.listener(|this, _: &Copy, _, cx| this.copy(cx)))
             .on_action(
-                cx.listener(|this, _: &crate::workspace_menu::ShowMenu, _, cx| {
+                cx.listener(|this, _: &fuxx_workspace::actions::ShowMenu, _, cx| {
                     let at = this.menu_point(cx);
                     this.open_menu(at, cx)
                 }),

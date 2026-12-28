@@ -92,6 +92,7 @@ use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::size::{CARD_INSET, TOP_BAND};
 use fuxx_wire::daemon::{self as mux_proto, Create};
 use fuxx_wire::events::{Event, Subject};
+use fuxx_workspace::actions::SwitchBranch;
 use fuxx_workspace::model::drag_gap::Slides;
 use fuxx_workspace::model::groups::{self, GroupKey};
 use fuxx_workspace::model::split_tree::{Axis, Dir, Node, Rect};
@@ -130,7 +131,6 @@ actions!(
         LaunchPreset8,
         LaunchPreset9,
         RenameSession,
-        SwitchBranch,
         MoveSessionUp,
         MoveSessionDown,
         SplitRight,

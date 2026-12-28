@@ -1280,7 +1280,7 @@ impl Composer {
     /// ⇧F10: the menu under the caret as last drawn (else near the box's top-left).
     fn show_menu(
         &mut self,
-        _: &crate::workspace_menu::ShowMenu,
+        _: &fuxx_workspace::actions::ShowMenu,
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {

@@ -7181,12 +7181,14 @@ impl Render for AgentTab {
             .on_action(cx.listener(Self::rewind_last))
             // ⌘C / ⌘A reach here when the box has nothing to copy or select (chore after M11ar).
             .on_action(cx.listener(|this, _: &crate::composer::Copy, _, cx| this.copy_chat(cx)))
-            .on_action(cx.listener(|this, _: &crate::terminal_view::Copy, _, cx| {
-                match this.composer.read(cx).selected_text() {
-                    Some(t) => cx.write_to_clipboard(gpui::ClipboardItem::new_string(t)),
-                    None => this.copy_chat(cx),
-                }
-            }))
+            .on_action(
+                cx.listener(|this, _: &fuxx_workspace::actions::Copy, _, cx| {
+                    match this.composer.read(cx).selected_text() {
+                        Some(t) => cx.write_to_clipboard(gpui::ClipboardItem::new_string(t)),
+                        None => this.copy_chat(cx),
+                    }
+                }),
+            )
             .on_action(
                 cx.listener(|this, _: &crate::composer::SelectAll, _, cx| this.select_all_chat(cx)),
             )

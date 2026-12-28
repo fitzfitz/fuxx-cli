@@ -403,7 +403,7 @@ impl Workspace {
             }))
             .on_action(cx.listener(|this, _: &PutBack, _, cx| this.put_back_trashed(cx)))
             .on_action(
-                cx.listener(|this, _: &crate::workspace_menu::ShowMenu, window, cx| {
+                cx.listener(|this, _: &fuxx_workspace::actions::ShowMenu, window, cx| {
                     this.files_show_menu(window, cx)
                 }),
             )

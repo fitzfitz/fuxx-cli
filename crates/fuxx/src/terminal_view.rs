@@ -51,6 +51,7 @@ use fuxx_ui::components::cursor_prefs::{CursorFun, CursorPrefs, CursorShapeSetti
 use fuxx_ui::components::tip::Tip;
 use fuxx_ui::theme::tokens::size as ui_size;
 use fuxx_ui::theme::{GlobalTheme, Theme, UiColors, hsla};
+use fuxx_workspace::actions::Copy;
 
 // Bound in main.rs with the "Terminal" key context. GPUI runs key bindings before `on_key_down`,
 // so these win over the byte mapping. The command-block actions (M11l): ⇧⌘↑ / ⇧⌘↓ / ⇧⌘C; Copy
@@ -58,7 +59,6 @@ use fuxx_ui::theme::{GlobalTheme, Theme, UiColors, hsla};
 actions!(
     terminal,
     [
-        Copy,
         Paste,
         ScrollPageUp,
         ScrollPageDown,
@@ -1701,7 +1701,7 @@ impl TerminalView {
     /// ⇧F10: the menu at the selection's end, else the cursor.
     fn show_menu(
         &mut self,
-        _: &crate::workspace_menu::ShowMenu,
+        _: &fuxx_workspace::actions::ShowMenu,
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -1990,7 +1990,7 @@ impl TerminalView {
                     MouseButton::Left,
                     cx.listener(|_, _: &MouseDownEvent, window, cx| {
                         cx.stop_propagation();
-                        window.dispatch_action(Box::new(crate::workspace::SwitchBranch), cx);
+                        window.dispatch_action(Box::new(fuxx_workspace::actions::SwitchBranch), cx);
                     }),
                 )
         });
