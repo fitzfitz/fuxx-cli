@@ -1,6 +1,6 @@
 //! How command blocks look (M11l): the gutter bars in the terminal's left padding and the hover
-//! chip's words (the hairline above each prompt was removed on 2026-11-10). Pure: `terminal_view` paints and hit-tests
-//! with these.
+//! chip's words (the hairline above each prompt was removed on 2026-11-10). Pure: the view paints and hit-tests
+//! with these. Must not: draw, or hold a terminal.
 
 use alacritty_terminal::index::Line;
 use alacritty_terminal::vte::ansi::Rgb;
@@ -361,5 +361,5 @@ pub fn refusal_tip(refusal: Refusal) -> &'static str {
 }
 
 #[cfg(test)]
-#[path = "block_view_tests.rs"]
+#[path = "blocks_tests.rs"]
 mod tests;

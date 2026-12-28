@@ -70,7 +70,7 @@ fn card_mode_resizes_to_the_box() {
     for split in [false, true] {
         assert_eq!(
             super::pane_dims(true, bounds, split, px(8.0), px(17.0)),
-            crate::card_view::card_dims(bounds.size, split, 8.0, 17.0)
+            fuxx_terminal_ui::cards::card_dims(bounds.size, split, 8.0, 17.0)
         );
         assert_eq!(
             super::pane_dims(false, bounds, split, px(8.0), px(17.0)),

@@ -11,7 +11,14 @@ fn the_cards_draw_no_arrow_glyphs() {
     ];
     for (name, text) in [
         ("agent_plan_card.rs", include_str!("plan_card.rs")),
-        ("card_view.rs", include_str!("../card_view.rs")),
+        (
+            "a shell card's words",
+            include_str!("../../../fuxx-terminal-ui/src/cards/mod.rs"),
+        ),
+        (
+            "a shell card's fold row",
+            include_str!("../../../fuxx-terminal-ui/src/cards/frame.rs"),
+        ),
         (
             "agent_permission_card.rs",
             include_str!("permission_card.rs"),

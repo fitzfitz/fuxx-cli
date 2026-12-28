@@ -21,8 +21,8 @@ use fuxx_term::ssh_hosts::{self, Recent};
 use fuxx_term::ssh_target::{self, Effective, SshTarget};
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::components::overlay_panel;
-use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
+use fuxx_ui::theme::{UiColors, hsla};
 
 // Bound in main.rs with the "HostPicker" key context; Enter and Escape are the box's own.
 actions!(
@@ -237,6 +237,91 @@ impl HostPicker {
     }
 }
 
+/// The parts of the panel.
+impl HostPicker {
+    /// Row `i`: its host, and on the right whether it is a recent one and opened with tmux.
+    fn host_row(
+        &self,
+        i: usize,
+        row: &PickerRow,
+        ui: &UiColors,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let (label, tag) = match row {
+            PickerRow::Host(t) => {
+                let tag = match (self.is_recent(&t.host), t.tmux) {
+                    (true, true) => Some("recent \u{b7} tmux"),
+                    (true, false) => Some("recent"),
+                    (false, _) => None,
+                };
+                (t.host.clone(), tag)
+            }
+            PickerRow::Typed(host) => (format!("Connect to {host}"), None),
+        };
+        div()
+            .id(("host-row", i))
+            .flex_none()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_2()
+            .h(px(ROW_HEIGHT))
+            .px_2()
+            .rounded(px(6.0))
+            .when(i == self.selected, |r| r.bg(hsla(ui.row_active)))
+            .hover(|s| s.bg(hsla(ui.panel_hover)))
+            .cursor_pointer()
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.open(i, false, cx)))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis()
+                    .child(label),
+            )
+            .when_some(tag, |r, tag| {
+                r.child(
+                    div()
+                        .text_size(px(text::META))
+                        .text_color(hsla(ui.text_dim))
+                        .child(tag),
+                )
+            })
+    }
+
+    /// The "Keep running on the host" option under the list.
+    fn tmux_option(&self, ui: &UiColors, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let tmux = tmux_for(self.rows.get(self.selected), self.tmux);
+        let checkbox = div()
+            .flex()
+            .items_center()
+            .justify_center()
+            .flex_none()
+            .size(px(14.0))
+            .rounded_sm()
+            .border_1()
+            .border_color(hsla(if tmux { ui.text } else { ui.text_dim }))
+            .text_size(px(text::META))
+            .when(tmux, |b| b.child("\u{2713}"));
+        div()
+            .id("tmux-option")
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_2()
+            .px_2()
+            .py_1()
+            .rounded(px(6.0))
+            .hover(|s| s.bg(hsla(ui.panel_hover)))
+            .cursor_pointer()
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_tmux(cx)))
+            .child(checkbox)
+            .child("Keep running on the host (tmux)")
+    }
+}
+
 impl Render for HostPicker {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let ui = cx.theme().ui();
@@ -244,52 +329,7 @@ impl Render for HostPicker {
             .rows
             .iter()
             .enumerate()
-            .map(|(i, row)| {
-                let (label, tag) = match row {
-                    PickerRow::Host(t) => {
-                        let tag = match (self.is_recent(&t.host), t.tmux) {
-                            (true, true) => Some("recent \u{b7} tmux"),
-                            (true, false) => Some("recent"),
-                            (false, _) => None,
-                        };
-                        (t.host.clone(), tag)
-                    }
-                    PickerRow::Typed(host) => (format!("Connect to {host}"), None),
-                };
-                div()
-                    .id(("host-row", i))
-                    .flex_none()
-                    .flex()
-                    .flex_row()
-                    .items_center()
-                    .gap_2()
-                    .h(px(ROW_HEIGHT))
-                    .px_2()
-                    .rounded(px(6.0))
-                    .when(i == self.selected, |r| r.bg(hsla(ui.row_active)))
-                    .hover(|s| s.bg(hsla(ui.panel_hover)))
-                    .cursor_pointer()
-                    .on_click(
-                        cx.listener(move |this, _: &ClickEvent, _, cx| this.open(i, false, cx)),
-                    )
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .overflow_hidden()
-                            .whitespace_nowrap()
-                            .text_ellipsis()
-                            .child(label),
-                    )
-                    .when_some(tag, |r, tag| {
-                        r.child(
-                            div()
-                                .text_size(px(text::META))
-                                .text_color(hsla(ui.text_dim))
-                                .child(tag),
-                        )
-                    })
-            })
+            .map(|(i, row)| self.host_row(i, row, &ui, cx))
             .collect();
         let list = if rows.is_empty() {
             div()
@@ -313,33 +353,6 @@ impl Render for HostPicker {
         let empty = self.input.read(cx).text().is_empty();
         let field = overlay_panel::filter_box(&ui, &self.input, empty, PLACEHOLDER);
 
-        let tmux = tmux_for(self.rows.get(self.selected), self.tmux);
-        let checkbox = div()
-            .flex()
-            .items_center()
-            .justify_center()
-            .flex_none()
-            .size(px(14.0))
-            .rounded_sm()
-            .border_1()
-            .border_color(hsla(if tmux { ui.text } else { ui.text_dim }))
-            .text_size(px(text::META))
-            .when(tmux, |b| b.child("\u{2713}"));
-        let option = div()
-            .id("tmux-option")
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap_2()
-            .px_2()
-            .py_1()
-            .rounded(px(6.0))
-            .hover(|s| s.bg(hsla(ui.panel_hover)))
-            .cursor_pointer()
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_tmux(cx)))
-            .child(checkbox)
-            .child("Keep running on the host (tmux)");
-
         overlay_panel::shell(&ui, PANEL_WIDTH)
             .key_context("HostPicker")
             .on_action(cx.listener(|this, _: &SelectPrev, _, cx| this.select_by(-1, cx)))
@@ -362,7 +375,7 @@ impl Render for HostPicker {
                     .pt_1()
                     .border_t_1()
                     .border_color(hsla(ui.panel_border))
-                    .child(option)
+                    .child(self.tmux_option(&ui, cx))
                     .child(
                         div()
                             .px_2()

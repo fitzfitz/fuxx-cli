@@ -29,10 +29,6 @@ use gpui::{
     TouchPhase, UnderlineStyle, Window, actions, canvas, div, fill, point, prelude::*, px, size,
 };
 
-use crate::block_view::{
-    self, BAR_END_GAP, BAR_RADIUS, CHIP_GAP, CHIP_HIDE_MS, CHIP_PAD, CHIP_RADIUS, GUTTER_BAR,
-    GUTTER_BAR_ACTIVE, GutterHit, Jump, Refusal,
-};
 use fuxx_term::blocks::{self, Block, BlockDrag, Outcome};
 use fuxx_term::command_name::{Change, CommandMark, CommandRun};
 use fuxx_term::daemon_client::DaemonClient;
@@ -44,6 +40,11 @@ use fuxx_term::pty;
 use fuxx_term::status::{Status, StatusTracker, TAIL_LINES};
 use fuxx_term::term_dims::{CellPx, TermDims};
 use fuxx_term::terminal::{TermEvent, TerminalCore};
+use fuxx_terminal_ui::blocks::{
+    self as block_view, BAR_END_GAP, BAR_RADIUS, CHIP_GAP, CHIP_HIDE_MS, CHIP_PAD, CHIP_RADIUS,
+    GUTTER_BAR, GUTTER_BAR_ACTIVE, GutterHit, Jump, Refusal,
+};
+use fuxx_terminal_ui::cards::inset;
 use fuxx_terminal_ui::settings::TerminalSettings;
 use fuxx_ui::components::cell_metrics::CellMetrics;
 use fuxx_ui::components::cursor_look::{self, Frames, PaintShape};
@@ -220,25 +221,6 @@ struct Chip {
     max_width: Pixels,
 }
 
-/// The space inside a terminal's padding (16 px sides, 12 px top and bottom; 12 and 10 in a
-/// split). The grid is fitted into it (`GridLayout::fit`); the padding is painted with the
-/// background.
-pub fn inset(bounds: Bounds<Pixels>, split: bool) -> Bounds<Pixels> {
-    let (x, y) = if split {
-        ui_size::SPLIT_TERMINAL_PADDING
-    } else {
-        ui_size::TERMINAL_PADDING
-    };
-    let (x, y) = (px(x), px(y));
-    Bounds::new(
-        bounds.origin + point(x, y),
-        size(
-            (bounds.size.width - x * 2.0).max(px(0.0)),
-            (bounds.size.height - y * 2.0).max(px(0.0)),
-        ),
-    )
-}
-
 /// Whether a terminal is card-capable after `mark` (M11ab ruling 3, final review #2): a known
 /// answer stands (a shell this window spawned); otherwise a real mark says yes, and a snapshot
 /// (`Unknown`) says yes only when the grid already holds a tag (`tagged`).
@@ -264,7 +246,7 @@ fn pane_dims(
     line_height: Pixels,
 ) -> TermDims {
     if cards {
-        crate::card_view::card_dims(
+        fuxx_terminal_ui::cards::card_dims(
             bounds.size,
             split,
             f32::from(cell_width),
@@ -301,7 +283,7 @@ pub struct TerminalView {
     marks_seen: u64,
     /// The card view's state (M11ab), whether the last frame drew cards, and its line height
     /// (the wheel scrolls the column in points).
-    cards: Rc<RefCell<crate::card_view::CardsState>>,
+    cards: Rc<RefCell<fuxx_terminal_ui::cards::CardsState>>,
     cards_on: Rc<Cell<bool>>,
     card_line_h: Rc<Cell<f32>>,
     /// The cell width and line height last measured (pointing into cards; the scenes check
@@ -553,7 +535,7 @@ impl TerminalView {
     /// Whether the empty column's welcome shows (the last frame drew cards, only the prompt).
     #[cfg(feature = "ui-shots")]
     pub fn shot_welcome(&self) -> bool {
-        self.cards_on.get() && crate::card_view::is_empty_column(&self.cards.borrow().items)
+        self.cards_on.get() && fuxx_terminal_ui::cards::is_empty_column(&self.cards.borrow().items)
     }
 
     /// The card view's placeholder as drawn and its left edge (none: not drawn).
@@ -1350,8 +1332,13 @@ impl TerminalView {
         }?;
         let cell = self.card_cell.get();
         let cols = self.core.dims().cols;
-        let (point, side) =
-            crate::card_view::card_point((x, y), (region.x, region.y), region.top, cell, cols);
+        let (point, side) = fuxx_terminal_ui::cards::card_point(
+            (x, y),
+            (region.x, region.y),
+            region.top,
+            cell,
+            cols,
+        );
         // Kept to the region's own rows.
         let rows = ((region.bottom - region.y) / cell.1).round().max(1.0) as i32;
         let line = point.line.max(region.top).min(region.top + (rows - 1));
@@ -1785,7 +1772,8 @@ impl TerminalView {
         if self.cards_on.get() {
             let mut cards = self.cards.borrow_mut();
             let up = matches!(scroll, Scroll::PageUp);
-            cards.scroll = crate::card_view::page(cards.scroll, cards.view, cards.max_scroll, up);
+            cards.scroll =
+                fuxx_terminal_ui::cards::page(cards.scroll, cards.view, cards.max_scroll, up);
             drop(cards);
             cx.notify();
             return;
@@ -1823,8 +1811,13 @@ impl TerminalView {
         match next {
             Some(i) => {
                 let (id, top, height) = cards.order[i].clone();
-                cards.scroll =
-                    crate::card_view::reveal(top, height, cards.total, cards.view, cards.scroll);
+                cards.scroll = fuxx_terminal_ui::cards::reveal(
+                    top,
+                    height,
+                    cards.total,
+                    cards.view,
+                    cards.scroll,
+                );
                 drop(cards);
                 self.chosen_block = Some(id);
             }
@@ -1848,7 +1841,7 @@ impl TerminalView {
     fn welcome(&self, ui: &UiColors, cx: &mut Context<Self>) -> Option<gpui::AnyElement> {
         let ((ox, oy), (x, y, w, h)) = {
             let cards = self.cards.borrow();
-            if !crate::card_view::is_empty_column(&cards.items) {
+            if !fuxx_terminal_ui::cards::is_empty_column(&cards.items) {
                 return None;
             }
             (cards.origin, cards.view_rect)
@@ -1908,7 +1901,7 @@ impl TerminalView {
     }
 
     fn context_row(&self, ui: &UiColors, cx: &mut Context<Self>) -> Option<gpui::AnyElement> {
-        use crate::card_view::CTX_ROW;
+        use fuxx_terminal_ui::cards::CTX_ROW;
         use fuxx_ui::components::folder_tab::{EDGE, PILL_GAP, PILL_H, PILL_MAX, TAB_PAD};
         use fuxx_ui::icons::{Icon, icon};
         let (composer, (ox, oy), view) = {
@@ -1939,7 +1932,7 @@ impl TerminalView {
                 .run
                 .running()
                 .unwrap_or(fuxx_term::command_name::NO_SHORT);
-            let words = crate::card_view::running_words(short, at.elapsed());
+            let words = fuxx_terminal_ui::cards::running_words(short, at.elapsed());
             let words = words.trim_start_matches("\u{25cf} ").to_string();
             pill()
                 .child(
@@ -2057,12 +2050,12 @@ impl TerminalView {
     /// an agent tab, its fold row a button.
     fn card_overlay(
         &self,
-        hit: crate::card_view::CardHit,
+        hit: fuxx_terminal_ui::cards::CardHit,
         (ox, oy): (f32, f32),
         ui: &UiColors,
         cx: &mut Context<Self>,
     ) -> gpui::AnyElement {
-        use crate::card_view::HEADER_H;
+        use fuxx_terminal_ui::cards::HEADER_H;
         let (x, y, w, h) = hit.card;
         let group = SharedString::from(format!("card-{}", hit.id));
         let button = |label: &'static str, key: &str| {
@@ -2458,7 +2451,7 @@ impl Render for TerminalView {
             };
             // Cut to the column's view (final review #5): nothing over the padding or the bar.
             hits.iter()
-                .filter_map(|hit| crate::card_view::clip_hit(hit, view))
+                .filter_map(|hit| fuxx_terminal_ui::cards::clip_hit(hit, view))
                 .map(|hit| self.card_overlay(hit, origin, &ui, cx))
                 .collect()
         } else {
@@ -2504,7 +2497,7 @@ impl Render for TerminalView {
                     // whole pane: a click in the padding lands on the nearest cell.
                     move |bounds, window, cx| {
                         let metrics = CellMetrics::measure(Typeface::get(cx), window);
-                        let cards = crate::card_view::card_mode(
+                        let cards = fuxx_terminal_ui::cards::card_mode(
                             shell_cards,
                             integrated,
                             alt_screen,
@@ -3048,7 +3041,7 @@ fn follow_mouse(view: &Entity<TerminalView>, hitbox: &gpui::Hitbox, window: &mut
 /// What `paint_cards` reads from (M11ab).
 struct CardPaint<'a> {
     core: &'a TerminalCore,
-    state: &'a RefCell<crate::card_view::CardsState>,
+    state: &'a RefCell<fuxx_terminal_ui::cards::CardsState>,
     split: bool,
     theme: &'a Theme,
     ui: &'a UiColors,
@@ -3065,7 +3058,7 @@ pub type Spot = (f32, f32);
 struct FollowComposer {
     child: gpui::AnyElement,
     base: (f32, f32),
-    state: Rc<RefCell<crate::card_view::CardsState>>,
+    state: Rc<RefCell<fuxx_terminal_ui::cards::CardsState>>,
 }
 
 impl IntoElement for FollowComposer {
@@ -3140,15 +3133,15 @@ impl Element for FollowComposer {
 #[allow(clippy::too_many_arguments)]
 fn layout_cards(
     core: &TerminalCore,
-    state: &RefCell<crate::card_view::CardsState>,
+    state: &RefCell<fuxx_terminal_ui::cards::CardsState>,
     marks: u64,
     utc_offset: i64,
     split: bool,
     theme: &Theme,
     m: &CellMetrics,
     bounds: Bounds<Pixels>,
-) -> (crate::card_view::CardFrame, u64) {
-    use crate::card_view::{CacheKey, Draw};
+) -> (fuxx_terminal_ui::cards::CardFrame, u64) {
+    use fuxx_terminal_ui::cards::{CacheKey, Draw};
     // The column keeps the terminal at its bottom: no scrolled-back screen under the cards.
     if core.display_offset() > 0 {
         core.scroll(Scroll::Bottom);
@@ -3167,7 +3160,7 @@ fn layout_cards(
             rows: dims.rows,
             alt: false,
         };
-        let frame = crate::card_view::frame(
+        let frame = fuxx_terminal_ui::cards::frame(
             term,
             &mut state.borrow_mut(),
             key,
@@ -3193,7 +3186,7 @@ fn layout_cards(
 #[allow(clippy::too_many_arguments)]
 fn paint_cards(
     p: CardPaint,
-    laid: (crate::card_view::CardFrame, u64),
+    laid: (fuxx_terminal_ui::cards::CardFrame, u64),
     m: &CellMetrics,
     bounds: Bounds<Pixels>,
     cursor: &CursorSettings,
@@ -3201,7 +3194,7 @@ fn paint_cards(
     window: &mut Window,
     cx: &mut App,
 ) {
-    use crate::card_view::{
+    use fuxx_terminal_ui::cards::{
         CTX_ROW, CardHit, Draw, HEADER_H, INNER_PAD_X, Region, SURF_PAD_TOP, SURF_PAD_X,
     };
     use fuxx_ui::components::folder_tab::{EDGE, OUTER_INSET, TAB_RISE};
@@ -3227,7 +3220,7 @@ fn paint_cards(
     let mut regions: Vec<Region> = Vec::new();
     let mut hits: Vec<CardHit> = Vec::new();
     let mut composer = None;
-    let region = |key: String, rows: &crate::card_view::Rows, x: f32, live: bool| Region {
+    let region = |key: String, rows: &fuxx_terminal_ui::cards::Rows, x: f32, live: bool| Region {
         key,
         x,
         y: rows.y,
@@ -3431,7 +3424,7 @@ fn paint_cards(
                         point(left, px(body_top)),
                         size(width, px(height - TAB_RISE)),
                     );
-                    let tab = crate::card_view::composer_tab(p.state.borrow().pills_w, w);
+                    let tab = fuxx_terminal_ui::cards::composer_tab(p.state.borrow().pills_w, w);
                     let (r_tab, r_body) = (px(14.0), px(15.0));
                     // Your reference (2026-11-21, "the FEELS"): the box rests on the page with a
                     // soft shadow under it.
@@ -3564,7 +3557,7 @@ fn paint_cards(
                             // The rows under it hang under the typing, not under `❯` (your
                             // words: "the second line is supposed to align with the first
                             // line, the icon below should be empty").
-                            let indent = crate::card_view::INDENT_COLS;
+                            let indent = fuxx_terminal_ui::cards::INDENT_COLS;
                             for row in lines.iter_mut().skip(1) {
                                 row.splice(0..0, std::iter::repeat_n(blank, indent));
                             }
@@ -3582,7 +3575,8 @@ fn paint_cards(
                             if rows.lines.len() > 1 {
                                 regions.push(Region {
                                     key: "live".into(),
-                                    x: origin_x + crate::card_view::INDENT_COLS as f32 * cell_w,
+                                    x: origin_x
+                                        + fuxx_terminal_ui::cards::INDENT_COLS as f32 * cell_w,
                                     y: rows.y + line_h,
                                     bottom: rows.y + rows.lines.len() as f32 * line_h,
                                     top: rows.top + 1i32,
@@ -3622,7 +3616,7 @@ fn paint_cards(
                         // The agent box's style (the designer): the terminal's font and size,
                         // dim, from the cursor's own cell after `❯ ` (no gap: your words,
                         // 2026-11-22), "…" when it doesn't fit.
-                        let from = origin_x + crate::card_view::INDENT_COLS as f32 * cell_w;
+                        let from = origin_x + fuxx_terminal_ui::cards::INDENT_COLS as f32 * cell_w;
                         let room = f32::from(inner.right()) - INNER_PAD_X - from;
                         let cols = (room / cell_w).floor().max(0.0) as usize;
                         let words = fuxx_ui::components::folder_tab::fit_words(PLACEHOLDER, cols);
@@ -3637,7 +3631,7 @@ fn paint_cards(
                             cx,
                         );
                         if let Some((ink, alpha, at)) = block
-                            && at == (crate::card_view::INDENT_COLS as f32, 0.0)
+                            && at == (fuxx_terminal_ui::cards::INDENT_COLS as f32, 0.0)
                             && let Some(first) = words.chars().next()
                         {
                             let letter = fuxx_ui::theme::mix(p.ui.text_dim, ink, alpha);

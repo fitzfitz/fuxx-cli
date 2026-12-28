@@ -477,7 +477,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-agent/src/providers/event.rs",
             "crates/fuxx-agent/src/providers/claude/",
             "crates/fuxx/src/workspace_agent.rs",
-            "crates/fuxx/src/block_view.rs",
+            "crates/fuxx-terminal-ui/src/blocks.rs",
             "crates/fuxx-term/src/blocks/",
             "crates/fuxx-term/src/shell_marks.rs",
             "crates/fuxx/src/terminal_view.rs",
@@ -3273,7 +3273,9 @@ fn drag_block(
     cx.simulate_mouse_up(window, to, left, Modifiers::none());
     cx.simulate_mouse_move(window, to, None, Modifiers::none());
     settle_frames(cx, window);
-    cx.advance_clock(Duration::from_millis(crate::block_view::CHIP_HIDE_MS));
+    cx.advance_clock(Duration::from_millis(
+        fuxx_terminal_ui::blocks::CHIP_HIDE_MS,
+    ));
     settle_frames(cx, window);
     assert!(
         cx.read(|cx| shell.read(cx).hovered_block().is_none()),

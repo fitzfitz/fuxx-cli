@@ -2308,11 +2308,14 @@ dependencies = [
 name = "fuxx-terminal-ui"
 version = "0.17.0"
 dependencies = [
+ "alacritty_terminal",
+ "futures",
  "fuxx-base",
  "fuxx-term",
  "fuxx-text",
  "fuxx-ui",
  "gpui",
+ "portable-pty",
 ]
 
 [[package]]
