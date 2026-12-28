@@ -93,6 +93,25 @@ fn a_leftover_waits_for_the_listed_shells() {
     assert_eq!(still_running(&CLEAR, 0, 0), 0);
 }
 
+/// Seen live (2026-12-28): the server's shell had ended, and its process, read seconds before, showed as "Also
+/// running" until the next read.
+#[test]
+fn an_ended_shells_own_process_is_no_leftover() {
+    let left = work(&[20, 21, 22]);
+    let mut l = Leftovers::default();
+    assert!(!l.listed(1));
+    l.note(&left, &tree(), &no_ages(), Instant::now());
+    l.note(&left, &tree(), &no_ages(), Instant::now());
+    assert!(!l.listed(1), "it still runs");
+    assert_eq!(l.rows().len(), 1);
+    assert!(l.listed(0), "it ended: read again");
+    assert!(l.rows().is_empty());
+    l.note(&left, &tree(), &no_ages(), Instant::now());
+    assert!(l.rows().is_empty(), "a read from before its end");
+    l.note(&left, &tree(), &no_ages(), Instant::now());
+    assert_eq!(l.rows().len(), 1, "something of it does run on");
+}
+
 #[test]
 fn nothing_is_counted_during_a_turn() {
     let each: [fn(&mut Busy); 3] = [|b| b.turn = true, |b| b.waiting = true, |b| b.lanes = true];

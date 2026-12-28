@@ -33,6 +33,8 @@ pub(crate) struct Leftovers {
     seen: HashSet<u32>,
     /// A turn or a subagent ran since the last watch: its end starts one.
     in_turn: bool,
+    /// How many listed shells ran, as last told.
+    listed: usize,
 }
 
 impl Leftovers {
@@ -69,6 +71,17 @@ impl Leftovers {
         self.rows = rows;
         self.helpers.clone_from(&left.helpers);
         changed
+    }
+
+    /// `running` listed shells run now. Whether one ended: what was read while it ran could be its own, so that is
+    /// forgotten.
+    pub(crate) fn listed(&mut self, running: usize) -> bool {
+        let ended = running < std::mem::replace(&mut self.listed, running);
+        if ended {
+            self.rows.clear();
+            self.seen.clear();
+        }
+        ended
     }
 
     pub(crate) fn rows(&self) -> &[Leftover] {
@@ -144,8 +157,17 @@ impl AgentTab {
         if self.agent_pid().is_none() {
             return 0;
         }
+        still_running(
+            &self.busy(),
+            self.listed_running(),
+            self.leftovers.rows().len(),
+        )
+    }
+
+    /// How many listed shells run.
+    fn listed_running(&self) -> usize {
         let (done, all) = self.conversation.shells().counts();
-        still_running(&self.busy(), all - done, self.leftovers.rows().len())
+        all - done
     }
 
     /// The leftovers to show: none while a listed shell runs (one of them could be its own).
@@ -161,14 +183,15 @@ impl AgentTab {
         pill(self.conversation.shells(), self.shown_leftovers().len())
     }
 
-    /// After every change: a turn's end starts the reading; a turn starting, or the process gone, clears what was
-    /// known.
+    /// After every change: a turn's end, or a listed shell's, starts the reading; a turn starting, or the process
+    /// gone, clears what was known.
     pub(crate) fn watch_leftovers(&mut self, cx: &mut Context<Self>) {
         let busy = !over(&self.busy());
+        let ended = self.leftovers.listed(self.listed_running());
         if busy || self.agent_pid().is_none() {
             self.leftovers.clear();
             self.leftovers.in_turn = busy;
-        } else if std::mem::take(&mut self.leftovers.in_turn) {
+        } else if std::mem::take(&mut self.leftovers.in_turn) || ended {
             self.read_leftovers(cx);
         }
     }
