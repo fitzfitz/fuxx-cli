@@ -19,7 +19,7 @@ use super::{KEY, Sign};
 use crate::workspace::Workspace;
 
 /// The worktrees of the repository `root` is in, its default branch and who is where; none: git gave no list.
-fn look(git: &Path, root: &Path, mut seats: Vec<Seat>) -> Option<Known> {
+pub(super) fn look(git: &Path, root: &Path, mut seats: Vec<Seat>) -> Option<Known> {
     let listed = list(git, root)?;
     settle(&mut seats, &process_cwd);
     let table = ps_table().unwrap_or_default();
@@ -93,8 +93,11 @@ impl Workspace {
                 let holds = pool.spawn(async move { read(&git, &at, base.as_ref()) });
                 let holds = holds.await;
                 let goes_on = own.update(cx, |this, cx| {
-                    if this.panels.worktrees.hold(pass, path, holds) {
+                    if this.panels.worktrees.hold(pass, path.clone(), holds) {
                         cx.notify();
+                    }
+                    if this.panels.worktrees.asks_again(&path) {
+                        this.ask_delete(&path, cx);
                     }
                     this.panels.worktrees.pass == pass && this.right_panel_works(KEY, cx)
                 });

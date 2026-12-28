@@ -270,7 +270,7 @@ fn state_words(state: &State, inks: &Inks) -> Div {
     }
 }
 
-/// In place of the numbers while the pointer is on the row: Go to tab, or with no tab there New agent here.
+/// In place of the numbers while the pointer is on the row: Go to tab, or with no tab there New agent here and Delete….
 fn row_buttons(
     row: &Row,
     live: &[Option<Seat>],
@@ -306,5 +306,13 @@ fn row_buttons(
         .gap(px(2.0))
         .invisible()
         .group_hover(ROW_GROUP, |s| s.visible());
-    Some(buttons.child(button))
+    let delete = row.may_be_asked().then(|| {
+        let path = row.path.clone();
+        let ask = cx.listener(move |this, _: &ClickEvent, _, cx| {
+            cx.stop_propagation();
+            this.ask_delete(&path, cx)
+        });
+        header_button("worktree-delete", Icon::Trash, "Delete\u{2026}", *ui).on_click(ask)
+    });
+    Some(buttons.child(button).children(delete))
 }

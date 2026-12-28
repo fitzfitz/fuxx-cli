@@ -109,6 +109,13 @@ pub(crate) struct Row {
     pub deleting: bool,
 }
 
+impl Row {
+    /// Whether Delete… is offered: not in use, not the project itself, not on its way out.
+    pub(super) fn may_be_asked(&self) -> bool {
+        self.tile == Tile::Free && !self.main && !self.deleting
+    }
+}
+
 /// The sections, In use first; one with no row is left out. git's own order inside, the main folder first.
 pub(crate) fn sections(seen: &Seen) -> Vec<Section> {
     let known = seen.known;

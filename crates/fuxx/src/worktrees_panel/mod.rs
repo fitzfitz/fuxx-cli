@@ -2,12 +2,16 @@
 //! it holds that the default branch doesn't.
 //!
 //! Here: its record in the sidebar's list and what it keeps between frames. `refresh` reads, `rows` puts it in words,
-//! `view`, `row_view` and `detail` draw, `actions` does what a click asks.
+//! `view`, `row_view`, `detail` and `question_view` draw, `actions` does what a click asks, `delete` asks before one goes
+//! and `delete_run` lets it go.
 //!
 //! Must not: judge what may be deleted, or run git's deletes itself (`fuxx_git::worktrees`).
 
 mod actions;
+mod delete;
+mod delete_run;
 mod detail;
+mod question_view;
 mod refresh;
 mod row_view;
 mod rows;
@@ -16,7 +20,7 @@ mod seats;
 pub(crate) mod shots;
 mod view;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -44,7 +48,7 @@ const SIZE_AGE: Duration = Duration::from_secs(10 * 60);
 /// The panel, as the right sidebar lists it.
 pub(crate) fn panel() -> PanelKind<Workspace> {
     PanelKind::<Workspace>::new(KEY, "Worktrees", Icon::Fork, |w, room, _, cx| {
-        w.render_worktrees(room.ui, cx)
+        w.render_worktrees(room, cx)
     })
     .shown_when(|w| w.panels.changes.in_git())
     .goes_stale(|w| w.panels.worktrees.shown_again())
@@ -91,7 +95,15 @@ pub(crate) struct WorktreesPanel {
     measuring: bool,
     /// Shown again since the sizes were last looked over.
     look_over: bool,
+    question: Option<delete::Question>,
+    /// It changed between the question and the delete: asked about anew once it is read.
+    again: Option<PathBuf>,
+    /// On their way out: those of `jobs`, and the one git is at (`at_work`).
     deleting: HashSet<PathBuf>,
+    jobs: VecDeque<delete::Job>,
+    at_work: bool,
+    /// What the Clean up under way left, a line each.
+    left: Vec<String>,
     /// The ages the rows show (`sidebar::age_bucket`), as last drawn.
     ages: u64,
 }
@@ -120,7 +132,12 @@ impl WorktreesPanel {
             sizes: HashMap::new(),
             measuring: false,
             look_over: false,
+            question: None,
+            again: None,
             deleting: HashSet::new(),
+            jobs: VecDeque::new(),
+            at_work: false,
+            left: Vec::new(),
             ages: 0,
         }
     }
@@ -158,6 +175,8 @@ impl WorktreesPanel {
         self.refreshed = None;
         self.wait = REFRESH;
         self.open = None;
+        self.question = None;
+        self.again = None;
         self.turned = [0; 2];
         self.scroll = ScrollHandle::new();
     }
@@ -201,6 +220,7 @@ impl WorktreesPanel {
         self.project = main.or(found.listed.first()).map(|l| l.path.clone());
         let changed = self.known.as_ref() != Some(&found);
         self.known = Some(found);
+        self.settle_question();
         changed
     }
 
@@ -235,6 +255,19 @@ impl WorktreesPanel {
     fn toggle_row(&mut self, path: &Path) {
         self.whole = Whole::default();
         self.open = (!self.opened(path)).then(|| path.to_path_buf());
+    }
+
+    /// Opens `path`'s row with every file it holds, its section unfolded; the question about it is answered.
+    fn show_files(&mut self, path: &Path) {
+        self.question = None;
+        self.open = Some(path.to_path_buf());
+        self.whole = Whole {
+            commits: false,
+            files: true,
+        };
+        if self.folded(false) {
+            self.toggle_section(false);
+        }
     }
 
     /// Whether In use (`used`) or Not in use is folded for this project.

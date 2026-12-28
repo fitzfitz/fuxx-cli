@@ -9,12 +9,13 @@ use fuxx_git::status::{Change, ChangeList, Counts, Mark};
 use fuxx_git::worktrees::{Base, Holds, Line, Listed, Lock};
 use fuxx_term::status::Status;
 use fuxx_workspace::model::TabId;
-use gpui::{WindowHandle, WindowId};
+use gpui::{Context, WindowHandle, WindowId};
 
 use super::WorktreesPanel;
 use super::rows::Known;
 use super::seats::{Held, Placement, Seat};
 use crate::restore::SavedFold;
+use crate::workspace::Workspace;
 
 /// Which project the panel shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -25,6 +26,17 @@ pub(crate) enum Demo {
     Reading,
     MainOnly,
     LongNames,
+}
+
+/// What is asked, or under way, over it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Asked {
+    Nothing,
+    /// Delete… of this branch's worktree.
+    Delete(&'static str),
+    CleanUp,
+    /// This branch's worktree is on its way out.
+    Deleting(&'static str),
 }
 
 const GB: u64 = 1_000_000_000;
@@ -159,6 +171,21 @@ const LONG: [One; 2] = [
     },
 ];
 
+impl Workspace {
+    /// Asks as a click would.
+    pub(crate) fn ask_for_shots(&mut self, asked: Asked, cx: &mut Context<Self>) {
+        let at = |branch: &str| PathBuf::from("/Users/me/wt").join(branch);
+        match asked {
+            Asked::Nothing => {}
+            Asked::Delete(branch) => self.ask_delete(&at(branch), cx),
+            Asked::CleanUp => self.ask_clean_up(cx),
+            Asked::Deleting(branch) => {
+                self.panels.worktrees.deleting.insert(at(branch));
+            }
+        }
+    }
+}
+
 impl WorktreesPanel {
     /// Shows `demo`'s project, whose main folder is `main`: the row of `open`'s branch open, `folded` (In use, Not in
     /// use) folded.
@@ -223,6 +250,10 @@ impl WorktreesPanel {
     pub(crate) fn scroll_for_shots(&self, down: f32) {
         self.scroll
             .set_offset(gpui::point(gpui::px(0.0), gpui::px(-down)));
+    }
+
+    pub(crate) fn asks_for_shots(&self) -> bool {
+        self.question.is_some()
     }
 
     /// What is folded (In use, Not in use), and the open row's folder.

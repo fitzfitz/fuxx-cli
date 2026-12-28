@@ -27,6 +27,10 @@ const FEW: usize = 3;
 const LINE: f32 = 24.0;
 const HEADING: f32 = 28.0;
 const BUTTON: f32 = 26.0;
+const BUTTON_GAP: f32 = 6.0;
+/// Beside what is under the row.
+const LEFT: f32 = 11.0;
+const RIGHT: f32 = 9.0;
 /// Above the buttons, and above (its line included) and below the whole.
 const BUTTONS_ABOVE: f32 = 10.0;
 const ABOVE: f32 = 7.0;
@@ -47,10 +51,55 @@ pub(super) struct Detail {
     pub more_files: usize,
     /// In place of both lists when there is neither.
     pub none: Option<String>,
+    /// A line each; none for one on its way out.
+    pub buttons: Vec<Vec<Offer>>,
 }
 
-/// `row`'s; `whole`: the lists that show all they have.
-pub(super) fn detail(row: &Row, known: &Known, whole: Whole) -> Detail {
+/// A button under an open row, always as wide, so where the lines break is known before they are drawn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Offer {
+    Agent,
+    Terminal,
+    Delete,
+}
+
+impl Offer {
+    fn width(self) -> f32 {
+        match self {
+            Offer::Agent => 104.0,
+            Offer::Terminal => 92.0,
+            Offer::Delete => 88.0,
+        }
+    }
+}
+
+/// `row`'s buttons, those that don't fit in `room` on the next line.
+fn offers(row: &Row, room: f32) -> Vec<Vec<Offer>> {
+    let mut lines: Vec<Vec<Offer>> = Vec::new();
+    if row.deleting {
+        return lines;
+    }
+    let delete = row.may_be_asked().then_some(Offer::Delete);
+    let mut left = 0.0;
+    for offer in [Offer::Agent, Offer::Terminal].into_iter().chain(delete) {
+        let takes = BUTTON_GAP + offer.width();
+        match lines.last_mut() {
+            Some(line) if takes <= left => {
+                line.push(offer);
+                left -= takes;
+            }
+            _ => {
+                lines.push(vec![offer]);
+                left = room - offer.width();
+            }
+        }
+    }
+    lines
+}
+
+/// `row`'s; `whole`: the lists that show all they have; `room`: how wide a row is.
+pub(super) fn detail(row: &Row, known: &Known, whole: Whole, room: f32) -> Detail {
+    let room = room - LEFT - RIGHT;
     let base = known.base.as_ref().map(|b| b.name.clone());
     let holds = known.holds.get(&row.path).and_then(Option::as_ref);
     let (mut commits, mut changes) = (Vec::new(), Vec::new());
@@ -79,10 +128,18 @@ pub(super) fn detail(row: &Row, known: &Known, whole: Whole) -> Detail {
         commits,
         more_files: all_files.saturating_sub(changes.len()),
         files: changes,
+        buttons: offers(row, room),
     }
 }
 
 impl Detail {
+    fn buttons_height(&self) -> f32 {
+        match self.buttons.len() as f32 {
+            0.0 => 0.0,
+            n => BUTTONS_ABOVE + n * BUTTON + (n - 1.0) * BUTTON_GAP,
+        }
+    }
+
     pub(super) fn height(&self) -> f32 {
         let list = |shown: usize, more: usize| match (shown, more) {
             (0, 0) => 0.0,
@@ -93,8 +150,7 @@ impl Detail {
             + list(self.commits.len(), self.more_commits)
             + list(self.files.len(), self.more_files)
             + if self.none.is_some() { HEADING } else { 0.0 }
-            + BUTTONS_ABOVE
-            + BUTTON
+            + self.buttons_height()
             + BELOW
     }
 }
@@ -128,21 +184,21 @@ pub(super) fn draw(
             .children(lines.map(|(i, c)| file_line(i, c, row.path.clone(), inks, cx)))
             .children(more_line("files", detail.more_files, inks, cx))
     });
-    let (agent_at, terminal_at) = (row.path.clone(), row.path.clone());
-    let agent =
-        button("worktree-agent", Icon::AddToChat, "New agent", &ui).on_click(cx.listener(
-            move |this, _: &ClickEvent, _, cx| this.agent_in_worktree(agent_at.clone(), cx),
-        ));
-    let terminal = button("worktree-terminal", Icon::Terminal, "Terminal", &ui);
-    let terminal = terminal.on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-        this.terminal_in_worktree(terminal_at.clone(), window, cx)
-    }));
-    let buttons = div().flex().gap(px(6.0)).pt(px(BUTTONS_ABOVE));
+    let lines = detail.buttons.iter().map(|line| {
+        let each = line.iter().map(|&offer| offer_button(offer, row, &ui, cx));
+        div().flex().gap(px(BUTTON_GAP)).children(each)
+    });
+    let buttons = div()
+        .flex()
+        .flex_col()
+        .gap(px(BUTTON_GAP))
+        .pt(px(BUTTONS_ABOVE))
+        .children(lines);
     div()
         .flex_none()
         .h(px(height))
-        .ml(px(11.0))
-        .mr(px(9.0))
+        .ml(px(LEFT))
+        .mr(px(RIGHT))
         .pt(px(ABOVE - 1.0))
         .border_t_1()
         .border_color(hsla(ui.card_border))
@@ -150,7 +206,7 @@ pub(super) fn draw(
         .children(commits)
         .children(files)
         .children(detail.none.map(|text| heading(text, &ui)))
-        .child(buttons.child(agent).child(terminal))
+        .child(buttons)
 }
 
 fn heading(text: impl Into<SharedString>, ui: &UiColors) -> Div {
@@ -309,14 +365,42 @@ fn more_line(
     })
 }
 
-/// A bordered button, `BUTTON` tall.
-pub(super) fn button(
-    id: &'static str,
-    icon: Icon,
-    label: &'static str,
-    ui: &UiColors,
-) -> Stateful<Div> {
+fn offer_button(offer: Offer, row: &Row, ui: &UiColors, cx: &Context<Workspace>) -> Stateful<Div> {
+    let at = row.path.clone();
+    let button = match offer {
+        Offer::Agent => button("worktree-agent", Icon::AddToChat, "New agent", ui).on_click(
+            cx.listener(move |this, _: &ClickEvent, _, cx| this.agent_in_worktree(at.clone(), cx)),
+        ),
+        Offer::Terminal => button("worktree-terminal", Icon::Terminal, "Terminal", ui).on_click(
+            cx.listener(move |this, _: &ClickEvent, window, cx| {
+                this.terminal_in_worktree(at.clone(), window, cx)
+            }),
+        ),
+        Offer::Delete => button("worktree-ask", Icon::Trash, "Delete\u{2026}", ui)
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.ask_delete(&at, cx))),
+    };
+    button.w(px(offer.width())).justify_center()
+}
+
+/// A bordered button with its icon.
+fn button(id: &'static str, icon: Icon, label: &'static str, ui: &UiColors) -> Stateful<Div> {
+    plain_button(id, ui)
+        .child(glyph_sized(icon, ui.text, 13.0))
+        .child(label)
+}
+
+/// A bordered button, still empty.
+pub(super) fn plain_button(id: &'static str, ui: &UiColors) -> Stateful<Div> {
     let edge = ui.text_dim;
+    button_shape(id)
+        .border_color(hsla(ui.panel_border))
+        .bg(hsla(ui.panel))
+        .text_color(hsla(ui.text))
+        .hover(move |s| s.border_color(hsla(edge)))
+}
+
+/// The panel's buttons without their colours, `BUTTON` tall.
+pub(super) fn button_shape(id: &'static str) -> Stateful<Div> {
     div()
         .id(id)
         .flex_none()
@@ -327,14 +411,8 @@ pub(super) fn button(
         .px(px(10.0))
         .rounded(px(8.0))
         .border_1()
-        .border_color(hsla(ui.panel_border))
-        .bg(hsla(ui.panel))
         .text_size(px(TEXT))
-        .text_color(hsla(ui.text))
         .cursor_pointer()
-        .hover(move |s| s.border_color(hsla(edge)))
-        .child(glyph_sized(icon, ui.text, 13.0))
-        .child(label)
 }
 
 #[cfg(test)]

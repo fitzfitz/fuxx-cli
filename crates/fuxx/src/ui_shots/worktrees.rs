@@ -7,7 +7,7 @@ use std::rc::Rc;
 use super::right_sidebar::{files_fixture, right_panel_workspace};
 use super::*;
 use crate::worktrees_panel::KEY;
-use crate::worktrees_panel::shots::Demo;
+use crate::worktrees_panel::shots::{Asked, Demo};
 use fuxx_ui::components::fold_group::{GAP, HEAD};
 use fuxx_ui::components::panel_kit::HEADER;
 use fuxx_ui::theme::tokens::size::{HAIRLINE, TAB_BAR};
@@ -57,6 +57,15 @@ pub(super) const SCENES: &[Scene] = &[
     ),
     scene("worktrees-pinned", pinned, Themes::One, Kind::Visual),
     scene("worktrees-not-git", not_git, Themes::One, Kind::Visual),
+    scene("worktrees-delete", delete, Themes::Both, Kind::Visual),
+    scene(
+        "worktrees-delete-files",
+        delete_files,
+        Themes::Both,
+        Kind::Visual,
+    ),
+    scene("worktrees-clean-up", clean_up, Themes::One, Kind::Visual),
+    scene("worktrees-deleting", deleting, Themes::One, Kind::Visual),
     scene("worktrees-clicks", clicks, Themes::One, Kind::State),
 ];
 
@@ -74,6 +83,7 @@ struct Look {
     open: Option<&'static str>,
     folded: [bool; 2],
     scrolled: f32,
+    asked: Asked,
 }
 
 const ALL: Look = Look {
@@ -81,6 +91,7 @@ const ALL: Look = Look {
     open: None,
     folded: [false; 2],
     scrolled: 0.0,
+    asked: Asked::Nothing,
 };
 
 fn build(
@@ -112,7 +123,10 @@ fn picture(name: &'static str, look: Look) {
             move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
                 draw_again(cx, window);
                 let ws = slotted(&slot);
-                cx.update(|cx| ws.read(cx).panels.worktrees.scroll_for_shots(look.scrolled));
+                cx.update(|cx| {
+                    ws.read(cx).panels.worktrees.scroll_for_shots(look.scrolled);
+                    ws.update(cx, |ws, cx| ws.ask_for_shots(look.asked, cx));
+                });
                 draw_again(cx, window);
                 slot.borrow_mut().take();
             }
@@ -180,6 +194,36 @@ fn pinned() {
     picture("worktrees-pinned", look);
 }
 
+/// In use folded, so what is asked about is seen.
+fn asked(name: &'static str, asked: Asked) {
+    let folded = [true, false];
+    let look = Look {
+        folded,
+        asked,
+        ..ALL
+    };
+    picture(name, look);
+}
+
+/// Nothing to lose: the folder and the branch go.
+fn delete() {
+    asked("worktrees-delete", Asked::Delete("sleep-unused-chats"));
+}
+
+/// Files not committed: no Delete, but the way to them.
+fn delete_files() {
+    asked("worktrees-delete-files", Asked::Delete("usage-chart"));
+}
+
+fn clean_up() {
+    asked("worktrees-clean-up", Asked::CleanUp);
+}
+
+/// Dimmed, with nothing to click; and nothing left to clean up.
+fn deleting() {
+    asked("worktrees-deleting", Asked::Deleting("sleep-unused-chats"));
+}
+
 /// Chosen in a folder that isn't in a repository: its tab isn't there, and Files stands in.
 fn not_git() {
     let theme = shot_theme(shot_themes()[0].1);
@@ -232,8 +276,21 @@ fn clicks() {
         assert_eq!(open.as_deref(), Some(Path::new(MAIN)), "still open");
         // Settled, Not in use's header is right under the folded one.
         std::thread::sleep(std::time::Duration::from_millis(150));
-        let (folded, _) = click(GROUPS + HEAD + 2.0 + GAP + 18.0);
+        let unused = GROUPS + HEAD + 2.0 + GAP + 18.0;
+        let (folded, _) = click(unused);
         assert_eq!(folded, [true, true], "both folded");
+        // Clean up… at that header's end asks, and leaves the section as it is.
+        std::thread::sleep(std::time::Duration::from_millis(150));
+        draw_again(cx, window);
+        let end = point(px(right_panel_left(WIDE, PANEL) + PANEL - 50.0), px(unused));
+        cx.simulate_click(window, end, Modifiers::none());
+        cx.run_until_parked();
+        let (asks, folded) = cx.read(|cx| {
+            let panel = &ws.read(cx).panels.worktrees;
+            (panel.asks_for_shots(), panel.state_for_shots().0)
+        });
+        assert!(asks, "Clean up… asks");
+        assert_eq!(folded, [true, true], "and folds nothing");
         acting.borrow_mut().take();
     };
     let dims = size(px(WIDE), px(TALL));
