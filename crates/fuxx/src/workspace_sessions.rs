@@ -165,18 +165,30 @@ impl Workspace {
         let Some((i, reach)) = reach_in(&windows, id, order) else {
             return false;
         };
-        let Some(handle) = handles[i] else {
-            then(self, reach, window, cx);
-            return true;
+        self.in_window(handles[i], window, cx, move |ws, window, cx| {
+            then(ws, reach, window, cx)
+        });
+        true
+    }
+
+    /// Runs `then` in `other` window's workspace, brought forward; none: in this one.
+    pub(crate) fn in_window(
+        &mut self,
+        other: Option<WindowHandle<Workspace>>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        then: impl FnOnce(&mut Workspace, &mut Window, &mut Context<Workspace>) + 'static,
+    ) {
+        let Some(handle) = other else {
+            return then(self, window, cx);
         };
         cx.defer(move |cx| {
             let _ = handle.update(cx, |ws, window, cx| {
                 window.activate_window();
                 cx.activate(true);
-                then(ws, reach, window, cx);
+                then(ws, window, cx);
             });
         });
-        true
     }
 
     /// Go to tab (the panel's open row, its menu's Go to Tab): the tab that shows session `id`, here or in another

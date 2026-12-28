@@ -12,6 +12,7 @@ pub mod drag_cursor;
 pub mod easing;
 pub mod festive;
 pub mod figures;
+pub mod fold_group;
 pub mod folder_tab;
 pub mod hover_delay;
 pub mod list;

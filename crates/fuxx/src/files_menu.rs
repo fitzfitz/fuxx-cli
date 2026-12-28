@@ -275,7 +275,10 @@ impl Workspace {
                 };
                 self.start_tree_edit(kind, window, cx);
             }
-            MenuAction::OpenInTerminal => self.terminal_in_folder(path, window, cx),
+            MenuAction::OpenInTerminal => {
+                let project = self.active_project();
+                self.terminal_in_folder(path, project, window, cx)
+            }
             MenuAction::Trash => self.confirm_trash(rel.to_path_buf(), window, cx),
             // Wave 3: a path pill in the agent tab Ask would go to.
             MenuAction::AddToChat => {
@@ -365,14 +368,20 @@ impl Workspace {
         .detach();
     }
 
-    /// Open in Terminal: a terminal tab in folder `path`, at the end of the focused pane's bar.
-    fn terminal_in_folder(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
+    /// Open in Terminal: a terminal tab of `project` in folder `path`, at the end of the focused pane's bar.
+    pub(crate) fn terminal_in_folder(
+        &mut self,
+        path: PathBuf,
+        project: Option<PathBuf>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let Some(pane) = self.model.focused_pane() else {
             return;
         };
         let launch = Launch {
             saved: SavedSession {
-                project: self.active_project(),
+                project,
                 cwd: Some(path),
                 ..Default::default()
             },

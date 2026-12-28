@@ -20,7 +20,7 @@ use crate::workspace::Workspace;
 use crate::workspace_sessions::every_workspace;
 
 /// A tab that works in a folder: an agent's, or a terminal on this Mac.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Seat {
     /// None: this window's.
     pub window: Option<WindowHandle<Workspace>>,

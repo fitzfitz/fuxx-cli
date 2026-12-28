@@ -1214,16 +1214,12 @@ pub(super) fn right_panel_workspace(
     }
 }
 
-/// The Files, Changes and Activity tabs of the strip, as last drawn.
-fn panel_tabs(
+/// The tabs of the panels `keys` in the strip, as last drawn.
+fn panel_tabs<const N: usize>(
     cx: &mut VisualTestAppContext,
     ws: &gpui::Entity<Workspace>,
-) -> [Option<gpui::Bounds<Pixels>>; 3] {
-    let keys = [
-        crate::files_panel::KEY,
-        crate::changes_panel::KEY,
-        crate::activity_panel::KEY,
-    ];
+    keys: [&str; N],
+) -> [Option<gpui::Bounds<Pixels>>; N] {
     cx.read(|cx| keys.map(|key| ws.read(cx).right_sidebar.panel_tab_bounds(key)))
 }
 
@@ -1262,7 +1258,12 @@ fn right_panel_scenes() {
     type Tabs = Rc<Cell<[Option<Bounds<Pixels>>; 3]>>;
     let tabs_of = |cx: &mut VisualTestAppContext, ws: &gpui::Entity<Workspace>| {
         // Files, Changes, Activity (no agent tab here, so no Agents tab).
-        panel_tabs(cx, ws).map(|b| b.expect("each tab laid out"))
+        let keys = [
+            crate::files_panel::KEY,
+            crate::changes_panel::KEY,
+            crate::activity_panel::KEY,
+        ];
+        panel_tabs(cx, ws, keys).map(|b| b.expect("each tab laid out"))
     };
     let frame = |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
         cx.update_window(window, |_, window, _| window.refresh())
@@ -1517,7 +1518,7 @@ fn right_panel_comfortable_scenes() {
         more: 0,
         counts_failed: false,
     };
-    type Tabs = Rc<Cell<[Option<Bounds<Pixels>>; 3]>>;
+    type Tabs = Rc<Cell<[Option<Bounds<Pixels>>; 4]>>;
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
         let ui = theme.ui();
@@ -1548,10 +1549,16 @@ fn right_panel_comfortable_scenes() {
                     cx.update_window(window, |_, window, _| window.refresh())
                         .expect("refresh");
                     cx.run_until_parked();
-                    let all = panel_tabs(cx, &ws);
+                    let keys = [
+                        crate::files_panel::KEY,
+                        crate::changes_panel::KEY,
+                        crate::worktrees_panel::KEY,
+                        crate::activity_panel::KEY,
+                    ];
+                    let all = panel_tabs(cx, &ws, keys);
                     seen.set(all);
                     // The pointer on the Activity segment: its words `text_dim`.
-                    let on = all[2].expect("laid out").center();
+                    let on = all[3].expect("laid out").center();
                     cx.simulate_mouse_move(window, on, None, Modifiers::none());
                     cx.update_window(window, |_, window, _| window.refresh())
                         .expect("refresh");
@@ -1577,9 +1584,8 @@ fn right_panel_comfortable_scenes() {
                 })
             };
             let close = |a: f32, b: f32| (a - b).abs() < 0.5;
-            // Files, Changes, Activity (no agent tab here, so no Agents tab).
-            let all = seen.get();
-            let seg = [all[0], all[1], all[2]].map(|b| b.expect("segments laid out"));
+            // Files, Changes, Worktrees, Activity (no agent tab here, so no Agents tab).
+            let seg = seen.get().map(|b| b.expect("segments laid out"));
 
             // The header: `TAB_BAR` tall, its last row the pane bar's `card_border` line (one
             // line across the card).
@@ -1621,13 +1627,13 @@ fn right_panel_comfortable_scenes() {
                 let p = at(f32::from(b.left()) + 4.0, middle);
                 let fill = match i {
                     _ if i == shown => ui.side_tab_selected,
-                    2 => ui.side_tab_hover,
+                    3 => ui.side_tab_hover,
                     _ => ui.side,
                 };
                 assert!(near(p, fill, 3), "{n}: tab {i}'s fill: {p:?}");
                 let (x0, x1) = (f32::from(b.left()), f32::from(b.right()));
                 let ink = match i {
-                    _ if i == shown || i == 2 => ui.text,
+                    _ if i == shown || i == 3 => ui.text,
                     _ => ui.text_dim,
                 };
                 assert!(

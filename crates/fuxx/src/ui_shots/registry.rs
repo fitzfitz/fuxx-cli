@@ -23,7 +23,7 @@ use super::{
     menus, naming, native_agents, network, notes, overlay_falls, overlays, palette, panes, payoff,
     ports, remote_discord, resources, right_sidebar, settings_reload, shared_commands, sidebar,
     status_bar, status_facts, storage, tab_calls, tab_chats, tab_names, temp_files, terminal,
-    welcome, window,
+    welcome, window, worktrees,
 };
 
 /// Files that run or declare the suite but change no scene's picture: an edit to one of these
@@ -49,6 +49,7 @@ pub(super) const AREAS: &[(&str, &[Scene])] = &[
     (file_tab_md_reader::FILE, file_tab_md_reader::SCENES),
     (right_sidebar::FILE, right_sidebar::SCENES),
     (changes::FILE, changes::SCENES),
+    (worktrees::FILE, worktrees::SCENES),
     (branch::FILE, branch::SCENES),
     (naming::FILE, naming::SCENES),
     (palette::FILE, palette::SCENES),
@@ -273,6 +274,16 @@ pub(super) const ORDER: &[&str] = &[
     "changes-graph",
     "changes-graph-cost",
     "changes-sticky",
+    "worktrees",
+    "worktrees-open-row",
+    "worktrees-folded",
+    "worktrees-unused-open",
+    "worktrees-main-only",
+    "worktrees-reading",
+    "worktrees-long-names",
+    "worktrees-pinned",
+    "worktrees-not-git",
+    "worktrees-clicks",
     "activity",
     "api-background",
     "banner-click",

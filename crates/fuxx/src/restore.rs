@@ -172,6 +172,22 @@ pub struct SavedState {
     /// The agent box's Recent folders (M11ak), newest first; a file from before it: none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub recent_folders: Vec<PathBuf>,
+    /// The Worktrees panel's folded sections (M11bm), the project last folded first; only projects with something folded.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub worktree_folds: Vec<SavedFold>,
+}
+
+/// Which of the Worktrees panel's sections are folded for one project.
+#[derive(Clone, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct SavedFold {
+    /// Its main folder.
+    pub project: PathBuf,
+    /// In use.
+    #[serde(default)]
+    pub used: bool,
+    /// Not in use.
+    #[serde(default)]
+    pub unused: bool,
 }
 
 /// The right sidebar's state in a file without it: closed.
@@ -203,6 +219,7 @@ impl Default for SavedState {
             graph_fraction: None,
             welcomed: false,
             recent_folders: Vec::new(),
+            worktree_folds: Vec::new(),
         }
     }
 }

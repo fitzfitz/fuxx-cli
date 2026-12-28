@@ -9,12 +9,14 @@ use gpui::{IntoElement, div};
 use super::*;
 use crate::restore::decode;
 use crate::right_sidebar::RightSidebarState;
-use crate::{activity_panel, changes_panel, files_panel, right_sidebar_agents};
+use crate::{activity_panel, changes_panel, files_panel, right_sidebar_agents, worktrees_panel};
 use fuxx_terminal_ui::layout::TerminalData;
 
 /// What the tabs that come and go ask about the followed folder and tab.
 struct Followed {
     repo: Option<bool>,
+    /// As Changes last knew it (`ChangesPanel::in_git`).
+    git: bool,
     agents: bool,
 }
 
@@ -26,6 +28,7 @@ fn strip() -> PanelList<Followed> {
         });
         match p.key {
             changes_panel::KEY => kind.shown_when(|f| changes_panel::tab_shows(f.repo)),
+            worktrees_panel::KEY => kind.shown_when(|f| f.git),
             right_sidebar_agents::KEY => kind.shown_when(|f| f.agents),
             _ => kind,
         }
@@ -34,15 +37,17 @@ fn strip() -> PanelList<Followed> {
 }
 
 fn shown(repo: Option<bool>, agents: bool) -> Vec<&'static str> {
+    let git = repo == Some(true);
     strip()
-        .shown(&Followed { repo, agents })
+        .shown(&Followed { repo, git, agents })
         .map(|p| p.key)
         .collect()
 }
 
 /// The panel that shows with `key` chosen.
 fn shown_as(key: &str, repo: Option<bool>, agents: bool) -> &'static str {
-    strip().chosen(key, &Followed { repo, agents }).key
+    let git = repo == Some(true);
+    strip().chosen(key, &Followed { repo, git, agents }).key
 }
 
 #[test]
@@ -50,9 +55,10 @@ fn the_git_tab_hides_outside_a_repo() {
     // Your words: "hide git tab if the folder is not git". Only once that's known: while
     // the folder's root is being looked up the tab stays (no flicker).
     assert_eq!(shown(Some(false), true), ["files", "activity", "agents"]);
-    let all = ["files", "changes", "activity", "agents"];
+    let all = ["files", "changes", "worktrees", "activity", "agents"];
     assert_eq!(shown(Some(true), true), all);
-    assert_eq!(shown(None, true), all, "not known yet");
+    let unknown = ["files", "changes", "activity", "agents"];
+    assert_eq!(shown(None, true), unknown, "not known yet");
     // Changes chosen in a folder that isn't a repo: Files shows.
     assert_eq!(shown_as("changes", Some(false), false), "files");
     assert_eq!(shown_as("changes", None, false), "changes");
@@ -63,9 +69,15 @@ fn the_git_tab_hides_outside_a_repo() {
 fn panels_are_files_changes_activity_and_load_by_key() {
     let list = panel_list();
     let keys: Vec<_> = list.all().iter().map(|p| p.key).collect();
-    assert_eq!(keys, ["files", "changes", "activity", "agents"]);
+    assert_eq!(
+        keys,
+        ["files", "changes", "worktrees", "activity", "agents"]
+    );
     let labels: Vec<_> = list.all().iter().map(|p| p.label).collect();
-    assert_eq!(labels, ["Files", "Changes", "Activity", "Agents"]);
+    assert_eq!(
+        labels,
+        ["Files", "Changes", "Worktrees", "Activity", "Agents"]
+    );
     for key in keys {
         assert_eq!(list.known(Some(key)), key);
     }
@@ -96,6 +108,7 @@ fn the_switch_shows_each_panel_as_an_icon_with_its_name_in_the_tooltip() {
         [
             (Icon::Folder, "Files"),
             (Icon::GitCompare, "Changes"),
+            (Icon::Fork, "Worktrees"),
             (Icon::Activity, "Activity"),
             (Icon::Users, "Agents")
         ]
@@ -104,7 +117,8 @@ fn the_switch_shows_each_panel_as_an_icon_with_its_name_in_the_tooltip() {
 
 #[test]
 fn agents_panel_only_while_an_agent_is_followed() {
-    assert_eq!(shown(Some(true), false), ["files", "changes", "activity"]);
+    let git = ["files", "changes", "worktrees", "activity"];
+    assert_eq!(shown(Some(true), false), git);
     assert_eq!(shown(Some(false), true), ["files", "activity", "agents"]);
     assert_eq!(shown_as("agents", Some(true), false), "files");
     assert_eq!(shown_as("agents", None, true), "agents");
@@ -158,6 +172,18 @@ fn the_agents_scope_loads_with_the_sidebar() {
     assert_eq!(panels.agents.scope, Scope::All);
     panels.load(&decode(r#"{"version":2}"#).expect("loads"));
     assert_eq!(panels.agents.scope, Scope::Project);
+}
+
+#[test]
+fn the_worktrees_folds_load_with_the_sidebar() {
+    let mut panels = Panels::new();
+    let saved = r#"{"version":2,"worktree_folds":[{"project":"/w/api","used":true}]}"#;
+    panels.load(&decode(saved).expect("loads"));
+    let fold = &panels.worktrees.folds()[0];
+    assert_eq!(fold.project, PathBuf::from("/w/api"));
+    assert!(fold.used && !fold.unused);
+    panels.load(&decode(r#"{"version":2}"#).expect("loads"));
+    assert!(panels.worktrees.folds().is_empty());
 }
 
 #[test]

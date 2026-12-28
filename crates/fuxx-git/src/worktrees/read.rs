@@ -29,7 +29,7 @@ pub struct Line {
     pub subject: String,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Holds {
     pub changes: ChangeList,
     /// Commits no `Base` ref has; none: no `Base` is known.

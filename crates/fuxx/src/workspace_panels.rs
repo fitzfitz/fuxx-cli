@@ -12,12 +12,14 @@ use crate::files_panel::FilesPanel;
 use crate::restore::SavedState;
 use crate::right_sidebar_agents::AgentsPanel;
 use crate::workspace::Workspace;
+use crate::worktrees_panel::WorktreesPanel;
 
 /// Files first: it stands in for a panel that isn't shown now.
 static LIST: LazyLock<PanelList<Workspace>> = LazyLock::new(|| {
     PanelList::new(vec![
         crate::files_panel::panel(),
         crate::changes_panel::panel(),
+        crate::worktrees_panel::panel(),
         crate::activity_panel::panel(),
         crate::right_sidebar_agents::panel(),
     ])
@@ -32,6 +34,7 @@ pub(crate) fn panel_list() -> &'static PanelList<Workspace> {
 pub(crate) struct Panels {
     pub(crate) files: FilesPanel,
     pub(crate) changes: ChangesPanel,
+    pub(crate) worktrees: WorktreesPanel,
     pub(crate) activity: ActivityPanel,
     pub(crate) agents: AgentsPanel,
 }
@@ -41,6 +44,7 @@ impl Panels {
         Self {
             files: FilesPanel::new(),
             changes: ChangesPanel::new(),
+            worktrees: WorktreesPanel::new(),
             activity: ActivityPanel::new(),
             agents: AgentsPanel::new(),
         }
@@ -51,6 +55,7 @@ impl Panels {
         self.agents.scope =
             crate::agent_sessions::Scope::from_key(saved.right_sidebar_agents_scope.as_deref());
         self.changes.graph.fraction = crate::graph_panel::saved_fraction(saved.graph_fraction);
+        self.worktrees.load(&saved.worktree_folds);
     }
 }
 

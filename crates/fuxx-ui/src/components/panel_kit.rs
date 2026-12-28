@@ -1,8 +1,11 @@
 //! What the right sidebar's panels share (Files, Changes, Activity, Agents): their sizes, a git mark's colours on their
 //! rows, a file's icon, a note in place of rows, and a header's row, buttons and chevron. Must not: know a panel.
 
+use std::f32::consts::TAU;
+use std::time::Duration;
+
 use alacritty_terminal::vte::ansi::Rgb;
-use gpui::{AnyElement, AnyView, App, div, prelude::*, px};
+use gpui::{Animation, AnimationExt, AnyElement, AnyView, App, div, prelude::*, px};
 
 use crate::components::tip::Tip;
 use crate::icons::Icon;
@@ -46,6 +49,8 @@ pub const HEADER_ICON: f32 = 15.0;
 pub const HEADER_PAD_RIGHT: f32 = 8.0;
 /// A thin chevron's box (› / ⌄, part 4).
 pub const CHEVRON: f32 = 12.0;
+/// How long a chevron takes to turn, and what it folds to fold.
+pub const CHEVRON_TURN: Duration = Duration::from_millis(120);
 pub const NO_FOLDER: &str = "No terminal folder to show.";
 
 /// A mark's colour on the Files tree: the theme's ANSI blue (M), green (A) or red (D), pushed
@@ -190,4 +195,41 @@ pub fn thin_chevron(open: bool, ink: Rgb) -> gpui::Div {
         Icon::ChevronRight
     };
     crate::icons::glyph_sized(kind, ink, CHEVRON)
+}
+
+/// A chevron that turns as it opens or closes something: › closed, ⌄ `open`, in its `CHEVRON` box. `turned`: a number of
+/// its own for each turn, which is then drawn once; none: it stands still.
+pub fn turning_chevron(open: bool, turned: Option<u64>, ink: Rgb) -> AnyElement {
+    let angle = |open: bool| if open { TAU / 4.0 } else { 0.0 };
+    let (from, to) = (angle(!open), angle(open));
+    let at = move |angle: f32| {
+        crate::icons::icon(Icon::ChevronRight, px(CHEVRON), hsla(ink))
+            .with_transformation(gpui::Transformation::rotate(gpui::radians(angle)))
+    };
+    let Some(n) = turned else {
+        return at(to).into_any_element();
+    };
+    let turn = Animation::new(CHEVRON_TURN);
+    let slot = div().flex_none().size(px(CHEVRON));
+    slot.with_animation(("chevron", n), turn, move |slot, t| {
+        slot.child(at(from + (to - from) * t))
+    })
+    .into_any_element()
+}
+
+/// A heading's count (§6.4): `card_lift`-filled, `text_dim`, 1 × 8 pt of padding, rounded. `hide` while `group` is hovered
+/// (a button takes its place).
+pub fn count_pill(count: usize, group: &'static str, hide: bool, ui: &UiColors) -> gpui::Div {
+    let ui = *ui;
+    div()
+        .flex_none()
+        .px(px(COUNT_PAD_X))
+        .py(px(COUNT_PAD_Y))
+        .rounded(px(COUNT_RADIUS))
+        .bg(hsla(ui.card_lift))
+        .text_size(px(SMALL))
+        .line_height(px(SMALL + 4.0))
+        .text_color(hsla(ui.text_dim))
+        .when(hide, |p| p.group_hover(group, |s| s.invisible()))
+        .child(count.to_string())
 }

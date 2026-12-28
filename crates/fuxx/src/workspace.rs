@@ -1126,6 +1126,7 @@ impl Workspace {
             right_sidebar_agents_scope: Some(self.panels.agents.scope.key().to_string()),
             graph_fraction: Some(self.panels.changes.graph.fraction),
             recent_folders: self.recent_folders.folders().to_vec(),
+            worktree_folds: self.panels.worktrees.folds().to_vec(),
         }
     }
 

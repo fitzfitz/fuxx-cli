@@ -16,7 +16,6 @@ use fuxx_terminal_ui::layout::{TerminalLayout, terminal_of};
 use fuxx_ui::components::figures::tabular;
 use fuxx_ui::theme::ActiveTheme;
 use std::cell::Cell;
-use std::f32::consts::TAU;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::Path;
 use std::rc::Rc;
@@ -25,10 +24,10 @@ use std::time::{Duration, Instant};
 use alacritty_terminal::vte::ansi::Rgb;
 use fuxx_ui::components::popup::{self, Buttons};
 use gpui::{
-    Animation, AnimationExt, AnyElement, AnyView, App, Bounds, BoxShadow, ClickEvent, Context,
-    DispatchPhase, Div, DragMoveEvent, FontWeight, Hsla, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, Pixels, ScrollHandle, SharedString, Task, Window, canvas, div,
-    linear_color_stop, linear_gradient, point, prelude::*, px, relative,
+    AnyElement, AnyView, App, Bounds, BoxShadow, ClickEvent, Context, DispatchPhase, Div,
+    DragMoveEvent, FontWeight, Hsla, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
+    Pixels, ScrollHandle, SharedString, Task, Window, canvas, div, linear_color_stop,
+    linear_gradient, point, prelude::*, px, relative,
 };
 
 use crate::palette_items::Scope;
@@ -900,8 +899,6 @@ const AVATAR_GROUP: &str = "sidebar-avatar";
 const MENU_WIDTH: f32 = 230.0;
 /// The + menu's first items (the presets follow): label and shortcut.
 const NEW_MENU: [(&str, &str); 2] = [("New Workspace", "⌘N"), ("New Workspace in Folder…", "⌘O")];
-/// How long a header's chevron takes to turn.
-const CHEVRON_TURN: Duration = Duration::from_millis(120);
 /// The first-run hint card.
 const HINT_TITLE: &str = "Three things to know";
 const HINT_LINES: [&str; 3] = [
@@ -1232,15 +1229,6 @@ fn keycap(keys: &'static str, ui: UiColors) -> Div {
         .text_size(px(text::KEYS))
         .text_color(hsla(ui.text_faint))
         .child(keys)
-}
-
-/// A header's thin line chevron (M11v part 4: › turning ⌄, was a filled triangle; the icon
-/// set's since 2026-11-20), `angle` radians clockwise from pointing right (a quarter turn: down),
-/// in its `CHEVRON` box.
-fn chevron(angle: f32, color: Rgb) -> impl IntoElement {
-    let side = px(fuxx_ui::components::panel_kit::CHEVRON);
-    fuxx_ui::icons::icon(fuxx_ui::icons::Icon::ChevronRight, side, hsla(color))
-        .with_transformation(gpui::Transformation::rotate(gpui::radians(angle)))
 }
 
 impl Workspace {
@@ -1820,24 +1808,15 @@ impl Workspace {
     ) -> AnyElement {
         let key = header.key.clone();
         let add = header.key.clone();
-        let (open, closed) = (TAU / 4.0, 0.0);
-        let angle = if header.collapsed { closed } else { open };
-        let color = ui.text_faint;
-        let chevron = match &self.sidebar.turned {
-            Some((turned, n)) if *turned == header.key => {
-                let from = if header.collapsed { open } else { closed };
-                div()
-                    .flex_none()
-                    .size(px(fuxx_ui::components::panel_kit::CHEVRON))
-                    .with_animation(
-                        ("chevron", *n),
-                        Animation::new(CHEVRON_TURN),
-                        move |slot, t| slot.child(chevron(from + (angle - from) * t, color)),
-                    )
-                    .into_any_element()
-            }
-            _ => chevron(angle, color).into_any_element(),
-        };
+        let turned = self.sidebar.turned.as_ref();
+        let turned = turned
+            .filter(|(key, _)| *key == header.key)
+            .map(|(_, n)| *n);
+        let chevron = fuxx_ui::components::panel_kit::turning_chevron(
+            !header.collapsed,
+            turned,
+            ui.text_faint,
+        );
         // Closed: its status, not who's inside (chore, 2026-11-17: the small avatars' colours
         // read as status lights): how many wait, else Working's mark, else Done's muted ✓.
         let closed_marks = closed_mark(header).map(|closed| {

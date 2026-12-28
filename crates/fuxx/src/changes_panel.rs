@@ -43,8 +43,8 @@ use fuxx_git::sync::{self as branch_sync, Action, Sync, Tone};
 use fuxx_text::row_map::FileMode;
 use fuxx_ui::components::figures::tabular;
 use fuxx_ui::components::panel_kit::{
-    COUNT_PAD_X, COUNT_PAD_Y, COUNT_RADIUS, NO_FOLDER, PILL_INSET, PILL_PAD, PILL_RADIUS,
-    SECTION_SIDE, SMALL, TEXT, mark_ink, note,
+    NO_FOLDER, PILL_INSET, PILL_PAD, PILL_RADIUS, SECTION_SIDE, SMALL, TEXT, count_pill, mark_ink,
+    note,
 };
 use fuxx_ui::components::tip::{Tip, tip_box};
 use fuxx_ui::icons::{Icon, glyph, glyph_sized};
@@ -437,6 +437,11 @@ impl ChangesPanel {
         self.root.clone().filter(|_| self.in_repo)
     }
 
+    /// Whether the followed folder is in a repo on this Mac; while the next folder is looked up, as before.
+    pub(crate) fn in_git(&self) -> bool {
+        self.in_repo && self.root.is_some()
+    }
+
     /// ◎ in the GRAPH's header: scroll its own list to HEAD's row.
     pub(crate) fn scroll_to_graph_head(&self) {
         if let Some(at) = self.graph.graph_head_row() {
@@ -724,7 +729,7 @@ impl ChangeInks {
     }
 }
 
-fn mark_letter(mark: Mark) -> &'static str {
+pub(crate) fn mark_letter(mark: Mark) -> &'static str {
     match mark {
         Mark::Modified => "M",
         Mark::Added => "A",
@@ -839,23 +844,6 @@ fn divider_row(
             )
         })
         .into_any_element()
-}
-
-/// A heading's count (§6.4): `card_lift`-filled, `text_dim`, 1 × 8 pt of padding, rounded.
-/// `hide` while `group` is hovered (the ↺ button takes its place).
-fn count_pill(count: usize, group: &'static str, hide: bool, ui: &UiColors) -> Div {
-    let ui = *ui;
-    div()
-        .flex_none()
-        .px(px(COUNT_PAD_X))
-        .py(px(COUNT_PAD_Y))
-        .rounded(px(COUNT_RADIUS))
-        .bg(hsla(ui.card_lift))
-        .text_size(px(SMALL))
-        .line_height(px(SMALL + 4.0))
-        .text_color(hsla(ui.text_dim))
-        .when(hide, |p| p.group_hover(group, |s| s.invisible()))
-        .child(count.to_string())
 }
 
 /// The ↺ button (part 2): shown while `group` (its row, or the divider) is hovered.

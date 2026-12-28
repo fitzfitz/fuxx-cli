@@ -316,6 +316,21 @@ fn the_graph_fraction_round_trips_and_an_old_file_has_none() {
 }
 
 #[test]
+fn the_worktree_folds_round_trip_and_an_old_file_has_none() {
+    let state = SavedState {
+        worktree_folds: vec![SavedFold {
+            project: "/w/api".into(),
+            used: false,
+            unused: true,
+        }],
+        ..sample()
+    };
+    assert_eq!(decode(&encode(&state)), Some(state));
+    let old = decode(r#"{"version":2,"sessions":[{}]}"#).expect("an old file loads");
+    assert!(old.worktree_folds.is_empty());
+}
+
+#[test]
 fn the_right_sidebar_panel_round_trips_and_an_old_file_shows_files() {
     let state = SavedState {
         right_sidebar_panel: Some("changes".into()),
