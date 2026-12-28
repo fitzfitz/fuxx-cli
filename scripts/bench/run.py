@@ -6,8 +6,10 @@ HOME and only ever signals PIDs it started (and their descendants, found by walk
                                            bundle id io.github.fitzfitz.fuxx.bench-NAME)
   run.py --bench DIR APP PHASE [--tag N]   APP: fuxx-<name> (any bundle made by `bundle`) | ghostty
                                            PHASE: launch | mem | tput | cpu_base | cpu_working |
-                                           cpu_noglow | cpu_rest | cpu_snow | grid
+                                           cpu_screen | cpu_noglow | cpu_rest | cpu_snow | grid
                                            -> DIR/results/APP-PHASE[N].json
+                                           cpu_screen: cpu_working's load with shell-cards = off (the
+                                           plain screen; cpu_working paints cards)
                                            cpu_snow: --tag on<N> | off<N> (Festive on or off), an agent
                                            tab in front; in season only (Dec 1 - Jan 6)
   run.py --bench DIR ghostty-bundle        ditto copy of ~/Applications/Ghostty.app -> DIR/apps/Ghostty-bench.app
@@ -112,7 +114,7 @@ def do_summary():
             for k, label in (("cat100mb", "cat100mb"), ("colors200k", "colors200k")):
                 xs = t[k]["s"]
                 print(f"   {label} {med(xs):.3f} ({min(xs):.3f}-{max(xs):.3f}) {[round(x, 3) for x in xs]}")
-        for phase in ("cpu_base", "cpu_working", "cpu_noglow", "cpu_rest", "cpu_snowon", "cpu_snowoff"):
+        for phase in ("cpu_base", "cpu_working", "cpu_screen", "cpu_noglow", "cpu_rest", "cpu_snowon", "cpu_snowoff"):
             ok, dropped = [], []
             for f in sorted(glob.glob(f"{B}/results/{app}-{phase}*.json")):
                 r = json.load(open(f))
@@ -154,7 +156,7 @@ if "--tag" in args and args.index("--tag") + 1 >= len(args):
 tag = args[args.index("--tag") + 1] if "--tag" in args else ""
 if not (app.startswith("fuxx-") or app in ("ghostty", "selftest")):
     sys.exit("APP must be fuxx-<name> | ghostty")
-if app == "ghostty" and phase in ("cpu_noglow", "cpu_rest", "cpu_snow"):
+if app == "ghostty" and phase in ("cpu_screen", "cpu_noglow", "cpu_rest", "cpu_snow"):
     sys.exit(f"{phase} is a fuxx phase; not for ghostty")
 if phase == "cpu_snow":
     if not re.fullmatch(r"(on|off)\d*", tag):
@@ -189,7 +191,8 @@ def setup_home():
     else:
         glow = "off" if phase == "cpu_noglow" else "on"
         festive = ("festive = off\n" if tag.startswith("off") else "festive = on\n") if phase == "cpu_snow" else ""
-        open(f"{HOME_REAL}/.config/fuxx/config", "w").write(f"cursor-glow = {glow}\n{festive}")
+        cards = "shell-cards = off\n" if phase == "cpu_screen" else ""
+        open(f"{HOME_REAL}/.config/fuxx/config", "w").write(f"cursor-glow = {glow}\n{festive}{cards}")
     seed_state()
 
 
@@ -479,7 +482,7 @@ def run_cpu_once():
     rest = phase == "cpu_rest"
     mk = marker_path("cpu")
     extra = {"BENCH_MARKER": mk}
-    if phase == "cpu_working":
+    if phase in ("cpu_working", "cpu_screen"):
         # Keep the terminal Working (M11p): a line every 0.5 s, so StatusTracker holds Working and the marks tick.
         # Unconfirmed until a real run shows the status reading Working.
         extra["BENCH_CMD"] = WORKING_CMD
