@@ -33,6 +33,13 @@ impl AcpClient {
         let Ok(note) = params.read::<SessionNotification>() else {
             return;
         };
+        if note
+            .session_id
+            .as_ref()
+            .is_some_and(|s| self.leaving.closed(s))
+        {
+            return;
+        }
         let events = &mut o.events;
         // A subagent's own updates name its session (C1): they stay in its lane.
         if let Some(lane) = note.session_id.filter(|s| !self.is_main(s)) {

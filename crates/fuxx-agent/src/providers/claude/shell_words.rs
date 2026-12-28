@@ -1,4 +1,4 @@
-//! What Claude's messages about its background commands say (M11bl, out of `shells`): which task is a command's, the
+//! What Claude's messages about its background commands say (M11bl, out of `shells`): the
 //! output file a result names, how an end reads. Must not: keep state (`shells` does).
 
 use serde_json::Value;
@@ -10,11 +10,6 @@ use crate::providers::ShellEnd;
 /// "Command running in background with ID: b1. Output is being written to: <path>. You will be
 /// notified when it completes. …").
 const OUTPUT_SAYS: &str = "Output is being written to: ";
-
-/// Whether task `v` (a start, or an entry of the list) is a command's, and one to show.
-pub(super) fn is_command(v: &Value) -> bool {
-    v["task_type"] == "local_bash" && v["ambient"] != true
-}
 
 /// The output file a background Bash's result names.
 pub(super) fn output_named(text: &str) -> Option<PathBuf> {

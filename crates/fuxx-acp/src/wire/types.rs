@@ -26,6 +26,14 @@ pub(crate) struct InitializeResult {
 pub(crate) struct AgentCapabilities {
     pub(crate) load_session: bool,
     pub(crate) prompt_capabilities: PromptCapabilities,
+    pub(crate) session_capabilities: SessionCapabilities,
+}
+
+/// The session requests an agent serves beyond the basic ones: each offered by being there (`"close": {}`).
+#[derive(Clone, Copy, Debug, Default, Deserialize)]
+#[serde(default)]
+pub(crate) struct SessionCapabilities {
+    pub(crate) close: Option<serde::de::IgnoredAny>,
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize)]
@@ -268,6 +276,11 @@ fn with_meta(mut params: Value, meta: Option<Value>) -> Payload {
         params["_meta"] = meta;
     }
     Payload(params)
+}
+
+/// `session/close`'s params.
+pub(crate) fn close_session(session: &SessionId) -> Payload {
+    Payload(json!({"sessionId": session}))
 }
 
 /// `session/prompt`'s params.

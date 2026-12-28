@@ -4,6 +4,7 @@
 //! is open, and messages until it is open and no turn runs. Owns: pending requests, held work, the running turn, the
 //! session's tool calls and menus. Must not: do I/O.
 
+use super::leaving::Leaving;
 use super::lifecycle::{Pending, Phase};
 use super::subagents::Lane;
 use super::turn::Messages;
@@ -76,6 +77,8 @@ pub struct AcpClient {
     held: VecDeque<Queued>,
     /// The mode and option values to ask for again once a fresh session opens (`/new`).
     pub(super) keep: Option<Kept>,
+    /// The sessions fresh ones replaced.
+    pub(super) leaving: Leaving,
     /// The running turn's prompt request.
     pub(super) turn: Option<RpcId>,
     /// A turn the agent started by itself is running: Main spoke with no prompt open (Claude Code's turn for a
@@ -105,6 +108,7 @@ impl AcpClient {
             pending: HashMap::new(),
             held: VecDeque::new(),
             keep: None,
+            leaving: Leaving::default(),
             turn: None,
             own_turn: false,
         }
@@ -140,9 +144,13 @@ impl AcpClient {
                 if self.profile().passes_on(&method) =>
             {
                 if let Ok(v) = params.read::<serde_json::Value>() {
+                    let message = &v["message"];
                     o.events.push(AcpEvent::AgentSignal {
-                        message: v["message"].to_string(),
+                        message: message.to_string(),
                     });
+                    if let Some(session) = v["sessionId"].as_str() {
+                        self.note_commands(SessionId(session.into()), message, &mut o);
+                    }
                 }
             }
             // Other notifications (the account's status among them) are not fuxx's to show.
@@ -341,7 +349,8 @@ impl AcpClient {
                     o.events.push(AcpEvent::Catalog(self.catalog.clone()));
                 }
             }
-            None => {}
+            // Closed, or not (the agent keeps it then): nothing to tell you.
+            Some(Pending::Close) | None => {}
         }
     }
 

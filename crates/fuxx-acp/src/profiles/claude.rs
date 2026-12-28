@@ -58,6 +58,19 @@ impl AcpProfile for Claude {
         method == "_claude/sdkMessage"
     }
 
+    /// The adapter runs a `claude` for each session, and that one your MCP servers (about 480 MB, seen 2026-12-28).
+    fn process_per_session(&self) -> bool {
+        true
+    }
+
+    /// Its list of what runs, sent whole on every change.
+    fn commands_run(&self, message: &Value) -> Option<bool> {
+        (message["subtype"] == "background_tasks_changed")
+            .then(|| message["tasks"].as_array())
+            .flatten()
+            .map(|tasks| tasks.iter().any(is_command))
+    }
+
     fn login_hint(&self) -> Option<&'static str> {
         Some("Claude isn't logged in: run `claude` in a terminal and type /login")
     }
@@ -116,6 +129,12 @@ impl AcpProfile for Claude {
             .filter_map(|(kind, w)| window(kind, w))
             .collect()
     }
+}
+
+/// Whether background task `v` (a start, or an entry of the list) is a command's, and one of yours: an `ambient` one is
+/// Claude's own.
+pub fn is_command(v: &Value) -> bool {
+    v["task_type"] == "local_bash" && v["ambient"] != true
 }
 
 /// One window (`five_hour`, `seven_day`, …): its status, reset and use.

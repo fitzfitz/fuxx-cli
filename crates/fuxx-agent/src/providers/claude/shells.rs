@@ -10,8 +10,9 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::time::Instant;
 
-use super::shell_words::{end_of, is_command, output_named};
+use super::shell_words::{end_of, output_named};
 use crate::providers::{Event, LiveTask, ShellSignals};
+use fuxx_acp::profiles::claude::is_command;
 
 /// The request id of ■ on shell `id` (`stop_task`, as a subagent's stop; recorded in the
 /// background-shells fixture: answered `success`, then a `stopped` notification).

@@ -112,6 +112,16 @@ pub trait AcpProfile: Sync {
     fn passes_on(&self, _method: &str) -> bool {
         false
     }
+    /// Whether each of the agent's sessions has processes of its own, which stay until it is closed; its
+    /// `commands_run` then says what closing would end. Default: no — one process serves them all.
+    fn process_per_session(&self) -> bool {
+        false
+    }
+    /// Whether a command runs in the session's background, when `message` (one passed on by `passes_on`) says so.
+    /// Default: none does.
+    fn commands_run(&self, _message: &Value) -> Option<bool> {
+        None
+    }
     /// Whether a call the agent reports `completed` failed, as its `rawOutput` says (M11bj: agy's exit code). Default:
     /// no.
     fn call_failed(&self, _raw_output: &Value) -> bool {

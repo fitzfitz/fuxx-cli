@@ -38,6 +38,8 @@ pub(super) enum Pending {
     },
     /// `session/set_model` to this model (the option made from `models`).
     SetModel(String),
+    /// `session/close` of a session a fresh one replaced.
+    Close,
 }
 
 impl AcpClient {
@@ -171,7 +173,8 @@ impl AcpClient {
     }
 
     /// A fresh conversation in place of this one (M11ay `/new`): the old one is cleared, its mode and options kept to
-    /// ask for again, and `session/new` asked for in the same folder; held work waits for it.
+    /// ask for again, its session closed (`leave`), and `session/new` asked for in the same folder; held work waits for
+    /// it.
     pub(super) fn start_fresh(&mut self, o: &mut Output) {
         let options = self
             .catalog
@@ -191,7 +194,9 @@ impl AcpClient {
         self.lane_messages.clear();
         self.lane_by_call.clear();
         o.events.push(AcpEvent::Cleared);
-        self.phase = Phase::Opening;
+        if let Phase::Ready(old) = std::mem::replace(&mut self.phase, Phase::Opening) {
+            self.leave(old, o);
+        }
         self.open_new(o);
     }
 
