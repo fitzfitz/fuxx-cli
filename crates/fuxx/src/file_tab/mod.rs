@@ -134,7 +134,6 @@ use crate::code_ask::{AskTo, CodeRef};
 use crate::edit_notes::{self, Note, NoteStore, Placed};
 use crate::md_preview::{self, LinkTarget, is_markdown, link_target};
 use crate::mermaid_render::{Drawn, Mermaids, Waiter};
-use crate::terminal_view::CellMetrics;
 use crate::workspace::Workspace;
 use fuxx_base::proc::run_capped_outcome;
 use fuxx_git::run::{GIT_CAP, find_git, run_git};
@@ -157,6 +156,7 @@ use fuxx_text::row_map::FileMode;
 use fuxx_text::row_map::{
     CardPairs, DiffLayout, Half, MapKey, NoteSpan, Row, RowMap, change_starts, step_change,
 };
+use fuxx_ui::components::cell_metrics::CellMetrics;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::components::overlay_panel;
 use fuxx_ui::components::scrollbar::{self, Axis, Bar, LaneMark, Thumb};

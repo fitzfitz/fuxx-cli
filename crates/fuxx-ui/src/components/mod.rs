@@ -2,6 +2,7 @@
 //! not: know which feature uses it, or read a setting the kit does not own.
 
 pub mod caret_blink;
+pub mod cell_metrics;
 pub mod color_dot;
 mod cursor_choices;
 pub mod cursor_look;

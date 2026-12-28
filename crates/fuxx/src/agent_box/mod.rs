@@ -1039,7 +1039,8 @@ impl AgentTab {
     ) -> AnyElement {
         let texts = self.box_texts(cx);
         // The typing on the terminal's cells, after a `❯` (the shell box's, the designer).
-        let cells = crate::terminal_view::CellMetrics::measure(Typeface::get(cx), window);
+        let cells =
+            fuxx_ui::components::cell_metrics::CellMetrics::measure(Typeface::get(cx), window);
         let menu = self.menu.clone();
         let menu_on = |chip: fn(&BoxMenu) -> bool| menu.as_ref().is_some_and(chip);
         // The context as pills in a folder tab, as the shell tab's composer (chores: "redesign

@@ -3923,7 +3923,7 @@ fn file_code_calm_scenes() {
             live_frame(cx, window);
             let line = cx
                 .update_window(window, |_, window, cx| {
-                    let m = crate::terminal_view::CellMetrics::measure(
+                    let m = fuxx_ui::components::cell_metrics::CellMetrics::measure(
                         fuxx_ui::typeface::Typeface::get(cx),
                         window,
                     );

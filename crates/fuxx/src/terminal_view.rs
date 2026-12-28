@@ -45,6 +45,7 @@ use fuxx_term::pty;
 use fuxx_term::status::{Status, StatusTracker, TAIL_LINES};
 use fuxx_term::term_dims::{CellPx, TermDims};
 use fuxx_term::terminal::{TermEvent, TerminalCore};
+use fuxx_ui::components::cell_metrics::CellMetrics;
 use fuxx_ui::components::cursor_look::{self, Frames, Glide, PaintShape, Spark};
 use fuxx_ui::components::cursor_prefs::{CursorFun, CursorPrefs, CursorShapeSetting};
 use fuxx_ui::components::tip::Tip;
@@ -71,8 +72,6 @@ actions!(
     ]
 );
 
-/// GPUI's default line height (1.618 x size) is too airy for a terminal.
-const LINE_HEIGHT_FACTOR: f32 = 1.3;
 /// How often to run housekeeping (flush stuck synchronized updates, re-evaluate status).
 const TICK: Duration = Duration::from_millis(50);
 /// The glow around the cursor: its blur and the share of the cursor's colour it takes.
@@ -2972,36 +2971,6 @@ impl BlockMarks<'_> {
         }
         painted.blocks = self.blocks;
         painted
-    }
-}
-
-/// Monospace cell geometry for the terminal font (also the file tabs' text, M11g).
-pub(crate) struct CellMetrics {
-    pub(crate) font: Font,
-    pub(crate) font_size: Pixels,
-    pub(crate) cell_width: Pixels,
-    pub(crate) line_height: Pixels,
-}
-
-impl CellMetrics {
-    /// The configured font and size; bold/italic runs derive from `font`, keeping its fallbacks
-    /// and features.
-    pub(crate) fn measure(typeface: &Typeface, window: &Window) -> Self {
-        let font = typeface.font.clone();
-        let font_size = px(typeface.size);
-        let text_system = window.text_system();
-        let font_id = text_system.resolve_font(&font);
-        let cell_width = text_system
-            .em_advance(font_id, font_size)
-            .unwrap_or(font_size * 0.6)
-            .max(px(1.0));
-        let line_height = (font_size * LINE_HEIGHT_FACTOR).round().max(px(1.0));
-        Self {
-            font,
-            font_size,
-            cell_width,
-            line_height,
-        }
     }
 }
 

@@ -24,10 +24,10 @@ use gpui::{
     fill, point, prelude::*, px, relative, size,
 };
 
-use crate::terminal_view::CellMetrics;
 use crate::terminal_view::{CursorMotion, CursorSettings, breath_redraw, breath_sleep};
 use fuxx_term::grid::{CellView, CursorView, GridSnapshot};
 use fuxx_term::status::Status;
+use fuxx_ui::components::cell_metrics::CellMetrics;
 use fuxx_ui::components::cursor_look::{self, Frames, PaintShape};
 use fuxx_ui::components::cursor_prefs::{CursorFun, CursorPrefs, CursorShapeSetting};
 use fuxx_ui::components::name_input::{
