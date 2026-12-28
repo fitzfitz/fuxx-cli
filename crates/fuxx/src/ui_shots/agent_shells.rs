@@ -19,7 +19,7 @@ pub(super) const FILE: &str = file!();
 
 const SOURCES: &[&str] = &[
     "crates/fuxx-agent/src/agent_shells.rs",
-    "crates/fuxx/src/agent_tab/shells_view.rs",
+    "crates/fuxx/src/agent_tab/shells_view/",
     "crates/fuxx/src/agent_tab/popover.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_box/menus.rs",
