@@ -54,6 +54,18 @@ fn the_last_ten_lines_without_colours() {
     assert_eq!(last_line("10%\r90%\r").as_deref(), Some("90%"));
 }
 
+/// A line still being written (a test run's dots) shows its newest end; one that is done, its start.
+#[test]
+fn an_unfinished_long_line_shows_its_end() {
+    let dots = format!("{}{}", ".".repeat(16_000), "F..");
+    let shown = &last_lines(&dots, DETAIL_LINES)[0];
+    assert_eq!(shown.chars().count(), LINE_MAX);
+    assert!(shown.ends_with("F.."), "{shown}");
+    assert!(last_line(&format!("run\n{dots}")).is_some_and(|l| l.ends_with("F..")));
+    let done = format!("start{dots}\n");
+    assert!(last_lines(&done, 1)[0].starts_with("start"));
+}
+
 fn shell(running: bool, output: bool, line: Option<&str>) -> Shell {
     let now = Instant::now();
     Shell {

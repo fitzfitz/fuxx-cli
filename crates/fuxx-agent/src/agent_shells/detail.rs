@@ -43,12 +43,20 @@ pub fn read_end(path: &Path, bytes: u64) -> FileEnd {
 }
 
 /// An output's last `n` lines from its file's end, each as a terminal leaves it: after any `\r` rewrite (a progress
-/// bar) and without terminal colours. The blank lines it ends in are dropped.
+/// bar) and without terminal colours. The blank lines it ends in are dropped. A long line shows its start, or its
+/// newest end while it is still being written.
 pub fn last_lines(tail: &str, n: usize) -> Vec<String> {
+    let unfinished = !tail.ends_with('\n');
     let mut lines: Vec<String> = tail
         .lines()
         .rev()
-        .map(plain)
+        .enumerate()
+        .map(|(i, line)| {
+            let line = plain(line);
+            let past = line.chars().count().saturating_sub(LINE_MAX);
+            let skipped = if unfinished && i == 0 { past } else { 0 };
+            line.chars().skip(skipped).take(LINE_MAX).collect()
+        })
         .skip_while(String::is_empty)
         .take(n)
         .collect();
@@ -62,11 +70,11 @@ pub fn last_line(tail: &str) -> Option<String> {
     Some(line.trim_start().to_string())
 }
 
-/// `line` as a terminal leaves it, no longer than `LINE_MAX`.
+/// `line` as a terminal leaves it.
 fn plain(line: &str) -> String {
     let shown = line.trim_end_matches('\r').rsplit('\r').next();
     let plain = strip_colours(shown.unwrap_or(line));
-    plain.trim_end().chars().take(LINE_MAX).collect()
+    plain.trim_end().to_string()
 }
 
 /// `text` without its terminal escape sequences (`ESC [ … letter`, and a lone `ESC x`).

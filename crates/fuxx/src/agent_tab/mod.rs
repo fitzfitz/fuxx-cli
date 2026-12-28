@@ -3744,6 +3744,8 @@ impl AgentTab {
         } else {
             self.sync_rows();
         }
+        // Before what counts them: the popover to close, and "n running".
+        self.watch_leftovers(cx);
         self.close_empty_menu(cx);
         self.sync_ask(cx);
         // The modal's tool gone (a restart, a new conversation): back out to what is left.
@@ -3785,7 +3787,6 @@ impl AgentTab {
         self.update_placeholder(cx);
         self.keep_ticking(cx);
         self.watch_idle(cx);
-        self.watch_leftovers(cx);
         cx.notify();
     }
 

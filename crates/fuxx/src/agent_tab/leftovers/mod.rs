@@ -133,6 +133,12 @@ pub(crate) fn still_running(busy: &Busy, shells: usize, leftovers: usize) -> usi
     }
 }
 
+/// Whether the process list is read once more: for an open popover, or while `work` was seen that no `listed` shell
+/// could be.
+fn read_again(work: bool, listed: usize, popover: bool) -> bool {
+    popover || (work && listed == 0)
+}
+
 /// The turn and its subagents are over.
 fn over(busy: &Busy) -> bool {
     !(busy.turn || busy.waiting || busy.lanes)
@@ -222,7 +228,8 @@ impl AgentTab {
         if self.leftovers.note(&left, table, ages, Instant::now()) {
             self.after_change(false, cx);
         }
-        !left.work.is_empty() || matches!(self.menu, Some(BoxMenu::Shells))
+        let popover = matches!(self.menu, Some(BoxMenu::Shells));
+        read_again(!left.work.is_empty(), self.listed_running(), popover)
     }
 }
 

@@ -7,7 +7,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use fuxx_agent::agent_process::ProcessEvent;
-use fuxx_agent::providers::Event;
+use fuxx_agent::providers::{Event, ShellEnd};
 use fuxx_term::procs::{Proc, parse_ps};
 use fuxx_term::status::Status;
 use gpui::{AnyWindowHandle, Entity, VisualTestAppContext, px, size};
@@ -15,7 +15,7 @@ use gpui::{AnyWindowHandle, Entity, VisualTestAppContext, px, size};
 use super::agent::{agent_workspace, feed};
 use super::agent_activity::{DIMS, click, give, part, shoot};
 use super::agent_box::turn_done;
-use super::agent_shells::{SOURCES as SHELL_SOURCES, ended, run_shells};
+use super::agent_shells::{SOURCES as SHELL_SOURCES, ended, give_shells, run_shells};
 use super::chrome::settle_frames;
 use super::{Kind, Scene, Themes, frame_fresh, shoot_with, shot_theme, shot_themes};
 use crate::agent_tab::AgentTab;
@@ -49,6 +49,7 @@ pub(super) const SCENES: &[Scene] = &[
     scene("agent-shells-detail-gone", detail_gone, SHELL_SOURCES),
     scene("agent-shells-also-running", also_running, SIDEBAR_SOURCES),
     scene("sidebar-still-running", still_running, SIDEBAR_SOURCES),
+    scene("sidebar-shell-ended", shell_ended, SIDEBAR_SOURCES),
 ];
 
 /// The agent's process in these scenes: a pid no Mac gives out.
@@ -210,7 +211,35 @@ fn also_running() {
 /// A finished Claude tab beside web's idle shell, with a server and a watcher left running: the row follows it and says
 /// "2 running"; its status underneath stays Done.
 fn still_running() {
-    let n = "sidebar-still-running";
+    in_sidebar("sidebar-still-running", |cx, view| {
+        leave_running(cx, view, &format!("{DEV_SERVER}{WATCHER}"));
+        Some(LineTwo::Running(2))
+    });
+}
+
+/// Its one listed shell, seen running by two reads, ends in one message with nothing after it: the row says so at once.
+fn shell_ended() {
+    in_sidebar("sidebar-shell-ended", |cx, view| {
+        give_shells(cx, view, 1, &[]);
+        give(cx, view, vec![turn_done()]);
+        leave_running(cx, view, DEV_SERVER);
+        assert_eq!(cx.read(|cx| view.read(cx).still_running()), 1);
+        let end = Event::ShellEnded {
+            id: "bsh0".into(),
+            end: ShellEnd::Done,
+            output: None,
+        };
+        give(cx, view, vec![end]);
+        None
+    });
+}
+
+/// A finished Claude tab beside web's idle shell, then what `left` does to it: the second line of web's row it answers
+/// (none: not "n running").
+fn in_sidebar(
+    n: &'static str,
+    left: impl Fn(&mut VisualTestAppContext, &Entity<AgentTab>) -> Option<LineTwo>,
+) {
     for &(slug, theme_name) in shot_themes() {
         let theme = shot_theme(theme_name);
         let slot: Rc<RefCell<Option<Entity<crate::workspace::Workspace>>>> = Rc::default();
@@ -239,7 +268,7 @@ fn still_running() {
                 t.send("Start the dev server and a watcher".into(), cx);
                 t.shot_feed(vec![said, turn_done()], cx);
             });
-            leave_running(cx, &view, &format!("{DEV_SERVER}{WATCHER}"));
+            let want = left(cx, &view);
             settle_frames(cx, window);
             cx.read(|cx| {
                 let ws = ws.read(cx);
@@ -253,7 +282,8 @@ fn still_running() {
                 });
                 let row = row.expect("web's row");
                 assert_eq!(row.agent, Some(tab), "{n}: the row follows it");
-                assert_eq!(line_two(row), Some(LineTwo::Running(2)), "{n}");
+                let running = line_two(row).filter(|l| matches!(l, LineTwo::Running(_)));
+                assert_eq!(running, want, "{n}");
             });
         });
         println!("ui-shots: {n}: {}", path.display());

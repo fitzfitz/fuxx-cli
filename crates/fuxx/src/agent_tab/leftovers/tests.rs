@@ -112,6 +112,15 @@ fn an_ended_shells_own_process_is_no_leftover() {
     assert_eq!(l.rows().len(), 1, "something of it does run on");
 }
 
+/// A listed server runs for hours: its processes are read again only for an open popover, or once it ended.
+#[test]
+fn a_listed_shell_needs_no_reading() {
+    assert!(read_again(true, 0, false), "a leftover runs");
+    assert!(!read_again(true, 1, false), "the list says what runs");
+    assert!(read_again(true, 1, true) && read_again(false, 0, true));
+    assert!(!read_again(false, 0, false));
+}
+
 #[test]
 fn nothing_is_counted_during_a_turn() {
     let each: [fn(&mut Busy); 3] = [|b| b.turn = true, |b| b.waiting = true, |b| b.lanes = true];

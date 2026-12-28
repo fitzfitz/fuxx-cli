@@ -462,6 +462,7 @@ pub(super) const ORDER: &[&str] = &[
     "agent-shells-detail-gone",
     "agent-shells-also-running",
     "sidebar-still-running",
+    "sidebar-shell-ended",
     "agent-subagents-tab",
     "agent-subagents-popover",
     "agent-subagents-waiting",
