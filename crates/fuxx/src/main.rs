@@ -113,7 +113,7 @@ mod tab_facts;
 mod tab_menu;
 mod tab_tools;
 mod temp_files;
-mod terminal_layout;
+mod terminal_host;
 mod terminal_tab_item;
 mod terminal_view;
 #[cfg(test)]

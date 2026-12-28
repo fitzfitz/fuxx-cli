@@ -7,10 +7,10 @@ use gpui::{Context, Focusable, Window};
 
 use crate::tab_bar::TabIcon;
 use crate::tab_facts::TabFacts;
-use crate::terminal_layout::TerminalLayout;
 use crate::workspace::Workspace;
 use fuxx_browser_ui::state::{BrowserPlace, browser_place};
 use fuxx_browser_ui::tab::{BROWSER_TITLE, BrowserData, BrowserTab, browser_of};
+use fuxx_terminal_ui::layout::TerminalLayout;
 use fuxx_workspace::model::{Model, TabId};
 
 pub(crate) fn register(registry: &mut TabRegistry<Workspace>) {

@@ -12,8 +12,11 @@ fuxx-base = { workspace = true }
 fuxx-term = { workspace = true }
 fuxx-text = { workspace = true }
 fuxx-ui = { workspace = true }
+fuxx-workspace = { workspace = true }
 alacritty_terminal = { workspace = true }
 gpui = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
 
 [dev-dependencies]
 # `every_theme` for the contrast tests.

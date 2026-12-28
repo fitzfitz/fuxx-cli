@@ -5,7 +5,7 @@
 //! `groups`, saving in `restore`.
 
 use crate::status_change::Standing;
-use crate::terminal_layout::{TerminalData, TerminalLayout};
+use fuxx_terminal_ui::layout::{TerminalData, TerminalLayout};
 use fuxx_ui::components::popup;
 use fuxx_workspace::overlay::Overlay;
 use gpui::AnyElement;

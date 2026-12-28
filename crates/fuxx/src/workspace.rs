@@ -16,9 +16,9 @@ use crate::agent_tabs::AgentTabs;
 use crate::new_tab_menu::MenuAgents;
 use crate::session_settings::SessionSettings;
 use crate::status_change::Standing;
-use crate::terminal_layout::{self, TerminalData, TerminalLayout};
 use crate::window_settings::WindowSettings;
 use fuxx_browser_ui::settings::BrowserSettings;
+use fuxx_terminal_ui::layout::{self as terminal_layout, TerminalData, TerminalLayout};
 use fuxx_terminal_ui::settings::TerminalSettings;
 use fuxx_ui::components::list;
 use fuxx_ui::theme::ActiveTheme;
@@ -801,7 +801,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let model = terminal_layout::from_state(&state, terminals);
+        let model = crate::terminal_host::from_state(&state, terminals);
         if !restore::shows_anything(&model, !self.sessions.is_empty()) {
             eprintln!("[fuxx] restore: no saved session could start, opening a new one");
             self.open_first(window, cx);

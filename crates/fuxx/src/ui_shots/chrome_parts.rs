@@ -3,7 +3,7 @@
 
 use super::window::shot_notifications;
 use super::*;
-use crate::terminal_layout::TerminalLayout;
+use fuxx_terminal_ui::layout::TerminalLayout;
 use fuxx_ui::platform::reduce_motion::Motion;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with

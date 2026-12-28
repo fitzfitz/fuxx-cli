@@ -1,5 +1,5 @@
 use super::*;
-use crate::terminal_layout::TerminalData;
+use fuxx_terminal_ui::layout::TerminalData;
 use fuxx_text::row_map::FileMode;
 use fuxx_workspace::tab::TabData;
 

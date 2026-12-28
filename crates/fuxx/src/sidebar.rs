@@ -12,7 +12,7 @@
 //! middle-click closes, a right-click opens the row's menu (`tab_menu`, with Pin / Unpin); on
 //! the right, the age and, on hover, the ⌘1–⌘9 shortcut.
 
-use crate::terminal_layout::{TerminalLayout, terminal_of};
+use fuxx_terminal_ui::layout::{TerminalLayout, terminal_of};
 use fuxx_ui::components::figures::tabular;
 use fuxx_ui::theme::ActiveTheme;
 use std::cell::Cell;

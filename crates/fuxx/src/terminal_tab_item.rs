@@ -14,9 +14,9 @@ use crate::right_sidebar::Follow;
 use crate::session_words::extra_title;
 use crate::tab_bar::TabIcon;
 use crate::tab_facts::TabFacts;
-use crate::terminal_layout::{KIND, reads, terminal_in};
 use crate::terminal_view::TerminalView;
 use crate::workspace::Workspace;
+use fuxx_terminal_ui::layout::{KIND, reads, terminal_in};
 use fuxx_workspace::model::TabId;
 
 impl TabItem for TerminalView {

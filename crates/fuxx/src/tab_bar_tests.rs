@@ -1,6 +1,6 @@
 use super::*;
-use crate::terminal_layout::{TerminalData, terminal_in};
 use fuxx_browser_ui::tab::BROWSER_TITLE;
+use fuxx_terminal_ui::layout::{TerminalData, terminal_in};
 use fuxx_ui::theme::Theme;
 
 #[test]

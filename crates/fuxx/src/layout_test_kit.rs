@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use fuxx_workspace::tab::TabData;
 
-use crate::terminal_layout::{TerminalData, terminal_of};
+use fuxx_terminal_ui::layout::{TerminalData, terminal_of};
 use fuxx_text::row_map::FileMode;
 use fuxx_workspace::model::{Model, PaneId};
 

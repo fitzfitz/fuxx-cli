@@ -8,8 +8,8 @@
 //! model; the rest opens, draws and acts on the menu. It is one of the overlays (one open at a time): it opens at the pointer, holds the
 //! keyboard so Escape closes it, and a click anywhere else (or any choice) closes it too.
 
-use crate::terminal_layout::TerminalLayout;
 use crate::window_settings::WindowSettings;
+use fuxx_terminal_ui::layout::TerminalLayout;
 use fuxx_ui::components::popup::{self, Buttons, Placement};
 use fuxx_ui::theme::ActiveTheme;
 use fuxx_workspace::overlay::Overlay;

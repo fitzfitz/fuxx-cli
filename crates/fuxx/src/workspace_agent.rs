@@ -19,7 +19,7 @@
 use crate::agent_settings::{AgentSettings, PresetSettings};
 use crate::agent_tab::layout::AgentLayout;
 use crate::status_change::Standing;
-use crate::terminal_layout::TerminalLayout;
+use fuxx_terminal_ui::layout::TerminalLayout;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Instant, UNIX_EPOCH};

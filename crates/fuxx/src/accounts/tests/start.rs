@@ -3,7 +3,7 @@
 
 use crate::accounts::{self, AccountId, Accounts};
 use crate::agent_tab::layout::AgentLayout;
-use crate::terminal_layout::{self};
+use fuxx_terminal_ui::layout as terminal_layout;
 use fuxx_workspace::model::{Model, SavedWorkspace};
 use fuxx_workspace::tab::TabData;
 use std::path::{Path, PathBuf};
@@ -129,7 +129,7 @@ fn a_tab_keeps_its_account_after_a_switch() {
         "{json}"
     );
     let back: Vec<SavedWorkspace> = serde_json::from_str(&json).unwrap();
-    let m2 = terminal_layout::from_saved(&back, active, &[]);
+    let m2 = crate::terminal_host::from_saved(&back, active, &[]);
     let tab2 = crate::agent_tab::tab_item::agent_tabs(&m2, m2.workspaces()[0].id)[0];
     assert_eq!(
         accounts::account_for_tab(m2.agent_account(tab2), "claude", &list),
@@ -147,7 +147,7 @@ fn a_tab_saved_before_accounts_stays_on_system() {
     let (saved, active) = terminal_layout::to_saved(&m, |_| None);
     let json = serde_json::to_string(&saved).unwrap();
     assert!(!json.contains("account"), "{json}");
-    let m2 = terminal_layout::from_saved(
+    let m2 = crate::terminal_host::from_saved(
         &serde_json::from_str::<Vec<SavedWorkspace>>(&json).unwrap(),
         active,
         &[],

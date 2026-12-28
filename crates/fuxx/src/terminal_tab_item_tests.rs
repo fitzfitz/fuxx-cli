@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use super::*;
 use crate::tab_bar::bar_tabs;
-use crate::terminal_layout::TerminalData;
+use fuxx_terminal_ui::layout::TerminalData;
 
 fn look(label: &str, title: Option<&str>, status: Status, since: Instant) -> TerminalLook {
     TerminalLook {
@@ -79,7 +79,7 @@ fn a_terminal_is_seated_not_made() {
     let kinds = crate::workspace_tabs::kinds();
     let kind = kinds.kind(KIND).expect("registered");
     assert!(kind.make_view().is_none());
-    let saved = crate::terminal_layout::saved_terminal(3);
+    let saved = fuxx_terminal_ui::layout::saved_terminal(3);
     assert!(kinds.reads(KIND, &saved.data));
     assert!(!kinds.reads(KIND, &fuxx_workspace::tab::Fields::default()));
 }

@@ -5,7 +5,7 @@
 //! right-click elsewhere opens it again there. The items come from `context_menu`; what they
 //! do to the surface they opened from is here.
 
-use crate::terminal_layout::TerminalLayout;
+use fuxx_terminal_ui::layout::TerminalLayout;
 use fuxx_ui::theme::ActiveTheme;
 use fuxx_workspace::overlay::Overlay;
 use std::path::PathBuf;

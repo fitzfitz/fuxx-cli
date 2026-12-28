@@ -4,8 +4,8 @@
 
 use super::*;
 use crate::context_menu::{self, Entry};
-use crate::terminal_layout::TerminalLayout;
 use crate::window_settings::WindowSettings;
+use fuxx_terminal_ui::layout::TerminalLayout;
 use fuxx_text::row_map::FileMode;
 use fuxx_workspace::model::TabId;
 

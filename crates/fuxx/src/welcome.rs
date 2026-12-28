@@ -11,7 +11,7 @@
 //! on losing the keyboard (the folder panel takes it while it's up). Nothing in it animates.
 
 use crate::agent_settings::PresetSettings;
-use crate::terminal_layout::TerminalLayout;
+use fuxx_terminal_ui::layout::TerminalLayout;
 use fuxx_ui::theme::ActiveTheme;
 use fuxx_workspace::overlay::{Overlay, Refocus};
 use std::cell::Cell;

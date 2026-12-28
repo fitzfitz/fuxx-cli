@@ -5,11 +5,11 @@
 
 use std::time::Instant;
 
-use crate::terminal_layout::TerminalLayout;
 use fuxx_browser_ui::links::{
     LinkFrom, LinkPlace, SPLIT_BELOW, focus_before, keep_focus, link_place, may_open,
 };
 use fuxx_browser_ui::settings::BrowserSettings;
+use fuxx_terminal_ui::layout::TerminalLayout;
 use serde_json::{Value, json};
 
 use fuxx_browser_ui::tab::BrowserData;

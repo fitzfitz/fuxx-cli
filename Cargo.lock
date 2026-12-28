@@ -2314,8 +2314,11 @@ dependencies = [
  "fuxx-term",
  "fuxx-text",
  "fuxx-ui",
+ "fuxx-workspace",
  "gpui",
  "portable-pty",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

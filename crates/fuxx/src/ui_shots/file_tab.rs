@@ -411,7 +411,7 @@ fn file_tab_scenes() {
                     (kinds, p.tabs[1].id)
                 });
                 assert!(
-                    crate::terminal_layout::terminal_in(kinds[0].as_ref()).is_some(),
+                    fuxx_terminal_ui::layout::terminal_in(kinds[0].as_ref()).is_some(),
                     "{n}"
                 );
                 assert_eq!(

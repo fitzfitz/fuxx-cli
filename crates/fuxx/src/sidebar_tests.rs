@@ -1,5 +1,5 @@
 use super::*;
-use crate::terminal_layout::TerminalData;
+use fuxx_terminal_ui::layout::TerminalData;
 use std::path::PathBuf;
 
 #[test]

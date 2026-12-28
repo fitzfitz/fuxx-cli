@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::layout_test_kit::{file, *};
-use crate::terminal_layout::{self, TerminalLayout};
+use fuxx_terminal_ui::layout::{self as terminal_layout, TerminalLayout};
 use fuxx_workspace::model::split_tree::*;
 use fuxx_workspace::model::*;
 use fuxx_workspace::tab::{SavedTab, TabData};
@@ -20,7 +20,7 @@ fn a_file_tab_round_trips_through_the_saved_shape() {
     assert_eq!(
         nth_leaf(&saved[0].layout, 0).unwrap().tabs,
         [
-            crate::terminal_layout::saved_terminal(0),
+            fuxx_terminal_ui::layout::saved_terminal(0),
             FileData {
                 path: PathBuf::from("/w/api/src/main.rs"),
                 mode: FileMode::Plain,
@@ -37,7 +37,7 @@ fn a_file_tab_round_trips_through_the_saved_shape() {
     );
     let back: Vec<SavedWorkspace> = serde_json::from_str(&json).unwrap();
     assert_eq!(back, saved);
-    let m2 = terminal_layout::from_saved(&back, active, &[Some(11)]);
+    let m2 = crate::terminal_host::from_saved(&back, active, &[Some(11)]);
     ok(&m2);
     assert_eq!(shape(&m2), shape(&m));
     assert_eq!(
@@ -111,7 +111,7 @@ fn a_file_tab_s_preview_round_trips_and_follows_a_move() {
     assert!(m.md_preview(f.tab));
     let session = |id: u64| Some((id - 11) as usize);
     let (saved, active) = terminal_layout::to_saved(&m, session);
-    let back = terminal_layout::from_saved(&saved, active, &[Some(11)]);
+    let back = crate::terminal_host::from_saved(&saved, active, &[Some(11)]);
     let previews: Vec<PathBuf> = back
         .tabs()
         .filter(|t| back.md_preview(t.id))
@@ -160,7 +160,7 @@ fn side_by_side_is_saved_per_file_tab_and_off_by_default() {
         "only its tab: {json}"
     );
     let back: Vec<SavedWorkspace> = serde_json::from_str(&json).unwrap();
-    let m2 = terminal_layout::from_saved(&back, active, &[Some(11)]);
+    let m2 = crate::terminal_host::from_saved(&back, active, &[Some(11)]);
     let on: Vec<PathBuf> = m2
         .tabs()
         .filter(|t| m2.side_by_side(t.id))
@@ -402,7 +402,7 @@ fn a_diff_tab_round_trips_with_its_mode() {
     let json = serde_json::to_string(&saved).unwrap();
     assert!(json.contains(r#""mode":"diff""#), "{json}");
     let back: Vec<SavedWorkspace> = serde_json::from_str(&json).unwrap();
-    let m2 = terminal_layout::from_saved(&back, active, &[Some(11)]);
+    let m2 = crate::terminal_host::from_saved(&back, active, &[Some(11)]);
     ok(&m2);
     assert_eq!(
         &m2.tab(m2.focused_tab().unwrap()).unwrap().data,

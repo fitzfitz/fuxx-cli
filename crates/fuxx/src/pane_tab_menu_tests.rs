@@ -1,6 +1,6 @@
 use super::*;
-use crate::terminal_layout::TerminalData;
 use PaneTabAction::*;
+use fuxx_terminal_ui::layout::TerminalData;
 use fuxx_workspace::model::{PaneId, Tab};
 use fuxx_workspace::tab::TabData;
 

@@ -6,10 +6,10 @@ use gpui::Context;
 
 use crate::notifier;
 use crate::status_change::News;
-use crate::terminal_layout::TerminalLayout;
 use crate::workspace::Workspace;
 use fuxx_term::command_name::{Change, Finished};
 use fuxx_term::status::Status;
+use fuxx_terminal_ui::layout::TerminalLayout;
 use fuxx_wire::events::Subject;
 
 impl Workspace {

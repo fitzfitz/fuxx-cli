@@ -13,7 +13,7 @@
 
 use crate::agent_settings::PresetSettings;
 use crate::agent_tab::layout::AgentLayout;
-use crate::terminal_layout::TerminalLayout;
+use fuxx_terminal_ui::layout::TerminalLayout;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -1488,7 +1488,7 @@ pub(super) fn chrome_agent_tabs() {
             .expect("its pane")
             .tabs
             .iter()
-            .map(|t| crate::terminal_layout::terminal_of(t).is_some())
+            .map(|t| fuxx_terminal_ui::layout::terminal_of(t).is_some())
             .collect();
         assert_eq!(kinds, [false, true], "{n}: a terminal tab joined its pane");
         let classic = ws

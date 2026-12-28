@@ -1,7 +1,7 @@
 use super::*;
-use crate::terminal_layout::{self, TerminalData, terminal_of};
 use fuxx_agent::presets::builtins;
 use fuxx_term::ssh_target::SshTarget;
+use fuxx_terminal_ui::layout::{TerminalData, terminal_of};
 use fuxx_wire::daemon::{Dims, Progress};
 use fuxx_workspace::model::groups::{self, GroupKey};
 use fuxx_workspace::model::split_tree::Axis;
@@ -630,7 +630,7 @@ fn shape_first(w: &fuxx_workspace::model::Workspace) -> u64 {
 /// A version-2 file: workspace "api" holds a pane of two terminal tabs (the second shown)
 /// and a browser, split with a pane of one; "notes" holds one; "notes" is focused.
 fn with_tabs() -> SavedState {
-    let terminal = |session| crate::terminal_layout::saved_terminal(session);
+    let terminal = |session| fuxx_terminal_ui::layout::saved_terminal(session);
     SavedState {
         active: Some(3),
         sessions: vec![
@@ -795,7 +795,7 @@ fn with_no_terminal_back_a_pages_workspace_still_comes_back() {
         },
     ];
     if let Node::Leaf(pane) = &mut saved.workspaces[0].layout {
-        pane.tabs = vec![crate::terminal_layout::saved_terminal(0)];
+        pane.tabs = vec![fuxx_terminal_ui::layout::saved_terminal(0)];
     }
     saved.active_workspace = Some(0);
     let page = fuxx_browser_ui::tab::BrowserData::new(Some("https://docs.rs/gpui".into())).boxed();
@@ -827,7 +827,7 @@ fn without_the_service_held_sessions_leave_their_tabs_and_the_rest_renumber() {
     let (state, hold) = without_service(with_tabs(), &found);
     assert!(hold);
     assert_eq!(names(&state), ["b", "notes"]);
-    let m = terminal_layout::from_state(&state, &[Some(20), Some(21)]);
+    let m = crate::terminal_host::from_state(&state, &[Some(20), Some(21)]);
     m.check().unwrap();
     assert_eq!(shape(&m), [vec![vec![20]], vec![vec![21]]]);
     assert_eq!(state.active_workspace, Some(1));

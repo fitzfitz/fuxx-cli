@@ -4,8 +4,8 @@
 //! the page has loaded or answered, each wait with its time limit, so the UI thread never waits for a page. Agents don't
 //! reach popped-out windows. Must not: parse a command (`fuxx_browser::command`) or place a tab (`pages`).
 
-use crate::terminal_layout::TerminalLayout;
 use fuxx_browser::command::{BrowserCommand, action_answer, screenshot_file};
+use fuxx_terminal_ui::layout::TerminalLayout;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
