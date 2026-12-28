@@ -3577,6 +3577,7 @@ impl AgentTab {
                 }
                 Event::ToolStarted { id, .. } => {
                     self.tool_times.insert(id.clone(), (Instant::now(), None));
+                    self.note_first_call();
                 }
                 Event::ToolFinished { id, .. } => {
                     if let Some((_, end)) = self.tool_times.get_mut(id) {

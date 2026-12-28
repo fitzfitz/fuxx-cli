@@ -1,7 +1,8 @@
 //! Which processes keep an agent tab awake (M11ba): what a turn left running under the agent, not the
 //! agent's own helpers.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+use std::time::Duration;
 
 use fuxx_term::procs::Proc;
 
@@ -25,6 +26,26 @@ pub(crate) fn new_descendants(table: &[Proc], root: u32, baseline: &HashSet<u32>
         .filter(|p| !p.is_zombie() && !baseline.contains(&p.pid))
         .map(|p| p.pid)
         .collect()
+}
+
+/// `ps` tells an age in whole seconds, and a call can be told just after its command began.
+const A_SECOND: Duration = Duration::from_secs(1);
+
+/// What runs under agent `root` once it has settled that counts as its own from then on (the baseline). `ages`: how long
+/// each has run; `since_call`: how long ago its first tool call began — what started with it or later is a turn's, not
+/// the agent's. Without either, all of it.
+pub(crate) fn own_at_start(
+    table: &[Proc],
+    root: u32,
+    ages: Option<&HashMap<u32, Duration>>,
+    since_call: Option<Duration>,
+) -> HashSet<u32> {
+    let before_call = |pid: &u32| match (ages, since_call) {
+        (Some(ages), Some(since)) => ages.get(pid).is_some_and(|age| *age > since + A_SECOND),
+        _ => true,
+    };
+    let there = new_descendants(table, root, &HashSet::new());
+    there.into_iter().filter(before_call).collect()
 }
 
 /// The agent's own processes but itself: those directly under it, in its group, that are no shell, with what's under

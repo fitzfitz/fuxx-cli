@@ -1,5 +1,5 @@
 use super::left::{Left, left_running};
-use super::own::may_sleep;
+use super::own::{may_sleep, new_descendants};
 use super::*;
 use fuxx_term::procs::Proc;
 
@@ -474,4 +474,67 @@ fn an_asleep_or_ended_tab_says_nothing_runs() {
     for busy in [Status::Working, Status::Waiting] {
         assert_eq!(shown_running(busy, false, 2), 0, "{busy:?}");
     }
+}
+
+/// Codex as it was on 2026-12-28: `codex` 10, the helper it starts with its first command 20, in a group of its own, and
+/// a command 30 (no shell around it).
+fn codex_with(command: bool) -> Vec<Proc> {
+    let mut tree = vec![(10, 1, 10, "codex app-server"), (20, 10, 20, HOST)];
+    if command {
+        tree.push((30, 10, 30, "node vite"));
+    }
+    tree.into_iter()
+        .map(|(pid, ppid, pgid, args)| Proc {
+            pgid,
+            args: args.into(),
+            ..proc(pid, ppid, "S")
+        })
+        .collect()
+}
+
+const HOST: &str = "/opt/homebrew/bin/codex-code-mode-host";
+
+/// What Codex's provider answers.
+fn codexs(group: &[&str]) -> Option<&'static str> {
+    use fuxx_agent::providers::protocol::{Protocol, tab_provider};
+    fuxx_agent::providers::by_name(&tab_provider("codex", Protocol::Acp))?.own_helper(group)
+}
+
+/// Your first message 20 seconds or more after Codex started: its helper came after the reading, and kept the tab awake
+/// for good.
+#[test]
+fn codexs_code_runner_lets_it_sleep() {
+    let left = left_running(&codex_with(false), 10, &HashSet::new(), &codexs);
+    assert!(left.work.is_empty(), "{:?}", left.work);
+    assert_eq!(left.helpers, vec!["Code runner"]);
+    let left = left_running(&codex_with(true), 10, &HashSet::new(), &codexs);
+    assert_eq!(left.work, vec![30], "a command beside it is work");
+}
+
+/// A command the agent starts in its first 20 seconds is work; what was there before its first call is its own.
+#[test]
+fn what_starts_with_the_first_call_is_not_its_own() {
+    let secs = Duration::from_secs;
+    let table = [
+        proc(10, 1, "S"),
+        proc(11, 10, "S"),
+        proc(12, 11, "S"),
+        proc(30, 10, "S"),
+        proc(31, 30, "S"),
+    ];
+    let ages = [(10, 20), (11, 19), (12, 17), (30, 8), (31, 7)]
+        .map(|(pid, age)| (pid, secs(age)))
+        .into();
+    let own = |ages, call| own_at_start(&table, 10, ages, call);
+    // The first call 8.4 s ago: `ps` tells whole seconds, so the one of 8 s could be from after it.
+    assert_eq!(
+        own(Some(&ages), Some(Duration::from_millis(8400))),
+        HashSet::from([11, 12])
+    );
+    // No call yet, or no ages: all of it, as before.
+    let all = HashSet::from([11, 12, 30, 31]);
+    assert_eq!(own(Some(&ages), None), all);
+    assert_eq!(own(None, Some(secs(8))), all);
+    // Within a second of the call: taken for work, which only keeps the tab awake.
+    assert_eq!(own(Some(&ages), Some(secs(17))), HashSet::from([11]));
 }

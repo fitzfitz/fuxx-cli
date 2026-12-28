@@ -480,8 +480,8 @@ pub trait Provider: Sync {
     fn shell_signals(&self) -> Option<Box<dyn ShellSignals>> {
         None
     }
-    /// The name of the helper of the agent's own that a shell and everything under it are, when they are nothing else
-    /// (`group`: their command lines, the shell's first; M11bl): such a helper never keeps a quiet tab awake. Default: none.
+    /// The name of the helper of the agent's own that a process and everything under it are, when they are nothing else
+    /// (`group`: their command lines, the top one's first; M11bl): such a helper never keeps a quiet tab awake. Default: none.
     fn own_helper(&self, _group: &[&str]) -> Option<&'static str> {
         None
     }

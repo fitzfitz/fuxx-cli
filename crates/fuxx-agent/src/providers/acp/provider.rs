@@ -59,9 +59,14 @@ pub(super) struct AcpProvider {
     tool_wait: Duration,
     /// How it names a call of fuxx's own tools (M11bf).
     own_step: Option<OwnStep>,
+    /// Which helper of its own a process and all under it are, for an agent without a stream twin (M11bl).
+    helper: Option<OwnHelper>,
     /// Built once from the look (leaked once per agent: it lives as long as the program).
     info: OnceLock<&'static ProviderInfo>,
 }
+
+/// `Provider::own_helper` of one agent.
+type OwnHelper = fn(&[&str]) -> Option<&'static str>;
 
 impl AcpProvider {
     pub(super) const fn new(
@@ -79,6 +84,7 @@ impl AcpProvider {
             model_key: None,
             tool_wait: UNKNOWN_WAIT,
             own_step: None,
+            helper: None,
             info: OnceLock::new(),
         }
     }
@@ -104,6 +110,12 @@ impl AcpProvider {
     /// The same agent, its calls of fuxx's tools read by `own`.
     pub(super) const fn names_ours(mut self, own: OwnStep) -> Self {
         self.own_step = Some(own);
+        self
+    }
+
+    /// The same agent, the helpers it runs for itself told by `helper`.
+    pub(super) const fn runs_helpers(mut self, helper: OwnHelper) -> Self {
+        self.helper = Some(helper);
         self
     }
 
@@ -286,11 +298,11 @@ impl Provider for AcpProvider {
         Box::new(t)
     }
 
-    /// Its stream twin's answer: the same agent runs under the adapter.
+    /// Its stream twin's answer (the same agent runs under the adapter), or its own.
     fn own_helper(&self, group: &[&str]) -> Option<&'static str> {
         match &self.look {
             Look::Twin(twin) => twin.own_helper(group),
-            Look::Own { .. } => None,
+            Look::Own { .. } => self.helper?(group),
         }
     }
 

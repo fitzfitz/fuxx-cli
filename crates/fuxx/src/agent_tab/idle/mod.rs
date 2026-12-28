@@ -12,7 +12,7 @@ use super::*;
 mod left;
 mod own;
 pub(crate) use left::{Left, left_running};
-pub(crate) use own::{is_shell, new_descendants, sleepable, sleeps_on};
+pub(crate) use own::{is_shell, own_at_start, sleepable, sleeps_on};
 
 /// How long a tab stays quiet before its agent's process is ended (your call, 2026-12-28: "naikin jadi 10 menit"; it was
 /// 5). The sleep costs no more than the wait did: a resumed conversation still finds the provider's prompt cache, or
@@ -20,7 +20,8 @@ pub(crate) use own::{is_shell, new_descendants, sleepable, sleeps_on};
 pub(crate) const IDLE_AFTER: Duration = Duration::from_secs(10 * 60);
 
 /// How long after the agent starts its own helpers (your MCP servers…) count as its own: Task 0
-/// found them all there within 20 seconds, and the same 10 minutes later.
+/// found them all there within 20 seconds, and the same 10 minutes later. What starts with its first tool call or later
+/// doesn't (`own_at_start`).
 const SETTLE: Duration = Duration::from_secs(20);
 
 /// The status worded for a tab (its pill, sidebar row, tab tooltip, status bar): Idle while
@@ -52,6 +53,8 @@ pub(crate) struct IdleState {
     /// The agent's own descendants, read `SETTLE` after it started: (its pid, theirs).
     baseline: Option<(u32, HashSet<u32>)>,
     reading: Option<(u32, Task<()>)>,
+    /// When the agent's first tool call began: (its pid, when).
+    first_call: Option<(u32, Instant)>,
     /// A scene's tab has no process: the pid it says it has.
     #[cfg(feature = "ui-shots")]
     shot_pid: Option<u32>,
@@ -311,6 +314,16 @@ impl AgentTab {
         .detach();
     }
 
+    /// A tool call began: this process's first one is remembered.
+    pub(super) fn note_first_call(&mut self) {
+        let Some(pid) = self.agent_pid() else {
+            return;
+        };
+        if self.idle.first_call.is_none_or(|(p, _)| p != pid) {
+            self.idle.first_call = Some((pid, Instant::now()));
+        }
+    }
+
     /// The agent's own helpers, read once (per process) `SETTLE` after it started, off the UI
     /// thread. Unread: read again on the next change.
     fn read_baseline(&mut self, pid: u32, cx: &mut Context<Self>) {
@@ -322,15 +335,15 @@ impl AgentTab {
         }
         let task = cx.spawn(async move |this, cx| {
             cx.background_executor().timer(SETTLE).await;
-            let table = cx
-                .background_executor()
-                .spawn(async { fuxx_term::procs::ps_table() })
-                .await;
+            let read = async { (fuxx_term::procs::ps_table(), fuxx_term::procs::ages()) };
+            let (table, ages) = cx.background_executor().spawn(read).await;
             let _ = this.update(cx, |this, _| {
                 this.idle.reading = None;
                 if let Some(table) = table {
-                    let own = new_descendants(&table, pid, &HashSet::new());
-                    this.idle.baseline = Some((pid, own.into_iter().collect()));
+                    let call = this.idle.first_call.filter(|(p, _)| *p == pid);
+                    let since_call = call.map(|(_, at)| at.elapsed());
+                    let own = own_at_start(&table, pid, ages.as_ref(), since_call);
+                    this.idle.baseline = Some((pid, own));
                 }
             });
         });

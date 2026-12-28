@@ -56,3 +56,17 @@ pub(crate) fn own_step(title: &str, input: &dyn Fn() -> Value) -> Option<Step> {
     let tool = title.strip_prefix(SERVER)?.strip_prefix(' ')?;
     step(tool, &input())
 }
+
+/// The name of the helper `group` is (a process and all under it, their command lines), when it is nothing else: the
+/// program Codex starts with its first command to run its code in, in a process group of its own (seen 2026-12-28).
+pub(crate) fn own_helper(group: &[&str]) -> Option<&'static str> {
+    let host = |line: &&str| {
+        let program = line.split_whitespace().next().unwrap_or_default();
+        program.rsplit('/').next() == Some("codex-code-mode-host")
+    };
+    (!group.is_empty() && group.iter().all(host)).then_some("Code runner")
+}
+
+#[cfg(test)]
+#[path = "codex_tests.rs"]
+mod tests;

@@ -74,7 +74,8 @@ static CODEX: AcpProvider = AcpProvider::new(
 })
 // It takes the limit it is given (`tool_timeout_sec`).
 .waits(25)
-.names_ours(crate::providers::codex::own_step);
+.names_ours(crate::providers::codex::own_step)
+.runs_helpers(crate::providers::codex::own_helper);
 
 /// opencode through `opencode acp`; its modes as its `mode` option names them (Task 0).
 static OPENCODE: AcpProvider = AcpProvider::new(
