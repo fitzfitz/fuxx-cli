@@ -1,0 +1,91 @@
+[
+ {
+  "method": "initialize",
+  "params": {
+   "protocolVersion": 1,
+   "clientCapabilities": {
+    "plan": {},
+    "subagents": {},
+    "elicitation": {
+     "form": {}
+    },
+    "session": {
+     "notices": {},
+     "compaction": {},
+     "promptSuggestions": {}
+    },
+    "auth": {
+     "terminal": true
+    },
+    "_meta": {
+     "terminal-auth": true
+    }
+   },
+   "clientInfo": {
+    "name": "fuxx",
+    "version": "0.17.0"
+   }
+  }
+ },
+ {
+  "method": "session/new",
+  "params": {
+   "cwd": "$CWD",
+   "mcpServers": [],
+   "_meta": {
+    "claudeCode": {
+     "emitRawSDKMessages": [
+      {
+       "type": "system",
+       "subtype": "task_started"
+      },
+      {
+       "type": "system",
+       "subtype": "task_updated"
+      },
+      {
+       "type": "system",
+       "subtype": "task_notification"
+      },
+      {
+       "type": "system",
+       "subtype": "background_tasks_changed"
+      }
+     ]
+    }
+   }
+  }
+ },
+ {
+  "method": "session/set_config_option",
+  "params": {
+   "sessionId": "$SESSION",
+   "configId": "model",
+   "type": "id",
+   "value": "haiku"
+  }
+ },
+ {
+  "method": "session/prompt",
+  "params": {
+   "sessionId": "$SESSION",
+   "prompt": [
+    {
+     "type": "text",
+     "text": "Run `for i in 1 2 3 4 5 6 7 8 9 10 11 12; do echo step $i; sleep 1; done` with the Bash tool, with its timeout parameter set to 4000 and without run_in_background. When the tool answers, say started and end your turn; do not run anything else."
+    }
+   ]
+  }
+ },
+ {
+  "method": "session/set_config_option",
+  "until": "never",
+  "timeout": 22,
+  "params": {
+   "sessionId": "$SESSION",
+   "configId": "model",
+   "type": "id",
+   "value": "haiku"
+  }
+ }
+]

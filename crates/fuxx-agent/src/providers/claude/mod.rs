@@ -23,6 +23,7 @@ use usage::*;
 use wire::*;
 #[cfg(test)]
 mod fresh_tests;
+mod helpers;
 mod sessions;
 mod shells;
 mod tasks;
@@ -313,6 +314,10 @@ impl Provider for Claude {
     /// Claude guesses your next message after a turn when asked by this flag...
     fn suggestion_flags(&self) -> Vec<String> {
         vec!["--prompt-suggestions".into(), "true".into()]
+    }
+
+    fn own_helper(&self, group: &[&str]) -> Option<&'static str> {
+        helpers::own_helper(group)
     }
 
     /// Its background shells on the native path: the same reader as its stream's (M11bj).

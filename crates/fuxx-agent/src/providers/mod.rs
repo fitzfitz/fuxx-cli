@@ -480,6 +480,11 @@ pub trait Provider: Sync {
     fn shell_signals(&self) -> Option<Box<dyn ShellSignals>> {
         None
     }
+    /// The name of the helper of the agent's own that a shell and everything under it are, when they are nothing else
+    /// (`group`: their command lines, the shell's first; M11bl): such a helper never keeps a quiet tab awake. Default: none.
+    fn own_helper(&self, _group: &[&str]) -> Option<&'static str> {
+        None
+    }
     /// What it can do to go back in a conversation (batch 3, chore 2). Default: nothing.
     fn branching(&self) -> Branching {
         Branching::default()

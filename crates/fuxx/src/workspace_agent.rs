@@ -85,7 +85,7 @@ pub(crate) struct AgentSlot {
     pub question: Option<String>,
     /// Its status changes, for the Activity panel while it is focused.
     pub activity: ActivityLog,
-    /// Its agent's process ended after 5 quiet minutes (M11ba): its words read Idle.
+    /// Its agent's process ended after 10 quiet minutes (M11ba): its words read Idle.
     pub asleep: bool,
 }
 

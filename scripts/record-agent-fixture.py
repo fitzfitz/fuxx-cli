@@ -8,7 +8,8 @@ Scenarios (claude): text, tools, permission-allow, permission-deny, permission-a
   interrupt, interrupt-text, queue, resume (needs session-id), slash, bad-resume,
   initialize, set-model, set-effort, set-mode, image, move (M11ak Task 0), mode-mid-turn,
   plan-auto (note 93, chores 26-27), tasks, tasks-subagent (M11bj: run with
-  CLAUDE_CODE_ENABLE_TODO_TOOLS=1, or headless Claude has no task list at all)
+  CLAUDE_CODE_ENABLE_TODO_TOOLS=1, or headless Claude has no task list at all),
+  background-moved, monitor (M11bl)
 Scenarios (agy): text, tools, resume (needs session-id = conversation id), bad-resume,
   restart-flags (5th argument: a model id; an optional 6th, an effort, adds `--effort <it>`),
   move, image, tasks, daemon (M11bj: both in `--mode auto`; daemon also copies the main
@@ -381,7 +382,7 @@ SCENARIOS = {
                "interrupt-text", "queue", "resume", "slash", "bad-resume",
                "initialize", "set-model", "set-effort", "set-mode", "image", "move",
                "subagents", "subagent-stop", "subagent-ask", "background-shells",
-               "mode-mid-turn", "plan-auto", "tasks", "tasks-subagent"},
+               "mode-mid-turn", "plan-auto", "tasks", "tasks-subagent", "background-moved", "monitor"},
     "agy": {"text", "tools", "resume", "bad-resume", "restart-flags", "move", "image", "subagents",
             "tasks", "daemon"},
 }
@@ -409,6 +410,12 @@ SUBAGENT_STOP = ("Use the Agent tool once: the subagent runs `python3 -c 'import
 BACKGROUND = ("Start two shells with the Bash tool, each with run_in_background set to true, in one message: "
               "the first runs `for i in 1 2 3; do echo step $i; sleep 3; done`, the second runs "
               "`python3 -c 'import time; time.sleep(120)'`. Do not wait for them; say started.")
+# M11bl: a foreground command past its own time limit goes to the background mid-run; a Monitor.
+MOVED = ("Run `for i in 1 2 3 4 5 6 7 8 9 10 11 12; do echo step $i; sleep 1; done` with the Bash tool, with its "
+         "timeout parameter set to 4000 and without run_in_background. When the tool answers, say started and end "
+         "your turn; do not run anything else.")
+MONITOR = ("Use the Monitor tool once (load it first if it is deferred) on the command `for i in 1 2 3; do echo tick "
+           "$i; sleep 3; done`, described as 'Watch the ticks'. Then say started and end your turn; run nothing else.")
 # Chore 27 (note 93): Auto chosen while the turn runs, at its first prompt; the later tools
 # should not ask.
 MID_TURN = ("Do three things in order, in this one turn, using the matching tools: 1) run `sleep 2` "
@@ -475,6 +482,11 @@ def play(r, scenario):
                     "request": {"subtype": "stop_task", "task_id": s["task_id"]}})
         r.pump(lambda e: e.get("subtype") == "task_notification", 30)
         r.pump(None, 20)  # a wake turn the notifications may start
+    elif scenario in ("background-moved", "monitor"):
+        r.send(user(MOVED if scenario == "background-moved" else MONITOR))
+        r.expect_result()
+        r.pump(lambda e: e.get("subtype") == "background_tasks_changed" and not e.get("tasks"), 40)
+        r.pump(None, 12)  # a wake turn its end may start
     elif scenario == "tasks":
         r.send(user(AGY_TASKS if IS_AGY else TASKS))
         r.expect_result(300)
@@ -811,7 +823,7 @@ def main():
         sys.exit("restart-flags needs a model id (from `agy models`) as the 5th argument")
     if scenario == "tools":
         open(os.path.join(workdir, "notes.txt"), "w").write("alpha\n")
-    if scenario.startswith("tasks") and claude:
+    if scenario.startswith(("tasks", "background-moved", "monitor")) and claude:
         argv += ["--model", "haiku"]
     if scenario in ("tasks", "daemon") and not claude:  # fuxx's own agy default; accept-edits denies them
         argv[argv.index("--mode") + 1] = "auto"

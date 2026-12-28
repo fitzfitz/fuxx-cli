@@ -276,7 +276,7 @@ pub enum AgentTabEvent {
     LogIn(Vec<Vec<String>>),
     /// "Open in classic view": the command line that resumes it in a terminal.
     OpenClassic(Vec<String>),
-    /// The tab fell asleep (`true`: its process ended after 5 quiet minutes) or woke (M11ba).
+    /// The tab fell asleep (`true`: its process ended after 10 quiet minutes) or woke (M11ba).
     Asleep(bool),
     /// `/flying-fuxx`: remote on or off for this tab (M11bh).
     Flying,
@@ -1647,7 +1647,7 @@ pub struct AgentTab {
     /// Its process was stopped for "Open in classic view" (R13): a send asks the Workspace first
     /// (`ResumeAsked`).
     paused: bool,
-    /// Asleep after 5 quiet minutes (M11ba), and its timer.
+    /// Asleep after 10 quiet minutes (M11ba), and its timer.
     idle: idle::IdleState,
     /// What waits while its program is updated (M11bk).
     update_hold: update_hold::UpdateHold,

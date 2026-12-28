@@ -5,6 +5,8 @@ use std::collections::HashSet;
 
 use fuxx_term::procs::Proc;
 
+use super::left::{HelperOf, left_running};
+
 /// The processes under `root` (by parent, all the way down, or still in its process group —
 /// the sleep ends the whole group) still running that weren't there once the agent had started
 /// (`baseline`) — a dev server or a watcher a turn left behind. The agent's own helpers aren't:
@@ -16,12 +18,7 @@ pub(crate) fn new_descendants(table: &[Proc], root: u32, baseline: &HashSet<u32>
     let mut under: HashSet<u32> = [root].into();
     under.extend(table.iter().filter(|p| p.pgid == root).map(|p| p.pid));
     let under = closure(table, under);
-    let own = table
-        .iter()
-        .filter(|p| p.ppid == root && p.pgid == root && !is_shell(&p.args))
-        .map(|p| p.pid)
-        .collect();
-    let own = closure_to_shells(table, own);
+    let own = own_processes(table, root);
     table
         .iter()
         .filter(|p| p.pid != root && under.contains(&p.pid) && !own.contains(&p.pid))
@@ -30,8 +27,19 @@ pub(crate) fn new_descendants(table: &[Proc], root: u32, baseline: &HashSet<u32>
         .collect()
 }
 
+/// The agent's own processes but itself: those directly under it, in its group, that are no shell, with what's under
+/// them down to a shell.
+pub(super) fn own_processes(table: &[Proc], root: u32) -> HashSet<u32> {
+    let own = table
+        .iter()
+        .filter(|p| p.ppid == root && p.pgid == root && !is_shell(&p.args))
+        .map(|p| p.pid)
+        .collect();
+    closure_to_shells(table, own)
+}
+
 /// `from` and every process under one of them (by parent, all the way down).
-fn closure(table: &[Proc], mut from: HashSet<u32>) -> HashSet<u32> {
+pub(super) fn closure(table: &[Proc], mut from: HashSet<u32>) -> HashSet<u32> {
     // Parents can come after their children in the table: go round until nothing is added.
     loop {
         let before = from.len();
@@ -62,20 +70,26 @@ fn closure_to_shells(table: &[Proc], mut from: HashSet<u32>) -> HashSet<u32> {
     }
 }
 
-/// The agent may be ended: the process list was read and shows nothing new running under it.
+/// The agent may be ended: the process list was read and shows no work left running under it.
 /// Unread: it stays awake.
-pub(crate) fn may_sleep(table: Option<&[Proc]>, root: u32, baseline: &HashSet<u32>) -> bool {
-    table.is_some_and(|t| new_descendants(t, root, baseline).is_empty())
+pub(crate) fn may_sleep(
+    table: Option<&[Proc]>,
+    root: u32,
+    baseline: &HashSet<u32>,
+    helper_of: HelperOf,
+) -> bool {
+    table.is_some_and(|t| left_running(t, root, baseline, helper_of).work.is_empty())
 }
 
 /// The tab may sleep now: its agent (`pid`) runs, it is `still` (not paused, not asleep, quiet),
-/// its own helpers were read for this very process (`baseline`), and `table` shows nothing new
-/// under it. The 5-minute timer and M11bb's Sleep both ask this.
+/// its own helpers were read for this very process (`baseline`), and `table` shows no work left
+/// under it. The 10-minute timer and M11bb's Sleep both ask this.
 pub(crate) fn sleepable(
     pid: Option<u32>,
     still: bool,
     baseline: Option<&(u32, HashSet<u32>)>,
     table: &[Proc],
+    helper_of: HelperOf,
 ) -> bool {
     let Some(pid) = pid else {
         return false;
@@ -83,11 +97,11 @@ pub(crate) fn sleepable(
     still
         && baseline
             .filter(|(p, _)| *p == pid)
-            .is_some_and(|(_, own)| may_sleep(Some(table), pid, own))
+            .is_some_and(|(_, own)| may_sleep(Some(table), pid, own, helper_of))
 }
 
 /// The tab falls asleep on `fresh` (the process list read just now; none: it couldn't be): its
-/// agent is still the process `asked` about and `sleepable` holds on it. The 5-minute timer and
+/// agent is still the process `asked` about and `sleepable` holds on it. The 10-minute timer and
 /// M11bb's Sleep both decide here.
 pub(crate) fn sleeps_on(
     asked: u32,
@@ -95,12 +109,13 @@ pub(crate) fn sleeps_on(
     still: bool,
     baseline: Option<&(u32, HashSet<u32>)>,
     fresh: Option<&[Proc]>,
+    helper_of: HelperOf,
 ) -> bool {
-    pid == Some(asked) && fresh.is_some_and(|t| sleepable(pid, still, baseline, t))
+    pid == Some(asked) && fresh.is_some_and(|t| sleepable(pid, still, baseline, t, helper_of))
 }
 
 /// A shell (what a tool's command runs in), by its command line's program.
-fn is_shell(args: &str) -> bool {
+pub(super) fn is_shell(args: &str) -> bool {
     let program = args.split_whitespace().next().unwrap_or_default();
     let name = program.rsplit('/').next().unwrap_or(program);
     let name = name.trim_start_matches('-');

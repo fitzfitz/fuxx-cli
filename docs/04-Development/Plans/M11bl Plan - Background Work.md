@@ -66,15 +66,15 @@ things still run, and the chrome words it.
   `may_sleep`, `sleepable` and `sleeps_on` take `helper_of` last and ask `left.work.is_empty()`. `new_descendants` stays
   for the baseline read.
 
-- [ ] **Step 1: Record the facts.** Start Claude as fuxx does (stream, then its adapter), on Haiku, in a scratch git repo
+- [x] **Step 1: Record the facts.** Start Claude as fuxx does (stream, then its adapter), on Haiku, in a scratch git repo
   under `target/m11bl-facts`. One short prompt each: a command moved to the background mid-run; a Monitor; anything that
   sends `ambient: true`. Save the first two as the fixtures above, with paths and names scrubbed as the others are. Write
   in note 121: Monitor's `task_type`; whether a moved command's result names its output file; where `ambient` shows and
   whether it has a process; the process tree with the git monitor, before and after Claude's process group is ended.
   Delete the scratch repo and its sessions. This spends a little of your Claude usage.
-- [ ] **Step 2: Stop if a fact differs from the spec** (above all: the git monitor outlives Claude). Change the spec,
+- [x] **Step 2: Stop if a fact differs from the spec** (above all: the git monitor outlives Claude). Change the spec,
   tell the user, then go on.
-- [ ] **Step 3: Write the failing tests.** In `idle/tests.rs`, on the tree of 2026-12-28 (adapter 10, `claude` 11 in
+- [x] **Step 3: Write the failing tests.** In `idle/tests.rs`, on the tree of 2026-12-28 (adapter 10, `claude` 11 in
   group 10; the monitor's shell 40, git 41 and second shell 42 in group 40):
 
 ```rust
@@ -92,14 +92,14 @@ fn the_limit_is_ten_minutes()
 
   In `helpers_tests.rs`: `own_helper` is `Some("Git file monitor")` for the recorded group, `None` for an empty group,
   for `["/bin/zsh -c npm run dev"]`, and for the recorded group plus `node vite`.
-- [ ] **Step 4: Run them.** `cargo test -p fuxx idle::` and `cargo test -p fuxx-agent helpers` → FAIL (names missing).
-- [ ] **Step 5: Implement.** A group is one shell that hangs directly under the agent or one of its own processes, with
+- [x] **Step 4: Run them.** `cargo test -p fuxx idle::` and `cargo test -p fuxx-agent helpers` → FAIL (names missing).
+- [x] **Step 5: Implement.** A group is one shell that hangs directly under the agent or one of its own processes, with
   all under it; zombies are skipped. Claude's rule: the group isn't empty, every line ends in
   ` fsmonitor--daemon run`, and at least one line's program is `git`. Helpers are named even when the baseline holds them.
   Set `IDLE_AFTER` to 10 minutes and correct every comment that says 5, the cache reason too: a resumed conversation still
   finds the provider's cache or pays for one uncached message.
-- [ ] **Step 6: Run them** → PASS, the older `idle` tests unchanged but for the new argument.
-- [ ] **Step 7: Gate, commit** `fix: Claude's git monitor no longer keeps a tab awake; a tab sleeps after 10 minutes (M11bl)`
+- [x] **Step 6: Run them** → PASS, the older `idle` tests unchanged but for the new argument.
+- [x] **Step 7: Gate, commit** `fix: Claude's git monitor no longer keeps a tab awake; a tab sleeps after 10 minutes (M11bl)`
 
 ### Task 2: The list matches what runs
 
