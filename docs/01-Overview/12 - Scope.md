@@ -330,11 +330,14 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
 - **The agentic browser** (Browser 1–3, after M11bl (it was after Arch 4b until 2026-12-28); your words 2026-12-10: "an agentic browser inside fuxx … that
   can easily [be] controlled by the agent including get target component, comment on it and many more capabilities";
   "keep it as plugin, when user enables chromium, it downloads the chromium under our plugin"; "all good! Approved"):
-  you point at an element and comment, the agent gets its context (selector, component, source file and line, styles,
-  a cropped screenshot); more agent tools that say what each action caused; an agent cursor and take-over; agent tabs
+  you click an element **or drag a box over any part of the page** (added 2026-12-28; your words: "ga cuma tunjuk tapi
+  sqare blok, kita bisa tanya ke agent"; "block -> ask to chat -> langsung ke current active chat agent"; "setuju"), and
+  **Ask** puts it in the box of the agent tab you used last, for you to write your question and send; the agent gets its
+  context (selector, component, source file and line, styles, a cropped screenshot). **Comment** is the second button: notes
+  kept on the page and sent together; more agent tools that say what each action caused; an agent cursor and take-over; agent tabs
   get the browser tools (was M11as); WebKit built in, **Chromium as a plugin** (`fuxx-dev/fuxx-chromium`, offered once;
   an installed Chrome, else Chrome for Testing for your chip; streamed into the tab), and Playwright tests running in a
-  fuxx tab (was M11at). Not in it: recordings, drawing on a screenshot, a browser subagent, per-site permissions, an
+  fuxx tab (was M11at). Not in it: a box that scrolls past what is on screen, recordings, drawing on a screenshot, a browser subagent, per-site permissions, an
   everyday browser (bookmarks, extensions). Design `docs/superpowers/specs/2026-12-10-agentic-browser-design.md`.
 
 - **Usage ping** (M11bg, after Arch 2b; your words 2026-12-10: "a lightweight

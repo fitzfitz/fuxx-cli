@@ -239,9 +239,11 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   [[12 - Scope]] "Background work you can see".
 - **Browser 1 / Browser 2 / Browser 3 — The agentic browser** — ⬜ not started, design approved 2026-12-10 ("all good!
   Approved"); **after M11bl** (it was right after Arch 4b until 2026-12-28; your "it's okay to work on it late when everything done, because we would need to
-  build our browser module/feature"). You and the agent on the same page: **Browser 1** point and comment (pick an
-  element, a comment and intent, the agent gets its selector, component, source file and line via source maps, styles
-  and a cropped screenshot); **Browser 2** the agent drives (more tools, each saying what it caused; an agent cursor and
+  build our browser module/feature"). You and the agent on the same page: **Browser 1** point, box and ask (click an
+  element or drag a box over any part of the page, **Ask** puts it in the box of the agent tab you used last, never sent by
+  itself; the agent gets the selector, component, source file and line via source maps, styles and a cropped screenshot;
+  **Comment**, the second button, keeps numbered notes on the page to send together — the box and Ask added 2026-12-28, your
+  "setuju"); **Browser 2** the agent drives (more tools, each saying what it caused; an agent cursor and
   take-over; agent tabs get the browser tools on M11bf's per-tab server — was M11as); **Browser 3** the Chromium plugin
   (`fuxx-dev/fuxx-chromium`: offered once, Enable Chromium or Keep WebKit; uses an installed Chrome, else downloads
   Chrome for Testing for your chip; the page streamed into the tab; Playwright tests can connect and run in a fuxx tab —

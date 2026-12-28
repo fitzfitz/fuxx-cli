@@ -114,6 +114,20 @@ model, the command and tool definitions, the DevTools Protocol client (sans-IO) 
 
 ### 2. Pointing and comments (goals 1–2)
 
+**Changed 2026-12-28, on your word** ("block -> ask to chat -> langsung ke current active chat agent"; "setuju"). Where the
+points below say otherwise, this wins:
+
+- **Two ways to pick, one mode:** a click picks an element, a drag draws a box over any part of the page that is on screen.
+  Esc leaves.
+- **Ask is the main button** ("Ask Claude ⌘↵", as a file tab's selection has): what you picked goes as a chip into the box of
+  the agent tab you used last in the workspace (a new one when there is none), and the keyboard goes there. It is never sent
+  by itself: you write your question and press Enter. Several picks can sit in one message. No card, no intent, no agent
+  to choose; the button names the agent.
+- **Comment is the second button:** the comment card below, for notes kept on the page and sent together.
+- **What a box sends:** its cropped screenshot, the page's URL, and the main elements inside it, each with its selector and,
+  when found, its component, source file and line. A box over a picture, a chart or a canvas sends the screenshot alone.
+- A picture shows whatever is on the page there: the hiding of secrets covers attributes and text, not pixels.
+
 - **Pick mode** (a toolbar button and a shortcut in the browser tab): hover outlines the element under the mouse with
   its tag and size; click selects it; Esc leaves. Alt-click selects the parent.
 - **The comment card** opens at the selection: a text box, the intent (fix / change / question / approve; default
@@ -229,8 +243,8 @@ because we would need to build our browser module/feature"): by then today's bro
 registry and event bus exist (Arch 3), and M11bf's per-tab tool server is built, so nothing here is built into the app
 crate only to be moved again. Three milestones, in order:
 
-1. **Browser 1 — Point and comment**: the engine boundary (WebKit only behind it), pick mode, comments, the element
-   context with **source maps** for file and line, sending to an agent tab.
+1. **Browser 1 — Point, box and ask**: the engine boundary (WebKit only behind it), pick mode (a click or a box), Ask to the
+   agent tab you used last, comments, the element context with **source maps** for file and line, sending to an agent tab.
 2. **Browser 2 — The agent drives**: the added tools with "what it caused", the agent cursor and take-over, agent tabs
    getting the browser tools on M11bf's per-tab server (M11as).
 3. **Browser 3 — The Chromium plugin**: the offer, the engine setting, the plugin (`fuxx-dev/fuxx-chromium`; installed
