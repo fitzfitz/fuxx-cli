@@ -458,7 +458,7 @@ pub fn limit_line(limit: &RateLimit, utc_offset: i64) -> Option<String> {
         LimitState::Reached => Some(match limit.resets_at {
             Some(at) => format!(
                 "Limit reached \u{b7} resets {}",
-                crate::activity::clock_hm(at, utc_offset)
+                fuxx_base::clock::clock_hm(at, utc_offset)
             ),
             None => "Limit reached".into(),
         }),

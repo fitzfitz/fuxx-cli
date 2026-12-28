@@ -9,7 +9,7 @@ use alacritty_terminal::term::Term;
 use alacritty_terminal::vte::ansi::CursorShape;
 use gpui::{Pixels, Size};
 
-use crate::activity::clock_hm;
+use fuxx_base::clock::clock_hm;
 use fuxx_term::blocks::{Block, Outcome, Segment, segments, tag_id_at};
 use fuxx_term::command_name::{card_duration, ran_label};
 use fuxx_term::grid::{CellView, CursorView, lines_snapshot};

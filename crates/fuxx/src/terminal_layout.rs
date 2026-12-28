@@ -6,14 +6,13 @@
 
 use std::collections::{HashMap, HashSet};
 
-use fuxx_term::status::Status;
+use fuxx_term::status::{Status, urgency};
 use fuxx_workspace::model::groups::GroupKey;
 use fuxx_workspace::model::split_tree;
 use fuxx_workspace::tab::{Fields, SaveSink, SavedTab, TabData, data_as, fields_of};
 use serde::{Deserialize, Serialize};
 
 use crate::restore::SavedState;
-use crate::session_words::urgency;
 use fuxx_workspace::model::{
     Model, SavedPane, SavedWorkspace, Tab, TabId, WorkspaceId, own_group, shown_group,
 };

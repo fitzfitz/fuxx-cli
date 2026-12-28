@@ -84,6 +84,12 @@ fn local_offset(ms: u64) -> i64 {
     }
 }
 
+/// `HH:MM`, 24-hour, at `utc_offset_secs` east of UTC.
+pub fn clock_hm(unix_secs: i64, utc_offset_secs: i64) -> String {
+    let day = (unix_secs + utc_offset_secs).rem_euclid(86_400);
+    format!("{:02}:{:02}", day / 3600, day % 3600 / 60)
+}
+
 #[cfg(test)]
 #[path = "clock_tests.rs"]
 mod tests;

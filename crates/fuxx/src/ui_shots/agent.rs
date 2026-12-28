@@ -3294,8 +3294,8 @@ fn drag_block(
 /// - R13: a block dropped on a tab paused for "Open in classic view" only waits there: the tab
 ///   stays paused and starts nothing.
 pub(super) fn agent_tab_attachment() {
-    use crate::block_view::{BlockDrag, attachment_text};
     use fuxx_term::blocks::Outcome;
+    use fuxx_term::blocks::{BlockDrag, attachment_text};
     use gpui::Modifiers;
     let n = "agent-tab-attachment";
     let dims = size(px(1100.0), px(640.0));

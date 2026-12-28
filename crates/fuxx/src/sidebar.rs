@@ -362,7 +362,7 @@ pub fn rows(
                     first,
                     count: len,
                     collapsed,
-                    mark: collapsed.then(|| session_words::rolled_up(statuses)),
+                    mark: collapsed.then(|| fuxx_term::status::rolled_up(statuses)),
                 })
             }
             Row::Session { index, grouped } => {

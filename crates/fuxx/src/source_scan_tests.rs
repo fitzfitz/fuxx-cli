@@ -130,10 +130,10 @@ fn no_index_stepping_outside_the_kit() {
     let stray = breaking(
         &[
             "fuxx-ui/src/components/list.rs",
-            // Not lists: calendar days, the activity's day, the snow's drift, the tokens' hues,
+            // Not lists: calendar days, the clock's day, the snow's drift, the tokens' hues,
             // the CLI's columns, the graph's lanes, and the split tree's leaves (a GPUI-free model).
             "fuxx-base/src/dates.rs",
-            "fuxx/src/activity.rs",
+            "fuxx-base/src/clock.rs",
             "fuxx-ui/src/components/festive/snow.rs",
             "fuxx-ui/src/theme/tokens.rs",
             "fuxx/src/cli.rs",

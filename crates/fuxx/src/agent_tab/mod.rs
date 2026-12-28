@@ -119,7 +119,6 @@ pub(crate) use update_hold::Rest;
 
 use crate::agent_tool_modal::ToolModal;
 use crate::appearance::Appearance;
-use crate::block_view::BlockDrag;
 use crate::code_ask::{CodeRef, agent_path};
 use crate::composer::{Composer, ComposerEvent};
 use crate::file_tab::{DiffRowColours, diff_row_colours};
@@ -133,6 +132,7 @@ use fuxx_agent::providers::{
     TodoState, ToolDetail, Translator,
 };
 use fuxx_calls::words::Ending;
+use fuxx_term::blocks::BlockDrag;
 use fuxx_term::status::Status;
 use fuxx_text::diff::rows::{RowKind, parse_diff};
 use fuxx_text::markdown::{Md, link_bare_urls, parse};

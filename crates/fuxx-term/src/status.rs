@@ -306,6 +306,26 @@ pub fn message(status: Status) -> Option<&'static str> {
     }
 }
 
+/// How much a status needs you, for roll-ups: Waiting > Working > Done > Idle. (Your report,
+/// 2026-11-21: a workspace still working shows it, not a finished tab's ✓ beside it; was
+/// Waiting > Done > Working since M7. The closed group header already ranked so.)
+pub fn urgency(status: Status) -> u8 {
+    match status {
+        Status::Idle => 0,
+        Status::Done => 1,
+        Status::Working => 2,
+        Status::Waiting => 3,
+    }
+}
+
+/// The most urgent status of a group: Waiting > Working > Done > Idle.
+pub fn rolled_up(statuses: impl IntoIterator<Item = Status>) -> Status {
+    statuses
+        .into_iter()
+        .max_by_key(|s| urgency(*s))
+        .unwrap_or(Status::Idle)
+}
+
 #[cfg(test)]
 #[path = "status_tests.rs"]
 mod tests;

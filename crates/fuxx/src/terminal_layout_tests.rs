@@ -3,7 +3,6 @@
 use super::*;
 use crate::layout_test_kit::*;
 use crate::restore::{self, SavedSession};
-use crate::session_words;
 use fuxx_ui::theme::tab_color::TabColor;
 use fuxx_workspace::model::split_tree::*;
 use fuxx_workspace::model::*;
@@ -72,7 +71,7 @@ fn rollup_is_the_most_urgent_terminal() {
         [Working, Idle, Idle],
     ] {
         let (_, got) = m.rollup(a.workspace, of(s)).unwrap();
-        assert_eq!(got, session_words::rolled_up(s));
+        assert_eq!(got, fuxx_term::status::rolled_up(s));
     }
     // Browser tabs have no ring.
     let w = m.new_workspace(0, web("https://y.test")).unwrap();

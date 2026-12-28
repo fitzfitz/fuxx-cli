@@ -31,11 +31,11 @@ use gpui::{
 
 use crate::appearance::Appearance;
 use crate::block_view::{
-    self, BAR_END_GAP, BAR_RADIUS, BlockDrag, CHIP_GAP, CHIP_HIDE_MS, CHIP_PAD, CHIP_RADIUS,
-    GUTTER_BAR, GUTTER_BAR_ACTIVE, GutterHit, Jump, Refusal,
+    self, BAR_END_GAP, BAR_RADIUS, CHIP_GAP, CHIP_HIDE_MS, CHIP_PAD, CHIP_RADIUS, GUTTER_BAR,
+    GUTTER_BAR_ACTIVE, GutterHit, Jump, Refusal,
 };
 use crate::terminal_settings::TerminalSettings;
-use fuxx_term::blocks::{Block, Outcome};
+use fuxx_term::blocks::{self, Block, BlockDrag, Outcome};
 use fuxx_term::command_name::{Change, CommandMark, CommandRun};
 use fuxx_term::daemon_client::DaemonClient;
 use fuxx_term::grid::{self, GridSnapshot, TextScope};
@@ -2273,7 +2273,7 @@ impl TerminalView {
         let text = cx.background_spawn(async move {
             let output = core.block_output(&id)?;
             match with_command {
-                true => Some(block_view::with_command(&core.block_cmd(&id)?, &output)),
+                true => Some(blocks::with_command(&core.block_cmd(&id)?, &output)),
                 false => Some(output),
             }
         });

@@ -133,12 +133,6 @@ impl ActivityLog {
     }
 }
 
-/// `HH:MM`, 24-hour, at `utc_offset_secs` east of UTC.
-pub fn clock_hm(unix_secs: i64, utc_offset_secs: i64) -> String {
-    let day = (unix_secs + utc_offset_secs).rem_euclid(86_400);
-    format!("{:02}:{:02}", day / 3600, day % 3600 / 60)
-}
-
 /// `45 s`, `11 min`, `1 h 5 min`, `2 h`.
 pub fn lasted_label(d: Duration) -> String {
     let secs = d.as_secs();

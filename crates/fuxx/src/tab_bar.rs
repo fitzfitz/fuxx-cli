@@ -38,12 +38,12 @@ use gpui::{
     SharedString, Window, canvas, div, prelude::*, px, relative,
 };
 
-use crate::block_view::BlockDrag;
 use crate::chrome_cache::BarPlace;
 use crate::restore::{Launch, SavedSession};
 use crate::tab_facts::TabFacts;
 use crate::workspace::{At, Workspace};
 use crate::workspace_ssh::Place;
+use fuxx_term::blocks::BlockDrag;
 use fuxx_term::status::{self, Status};
 use fuxx_ui::components::tip::Tip;
 use fuxx_ui::theme::UiColors;

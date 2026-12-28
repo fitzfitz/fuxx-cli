@@ -17,16 +17,3 @@ fn a_new_workspace_is_new_fuxxpace_until_its_terminal_is_named() {
     assert_eq!(workspace_name("claude"), "claude");
     assert_eq!(workspace_name("Chores list"), "Chores list");
 }
-
-#[test]
-fn rolled_up_picks_the_most_urgent() {
-    // Your report (2026-11-21): a workspace still working shows it, even beside a finished
-    // tab — Waiting > Working > Done > Idle.
-    assert_eq!(
-        rolled_up([Status::Working, Status::Done, Status::Idle]),
-        Status::Working
-    );
-    assert_eq!(rolled_up([Status::Done, Status::Waiting]), Status::Waiting);
-    assert_eq!(rolled_up([Status::Idle, Status::Working]), Status::Working);
-    assert_eq!(rolled_up([]), Status::Idle);
-}
