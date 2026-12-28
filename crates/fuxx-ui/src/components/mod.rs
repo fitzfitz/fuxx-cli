@@ -23,6 +23,7 @@ pub mod panel_kit;
 pub mod pick_rows;
 pub mod popup;
 pub mod scrollbar;
+pub mod select;
 pub mod strokes;
 pub mod text_cursor;
 pub mod text_select;

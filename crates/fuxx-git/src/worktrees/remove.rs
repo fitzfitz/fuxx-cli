@@ -1,11 +1,13 @@
 //! The only code that deletes a worktree. It reads everything again first, then lets git do it: git
-//! itself refuses changed, untracked and locked ones; ignored files go with the folder.
+//! itself refuses changed, untracked and locked ones; ignored files go with the folder. `take_back` is `make`'s way out of
+//! an attempt that failed.
 //!
 //! Must not: force git, delete a folder itself, or delete a branch that isn't where it was judged.
 
 use std::path::Path;
 use std::time::Duration;
 
+use super::make::{placed, vacant};
 use super::{Block, Branch, Facts, Listed, Lock, Verdict, base, inside, judge, list, read};
 use crate::run::{SWITCH_CAP, run_git, run_git_checked, run_git_checked_all};
 use crate::sync::refusal;
@@ -13,6 +15,9 @@ use crate::sync::refusal;
 /// How long git may take to delete a folder (many gigabytes of build output): only for a git that has
 /// truly hung, never for a big one, which would be left half deleted.
 const REMOVE_CAP: Duration = Duration::from_secs(15 * 60);
+
+/// git checks once more itself before it removes one: for new files too, whatever its settings say.
+const ALL: &str = "status.showUntrackedFiles=all";
 
 /// Why nothing was deleted.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -84,9 +89,7 @@ pub fn remove(
     if left_behind && at.lock.is_some() {
         run(&["worktree", "unlock", &path], SWITCH_CAP).map_err(Refused::Git)?;
     }
-    // git checks once more itself: for new files too, whatever its settings say.
-    let all = "status.showUntrackedFiles=all";
-    if let Err(words) = run(&["-c", all, "worktree", "remove", &path], REMOVE_CAP) {
+    if let Err(words) = run(&["-c", ALL, "worktree", "remove", &path], REMOVE_CAP) {
         let left = list(git, home);
         if left.is_none_or(|l| l.worktrees.iter().any(|l| l.path == at.path)) {
             return Err(Refused::Git(words));
@@ -114,16 +117,61 @@ fn hidden(git: &Path, dir: &Path) -> Option<usize> {
     Some(overlooked.filter(there).count())
 }
 
+/// What `take_back` couldn't.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Rest {
+    Nothing,
+    /// The branch alone.
+    Branch,
+    /// Something is in the folder.
+    Folder,
+}
+
+/// Takes back what `make` just made: the worktree at `path`, if it came to one on branch `name` (else it is someone
+/// else's), and that branch, while it is still at `commit`. git keeps a folder with work in it (a hook's), and then the
+/// branch too.
+pub(super) fn take_back(git: &Path, home: &Path, path: &Path, name: &str, commit: &str) -> Rest {
+    let run = |args: &[&str], cap| run_git_checked(git, home, args, cap, &[]).is_ok();
+    let Some(listing) = list(git, home) else {
+        return Rest::Folder;
+    };
+    let ours = |l: &&Listed| l.branch.as_deref() == Some(name);
+    if let Some(at) = placed(&listing, path).filter(ours) {
+        let shown = at.path.to_string_lossy();
+        // git's own lock while it fills one; the git that did has ended.
+        if at.lock.as_deref() == Some("initializing") {
+            run(&["worktree", "unlock", &shown], SWITCH_CAP);
+        }
+        run(&["-c", ALL, "worktree", "remove", &shown], REMOVE_CAP);
+        if list(git, home).is_none_or(|l| placed(&l, path).is_some()) {
+            return Rest::Folder;
+        }
+    }
+    let gone = delete_ref(git, home, name, commit);
+    match (vacant(path), gone) {
+        (false, _) => Rest::Folder,
+        (true, false) => Rest::Branch,
+        (true, true) => Rest::Nothing,
+    }
+}
+
 /// Deletes branch `name` with its settings, if it still points at `head`. Whether it went.
 fn drop_branch(git: &Path, home: &Path, name: &str, head: &str) -> bool {
-    let full = format!("refs/heads/{name}");
-    let run = |args: &[&str]| run_git_checked(git, home, args, SWITCH_CAP, &[]);
-    if run(&["update-ref", "-d", &full, head]).is_err() {
+    if !delete_ref(git, home, name, head) {
         return false;
     }
     // No settings of its own is git's error too: nothing to do.
-    let _ = run(&["config", "--remove-section", &format!("branch.{name}")]);
+    let section = format!("branch.{name}");
+    let args = ["config", "--remove-section", &section];
+    let _ = run_git_checked(git, home, &args, SWITCH_CAP, &[]);
     true
+}
+
+/// Deletes branch `name` if it still points at `head` (git checks that in the same step). Whether it went.
+fn delete_ref(git: &Path, home: &Path, name: &str, head: &str) -> bool {
+    let full = format!("refs/heads/{name}");
+    let args = ["update-ref", "-d", &full, head];
+    run_git_checked(git, home, &args, SWITCH_CAP, &[]).is_ok()
 }
 
 #[cfg(test)]

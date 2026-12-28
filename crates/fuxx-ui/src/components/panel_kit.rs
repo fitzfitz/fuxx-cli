@@ -5,7 +5,7 @@ use std::f32::consts::TAU;
 use std::time::Duration;
 
 use alacritty_terminal::vte::ansi::Rgb;
-use gpui::{Animation, AnimationExt, AnyElement, AnyView, App, div, prelude::*, px};
+use gpui::{Animation, AnimationExt, AnyElement, AnyView, App, SharedString, div, prelude::*, px};
 
 use crate::components::tip::Tip;
 use crate::icons::Icon;
@@ -155,10 +155,11 @@ pub fn repo_card(height: f32) -> (gpui::Div, gpui::Div) {
 pub fn header_button(
     id: &'static str,
     kind: Icon,
-    tip: &'static str,
+    tip: impl Into<SharedString>,
     ui: UiColors,
 ) -> gpui::Stateful<gpui::Div> {
     let icon = |ink: Rgb| crate::icons::glyph_sized(kind, ink, HEADER_ICON);
+    let tip = tip.into();
     div()
         .id(id)
         // One `group_hover` per element (GPUI keeps the last): one per glyph.
@@ -172,7 +173,7 @@ pub fn header_button(
         .rounded(px(6.0))
         .cursor_pointer()
         .hover(move |s| s.bg(hsla(ui.side_tab_hover)))
-        .tooltip(move |_, cx| -> AnyView { cx.new(|_| Tip(tip.into())).into() })
+        .tooltip(move |_, cx| -> AnyView { cx.new(|_| Tip(tip.clone())).into() })
         .child(
             icon(ui.text_dim)
                 .absolute()

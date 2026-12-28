@@ -185,7 +185,7 @@ pub fn fetch(git: &Path, root: &Path, mode: FetchMode) -> Result<(), String> {
 /// HEAD, which `check-ref-format --branch` lets through), and one git itself accepts
 /// (`check-ref-format --branch`, which also expands `@{-1}`: so it must print back exactly the
 /// name).
-fn valid_branch(git: &Path, root: &Path, name: &str) -> bool {
+pub(crate) fn valid_branch(git: &Path, root: &Path, name: &str) -> bool {
     !name.is_empty()
         && !name.starts_with('-')
         && name != "@"

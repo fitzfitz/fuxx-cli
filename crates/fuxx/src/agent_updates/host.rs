@@ -177,6 +177,7 @@ impl Hands for Real {
             retry_text_busy: true,
             // A helper it left running may keep its output open.
             output_grace: Some(Duration::from_secs(2)),
+            so_far: false,
         };
         match proc::run(run, None, &opts) {
             Ran::Exited(Some(0), _) => Ok(()),

@@ -22,7 +22,7 @@ use crate::palette_items::Scope;
 use crate::restore::{Launch, SavedSession};
 use crate::tab_bar::TabIcon;
 use crate::workspace::{At, Workspace};
-use fuxx_agent::presets::{MAX_PRESETS, Preset};
+use fuxx_agent::presets::MAX_PRESETS;
 use fuxx_browser_ui::history::{self, BrowserHistory};
 use fuxx_browser_ui::settings::BrowserSettings;
 use fuxx_text::fuzzy::fuzzy;
@@ -644,6 +644,13 @@ pub fn found_for(cache: Option<&AgentsFound>, commands: &[String]) -> Vec<Found>
         Some(c) if c.commands == commands && c.found.len() == commands.len() => c.found.clone(),
         _ => vec![Found::Checking; commands.len()],
     }
+}
+
+/// The presets' commands, as many as are ever offered.
+fn preset_commands(cx: &App) -> Vec<String> {
+    let presets = &cx.global::<PresetSettings>().presets;
+    let shown = presets.iter().take(MAX_PRESETS);
+    shown.map(|p| p.command.clone()).collect()
 }
 
 // ---- The menu over the window (GPUI) ----
@@ -1277,28 +1284,10 @@ impl Workspace {
         }
         self.close_overlay();
         let local = self.pane_is_local(pane);
-        let presets: Vec<Preset> = cx
-            .global::<PresetSettings>()
-            .presets
-            .iter()
-            .take(MAX_PRESETS)
-            .cloned()
-            .collect();
-        let commands: Vec<String> = presets.iter().map(|p| p.command.clone()).collect();
+        let commands = preset_commands(cx);
         // Agents run only on this Mac: none in a workspace on another host.
-        let agents: Vec<AgentRow> = if local {
-            let found = found_for(self.new_menu.found.as_ref(), &commands);
-            presets
-                .iter()
-                .zip(found)
-                .enumerate()
-                .map(|(preset, (p, found))| AgentRow {
-                    preset,
-                    name: p.name.clone(),
-                    provider: fuxx_agent::presets::provider_for(p).map(|v| v.info().name),
-                    found,
-                })
-                .collect()
+        let agents = if local {
+            self.agent_rows(cx)
         } else {
             Vec::new()
         };
@@ -1309,20 +1298,39 @@ impl Workspace {
             .map(|t| t.data.as_ref());
         let plan = plan_like(shown, local);
         let tabs = self.tab_entries();
-        let menu =
-            cx.new(|cx| NewTabMenu::new(agents, commands.clone(), &plan, tabs, local, window, cx));
+        let menu = cx.new(|cx| NewTabMenu::new(agents, commands, &plan, tabs, local, window, cx));
         cx.subscribe_in(&menu, window, Self::on_new_tab_menu_event)
             .detach();
         menu.focus_handle(cx).focus(window, cx);
         self.overlay.open(OpenNewTabMenu { pane, at, menu });
-        if local
-            && !self.new_menu.frozen
-            && needs_check(self.new_menu.found.as_ref(), &commands, Instant::now())
-        {
-            self.check_agents(commands, cx);
+        if local {
+            self.look_for_agents(cx);
         }
         self.load_history(cx);
         cx.notify();
+    }
+
+    /// The agent presets with what is known of your PATH (`look_for_agents` asks).
+    pub(crate) fn agent_rows(&self, cx: &App) -> Vec<AgentRow> {
+        let found = found_for(self.new_menu.found.as_ref(), &preset_commands(cx));
+        let presets = &cx.global::<PresetSettings>().presets;
+        let rows = presets.iter().zip(found).enumerate();
+        rows.map(|(preset, (p, found))| AgentRow {
+            preset,
+            name: p.name.clone(),
+            provider: fuxx_agent::presets::provider_for(p).map(|v| v.info().name),
+            found,
+        })
+        .collect()
+    }
+
+    /// Asks again which of the presets are on your PATH, where that is due.
+    pub(crate) fn look_for_agents(&mut self, cx: &mut Context<Self>) {
+        let commands = preset_commands(cx);
+        let known = self.new_menu.found.as_ref();
+        if !self.new_menu.frozen && needs_check(known, &commands, Instant::now()) {
+            self.check_agents(commands, cx);
+        }
     }
 
     /// Every tab of every workspace as the typed results list them (taken once, at open).
@@ -1381,6 +1389,7 @@ impl Workspace {
             checked: Some(Instant::now()),
             running: false,
         });
+        cx.notify();
     }
 
     /// Kept browser history not read yet: read it off the UI thread, then the menu lists it.
@@ -1460,8 +1469,8 @@ impl Workspace {
             Choice::New(NewKind::File) => {
                 self.open_palette_with(Scope::Files, String::new(), window, cx)
             }
-            Choice::Agent(n) => self.new_preset_tab(pane, n, false, window, cx),
-            Choice::AgentInTerminal(n) => self.new_preset_tab(pane, n, true, window, cx),
+            Choice::Agent(n) => self.new_preset_tab(pane, n, false, None, window, cx),
+            Choice::AgentInTerminal(n) => self.new_preset_tab(pane, n, true, None, window, cx),
             Choice::Url(url) => self.new_browser_tab_at(pane, Some(url), window, cx),
             Choice::Tab(tab) => self.select_tab(tab, window, cx),
             Choice::Files(query) => self.open_palette_with(Scope::Files, query, window, cx),
@@ -1469,12 +1478,14 @@ impl Workspace {
     }
 
     /// Preset `n` as a new tab at the end of `pane`'s bar: a provider's as its agent tab (unless
-    /// `in_terminal`); another's as a terminal that runs it, where the pane's terminal is.
-    fn new_preset_tab(
+    /// `in_terminal`); another's as a terminal that runs it. In `folder`, its project too (none:
+    /// where the pane's terminal is).
+    pub(crate) fn new_preset_tab(
         &mut self,
         pane: PaneId,
         n: usize,
         in_terminal: bool,
+        folder: Option<PathBuf>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -1483,15 +1494,19 @@ impl Workspace {
         };
         if let Some(provider) = fuxx_agent::presets::provider_for(&preset).filter(|_| !in_terminal)
         {
-            self.new_agent_tab(pane, provider.info().name, window, cx);
+            let provider = provider.info().name;
+            match folder {
+                Some(folder) => self.new_agent_like(pane, provider, folder, None, None, cx),
+                None => self.new_agent_tab(pane, provider, window, cx),
+            };
             return;
         }
         let session = self.pane_session(pane);
-        let project = session
-            .and_then(|s| s.project.clone())
+        let project = (folder.clone())
+            .or_else(|| session.and_then(|s| s.project.clone()))
             .or_else(|| self.active_project());
-        let cwd = session
-            .and_then(|s| self.folder_now(s))
+        let cwd = folder
+            .or_else(|| session.and_then(|s| self.folder_now(s)))
             .or_else(|| self.active_folder_now());
         let launch = Launch {
             saved: SavedSession {

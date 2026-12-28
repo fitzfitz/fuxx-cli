@@ -40,6 +40,20 @@ pub fn shell(ui: &UiColors, width: f32) -> Div {
         .text_color(hsla(ui.text))
 }
 
+/// The shadow of what stands high above the window: the Settings panel, a dropdown's list.
+pub fn raised(ui: UiColors) -> BoxShadow {
+    BoxShadow {
+        color: Hsla {
+            a: 0.45,
+            ..hsla(ui.shadow)
+        },
+        offset: point(px(0.0), px(24.0)),
+        blur_radius: px(64.0),
+        spread_radius: px(0.0),
+        inset: false,
+    }
+}
+
 /// The filter box, a little in from the panel's edge, with `placeholder` laid over it while it
 /// is `empty` (the caret stays at its start, as in any macOS field).
 pub fn filter_box(

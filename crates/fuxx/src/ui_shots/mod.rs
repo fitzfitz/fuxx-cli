@@ -97,6 +97,7 @@ mod menus;
 mod naming;
 mod native_agents;
 mod network;
+mod new_worktree;
 mod notes;
 mod overlay_falls;
 mod overlays;

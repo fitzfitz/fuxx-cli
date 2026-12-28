@@ -37,9 +37,9 @@ use std::rc::Rc;
 
 use alacritty_terminal::vte::ansi::Rgb;
 use gpui::{
-    App, BoxShadow, ClickEvent, Context, DismissEvent, Div, EventEmitter, FocusHandle, Focusable,
-    FontWeight, Global, Hsla, KeyDownEvent, MouseButton, MouseDownEvent, ScrollHandle,
-    SharedString, Subscription, WeakEntity, Window, div, font, point, prelude::*, px,
+    App, ClickEvent, Context, DismissEvent, Div, EventEmitter, FocusHandle, Focusable, FontWeight,
+    Global, KeyDownEvent, MouseButton, MouseDownEvent, ScrollHandle, SharedString, Subscription,
+    WeakEntity, Window, div, font, point, prelude::*, px,
 };
 
 use crate::agent_updates;
@@ -47,6 +47,7 @@ use crate::plugins;
 use crate::settings_file::apply;
 use crate::workspace::{CloseSession, Workspace};
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
+use fuxx_ui::components::overlay_panel::raised;
 use fuxx_ui::platform::sounds::{self, SoundKey};
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::{Theme, UiColors};
@@ -575,20 +576,6 @@ impl PreferencesView {
                     _ => self.card(group, ui, cx).into_any_element(),
                 })
         }))
-    }
-}
-
-/// The panel's raised shadow, and the font list's.
-fn raised(ui: UiColors) -> BoxShadow {
-    BoxShadow {
-        color: Hsla {
-            a: 0.45,
-            ..hsla(ui.shadow)
-        },
-        offset: point(px(0.0), px(24.0)),
-        blur_radius: px(64.0),
-        spread_radius: px(0.0),
-        inset: false,
     }
 }
 

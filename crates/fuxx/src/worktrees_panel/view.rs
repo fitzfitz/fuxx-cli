@@ -20,6 +20,7 @@ use gpui::{AnyElement, App, ClickEvent, Context, Div, FontWeight, Stateful, div,
 
 use super::delete::cleanable;
 use super::detail::{Detail, detail};
+use super::new_view::no_worktrees;
 use super::row_view::{BADGE_MARK, Inks, ROW, still_mark, tip, worktree_row};
 use super::rows::{Known, Section, Seen, count, sections};
 use super::seats::Seat;
@@ -90,7 +91,8 @@ impl Workspace {
             .flex_1()
             .min_h(px(0.0))
             .w_full()
-            .child(self.worktrees_header(&ui));
+            .child(self.worktrees_header(&ui, cx))
+            .children(self.worktree_form(width, cx));
         let Some(known) = &panel.known else {
             return column.into_any_element();
         };
@@ -101,6 +103,10 @@ impl Workspace {
             .into_iter()
             .map(|section| self.shown(section, known, row_room(width)))
             .collect();
+        // Nothing but the main folder: a word on what a worktree is, in place of the foot.
+        let alone = panel.makes_in().is_some()
+            && panel.form_shown().is_none()
+            && known.listed.iter().all(|l| l.main);
         let list = div()
             .id("worktrees-list")
             .size_full()
@@ -116,7 +122,8 @@ impl Workspace {
                 shown
                     .iter()
                     .map(|s| self.worktrees_group(s, &live, &inks, cx)),
-            );
+            )
+            .children(alone.then(|| no_worktrees(panel.being_made().is_some(), &ui, cx)));
         let room = div()
             .relative()
             .flex_1()
@@ -130,11 +137,11 @@ impl Workspace {
         column
             .child(room)
             .children(question)
-            .child(self.worktrees_foot(known, &ui))
+            .children((!alone).then(|| self.worktrees_foot(known, &ui)))
             .into_any_element()
     }
 
-    fn worktrees_header(&self, ui: &UiColors) -> Div {
+    fn worktrees_header(&self, ui: &UiColors, cx: &Context<Self>) -> Div {
         let panel = &self.panels.worktrees;
         let main = panel.listed().find(|l| l.main).map(|l| &l.path);
         let name = main.or(panel.project.as_ref()).and_then(|p| p.file_name());
@@ -156,6 +163,7 @@ impl Workspace {
             .pl(px(SECTION_SIDE))
             .child(title)
             .children(name)
+            .children(self.new_worktree_button(ui, cx))
     }
 
     /// How many linked worktrees there are, and what they take once each is measured (a sum that still grows says

@@ -17,15 +17,16 @@ use gpui::Modifiers;
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
 pub(super) const FILE: &str = file!();
 
-const SOURCES: &[&str] = &[
+pub(super) const SOURCES: &[&str] = &[
     "crates/fuxx/src/worktrees_panel/",
     "crates/fuxx/src/right_sidebar/",
     "crates/fuxx-ui/src/components/fold_group.rs",
     "crates/fuxx-ui/src/components/panel_kit.rs",
+    "crates/fuxx-ui/src/components/select.rs",
     "crates/fuxx-git/src/worktrees/",
 ];
 
-const fn scene(name: &'static str, run: fn(), themes: Themes, kind: Kind) -> Scene {
+pub(super) const fn scene(name: &'static str, run: fn(), themes: Themes, kind: Kind) -> Scene {
     Scene {
         name,
         run,
@@ -47,7 +48,7 @@ pub(super) const SCENES: &[Scene] = &[
         Themes::One,
         Kind::Visual,
     ),
-    scene("worktrees-main-only", main_only, Themes::One, Kind::Visual),
+    scene("worktrees-none", none, Themes::Both, Kind::Visual),
     scene("worktrees-reading", reading, Themes::One, Kind::Visual),
     scene(
         "worktrees-long-names",
@@ -70,37 +71,39 @@ pub(super) const SCENES: &[Scene] = &[
     scene("worktrees-clicks", clicks, Themes::One, Kind::State),
 ];
 
-const WIDE: f32 = 1100.0;
-const TALL: f32 = 640.0;
-const PANEL: f32 = 320.0;
-const MAIN: &str = "/Users/me/fuxx-cli";
+pub(super) const WIDE: f32 = 1100.0;
+pub(super) const TALL: f32 = 640.0;
+pub(super) const PANEL: f32 = 320.0;
+pub(super) const MAIN: &str = "/Users/me/fuxx-cli";
 /// The first group's top: under the strip and the panel's header.
 const GROUPS: f32 = CARD_INSET + HAIRLINE + TAB_BAR + HEADER + 2.0;
 
 /// How a picture's panel stands.
 #[derive(Clone, Copy)]
-struct Look {
-    demo: Demo,
-    open: Option<&'static str>,
-    folded: [bool; 2],
-    scrolled: f32,
-    asked: Asked,
+pub(super) struct Look {
+    pub demo: Demo,
+    pub open: Option<&'static str>,
+    pub folded: [bool; 2],
+    pub scrolled: f32,
+    pub asked: Asked,
+    pub width: f32,
 }
 
-const ALL: Look = Look {
+pub(super) const ALL: Look = Look {
     demo: Demo::Busy,
     open: None,
     folded: [false; 2],
     scrolled: 0.0,
     asked: Asked::Nothing,
+    width: PANEL,
 };
 
-fn build(
+pub(super) fn build(
     theme: Theme,
     slot: Slot,
     look: Look,
 ) -> impl FnOnce(&mut Window, &mut App) -> AnyView + Clone + 'static {
-    right_panel_workspace(theme, files_fixture(), PANEL, KEY, slot, move |ws| {
+    right_panel_workspace(theme, files_fixture(), look.width, KEY, slot, move |ws| {
         let main = PathBuf::from(MAIN);
         ws.panels.changes.show_for_shots(main.clone(), true, None);
         let panel = &mut ws.panels.worktrees;
@@ -109,13 +112,13 @@ fn build(
     })
 }
 
-fn draw_again(cx: &mut VisualTestAppContext, window: AnyWindowHandle) {
+pub(super) fn draw_again(cx: &mut VisualTestAppContext, window: AnyWindowHandle) {
     cx.update_window(window, |_, window, _| window.refresh())
         .expect("refresh");
     cx.run_until_parked();
 }
 
-fn picture(name: &'static str, look: Look) {
+pub(super) fn picture(name: &'static str, look: Look) {
     for &(slug, theme) in shot_themes() {
         let theme = shot_theme(theme);
         let slot: Slot = Rc::new(RefCell::new(None));
@@ -124,10 +127,11 @@ fn picture(name: &'static str, look: Look) {
             move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
                 draw_again(cx, window);
                 let ws = slotted(&slot);
-                cx.update(|cx| {
+                cx.update_window(window, |_, window, cx| {
                     ws.read(cx).panels.worktrees.scroll_for_shots(look.scrolled);
-                    ws.update(cx, |ws, cx| ws.ask_for_shots(look.asked, cx));
-                });
+                    ws.update(cx, |ws, cx| ws.ask_for_shots(look.asked, window, cx));
+                })
+                .expect("ask");
                 draw_again(cx, window);
                 slot.borrow_mut().take();
             }
@@ -164,10 +168,10 @@ fn unused_open() {
     picture("worktrees-unused-open", look);
 }
 
-/// A project with only its main folder.
-fn main_only() {
+/// A project with only its main folder: what a worktree is, and the way to one.
+fn none() {
     let demo = Demo::MainOnly;
-    picture("worktrees-main-only", Look { demo, ..ALL });
+    picture("worktrees-none", Look { demo, ..ALL });
 }
 
 /// Listed, and not read yet.
@@ -196,7 +200,7 @@ fn pinned() {
 }
 
 /// In use folded, so what is asked about is seen.
-fn asked(name: &'static str, asked: Asked) {
+pub(super) fn asked(name: &'static str, asked: Asked) {
     let folded = [true, false];
     let look = Look {
         folded,

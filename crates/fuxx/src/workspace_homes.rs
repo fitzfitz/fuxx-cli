@@ -115,7 +115,7 @@ impl Workspace {
     }
 
     /// Takes what was found, the closed groups with it. The caller groups again (`sync`).
-    fn learn_homes(&mut self, found: Vec<(PathBuf, Home)>) {
+    pub(crate) fn learn_homes(&mut self, found: Vec<(PathBuf, Home)>) {
         if found.is_empty() {
             return;
         }

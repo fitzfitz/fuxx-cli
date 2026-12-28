@@ -6,10 +6,11 @@ use std::path::Path;
 
 use fuxx_git::run::find_git;
 use fuxx_git::worktrees::{Block, Refused, remove};
-use gpui::Context;
+use gpui::{App, Context};
 
 use super::KEY;
 use super::delete::{clean_up, live};
+use super::making::Making;
 use super::refresh::look;
 use super::seats::seats_everywhere;
 use crate::workspace::Workspace;
@@ -60,13 +61,15 @@ impl Workspace {
         let own = cx.entity().downgrade();
         cx.spawn(async move |_, cx| {
             // Outside any update: every window's tabs are read, as they are now.
-            let Some(seats) = cx.update(|cx| Some(seats_everywhere(&own.upgrade()?, cx))) else {
+            let now = |cx: &mut App| Some((seats_everywhere(&own.upgrade()?, cx), Making::now(cx)));
+            let Some((seats, making)) = cx.update(now) else {
                 return;
             };
             let at = job.clone();
             let gone = cx.background_executor().spawn(async move {
                 let git = find_git().ok_or_else(|| Refused::Git("git isn't installed".into()))?;
-                let now = look(&git, &at.project, seats).ok_or(Refused::Blocked(Block::Unread))?;
+                let now = look(&git, &at.project, seats, &making)
+                    .ok_or(Refused::Blocked(Block::Unread))?;
                 remove(&git, &at.project, &at.asked, at.said, &|l| live(&now, l))
             });
             let gone = gone.await;

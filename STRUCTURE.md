@@ -33,7 +33,8 @@ fuxx-cli/
 │                         ledger, Markdown (agent subset, reader, Mermaid blocks)
 ├── crates/fuxx-git/      Arch 2a · the capped git runner, status, staging, commits, branches, sync, the history graph,
 │                         worktrees/ (M11bm: list, read what one holds, judge what may go, remove, the only code that
-│                         deletes one, home: a folder's project)
+│                         deletes one, home: a folder's project; M11bn: include, what `.worktreeinclude` copies, and
+│                         make, the only code that adds one: all of it or nothing)
 ├── crates/fuxx-term/     Arch 2b · the terminal core: terminal/ (TerminalCore, io, the daemon replica, screen), grid,
 │                         colours (TermColors), pty, scanners (detector, shell marks, shell integration), blocks/,
 │                         command names, status, the VT snapshot, process facts, keys/mouse/links, the background
@@ -74,7 +75,7 @@ fuxx-cli/
 │                         components/ (name_input/ the text input, overlay_panel, popup/ the one placement and
 │                         dismissal, list.rs the one stepper, menu_row, scrollbar, caret_blink, cursor_look,
 │                         cursor_prefs, hover_delay, undo_history, festive/; since Arch 4a also text_select (selecting drawn
-│                         text), pick_rows, panel_kit, tip, folder_tab, color_dot, figures, strokes, easing, drag_cursor;
+│                         text), pick_rows, panel_kit, select, tip, folder_tab, color_dot, figures, strokes, easing, drag_cursor;
 │                         since Arch 4b cell_metrics (one cell's size), text_cursor/ (the cursor over a grid of cells)),
 │                         typeface/ (Arch 4b: the font, its size and features, the fonts fuxx brings),
 │                         platform/ (banners, app icon, drag out, reduce motion, sounds, PNG, a web view's answer), settings/ (Arch 3d: `Setting`, `SettingsList`, the rows' descriptions
@@ -272,7 +273,7 @@ src/
 ├── status_bar/          M11i · the status bar: a list of items (Arch 3c: `resources_item`, `usage_item`, `ports_item`, `update_item`) with their popovers and watches, fitted by one rule (`fuxx_workspace::status::fit`)
 ├── diff_view.rs          M11h · a file's whole diff against the last commit as rows, the dimmed inks, the copy (pure)
 ├── changes_panel.rs      M11h · the right sidebar's Changes panel: files changed since the last commit, counts, click → diff
-├── worktrees_panel/      M11bm · the right sidebar's Worktrees panel: refresh (one pass at a time), seats (which tab works where), rows (the words), view, row_view, detail, buttons, question_view; delete (the questions, Clean up), delete_run (lets them go one by one), actions, shots
+├── worktrees_panel/      M11bm · the right sidebar's Worktrees panel: refresh (one pass at a time), seats (which tab works where), rows (the words), view, row_view, detail, buttons, question_view; delete (the questions, Clean up), delete_run (lets them go one by one), actions, shots; M11bn: new (the form), new_view, new_run (runs it, opens the tab), making (what is kept while git is at it), new_shots
 ├── workspace_homes.rs    M11bm · a worktree's tabs in their project's sidebar group: which folders are worktrees, looked up off the UI thread; the row's branch
 ├── activity.rs           M11h · each terminal's activity log: status changes, notes, progress (in memory, last 200; pure)
 ├── activity_panel.rs     M11h · the right sidebar's Activity panel: header, the waiting question, the timeline
