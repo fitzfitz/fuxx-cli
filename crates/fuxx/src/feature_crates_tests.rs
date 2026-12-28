@@ -3,7 +3,7 @@
 //!
 //! - It depends on no other feature and not on the app: what two features share goes to the kit or a core.
 //! - The app names it only where the two are joined (`NAMES_THE_BROWSER`), and that list only gets shorter.
-//! - What needs the app's `Workspace` sits in one folder (`browser_host/`) until the shell leaves too (4d).
+//! - What needs the app's `Workspace` sits in one folder (`browser_host/`) until the shell leaves too (4e).
 //! - What the features shared before they could leave is written once (`fuxx_base::shell`).
 
 use crate::source_scan::{breaking, sources};

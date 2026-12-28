@@ -3,7 +3,7 @@
 //! drives), `window` (one popped out of its pane), `pane` (one over its pane), `tab` (the browser tab: its view, its
 //! keys, what the layout keeps of it), `address_box` (⇧⌘B), `links` (where a clicked link opens), `state` (what the window
 //! keeps of its browser tabs, and where a browser goes).
-//! What needs the app's `Workspace` waits in the app's `browser_host` until the shell leaves too (4d).
+//! What needs the app's `Workspace` waits in the app's `browser_host` until the shell leaves too (4e).
 //! Must not: name another feature or the app.
 
 pub mod address_box;

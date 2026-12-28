@@ -1,4 +1,4 @@
-//! What joins the browser (`fuxx-browser-ui`) to the workspace, until the shell leaves the app too (Arch 4d) and this
+//! What joins the browser (`fuxx-browser-ui`) to the workspace, until the shell leaves the app too (Arch 4e) and this
 //! folder is emptied into it and the browser's crate: `tab_item` (the browser tab on the registry), `pages` (the
 //! workspace's browser tabs, popped-out windows and address box), `commands` (agents' `browser.*`), `links` (opening a
 //! link), `probe` (the pane's self-test, which presses the app's own keys).

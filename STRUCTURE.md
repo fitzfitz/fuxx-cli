@@ -57,7 +57,7 @@ fuxx-cli/
 │                         (one popped out, its bar, its self-test `fuxx __browser-probe`), pane (one over its pane),
 │                         tab/ (the browser tab: bar, suggestions, zoom, its data in the layout), address_box (⇧⌘B),
 │                         links/ (where a clicked link opens), state/ (what the window keeps of its browser tabs).
-│                         Names no other feature and not the app. The app's side, until the shell leaves too (4d):
+│                         Names no other feature and not the app. The app's side, until the shell leaves too (4e):
 │                         `browser_host/` (tab_item, pages, commands, links, probe: `fuxx __pane-browser-probe`)
 ├── crates/fuxx-ui/       Arch 3a · the UI kit every GPUI view draws with: theme/ (one global, `cx.theme()`, tokens,
 │                         mixing, tab colours), icons/ (Lucide, file icons, `svg_image`), marks/ (status marks),

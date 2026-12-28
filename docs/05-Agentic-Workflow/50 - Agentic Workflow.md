@@ -130,7 +130,7 @@ These rules govern **new code** from M11av on; existing files move only in a mil
     state is a struct of its own, one field on `Workspace`, which has at most 70. `source_scan` holds these as well.
     Since Arch 4a (2026-12-27) a feature can be a crate of its own, `fuxx-<feature>-ui` (Browser is the first): it lists no
     other feature and not the app, only the app files on a list that gets shorter may name it, what needs the
-    `Workspace` waits in one folder of the app (`browser_host/`) until Arch 4d, and a word for a shell is quoted by
+    `Workspace` waits in one folder of the app (`browser_host/`) until Arch 4e, and a word for a shell is quoted by
     `fuxx_base::shell::sh_quote`; `feature_crates_tests.rs` holds these. How a feature leaves:
     [[119 - Milestone Arch 4a - Browser Out]] "The recipe".
 
