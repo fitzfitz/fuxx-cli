@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-28):** **Browser 1 (point, box and ask) planned** (note 122, 6 tasks), with the box and Ask you added.
+- **Latest (2026-12-28):** **M11bm (the Worktrees tab) designed, approved and planned** (note 123, 6 tasks), after Browser 1
+  on the roadmap, with M11bn (make one) after it. Nothing built: waiting for your OK on the plan.
+- **Before (2026-12-28):** **Browser 1 (point, box and ask) planned** (note 122, 6 tasks), with the box and Ask you added.
   Nothing built: waiting for your OK on the plan.
 - **Before (2026-12-28):** **M11bl merged to master and pushed** (your "yes go, merge and push") as `574a61e6`, gate green on
   the merged tree; not released. Your check on the Mac still open (note 121 "Your check"). Next: Browser 1, on your word.
@@ -273,6 +275,15 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-28 — The Worktrees tab designed and planned (M11bm)
+
+- A new tab in the right sidebar for git projects, on your "setuju": who works in which folder, what each holds that the
+  default branch doesn't, and deleting a finished one. Two sections that fold, after your look at the first mockup.
+- Scope now lets fuxx delete a worktree, on your click and by rules. Roadmap: M11bm, then M11bn (make one), after Browser 1.
+- Tried git's own behaviour first. **Learned:** git's refusals aren't enough: it drops a detached worktree's own commits without a
+  word, and "merged" is also true of the default branch itself. Both are rules in the plan.
+- Plan: [[M11bm Plan - Worktrees Tab]], 6 tasks; note 123. Nothing built, waiting for your OK.
 
 ### 2026-12-28 — Second chore after M11bl: `/new` closes the conversation it leaves
 

@@ -299,7 +299,7 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   disk, links not followed, nothing counted twice; measured off the UI thread when the page is first shown, kept for
   the run, "Measure again"; Clean only on what fuxx made and remakes (temp folders, downloaded updates) and the
   sessions fuxx started (through M11az's list); an agent's own data and worktrees are shown with Show in Finder, never
-  deleted by fuxx.
+  deleted by fuxx (worktrees: except from the Worktrees tab, on your click, by its rules, since 2026-12-28).
 
 - **Agent updates and new models** (M11bk, your words 2026-12-26: "trigger update acpnya claude/agy/codex/opencode di
   setting - agent kita", "auto update", "banner tampilan kalo ada model baru"; "boleh, sebelum Arch 3d, auto-update nyala
@@ -326,6 +326,17 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   old, closing idle terminals, an output tab, input to a running shell, stopping a leftover process, new signals from
   other agents. Design `docs/superpowers/specs/2026-12-28-background-work-design.md`. Built 2026-12-28 (note 121); a command
   detached with `nohup … &` leaves the agent for good, so it is neither listed nor counted.
+
+- **The Worktrees tab** (M11bm, then M11bn, both after Browser 1; your words 2026-12-28: "nambah tab baru lagi khusus untuk
+  worktree yang dibuat di project yang lagi dibuka"; "khusus untuk project git aja"; "bisa dibuat accordion untuk 'in use'
+  dan 'not in use'"; "setuju"): a tab in the right sidebar, there only in a git project on this Mac, lists the project's
+  working folders in two sections that fold: which agent works in each, and what it holds that the default branch doesn't.
+  **M11bm** see, go to, delete, Clean up; a worktree's tabs stay in their project's sidebar group. fuxx deletes a worktree only
+  on your click and never by force: files not committed, a tab or live lock there, or commits nothing else holds block it, and
+  a branch goes only when the default branch has all of it. **M11bn** makes one (in `.fuxx/worktrees/`) and starts an agent in
+  it, copying what `.worktreeinclude` lists. Not in it: merging, rebasing or pull requests from the tab, setup commands,
+  ports per worktree, worktrees over SSH, moving or renaming one, Files and Changes following an agent that moves by itself.
+  Design `docs/superpowers/specs/2026-12-28-worktrees-tab-design.md`.
 
 - **The agentic browser** (Browser 1–3, after M11bl (it was after Arch 4b until 2026-12-28); your words 2026-12-10: "an agentic browser inside fuxx … that
   can easily [be] controlled by the agent including get target component, comment on it and many more capabilities";

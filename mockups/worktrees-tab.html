@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en" data-theme="mocha">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fuxx: the Worktrees tab (mockup)</title>
+<style>
+/* Colours: crates/fuxx-ui/src/theme/snapshots/every_theme_chrome_colours.snap. Sizes: panel_kit.rs, tab_bar.rs. */
+:root {
+  --canvas:#1e1e2e; --card:#171724; --side:#191927; --border:#2d2d3a; --rule:#2f303f; --text:#dce2f7; --dim:#9ea2ae;
+  --accent:#cba6f7; --on-accent:#171724; --working:#fab387; --waiting:#f38ba8; --done:#a6e3a1; --danger:#f38ba8;
+  --hover:#242433; --tab-on:#272837; --tab-hover:#20212f; --field:#222231; --panel:#222230; --panel-border:#3d3f4f;
+  --row-on:#39324c; --add:#a6e3a1; --del:#f38ba8; --mod:#89b4fa; --shadow:rgba(0,0,0,.45);
+}
+[data-theme="latte"] {
+  --canvas:#eff1f5; --card:#e7e9ee; --side:#eaecf0; --border:#c5c6cd; --rule:#d4d5db; --text:#35374a; --dim:#575761;
+  --accent:#8839ef; --on-accent:#ffffff; --working:#c44d0a; --waiting:#b00c30; --done:#348324; --danger:#b00c30;
+  --hover:#e1e3e8; --tab-on:#dddfe5; --tab-hover:#e4e6eb; --field:#e2e4e9; --panel:#f7f7f9; --panel-border:#c6c6cb;
+  --row-on:#ded7f0; --add:#2c701f; --del:#b00c30; --mod:#1a56c9; --shadow:rgba(38,40,53,.2);
+}
+* { box-sizing:border-box; margin:0; }
+body { background:var(--canvas); color:var(--text); font:13px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+  padding:32px; -webkit-font-smoothing:antialiased; }
+main { max-width:1240px; margin:0 auto; }
+h1 { font-size:22px; font-weight:650; letter-spacing:-.01em; }
+h2 { font-size:15px; font-weight:600; margin:44px 0 4px; }
+.lead { color:var(--dim); max-width:70ch; margin-top:4px; }
+.top { display:flex; justify-content:space-between; align-items:flex-start; gap:24px; margin-bottom:22px; }
+button { font:inherit; color:inherit; background:none; border:0; cursor:pointer; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+svg { display:block; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+
+/* The window */
+.window { display:grid; grid-template-columns:216px 1fr 320px; height:680px; background:var(--canvas); border:1px solid var(--border);
+  border-radius:12px; box-shadow:0 18px 50px var(--shadow); padding:0 8px 8px 0; }
+.left { padding:44px 8px 8px; }
+.group { font-size:11px; font-weight:600; color:var(--dim); padding:0 10px 6px; }
+.srow { display:flex; gap:9px; padding:7px 10px; border-radius:9px; }
+.srow.on { background:var(--row-on); }
+.srow .mark { margin-top:5px; }
+.srow b { display:block; font-size:12px; font-weight:550; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:158px; }
+.srow small { display:flex; align-items:center; gap:4px; font-size:11px; color:var(--dim); white-space:nowrap; overflow:hidden; width:158px; }
+.srow .chip { display:flex; align-items:center; gap:3px; min-width:0; overflow:hidden; }
+.pane { background:var(--card); border:1px solid var(--border); border-right:0; border-radius:12px 0 0 12px; margin-top:8px; display:flex; flex-direction:column; min-width:0; }
+.tabs { height:40px; border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 10px; gap:6px; font-size:12px; }
+.tabs span { background:var(--tab-on); border-radius:8px; padding:5px 12px; display:flex; gap:7px; align-items:center; }
+.chat { padding:26px 32px; display:grid; gap:18px; max-width:62ch; font-size:13px; }
+.you { justify-self:end; background:var(--field); border-radius:12px; padding:9px 14px; }
+.tool { color:var(--dim); font-size:12px; }
+.box { margin:auto 24px 20px; border:1px solid var(--border); background:var(--side); border-radius:12px; padding:14px 16px; color:var(--dim); display:grid; gap:14px; font-size:12px; }
+.box div { display:flex; gap:14px; align-items:center; }
+.box i { font-style:normal; display:flex; gap:5px; align-items:center; }
+
+/* The right sidebar */
+.panel { background:var(--side); border:1px solid var(--border); display:flex; flex-direction:column; min-height:0; overflow:hidden; font-size:12px; }
+.window .panel { border-radius:0 12px 12px 0; margin-top:8px; }
+.strip { height:40px; flex:none; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:2px; padding:0 8px; }
+.strip button { width:28px; height:28px; border-radius:8px; display:grid; place-items:center; color:var(--dim); }
+.strip button:hover { background:var(--tab-hover); color:var(--text); }
+.strip button.on { background:var(--tab-on); color:var(--text); }
+.head { height:36px; flex:none; display:flex; align-items:center; padding:0 8px 0 20px; }
+.head b { font-size:14px; font-weight:600; }
+.head span { color:var(--dim); font-size:11px; margin-left:8px; }
+.icon { width:26px; height:26px; border-radius:7px; display:grid; place-items:center; color:var(--dim); }
+.icon:hover { background:var(--tab-on); color:var(--text); }
+.head .icon { margin-left:auto; }
+.list { overflow:auto; flex:1; padding:2px 10px 12px; scrollbar-width:thin; scrollbar-color:var(--panel-border) transparent; }
+
+/* A section: one soft group with its header on top. */
+.sect { --group:color-mix(in srgb, var(--text) 3%, var(--side)); background:var(--group); border:1px solid var(--rule); border-radius:12px; }
+.sect + .sect { margin-top:10px; }
+.shead { position:sticky; top:-2px; z-index:2; height:36px; display:flex; align-items:center; gap:8px; padding:0 6px 0 10px; border-radius:11px; background:var(--group); }
+.shead .hit { position:absolute; inset:0; border-radius:11px; }
+.shead .hit:hover { background:color-mix(in srgb, var(--text) 4%, transparent); }
+.shead > :not(.hit) { position:relative; pointer-events:none; }
+.shead b { font-weight:600; }
+.chev { color:var(--dim); transition:transform .16s cubic-bezier(.22,1,.36,1); }
+.sect.open > .shead .chev { transform:rotate(90deg); }
+.count { font-size:11px; font-variant-numeric:tabular-nums; color:var(--dim); background:color-mix(in srgb, var(--text) 8%, transparent); border-radius:10px; padding:0 7px; line-height:17px; }
+.peek { margin-left:auto; display:flex; align-items:center; gap:6px; font-size:11px; color:var(--dim); padding-right:6px; transition:opacity .16s; }
+.sect.open > .shead .peek { opacity:0; }
+.shead .clean { pointer-events:auto; margin-left:auto; font-size:11px; color:var(--dim); border-radius:7px; height:24px; padding:0 8px; }
+.shead .clean:hover { background:var(--tab-on); color:var(--text); }
+
+/* What unfolds: a section's rows, a row's details. */
+.fold { display:grid; grid-template-rows:0fr; transition:grid-template-rows .2s cubic-bezier(.22,1,.36,1); }
+.fold > div { overflow:hidden; min-height:0; }
+.open > .fold { grid-template-rows:1fr; }
+.rows { padding:0 4px; } .rows::after { content:""; display:block; height:4px; }
+
+.wt { border-radius:9px; transition:background .16s; }
+.wt + .wt { margin-top:1px; }
+.row { width:100%; height:48px; display:flex; align-items:center; gap:10px; padding:0 9px 0 7px; border-radius:9px; text-align:left; position:relative; }
+.row:hover, .row.hover { background:var(--hover); }
+.wt.open { --open:color-mix(in srgb, var(--text) 7%, var(--side)); background:var(--open); }
+.wt.open > .row { background:none; }
+.open-hit { position:absolute; inset:0; border-radius:9px; }
+
+/* Who is there: the agent's logo, its status on the corner. */
+.tile { width:28px; height:28px; border-radius:8px; flex:none; display:grid; place-items:center; position:relative; pointer-events:none; background:color-mix(in srgb, var(--text) 8%, transparent); }
+.tile.free { background:none; box-shadow:inset 0 0 0 1px var(--panel-border); color:var(--dim); }
+.tile .logo { width:15px; height:15px; stroke:none; fill:currentColor; }
+.tile .logo.claude { fill:#d97757; }
+.badge { position:absolute; right:-4px; bottom:-4px; width:14px; height:14px; border-radius:50%; display:grid; place-items:center; background:var(--group); }
+.row:hover .badge, .row.hover .badge { background:var(--hover); }
+.wt.open .badge { background:var(--open); }
+
+.name { min-width:0; flex:1; display:grid; gap:1px; pointer-events:none; }
+.name > div { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
+.name b { display:flex; align-items:center; gap:5px; font-weight:550; min-width:0; }
+.name b svg { color:var(--dim); }
+.name b > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.name small { font-size:11px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.name .right { flex:none; font-variant-numeric:tabular-nums; }
+.wt.free .name b { font-weight:500; }
+.pill { font-size:11px; font-weight:500; color:var(--dim); border:1px solid var(--panel-border); border-radius:6px; padding:0 5px; flex:none; }
+.mark { width:9px; height:9px; border-radius:50%; flex:none; }
+.mark.working { border:2px solid var(--working); border-right-color:transparent; animation:spin 1.1s linear infinite; }
+.mark.waiting { background:var(--waiting); }
+.mark.done { background:var(--done); }
+.mark.none { border:1.5px solid var(--dim); opacity:.6; }
+@keyframes spin { to { transform:rotate(1turn); } }
+@media (prefers-reduced-motion:reduce) { .mark.working { animation:none; } .fold, .chev, .peek, .wt { transition:none; } }
+.wk { color:var(--working); } .w { color:var(--waiting); font-weight:550; } .safe { color:var(--done); }
+.num { font-variant-numeric:tabular-nums; font-size:11px; white-space:nowrap; display:flex; gap:6px; pointer-events:none; }
+.a { color:var(--add); } .d { color:var(--del); }
+.acts { display:none; gap:2px; position:relative; }
+.row:hover .acts, .row.hover .acts, .row:has(:focus-visible) .acts { display:flex; }
+.row:hover .right, .row.hover .right, .row:has(:focus-visible) .right { display:none; }
+.more { margin:0 9px 0 11px; padding:6px 0 10px; border-top:1px solid var(--rule); }
+.more h4 { font-size:11px; font-weight:600; color:var(--dim); padding:9px 0 3px; }
+.commits .line { position:relative; }
+.commits .m::before { content:""; display:block; width:7px; height:7px; margin-left:1px; border-radius:50%; border:1.5px solid var(--accent); }
+.commits .line:not(:last-child)::after { content:""; position:absolute; left:11.5px; top:16px; height:16px; width:1px; background:var(--accent); opacity:.55; }
+.line { display:flex; align-items:center; gap:8px; min-height:24px; padding:0 6px; margin:0 -6px; border-radius:6px; text-align:left; width:calc(100% + 12px); }
+button.line:hover { background:var(--hover); }
+.line .t { flex:1; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.line code { font:11px ui-monospace,"SF Mono",Menlo,monospace; color:var(--dim); }
+.line .m { width:11px; font-weight:600; font-size:11px; color:var(--mod); } .line .m.new { color:var(--add); }
+.line time, .line .path { color:var(--dim); font-size:11px; }
+.btns { display:flex; gap:6px; padding-top:10px; flex-wrap:wrap; }
+.btn { font-size:12px; border:1px solid var(--panel-border); background:var(--panel); border-radius:8px; padding:4px 10px; min-height:26px; display:flex; align-items:center; gap:6px; }
+.btn:hover { border-color:var(--dim); }
+.btn.go { background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:600; }
+.btn.bad { background:var(--danger); border-color:var(--danger); color:var(--on-accent); font-weight:600; }
+.btn.quiet { background:none; border-color:transparent; color:var(--dim); }
+.btn.quiet:hover { color:var(--text); }
+.foot { flex:none; border-top:1px solid var(--border); min-height:40px; padding:0 10px 0 20px; display:flex; align-items:center; justify-content:space-between; color:var(--dim); font-size:11px; }
+.ask { flex:none; border-top:1px solid var(--border); padding:14px 16px 14px 20px; display:grid; gap:9px; }
+.ask b { font-size:13px; font-weight:600; }
+.ask p, .ask li { color:var(--dim); font-size:12px; }
+.ask ul { padding:0; list-style:none; display:grid; gap:3px; }
+.ask li { display:flex; justify-content:space-between; gap:10px; }
+.ask li span:first-child { color:var(--text); }
+.ask .btns { justify-content:flex-end; padding-top:3px; }
+.form { margin:4px 10px 10px; padding:12px; border-radius:10px; background:var(--field); display:grid; gap:10px; }
+.form label { display:grid; grid-template-columns:52px 1fr; align-items:center; gap:8px; color:var(--dim); }
+.form input, .form select { width:100%; font:inherit; color:var(--text); background:var(--side); border:1px solid var(--panel-border); border-radius:7px; height:28px; padding:0 9px; }
+.form p { color:var(--dim); font-size:11px; line-height:1.5; overflow-wrap:anywhere; }
+.form .btns { justify-content:flex-end; padding-top:0; }
+.empty { flex:1; display:grid; place-content:center; justify-items:center; text-align:center; gap:8px; padding:0 34px 40px; color:var(--dim); }
+.empty b { color:var(--text); font-size:13px; }
+.empty .art { width:42px; height:42px; border-radius:11px; background:var(--field); display:grid; place-items:center; margin-bottom:4px; }
+.empty .btn { margin-top:8px; color:var(--text); }
+
+.states { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:32px 28px; margin-top:18px; }
+figure .panel { height:540px; border-radius:12px; }
+figcaption { padding:10px 2px 0; color:var(--dim); }
+figcaption b { color:var(--text); font-weight:600; display:block; }
+@media (max-width:1100px) { .window { grid-template-columns:1fr 320px; } .left { display:none; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div>
+      <h1>The Worktrees tab</h1>
+      <p class="lead">Every working folder of the open project, who is working in it, and what it holds that master doesn't. Click a section or a row to open or fold it. Hover a row for its buttons.</p>
+    </div>
+    <button class="btn" id="theme">Show in Latte</button>
+  </div>
+  <div class="window">
+    <div class="left" id="left"></div>
+    <div class="pane">
+      <div class="tabs"><span><i class="mark waiting"></i>Design the worktrees tab</span></div>
+      <div class="chat">
+        <div class="you">Propose the whole design, with a mockup</div>
+        <div>I'll work in a folder of its own, so your other session isn't disturbed.</div>
+        <div class="tool">Entered worktree <b>worktrees-tab-design</b></div>
+        <div>The design and the mockup are ready. Shall I add them to the roadmap?</div>
+      </div>
+      <div class="box">Message Claude<div><i id="where"></i><i>Opus</i><i>Auto</i></div></div>
+    </div>
+    <div class="panel" id="live"></div>
+  </div>
+
+  <h2>Its other states</h2>
+  <p class="lead">Creating (part 2) and deleting (part 1). Nothing is ever forced, and a commit is never lost.</p>
+  <div class="states" id="states"></div>
+</main>
+<script>
+const P = {
+  folder:'<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  compare:'<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M11 18H8a2 2 0 0 1-2-2V9"/>',
+  fork:'<circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9"/><path d="M12 12v3"/>',
+  activity:'<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
+  users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  branch:'<path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/>',
+  trash:'<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',
+  go:'<path d="M7 7h10v10"/><path d="M7 17 17 7"/>',
+  house:'<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  chev:'<path d="m9 18 6-6-6-6"/>',
+  terminal:'<path d="m4 17 6-6-6-6"/><path d="M12 19h8"/>',
+  chat:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v6"/><path d="M9 10h6"/>'
+};
+const ic = (n, s = 15) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const LOGO = { claude:'m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z', codex:'M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z' };
+const logo = n => `<svg class="logo ${n}" viewBox="0 0 24 24" aria-hidden="true"><path d="${LOGO[n]}"/></svg>`;
+const mark = k => `<i class="mark ${k}"></i>`;
+const counts = (a, d) => a || d ? `<span class="num right">${a ? `<span class="a">+${a}</span>` : ''}${d ? `<span class="d">−${d}</span>` : ''}</span>` : '';
+
+const DATA = [
+  { id:'main', name:'browser1-point-box-ask', main:true, agent:'claude', mark:'working', state:'<span class="wk">Working</span> 2m', facts:'7 files · 4 commits', add:214, del:31, use:true,
+    tabs:[['working','Browser 1: point, box and ask','2m']],
+    commits:[['19671b17','feat: pick mode in the page'],['fe55c0f6','feat: from a page\'s answers to the text'],['1dacd040','refactor: a browser tab\'s engine']], moreCommits:1,
+    files:[['M','engine.rs','fuxx-browser-ui',96,18],['A','redact.rs','fuxx-browser/pick',74,0],['M','code_ask.rs','fuxx',4,8]], moreFiles:4 },
+  { id:'design', name:'worktrees-tab-design', agent:'claude', mark:'waiting', state:'<span class="w">Waits for you</span>', facts:'2 files', add:512, del:0, use:true,
+    tabs:[['waiting','Design the worktrees tab','now']], commits:[],
+    files:[['A','worktrees-tab.html','mockups',340,0],['A','worktrees-tab-design.md','docs/specs',172,0]] },
+  { id:'login', name:'fix-login-flash', agent:'codex', mark:'done', state:'Done 14m ago', facts:'3 files · 2 commits', add:58, del:12, use:true,
+    tabs:[['done','Fix the login flash','14m']], commits:[['a41c09e2','fix: the login page flashes white'],['77b0d1f3','test: the first frame is dark']],
+    files:[['M','login.rs','src/views',40,8],['M','theme.rs','src',12,4],['A','login_tests.rs','src/views',6,0]] },
+  { id:'chart', name:'usage-chart', state:'5 days ago', facts:'6 files · 3 commits', add:268, del:4, tabs:[],
+    commits:[['c0de5511','feat: usage per day'],['8bb1f0aa','feat: the week view'],['5e0912cd','refactor: one scale']],
+    files:[['M','chart.rs','src/usage',120,4],['A','scale.rs','src/usage',90,0]], moreFiles:4 },
+  { id:'sleep', name:'sleep-unused-chats', state:'<span class="safe">Nothing to lose</span>', facts:'8.1 GB', add:0, del:0, tabs:[], commits:[], files:[] }
+];
+
+const strip = () => `<div class="strip">${[['folder','Files'],['compare','Changes'],['fork','Worktrees'],['activity','Activity'],['users','Agents']]
+  .map(([i, t]) => `<button title="${t}" aria-label="${t}" class="${i === 'fork' ? 'on' : ''}">${ic(i, 16)}</button>`).join('')}</div>`;
+const head = n => `<div class="head"><b>Worktrees</b><span>${n}</span><button class="icon" title="New worktree" aria-label="New worktree">${ic('plus')}</button></div>`;
+const foot = `<div class="foot"><span>4 worktrees</span><span>11.2 GB on disk</span></div>`;
+
+function more(w) {
+  const tabs = w.tabs.map(([m, t, at]) => `<button class="line" title="Go to tab">${mark(m)}<span class="t">${t}</span><time>${at}</time></button>`).join('');
+  const commits = w.commits.length ? `<h4>Commits not in master</h4><div class="commits">` + w.commits.map(([h, t]) => `<div class="line"><span class="m"></span><span class="t">${t}</span><code>${h.slice(0, 7)}</code></div>`).join('')
+    + (w.moreCommits ? `<div class="line"><span class="m"></span><span class="t path">${w.moreCommits} more</span></div>` : '') + '</div>' : '';
+  const files = w.files.length ? `<h4>Not committed</h4>` + w.files.map(([m, f, p, a, d]) => `<button class="line" title="Open the diff"><span class="m ${m === 'A' ? 'new' : ''}">${m}</span><span class="t">${f} <span class="path">${p}</span></span>${counts(a, d)}</button>`).join('')
+    + (w.moreFiles ? `<button class="line"><span class="m"></span><span class="t path">${w.moreFiles} more</span></button>` : '') : '';
+  const none = !w.commits.length && !w.files.length ? `<h4>No changes, and master has every commit</h4>` : '';
+  return `<div class="more">${tabs}${commits}${files}${none}<div class="btns"><button class="btn">${ic('chat', 13)}New agent</button><button class="btn">${ic('terminal', 13)}Terminal</button>${w.use ? '' : `<button class="btn">${ic('trash', 13)}Delete…</button>`}</div></div>`;
+}
+function row(w, o = {}) {
+  const acts = w.use ? `<button class="icon" title="Go to tab" aria-label="Go to tab">${ic('go')}</button>`
+    : `<button class="icon" title="New agent here" aria-label="New agent here">${ic('chat')}</button><button class="icon" title="Delete…" aria-label="Delete">${ic('trash')}</button>`;
+  const tile = w.use ? `<span class="tile">${logo(w.agent)}<span class="badge">${mark(w.mark)}</span></span>` : `<span class="tile free">${ic('branch', 14)}</span>`;
+  return `<div class="wt ${w.use ? '' : 'free'} ${o.open ? 'open' : ''}"><div class="row ${o.hover ? 'hover' : ''}">
+    <button class="open-hit" data-fold="row" aria-expanded="${!!o.open}" aria-label="${w.name}"></button>${tile}
+    <div class="name"><div><b title="${w.name}${w.main ? ', the main folder' : ''}">${w.main ? ic('house', 12) : ''}<span>${w.name}</span></b>${counts(w.add, w.del)}</div><div><small>${w.state}</small><small class="right">${w.facts}</small></div></div>
+    <div class="acts">${acts}</div></div><div class="fold"><div ${o.open ? '' : 'inert'}>${more(w)}</div></div></div>`;
+}
+const list = (o = {}) => {
+  const part = (title, use) => {
+    const r = (o.data || DATA).filter(w => !!w.use === use && !(o.skip || []).includes(w.id)), open = !(o.shut || []).includes(title);
+    const peek = use ? `<span class="peek">${r.map(w => mark(w.mark)).join('')}</span>` : `<button class="clean" title="Delete those with nothing to lose">Clean up…</button>`;
+    return `<section class="sect ${open ? 'open' : ''}"><div class="shead"><button class="hit" data-fold="section" aria-expanded="${open}" aria-label="${title}, ${r.length}"></button><span class="chev">${ic('chev', 12)}</span><b>${title}</b><span class="count">${r.length}</span>${peek}</div>
+      <div class="fold"><div ${open ? '' : 'inert'}><div class="rows">${r.map(w => row(w, { open:o.open === w.id, hover:o.hover === w.id })).join('')}</div></div></div></section>`;
+  };
+  return `<div class="list">${part('In use', true)}${part('Not in use', false)}</div>`;
+};
+
+document.getElementById('live').innerHTML = strip() + head('fuxx-cli') + list({ open:'login' }) + foot;
+const setOpen = (box, open) => { box.classList.toggle('open', open); box.querySelector('[data-fold]').setAttribute('aria-expanded', open); box.querySelector('.fold > div').inert = !open; };
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-fold]'); if (!b) return;
+  const box = b.closest(b.dataset.fold === 'row' ? '.wt' : '.sect'), open = !box.classList.contains('open');
+  if (open && b.dataset.fold === 'row') box.closest('.list').querySelectorAll('.wt.open').forEach(w => setOpen(w, false));
+  setOpen(box, open);
+});
+
+document.getElementById('where').innerHTML = ic('branch', 13) + 'worktrees-tab-design';
+document.getElementById('left').innerHTML = `<div class="group">fuxx-cli</div>` + [
+  ['working','Browser 1: point, box and ask','Working 2m',''],['waiting','Design the worktrees tab','','worktrees-tab-design'],['done','Fix the login flash','','fix-login-flash']
+].map(([m, t, s, b], i) => `<div class="srow ${i === 1 ? 'on' : ''}">${mark(m)}<div><b>${t}</b><small>${b ? `<span class="chip">${ic('branch', 11)}${b}</span>` : s}</small></div></div>`).join('');
+
+const form = `<div class="form"><label>Name<input value="fix-login-flash" aria-label="Name"></label>
+  <label>From<select aria-label="From"><option>master</option><option>browser1-point-box-ask</option></select></label>
+  <label>Open<select aria-label="Open"><option>Claude</option><option>Codex</option><option>Terminal</option><option>Nothing</option></select></label>
+  <p>Goes in .fuxx/worktrees/fix-login-flash, on a new branch of the same name. Copies .env and .env.local (.worktreeinclude).</p>
+  <div class="btns"><button class="btn quiet">Cancel</button><button class="btn go">Create</button></div></div>`;
+const S = [
+  ['Folded', 'In use still shows its status marks, so a red one tells you an agent waits. Each project remembers what you folded.', strip() + head('fuxx-cli') + list({ shut:['In use'] }) + foot],
+  ['An unused one, opened', 'The same details, and Delete… beside them.', strip() + head('fuxx-cli') + list({ shut:['In use'], open:'chart' }) + foot],
+  ['New worktree', 'The + opens it under the header. Name is all you have to type.', strip() + head('fuxx-cli') + form + list({ skip:['login'] })],
+  ['Delete, nothing to lose', 'master has every commit, so the branch goes too.', strip() + head('fuxx-cli') + list({ shut:['In use'], hover:'sleep' }) + `<div class="ask"><b>Delete sleep-unused-chats?</b><p>The folder goes (8.1 GB), with files git ignores such as target and .env. Its branch goes too: master has all of it.</p><div class="btns"><button class="btn quiet">Cancel</button><button class="btn bad">Delete</button></div></div>`],
+  ['Delete, with changes not committed', 'No Delete button at all. fuxx says what stands in the way.', strip() + head('fuxx-cli') + list({ shut:['In use'], hover:'chart' }) + `<div class="ask"><b>usage-chart has 6 files not committed</b><p>Commit or revert them first. fuxx never deletes work that is nowhere else.</p><div class="btns"><button class="btn quiet">Close</button><button class="btn">Show the changes</button></div></div>`],
+  ['Clean up', 'Only folders with nothing to lose, listed before they go.', strip() + head('fuxx-cli') + list({ shut:['In use'] }) + `<div class="ask"><b>Clean up 1 worktree?</b><ul><li><span>sleep-unused-chats</span><span>8.1 GB</span></li></ul><p>Kept: 3 in use or with work of their own.</p><div class="btns"><button class="btn quiet">Cancel</button><button class="btn bad">Delete 1</button></div></div>`],
+  ['No worktrees yet', 'A git project with only its main folder.', strip() + head('my-app') + `<div class="empty"><span class="art">${ic('fork', 20)}</span><b>One folder so far</b><span>A worktree is a second folder of this project on its own branch, so two agents don't edit the same files.</span><button class="btn">${ic('plus', 13)}New worktree</button></div>`],
+  ['Not a git project', 'The tab isn\'t there at all, as Agents is only there for an agent tab.', strip().replace(/<button title="Worktrees".*?<\/button>/s, '').replace('title="Files" aria-label="Files" class=""', 'title="Files" aria-label="Files" class="on"') + `<div class="head"><b>Files</b><span>notes</span></div><div class="list"><div class="row" style="height:28px">ideas.md</div><div class="row" style="height:28px">todo.md</div></div>`]
+];
+document.getElementById('states').innerHTML = S.map(([t, c, h]) => `<figure><div class="panel">${h}</div><figcaption><b>${t}</b>${c}</figcaption></figure>`).join('');
+document.getElementById('theme').onclick = e => { const r = document.documentElement, l = r.dataset.theme === 'latte'; r.dataset.theme = l ? 'mocha' : 'latte'; e.target.textContent = l ? 'Show in Latte' : 'Show in Mocha'; };
+</script>
+</body>
+</html>
