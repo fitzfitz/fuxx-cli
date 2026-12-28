@@ -7,6 +7,7 @@
 //! Refs live on the elements as `data-fuxx-ref="eN"`: each snapshot clears and renumbers them,
 //! and a new page has none, so a stale ref is "unknown" rather than some other element.
 
+use fuxx_base::text::{cut, one_line};
 use serde::{Deserialize, Serialize};
 
 /// The outline shows at most this many nodes (the snapshot script stops there too).
@@ -165,27 +166,13 @@ pub fn render_outline(s: &Snapshot) -> String {
     lines.join("\n")
 }
 
-/// `text` on one line: runs of whitespace and control characters become one space.
-fn one_line(text: &str) -> String {
-    text.split(|c: char| c.is_whitespace() || c.is_control())
-        .filter(|part| !part.is_empty())
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
 /// `text` on one line, cut to `MAX_TEXT` characters (the last one an ellipsis).
-fn clipped(text: &str) -> String {
-    let joined = one_line(text);
-    if joined.chars().count() <= MAX_TEXT {
-        return joined;
-    }
-    let mut cut: String = joined.chars().take(MAX_TEXT - 1).collect();
-    cut.push('…');
-    cut
+pub(crate) fn clipped(text: &str) -> String {
+    cut(&one_line(text), MAX_TEXT)
 }
 
 /// `text` clipped, in double quotes, with `"` and `\` escaped.
-fn quoted(text: &str) -> String {
+pub(crate) fn quoted(text: &str) -> String {
     let escaped = clipped(text).replace('\\', "\\\\").replace('"', "\\\"");
     format!("\"{escaped}\"")
 }

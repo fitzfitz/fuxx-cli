@@ -83,16 +83,10 @@ impl CodeRef {
         }
     }
 
-    /// What the agent receives: the header, then the code in a fence: one backtick longer than
-    /// the longest run of backticks in the code, and never under three, so code with a fence
-    /// of its own (Markdown) does not close it early.
+    /// What the agent receives: the header, then the code in a fence
+    /// (`fence_for`).
     pub fn text(&self, shown: &str) -> String {
-        let (mut longest, mut run) = (0, 0);
-        for c in self.body.chars() {
-            run = if c == '`' { run + 1 } else { 0 };
-            longest = longest.max(run);
-        }
-        let fence = "`".repeat((longest + 1).max(3));
+        let fence = fuxx_base::text::fence_for(&self.body);
         format!(
             "{}\n{fence}{}\n{}\n{fence}",
             self.header(shown),
