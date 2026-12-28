@@ -1,7 +1,21 @@
-//! A repository's linked worktrees (M11be): the ones an agent made beside or inside a project,
-//! and whether one has changes. fuxx makes none itself.
+//! A repository's worktrees: listed with their locks (`list`), what each holds that nothing else does
+//! (`read`), whether one may go (`judge`) and the only code that deletes one (`remove`), M11bm; and the
+//! shorter list Storage shows (M11be). Blocking where git runs; `parse_list` and `judge` are pure.
+//!
+//! Must not: force git (it never loses work that way), delete a folder itself, or know who works in a
+//! worktree (the caller says: `Facts::used`, `Lock`).
+
+mod judge;
+mod list;
+mod read;
+mod remove;
 
 use std::path::{Path, PathBuf};
+
+pub use judge::{Block, Branch, Facts, Lock, Verdict, judge};
+pub use list::{Listed, list, parse_list};
+pub use read::{Base, Holds, Line, base, read};
+pub use remove::{Refused, remove};
 
 /// A linked worktree: its folder and its branch (none when detached).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -13,28 +27,13 @@ pub struct Worktree {
 /// The linked worktrees in `git worktree list --porcelain`'s text: the first (the main one) left
 /// out, and any whose folder is gone (`prunable`).
 pub fn parse_worktrees(porcelain: &str) -> Vec<Worktree> {
-    let mut all = Vec::new();
-    for block in porcelain.split("\n\n") {
-        let mut path = None;
-        let mut branch = None;
-        let mut gone = false;
-        for line in block.lines() {
-            if let Some(p) = line.strip_prefix("worktree ") {
-                path = Some(PathBuf::from(p));
-            } else if let Some(b) = line.strip_prefix("branch ") {
-                branch = Some(b.strip_prefix("refs/heads/").unwrap_or(b).to_string());
-            } else if line.starts_with("prunable") {
-                gone = true;
-            }
-        }
-        if let Some(path) = path {
-            all.push((Worktree { path, branch }, gone));
-        }
-    }
-    all.into_iter()
-        .skip(1)
-        .filter(|(_, gone)| !gone)
-        .map(|(w, _)| w)
+    parse_list(porcelain)
+        .into_iter()
+        .filter(|l| !l.main)
+        .map(|l| Worktree {
+            path: l.path,
+            branch: l.branch,
+        })
         .collect()
 }
 
@@ -58,5 +57,8 @@ pub fn has_changes(git: &Path, dir: &Path) -> Option<bool> {
 }
 
 #[cfg(test)]
-#[path = "worktrees_tests.rs"]
+mod repo_tests;
+
+#[cfg(test)]
+#[path = "mod_tests.rs"]
 mod tests;
