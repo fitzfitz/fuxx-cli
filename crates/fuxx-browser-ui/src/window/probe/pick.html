@@ -1,0 +1,36 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>picking</title>
+<style nonce="fuxx">
+  body { margin: 0; font: 13px sans-serif; height: 3000px; }
+  body > * { position: absolute; margin: 0; box-sizing: border-box; }
+  * { border-radius: 0 !important; }
+  .card { width: 80px; height: 50px; background: #ddd; top: 60px; }
+</style></head>
+<body>
+<div id="row"><button data-testid="save" class="save" aria-label="Save it" style="position:absolute;left:10px;top:10px;width:120px;height:30px">Save</button></div>
+<button id="off" disabled style="left:150px;top:10px;width:80px;height:30px">Off</button>
+<iframe sandbox src="/two" style="left:250px;top:10px;width:120px;height:40px;border:0"></iframe>
+<div class="card" style="left:10px"><p>One</p></div>
+<div class="card" style="left:100px"><p>Two</p></div>
+<div class="card" style="left:190px"><p>Three</p></div>
+<canvas id="plot" width="200" height="60" style="left:10px;top:130px;width:200px;height:60px;background:#eef"></canvas>
+<form id="login" style="left:240px;top:130px;width:140px;height:60px">
+  <input id="pass" type="password" name="password" value="hunter2-hunter2" style="width:120px">
+  <input type="hidden" name="csrf_token" value="abcdef0123456789">
+</form>
+<dialog id="ask"><button id="yes" style="width:100px;height:30px">Yes</button></dialog>
+<script nonce="fuxx">
+  window.heard = 0;
+  // As React 19 notes an element in a development build, its stack as WebKit writes one.
+  function SignIn() {}
+  document.querySelector('.save').__reactFiber$x1 = {
+    _debugOwner: { type: SignIn },
+    _debugStack: { stack: `jsxDEV@${origin}/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=1:9:9\nSignIn@${origin}/src/Card.tsx?t=7:5:25` },
+  };
+  for (const type of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'mousemove', 'mouseup', 'click',
+    'keydown', 'keyup']) {
+    addEventListener(type, () => { window.heard += 1; }, true);
+    document.addEventListener(type, () => { window.heard += 1; }, true);
+  }
+</script>
+</body></html>

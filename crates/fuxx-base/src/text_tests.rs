@@ -10,3 +10,21 @@ fn cut_keeps_short_text_and_ends_long_text_in_an_ellipsis() {
     assert_eq!(cut("abc", 3), "abc");
     assert_eq!(cut("abcdef", 4), "abc…");
 }
+
+#[test]
+fn one_line_has_no_breaks_of_any_kind() {
+    assert_eq!(one_line("  a\r\n\tb\u{2028}c\u{85}\u{7}d  "), "a b c d");
+    assert_eq!(one_line("\n \t"), "");
+}
+
+#[test]
+fn a_fence_is_longer_than_any_inside_it() {
+    for (body, fence) in [
+        ("let x = 1;", "```"),
+        ("a `b` c", "```"),
+        ("```rust\n```", "````"),
+        ("````` and ```", "``````"),
+    ] {
+        assert_eq!(fence_for(body), fence, "{body}");
+    }
+}

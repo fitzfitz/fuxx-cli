@@ -39,6 +39,14 @@ impl Default for AskTo {
     }
 }
 
+/// An Ask button's words for `to`: the agent it names and the key; none: Ask isn't offered.
+pub fn ask_words(to: AskTo) -> Option<String> {
+    match to {
+        AskTo::Agent(name) => Some(format!("Ask {name} \u{2318}\u{21b5}")),
+        AskTo::CopyOnly => None,
+    }
+}
+
 /// Some code and where it is. `path` is as the tab shows it, `real` the file it stands for when
 /// that differs (a link); `body` has no `\r` and keeps its tabs.
 #[derive(Clone, Debug, PartialEq)]
@@ -83,16 +91,10 @@ impl CodeRef {
         }
     }
 
-    /// What the agent receives: the header, then the code in a fence: one backtick longer than
-    /// the longest run of backticks in the code, and never under three, so code with a fence
-    /// of its own (Markdown) does not close it early.
+    /// What the agent receives: the header, then the code in a fence
+    /// (`fence_for`).
     pub fn text(&self, shown: &str) -> String {
-        let (mut longest, mut run) = (0, 0);
-        for c in self.body.chars() {
-            run = if c == '`' { run + 1 } else { 0 };
-            longest = longest.max(run);
-        }
-        let fence = "`".repeat((longest + 1).max(3));
+        let fence = fuxx_base::text::fence_for(&self.body);
         format!(
             "{}\n{fence}{}\n{}\n{fence}",
             self.header(shown),

@@ -18,3 +18,12 @@ fn a_page_s_time_limit_is_a_timeout_and_the_rest_refusals() {
     assert_eq!(page_error(didnt_answer(SCRIPT_LIMIT)).code, "timeout");
     assert_eq!(page_error("the script failed: x".into()).code, "refused");
 }
+
+#[test]
+fn an_unknown_comment_is_not_found() {
+    let e = no_comment(7);
+    assert_eq!(
+        (e.code, e.message.as_str()),
+        ("not_found", "no comment 7 on this page")
+    );
+}

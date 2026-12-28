@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-28):** **M11bm (the Worktrees tab) designed, approved and planned** (note 123, 6 tasks), after Browser 1
+- **Latest (2026-12-28):** **Browser 1 (point, box and ask) built and reviewed** on branch `browser1-point-box-ask`: click or
+  box a part of a page, Ask puts it in your agent's box, Comment keeps notes on the page. One review (Opus), one fix pass;
+  gate green, suite 4607/4607, screenshots 521/521. Not merged, not pushed: waiting for your word (note 122 "Your check").
+- **Before (2026-12-28):** **M11bm (the Worktrees tab) designed, approved and planned** (note 123, 6 tasks), after Browser 1
   on the roadmap, with M11bn (make one) after it. Nothing built: waiting for your OK on the plan.
 - **Before (2026-12-28):** **Browser 1 (point, box and ask) planned** (note 122, 6 tasks), with the box and Ask you added.
   Nothing built: waiting for your OK on the plan.
@@ -275,6 +278,19 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-28 — Browser 1 built and reviewed: point, box and ask
+
+- Click an element or drag a box in a browser tab; Ask puts it in the box of the agent tab you used last, with its picture,
+  component, file and line. Comment keeps numbered notes on the page to send together; agents can read and tick them off.
+- Tried with real Claude and agy on a Vite + React page, behind a hidden window (you were using the Mac): both named the
+  right file and line.
+- The review found one critical fault: a hostile page could open the comment card and write in your name. Fixed, with
+  nine other findings; three small ones and one Svelte case are left (note 122).
+- **Learned:** a closed shadow root is only closed on a plain element. One with a name of its own can be defined by the page,
+  which is then handed the inside.
+- **Learned:** put each fault back one at a time. Two of the new tests passed without their fix, because a second guard hid it.
+- Next: your word to merge and push; your checks on the real Mac (notes 109–122); then Browser 2.
 
 ### 2026-12-28 — The Worktrees tab designed and planned (M11bm)
 

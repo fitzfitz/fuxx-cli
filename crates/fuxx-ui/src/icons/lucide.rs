@@ -121,6 +121,8 @@ icon_set! {
     Scissors => "lucide/scissors.svg",
     Paste => "lucide/clipboard-paste.svg",
     SelectAll => "lucide/text-select.svg",
+    /// A browser tab's Point or draw a box (Browser 1).
+    PointAt => "lucide/square-dashed-mouse-pointer.svg",
     AddToChat => "lucide/message-square-plus.svg",
     Pencil => "lucide/pencil.svg",
     FilePlus => "lucide/file-plus.svg",

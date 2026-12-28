@@ -482,6 +482,9 @@ fn browser_commands_parse() {
         (&["open", "x", "--bogus"], "--bogus"),
         (&["url", "--session"], "--session needs a value"),
         (&["read", "--text", "a"], "--text"),
+        (&["comments", "3"], "takes no arguments"),
+        (&["comments", "--resolve", "x"], "--resolve"),
+        (&["read", "--resolve", "3"], "--resolve"),
     ] {
         let e = browser(args).unwrap_err();
         assert!(e.contains(why), "{args:?}: {e}");
@@ -498,6 +501,7 @@ fn browser_commands_parse() {
         "browser eval JS",
         "browser wait (--text T | --selector S) [--timeout SECS]",
         "browser screenshot [PATH]",
+        "browser comments [--resolve N]",
         "--session TARGET",
     ] {
         assert!(usage.contains(line), "{line}");
@@ -567,6 +571,12 @@ fn browser_requests_map_to_methods() {
             vec!["close", "--session", "api"],
             "browser.close",
             json!({"target": "api", "caller": 3}),
+        ),
+        (vec!["comments"], "browser.comments", json!({"caller": 3})),
+        (
+            vec!["comments", "--resolve", "3", "--session", "s2"],
+            "browser.comments",
+            json!({"resolve": 3, "target": "s2", "caller": 3}),
         ),
     ];
     for (args, method, want) in cases {
@@ -657,6 +667,18 @@ fn browser_replies_print_as_text() {
     assert_eq!(
         render("browser screenshot", &json!({"path": "/tmp/s.png"}), false),
         "/tmp/s.png"
+    );
+    let comments = json!({"comments": [
+        {"number": 2, "intent": "fix", "words": "cut\u{1b}[2J off\nhere", "page": "http://localhost:3000/", "text": "Element: #go"},
+        {"number": 3, "intent": "approve", "words": "", "page": "http://localhost:3000/", "text": "Element: #ok"},
+    ]});
+    assert_eq!(
+        render("browser comments", &comments, false),
+        "2. Fix: cut[2J off\n   here\n   Element: #go\n3. Approve\n   Element: #ok"
+    );
+    assert_eq!(
+        render("browser comments", &json!({"comments": []}), false),
+        "no comments on this page"
     );
     for quiet in [
         "browser click",

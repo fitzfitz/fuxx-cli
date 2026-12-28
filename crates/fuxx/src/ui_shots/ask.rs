@@ -140,7 +140,7 @@ fn code(path: &std::path::Path, first: usize, last: usize) -> CodeRef {
 }
 
 /// Build a Workspace with `setup`, then run `act` on it after the first frames.
-fn drive(
+pub(super) fn drive(
     setup: impl FnOnce(&mut Workspace, &mut Window, &mut Context<Workspace>) + 'static,
     act: impl FnOnce(&mut VisualTestAppContext, AnyWindowHandle, Entity<Workspace>),
 ) {
@@ -148,7 +148,7 @@ fn drive(
 }
 
 /// `drive` in the theme called `theme_name`, with the real key bindings.
-fn drive_in(
+pub(super) fn drive_in(
     theme_name: &str,
     setup: impl FnOnce(&mut Workspace, &mut Window, &mut Context<Workspace>) + 'static,
     act: impl FnOnce(&mut VisualTestAppContext, AnyWindowHandle, Entity<Workspace>),
@@ -202,7 +202,11 @@ fn ask(
 }
 
 /// The agent tab `tab`'s chips' labels and the lines written to its agent.
-fn chips(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>, tab: TabId) -> Vec<String> {
+pub(super) fn chips(
+    cx: &mut VisualTestAppContext,
+    ws: &Entity<Workspace>,
+    tab: TabId,
+) -> Vec<String> {
     cx.read(|cx| {
         let view = ws.read(cx).agents.known(tab).view.clone();
         view.read(cx)
@@ -213,7 +217,7 @@ fn chips(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>, tab: TabId) -> V
     })
 }
 
-fn written(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>, tab: TabId) -> usize {
+pub(super) fn written(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>, tab: TabId) -> usize {
     cx.read(|cx| {
         ws.read(cx)
             .agents
@@ -225,7 +229,7 @@ fn written(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>, tab: TabId) ->
     })
 }
 
-fn has_keys(
+pub(super) fn has_keys(
     cx: &mut VisualTestAppContext,
     window: AnyWindowHandle,
     ws: &Entity<Workspace>,

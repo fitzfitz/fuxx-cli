@@ -14,10 +14,20 @@ pub fn png_size(png: &[u8]) -> Option<(u32, u32)> {
 
 /// Encode an image as PNG (through its TIFF form, which every `NSImage` has).
 pub fn png_bytes(image: &NSImage) -> Result<Vec<u8>, String> {
+    png_of_tiff(&tiff_bytes(image)?)
+}
+
+/// The image's TIFF form, its pixels as they are: the quick half of `png_bytes`, for the thread that has the image.
+pub fn tiff_bytes(image: &NSImage) -> Result<Vec<u8>, String> {
     let tiff = image
         .TIFFRepresentation()
         .ok_or("the screenshot has no bitmap form")?;
-    png_from_data(&tiff).map_err(|e| format!("the screenshot {e}"))
+    Ok(tiff.to_vec())
+}
+
+/// The slow half, for any thread.
+pub fn png_of_tiff(tiff: &[u8]) -> Result<Vec<u8>, String> {
+    png_from_data(&NSData::with_bytes(tiff)).map_err(|e| format!("the screenshot {e}"))
 }
 
 /// Image `data` in any format macOS reads as a bitmap (TIFF, BMP, …) encoded as PNG, or what

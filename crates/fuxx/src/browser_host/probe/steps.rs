@@ -11,8 +11,8 @@ use objc2_app_kit::{NSApplication, NSEventModifierFlags, NSEventType, NSResponde
 use objc2_foundation::NSSize;
 use serde_json::{Value, json};
 
-use fuxx_browser_ui::page::PageEvent;
-use fuxx_browser_ui::pane::{PaneWebView, native_frame};
+use fuxx_browser_ui::engine::{Engine, EngineEvent};
+use fuxx_browser_ui::webkit::{PaneWebView, native_frame};
 use fuxx_browser_ui::window::probe::serve_probe_pages;
 use fuxx_browser_ui::window::{BarLook, Browser};
 use fuxx_ui::platform::reduce_motion;
@@ -152,7 +152,7 @@ impl Probe {
 
         // 5. A page, and scripts: the page is laid out at the placeholder's size. The page's
         // events go to a channel, as a browser tab's do.
-        let (events_tx, mut events_rx) = futures::channel::mpsc::unbounded::<PageEvent>();
+        let (events_tx, mut events_rx) = futures::channel::mpsc::unbounded::<EngineEvent>();
         self.web.listen(events_tx);
         self.web.page().load(&home);
         let deadline = Instant::now() + SETTLE_LIMIT;
@@ -325,7 +325,7 @@ impl Probe {
         ex.timer(LOAD_POLL).await;
         let mut push_told = false;
         while let Ok(event) = events_rx.try_recv() {
-            push_told |= event == PageEvent::Changed;
+            push_told |= event == EngineEvent::Changed;
         }
         let pushed_url = self.web.page().state().url;
         let (push_back, _) = self.web.page().can_go();
@@ -338,7 +338,7 @@ impl Probe {
         ex.timer(LOAD_POLL).await;
         let mut title_told = false;
         while let Ok(event) = events_rx.try_recv() {
-            title_told |= event == PageEvent::Changed;
+            title_told |= event == EngineEvent::Changed;
         }
         let retitled = self.web.page().state().title;
         check(
@@ -368,7 +368,7 @@ impl Probe {
         ex.timer(LOAD_POLL).await;
         let mut clicked_told = false;
         while let Ok(event) = events_rx.try_recv() {
-            clicked_told |= event == PageEvent::Clicked;
+            clicked_told |= event == EngineEvent::Clicked;
         }
         check(
             hit_is_page_view && clicked_flag && clicked_told,
@@ -567,6 +567,9 @@ impl Probe {
             &(left_window, &popped_url, &still_marked, in_browser_window),
         )?;
         drop(popped);
+        // 10. Picking a part of a page (Browser 1).
+        let picking = pick::steps(&ns_window, &content, &gpui_view, &home, self.mtm, &ex).await?;
+        comments::steps(self.window, &ns_window, &content, &gpui_view, &home, cx).await?;
         // A closed tab's page leaves the window at once (and stops), whoever still holds it.
         self.web.remove();
         let removed =
@@ -639,6 +642,7 @@ impl Probe {
                 "closed_page_removed": removed,
                 "browser_keys": browser_keys,
             },
+            "picking": picking,
             "ms": started.elapsed().as_millis() as u64,
         }))
     }

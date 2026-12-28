@@ -2,7 +2,7 @@
 //! ("Ask claude ⌘↵", "Copy with path"), where it sits, and what its buttons do.
 
 use super::*;
-use crate::code_ask::{self, CodeRef};
+use crate::code_ask::{self, CodeRef, ask_words};
 use fuxx_ui::components::popup::{self, Placement};
 use gpui::Anchor;
 
@@ -39,14 +39,6 @@ pub fn sel_bar_y(
         return Some(above);
     }
     Some(view_h - gap - bar_h)
-}
-
-/// The bar's Ask button for `to`: the agent it names and the key; none: Ask isn't offered.
-pub fn ask_words(to: AskTo) -> Option<String> {
-    match to {
-        AskTo::Agent(name) => Some(format!("Ask {name} \u{2318}\u{21b5}")),
-        AskTo::CopyOnly => None,
-    }
 }
 
 /// The bar's parts, whose drawn places the scenes read.

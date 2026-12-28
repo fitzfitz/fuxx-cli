@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use gpui::{
-    App, AppContext, ClipboardItem, Context, Entity, Focusable, Pixels, Point, PromptLevel, Window,
+    AppContext, ClipboardItem, Context, Entity, Focusable, Pixels, Point, PromptLevel, Window,
 };
 
 use crate::context_menu::{self, MenuAction};
@@ -157,17 +157,17 @@ impl Workspace {
         }
         let files = &self.panels.files;
         let marked = !is_dir && files.rows.iter().any(|r| r.rel == rel && r.mark.is_some());
-        let entries = context_menu::file_tree_menu(is_dir, self.files_add_target(cx), marked);
+        let entries = context_menu::file_tree_menu(is_dir, self.files_add_target(), marked);
         self.open_context_menu(MenuFrom::FileTree { rel, is_dir }, entries, at, window, cx);
     }
 
     /// Who the Files menu's Add to Chat would add to (wave 3: a path pill in the focused
     /// workspace's `ask_pick` agent tab, else a new one, as Ask does): its agent's label. None
     /// with no focused tab, or on another host: the item is left out.
-    fn files_add_target(&self, cx: &App) -> Option<&'static str> {
+    fn files_add_target(&self) -> Option<&'static str> {
         let tab = self.model.focused_tab()?;
         let (ws, _) = self.model.locate(tab)?;
-        crate::workspace_menu::add_target_label(self.ask_target(ws, cx))
+        crate::workspace_menu::add_target_label(self.ask_target(ws))
     }
 
     /// ⇧F10 in the tree: the selected row's menu, at its row as last drawn.

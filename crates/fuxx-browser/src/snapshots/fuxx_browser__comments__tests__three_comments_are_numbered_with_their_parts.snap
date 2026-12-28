@@ -1,0 +1,23 @@
+---
+source: crates/fuxx-browser/src/comments_tests.rs
+expression: "format!(\"{text}\\n---\\n{}\", parts.join(\"\\n---\\n\"))"
+---
+1. Fix: too low
+   and too small
+2. Question: why two?
+3. Approve
+---
+[1 · save · a.test] true
+Comment 1 is on this.
+From the page http://a.test/.
+Element: #save (button)
+---
+[2 · row · a.test] true
+Comment 2 is on this.
+From the page http://a.test/.
+Element: #row (button)
+---
+[3 · card · a.test] true
+Comment 3 is on this.
+From the page http://a.test/.
+Element: #card (button)

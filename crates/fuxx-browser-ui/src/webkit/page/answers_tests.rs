@@ -47,3 +47,22 @@ fn only_a_syntax_error_is_retried_as_statements() {
     assert!(!did_not_parse("WKErrorDomain", 5, syntax));
     assert!(!did_not_parse("NSURLErrorDomain", exception, syntax));
 }
+
+/// A script's text can be megabytes: reading it holds nothing up, and it is the same answer.
+#[test]
+fn a_long_answer_is_read_on_another_thread() {
+    for length in [10, 200_000] {
+        let text = "é".repeat(length);
+        let said = NSString::from_str(&json!({ "ok": text }).to_string());
+        let (tx, rx) = oneshot::channel();
+        let slot: Slot<Value> = Rc::new(Cell::new(Some(tx)));
+        answer_script(&slot, Some(&said), None);
+        assert_eq!(futures::executor::block_on(rx), Ok(Ok(json!(text))));
+    }
+    let (tx, rx) = oneshot::channel();
+    let here = std::thread::current().id();
+    answer_from(&Rc::new(Cell::new(Some(tx))), move || {
+        Ok(std::thread::current().id() != here)
+    });
+    assert_eq!(futures::executor::block_on(rx), Ok(Ok(true)));
+}

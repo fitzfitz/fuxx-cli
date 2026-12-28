@@ -109,9 +109,7 @@ impl AgentTab {
 
     /// An image waits in the box (it can't be passed on).
     pub(crate) fn has_images(&self) -> bool {
-        self.attachments
-            .iter()
-            .any(|a| matches!(a, Attachment::Image { .. }))
+        self.attachments.iter().any(|a| a.shown_picture().is_some())
     }
 
     /// What the box is now (the lanes chore): `agent_lanes::lane_box` for the shown lane, the

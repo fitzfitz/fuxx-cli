@@ -113,10 +113,13 @@ const FEATURES: &[Feature] = &[
     Feature {
         name: "fuxx-browser-ui",
         named_in: &[
+            "fuxx/src/browser_host/ask.rs",
             "fuxx/src/browser_host/commands.rs",
             "fuxx/src/browser_host/links.rs",
             "fuxx/src/browser_host/pages.rs",
+            "fuxx/src/browser_host/probe/comments.rs",
             "fuxx/src/browser_host/probe/mod.rs",
+            "fuxx/src/browser_host/probe/pick.rs",
             "fuxx/src/browser_host/probe/steps.rs",
             "fuxx/src/browser_host/probe/view.rs",
             "fuxx/src/browser_host/tab_item.rs",

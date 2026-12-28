@@ -1809,7 +1809,7 @@ impl Workspace {
     /// Workspace `ws`'s agent tabs in reading order, each with whether Ask can fill it: its slot
     /// says so, and a tab with no slot yet (its view is made on the next frame) can if its
     /// provider is one fuxx has.
-    fn ask_tabs(&self, ws: WorkspaceId) -> Vec<(TabId, bool)> {
+    pub(crate) fn ask_tabs(&self, ws: WorkspaceId) -> Vec<(TabId, bool)> {
         crate::agent_tab::tab_item::agent_tabs(&self.model, ws)
             .into_iter()
             .map(|tab| {
@@ -1823,18 +1823,23 @@ impl Workspace {
     }
 
     /// The agent tab Ask goes to in workspace `ws`, if there is one.
-    fn ask_pick(&self, ws: WorkspaceId) -> Option<TabId> {
+    pub(crate) fn ask_pick(&self, ws: WorkspaceId) -> Option<TabId> {
         pick_agent_tab(&self.ask_tabs(ws), self.agents.last_in(ws))
     }
 
     /// What a file tab of workspace `ws` offers: Ask the agent it would go to (the picked tab's,
     /// else the last used anywhere, else Claude), or copy only on another host (spec §1.6).
-    pub(crate) fn ask_target(&self, ws: WorkspaceId, _cx: &App) -> AskTo {
+    pub(crate) fn ask_target(&self, ws: WorkspaceId) -> AskTo {
         if self.workspace_is_ssh(ws) {
             return AskTo::CopyOnly;
         }
+        AskTo::Agent(self.ask_provider(ws))
+    }
+
+    /// The agent Ask goes to in workspace `ws`, by name.
+    pub(crate) fn ask_provider(&self, ws: WorkspaceId) -> &'static str {
         let picked = self.ask_pick(ws).and_then(|tab| self.agent_provider(tab));
-        AskTo::Agent(ask_agent(picked, self.agents.last_provider()))
+        ask_agent(picked, self.agents.last_provider())
     }
 
     /// Remember the focused tab if it is an agent tab: the one Ask goes to next in its
@@ -1850,15 +1855,20 @@ impl Workspace {
         self.agents.used(ws, tab, Some(provider));
     }
 
-    /// Tell every file tab which agent its bar's Ask names (`set_ask` draws it only on a change).
-    pub(crate) fn tell_ask_targets(&mut self, cx: &mut Context<Self>) {
+    /// Tell every file and browser tab which agent its Ask names (`set_ask` draws it only on a change).
+    pub(crate) fn tell_ask_targets(&self, cx: &mut Context<Self>) {
         let files: Vec<_> = self
             .file_views()
             .filter_map(|(tab, view)| Some((self.model.locate(tab)?.0, view.clone())))
             .collect();
         for (ws, view) in files {
-            let to = self.ask_target(ws, cx);
+            let to = self.ask_target(ws);
             view.update(cx, |view, cx| view.set_ask(to, cx));
+        }
+        let pages: Vec<_> = self.browser_views().map(|(t, v)| (t, v.clone())).collect();
+        for (tab, view) in pages {
+            let asks = self.browser_asks(tab);
+            view.update(cx, |view, cx| view.set_ask(asks, cx));
         }
     }
 
@@ -1878,29 +1888,24 @@ impl Workspace {
     /// `chip` in the box of the agent tab Ask picks for tab `from`'s workspace (a new one in
     /// `from`'s pane when the workspace has none; `from` itself when it is an agent tab), that
     /// tab shown with the keyboard in its box (M11ag's Ask; batch 3's Add to Chat). Never
-    /// sends. Nothing on another host.
+    /// sends. Nothing on another host. The tab it went to.
     pub(crate) fn attach_to_agent(
         &mut self,
         from: TabId,
         chip: Attachment,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) {
-        let Some((ws, pane)) = self.model.locate(from) else {
-            return;
-        };
+    ) -> Option<TabId> {
+        let (ws, pane) = self.model.locate(from)?;
         if self.workspace_is_ssh(ws) {
-            return;
+            return None;
         }
         let own = self.agents.has(from).then_some(from);
         let tab = match own.or_else(|| self.ask_pick(ws)) {
             Some(tab) => tab,
             None => {
                 let provider = ask_agent(None, self.agents.last_provider());
-                let Some(tab) = self.new_agent_tab(pane, provider, window, cx) else {
-                    return;
-                };
-                tab
+                self.new_agent_tab(pane, provider, window, cx)?
             }
         };
         match self.agents.slot(tab) {
@@ -1915,6 +1920,7 @@ impl Workspace {
         self.model.select_tab(tab);
         self.sync();
         self.activate(window, cx);
+        Some(tab)
     }
 
     /// Paths dropped on agent tab `tab`'s pill in a bar (batch 3, chore 5): the tab is shown,

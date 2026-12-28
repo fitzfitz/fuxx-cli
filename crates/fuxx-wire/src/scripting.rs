@@ -49,6 +49,7 @@ pub const BROWSER_METHODS: &[&str] = &[
     "browser.back",
     "browser.reload",
     "browser.close",
+    "browser.comments",
 ];
 
 /// An agent tab's own tools (M11bf): each request carries the tab's secret, and they are answered with scripting off too.

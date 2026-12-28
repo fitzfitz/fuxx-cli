@@ -25,8 +25,8 @@ use objc2_foundation::{
 use objc2_web_kit::WKWebView;
 
 use super::BarLook;
-use crate::page::delegate::{BrowserDelegate, navigate};
-use crate::page::follow_system_appearance;
+use crate::webkit::page::delegate::{BrowserDelegate, navigate};
+use crate::webkit::page::follow_system_appearance;
 use fuxx_browser::address::normalize_url;
 
 /// The toolbar items' identifiers, in the bar's order.

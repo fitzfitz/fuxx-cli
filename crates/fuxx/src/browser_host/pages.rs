@@ -19,14 +19,14 @@ use objc2::MainThreadMarker;
 use crate::workspace::Workspace;
 use fuxx_browser_ui::address_box::{AddressBox, AddressBoxEvent};
 use fuxx_browser_ui::history::{BrowserHistory, enter_target};
-use fuxx_browser_ui::page::forget_saved_data;
-use fuxx_browser_ui::pane::{Overlays, Showing};
+use fuxx_browser_ui::showing::{Overlays, Showing};
 use fuxx_browser_ui::state::{
     BROWSER_TICK_LOADING, BrowserPlace, browser_place, nothing_left, popped_title,
     quits_after_closing, should_wipe, tick_interval,
 };
 use fuxx_browser_ui::tab::{BrowserData, follow_page};
 use fuxx_browser_ui::tab::{BrowserTab, BrowserTabEvent};
+use fuxx_browser_ui::webkit::forget_saved_data;
 use fuxx_browser_ui::window::{Browser, bar_look};
 use fuxx_workspace::model::split_tree::Axis;
 use fuxx_workspace::model::{PaneId, TabId, WorkspaceId};
@@ -129,7 +129,12 @@ impl Workspace {
             self.browsers.set_data_kept(true);
             self.save();
         }
-        let view = cx.new(|cx| BrowserTab::new(tab, url, keep_data, cx));
+        let asks = self.browser_asks(tab);
+        let view = cx.new(|cx| {
+            let mut view = BrowserTab::new(tab, url, keep_data, cx);
+            view.set_ask(asks, cx);
+            view
+        });
         cx.subscribe_in(&view, window, Self::on_browser_tab_event)
             .detach();
         self.browsers.set_title(tab, view.read(cx).title());
@@ -165,6 +170,10 @@ impl Workspace {
                     self.save();
                 }
                 cx.notify();
+            }
+            BrowserTabEvent::Ask(part) => self.ask_page(tab, part.clone(), window, cx),
+            BrowserTabEvent::Send(comments) => {
+                self.send_comments(tab, comments.clone(), window, cx)
             }
         }
     }
@@ -448,7 +457,7 @@ impl Workspace {
             return;
         };
         let had_page = view.read(cx).page().is_some();
-        let (page, title) = view.update(cx, |view, _| (view.take_page(), view.title()));
+        let (page, title) = view.update(cx, |view, cx| (view.take_page(cx), view.title()));
         if had_page && page.is_none() {
             // Something still holds the page (a frame being drawn): the tab stays, page and all.
             eprintln!("[fuxx] browser: the page couldn't be popped out; the tab stays");

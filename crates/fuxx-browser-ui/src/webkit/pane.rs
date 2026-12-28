@@ -5,10 +5,10 @@
 //! in the window's content view covers whatever GPUI draws in that rectangle (and takes its
 //! clicks). So the placeholder's `canvas` places the web view on each frame (see
 //! [`native_frame`]), and it is hidden whenever something of fuxx's would be drawn under it
-//! ([`page_hidden`]).
+//! (`crate::showing`).
 //!
 //! The keyboard: AppKit's first responder is GPUI's view, except while the page has it. The page
-//! takes it on a click in it (the `PageView` says so, as `PageEvent::Clicked`) or after a
+//! takes it on a click in it (the `PageView` says so, as `EngineEvent::Clicked`) or after a
 //! navigation the person started; the browser tab then holds GPUI's focus, so fuxx's shortcuts act
 //! on it. It gives the keyboard back to GPUI's view when GPUI's focus leaves the tab, and before
 //! it hides.
@@ -29,7 +29,8 @@ use objc2_app_kit::{
 use objc2_foundation::{NSObject, NSPoint, NSRect, NSSize};
 use objc2_web_kit::{WKWebView, WKWebViewConfiguration};
 
-use crate::page::{Page, PageEvent};
+use super::page::Page;
+use crate::engine::{Engine, EngineEvent};
 use fuxx_ui::platform::reduce_motion;
 
 /// Where a web view goes, as an AppKit frame in the window's content view, so it covers the GPUI
@@ -46,43 +47,6 @@ pub fn native_frame(bounds: Bounds<Pixels>, content_height: Pixels) -> NSRect {
         ),
         NSSize::new(points(bounds.size.width), points(bounds.size.height)),
     )
-}
-
-/// What decides whether a browser tab's page shows this frame.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Showing {
-    /// Its tab is the active tab of a pane of the workspace on screen.
-    pub tab_shown: bool,
-    /// One of fuxx's overlays is open (`Overlays::any`).
-    pub overlay_open: bool,
-    /// A drag is under way (a divider, the sidebar's edge, a sidebar row, a pane tab), or the
-    /// sidebar is sliding over the panes.
-    pub dragging: bool,
-}
-
-/// The hide rule: the page shows only while its tab is on screen and nothing of fuxx's is drawn
-/// over it or dragged across it. A native view covers GPUI's drawing and takes its clicks, so
-/// anything GPUI draws there must not be hidden under it.
-pub fn page_hidden(s: Showing) -> bool {
-    !s.tab_shown || s.overlay_open || s.dragging
-}
-
-/// Which of fuxx's overlays are open: the boxes, panels, menus and popovers drawn over the
-/// window. One open hides every page (`page_hidden`).
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Overlays {
-    /// What the shell's one slot holds (`OverlaySlot`): a box, a menu, a popover, a panel.
-    pub open: bool,
-    /// The sidebar footer's "+ New" menu.
-    pub new_menu: bool,
-    /// A browser tab's address suggestions.
-    pub suggestions: bool,
-}
-
-impl Overlays {
-    pub fn any(&self) -> bool {
-        self.open || self.new_menu || self.suggestions
-    }
 }
 
 /// fuxx's window's content view and GPUI's view in it: where browser tabs' pages go. Set once the
@@ -191,7 +155,7 @@ impl PaneWebView {
     }
 
     /// Tell `events` about the page's navigations, and about clicks in it.
-    pub fn listen(&self, events: UnboundedSender<PageEvent>) {
+    pub fn listen(&self, events: UnboundedSender<EngineEvent>) {
         self.page().set_events(Some(events.clone()));
         self.view.ivars().events.replace(Some(events));
     }
@@ -303,7 +267,7 @@ struct PageViewState {
     /// (`route_events_to`).
     gpui: RefCell<Option<Weak<NSView>>>,
     /// Told about clicks in the page (`listen`).
-    events: RefCell<Option<UnboundedSender<PageEvent>>>,
+    events: RefCell<Option<UnboundedSender<EngineEvent>>>,
     /// Clicked, and fuxx hasn't caught up yet.
     clicked: Cell<bool>,
     /// Key equivalents the web view handled itself.
@@ -341,7 +305,7 @@ define_class!(
         fn mouse_down(&self, event: &NSEvent) {
             if let Some(events) = &*self.ivars().events.borrow() {
                 self.ivars().clicked.set(true);
-                let _ = events.unbounded_send(PageEvent::Clicked);
+                let _ = events.unbounded_send(EngineEvent::Clicked);
             }
             // SAFETY: WKWebView's own `mouseDown:`, with the event it was given.
             let _: () = unsafe { msg_send![super(self), mouseDown: event] };

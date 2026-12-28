@@ -1740,7 +1740,11 @@ impl Workspace {
         if let Some(session) = self.sessions.active() {
             return session.project.clone();
         }
-        let ws = self.model.focused_workspace()?;
+        self.workspace_project(self.model.focused_workspace()?)
+    }
+
+    /// Workspace `ws`'s folder: its first terminal's, else the one it remembers.
+    pub(crate) fn workspace_project(&self, ws: WorkspaceId) -> Option<PathBuf> {
         let terminal = self
             .model
             .terminals(ws)

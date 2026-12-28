@@ -132,6 +132,7 @@ pub fn describe(action: &str) -> Describe {
         "browser_tab::ZoomIn" => Listed(BrowserPages, "Zoom in"),
         "browser_tab::ZoomOut" => Listed(BrowserPages, "Zoom out"),
         "browser_tab::ResetZoom" => Listed(BrowserPages, "Actual size"),
+        "browser_tab::PointAt" => Listed(BrowserPages, "Point or draw a box"),
 
         "fuxx::Quit" => Listed(WindowAndApp, "Quit fuxx"),
         "fuxx::QuitAndEndSessions" => Listed(WindowAndApp, "Quit fuxx and End All Sessions"),

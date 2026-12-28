@@ -31,6 +31,14 @@ const LOCKED_PAGE: &str = r#"<!doctype html>
 <html><head><meta charset="utf-8"><title>locked</title></head>
 <body><h1>Locked page</h1><button>Press</button></body></html>"#;
 
+/// A page with parts to pick, and listeners that count what they hear.
+const PICK_PAGE: &str = include_str!("pick.html");
+
+/// The script its Save button says it is made in, as a dev server serves one: the map inline, and its line 5 written on
+/// line 8.
+const CARD: &str = "// 1\n// 2\n// 3\n// 4\n                        made();\n\
+                    //# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIkNhcmQudHN4Il0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiI7Ozs7d0JBT0EifQ==";
+
 /// Serve the probe's pages on 127.0.0.1 (one thread per connection, for as long as the probe
 /// runs); the port.
 pub fn serve_probe_pages() -> Result<u16, String> {
@@ -45,7 +53,8 @@ pub fn serve_probe_pages() -> Result<u16, String> {
     Ok(port)
 }
 
-/// Answer one request: `/`, `/two`, `/locked` (with a no-script CSP) or 404.
+/// Answer one request: `/`, `/two`, `/locked` (with a no-script CSP), `/pick` (its own scripts and styles only), the script it
+/// names, or 404.
 fn serve_one(stream: TcpStream) -> std::io::Result<()> {
     let mut reader = BufReader::new(&stream);
     let mut request = String::new();
@@ -56,7 +65,9 @@ fn serve_one(stream: TcpStream) -> std::io::Result<()> {
             break;
         }
     }
-    let (status, extra, body) = match request.split_whitespace().nth(1).unwrap_or("/") {
+    let address = request.split_whitespace().nth(1).unwrap_or("/");
+    let path = address.split('?').next().unwrap_or(address);
+    let (status, extra, body) = match path {
         "/" => ("200 OK", "", PROBE_PAGE),
         "/two" => ("200 OK", "", PAGE_TWO),
         "/patched" => ("200 OK", "", PATCHED_PAGE),
@@ -65,6 +76,13 @@ fn serve_one(stream: TcpStream) -> std::io::Result<()> {
             "Content-Security-Policy: default-src 'none'\r\n",
             LOCKED_PAGE,
         ),
+        "/pick" => (
+            "200 OK",
+            "Content-Security-Policy: default-src 'none'; frame-src 'self'; script-src 'nonce-fuxx'; \
+             style-src 'nonce-fuxx'; style-src-attr 'unsafe-inline'\r\n",
+            PICK_PAGE,
+        ),
+        "/src/Card.tsx" => ("200 OK", "", CARD),
         _ => ("404 Not Found", "", ""),
     };
     let mut stream = &stream;

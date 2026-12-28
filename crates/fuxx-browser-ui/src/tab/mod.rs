@@ -1,6 +1,6 @@
 //! A browser tab (M11b): a GPUI bar over its page — back, forward, reload / stop and a rounded
 //! address field (with "Show address bar" off, the page's title in its place) — and the page
-//! itself, a native web view placed over the rest of the tab every frame (`crate::pane`).
+//! itself, a native web view placed over the rest of the tab every frame (`crate::webkit`).
 //!
 //! Typing in the field opens suggestions under it: visited pages (`crate::history`, kept only
 //! with "Keep history and data" on), then "Search Google for “…”". They are one of fuxx's
@@ -11,7 +11,8 @@
 //! ⌘R, ⌘[ / ⌘] and ⌘= / ⌘- / ⌘0 are the page's (`page_bindings`): reload, back / forward, and
 //! its zoom (`zoomed`, kept by the web view for the run). Everywhere else they stay fuxx's.
 //!
-//! `bar` draws the bar, `suggest` the rows under the field, `zoom` is the page's zoom steps, `data` what the layout
+//! `bar` draws the bar, `suggest` the rows under the field, `pick` points at parts of the page and `source` finds them
+//! in your code, `comments` keeps what you write on them, `zoom` is the page's zoom steps, `data` what the layout
 //! keeps of the tab. Must not: know the workspace; it is told by `BrowserTabEvent`.
 
 use fuxx_ui::theme::ActiveTheme;
@@ -27,32 +28,43 @@ use gpui::{
 };
 use objc2::MainThreadMarker;
 
+use crate::engine::{Engine, EngineEvent};
 use crate::history::{self, BrowserHistory, enter_target};
-use crate::page::{Page, PageEvent, follow_system_appearance};
-use crate::pane::{NativeWindow, PaneWebView, Showing, page_hidden};
 use crate::settings::BrowserSettings;
+use crate::showing::{Showing, page_hidden};
+use crate::webkit::page::follow_system_appearance;
+use crate::webkit::{NativeWindow, Page, PaneWebView};
+use fuxx_browser::message::PagePart;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::theme::hsla;
 use fuxx_workspace::model::TabId;
 
 mod bar;
+mod comments;
 mod data;
+mod pick;
+mod source;
 mod suggest;
 mod zoom;
 
+pub use comments::{PageSend, SendTo};
 #[cfg(any(test, feature = "test-support"))]
 pub use data::saved;
 pub use data::{BROWSER_TITLE, BrowserData, browser_of, follow_page, is_browser};
+pub use pick::Asks;
+pub use source::find as find_source;
 pub use suggest::Suggestion;
 pub use zoom::{Zoom, zoomed};
 
 // Bound in main.rs: ⌘L in a browser tab; ↑ / ↓ in its address field.
 actions!(browser_tab, [FocusAddress, SuggestPrev, SuggestNext]);
 
-// A browser tab's page keys (`page_bindings`): reload, back, forward, and the page's zoom.
+// A browser tab's page keys (`page_bindings`): reload, back, forward, the page's zoom, and point or draw a box.
 actions!(
     browser_tab,
-    [Reload, GoBack, GoForward, ZoomIn, ZoomOut, ResetZoom]
+    [
+        Reload, GoBack, GoForward, ZoomIn, ZoomOut, ResetZoom, PointAt
+    ]
 );
 
 /// A browser tab's title: the page's, else its address's host, else "New tab".
@@ -90,6 +102,7 @@ pub fn page_bindings() -> Vec<KeyBinding> {
                 KeyBinding::new("cmd-+", ZoomIn, context),
                 KeyBinding::new("cmd--", ZoomOut, context),
                 KeyBinding::new("cmd-0", ResetZoom, context),
+                KeyBinding::new("cmd-shift-c", PointAt, context),
             ]
         })
         .collect()
@@ -112,6 +125,10 @@ pub enum BrowserTabEvent {
     /// The page's address or title changed (the tab's title, its saved address, the visited
     /// list), or it started or stopped loading.
     Changed,
+    /// Ask was pressed with this picked in the page.
+    Ask(PagePart),
+    /// Send these comments; the tab hears back by `sent` or `not_sent`.
+    Send(PageSend),
 }
 
 /// The address field while it is being typed in.
@@ -149,9 +166,13 @@ pub struct BrowserTab {
     last_used: Cell<u64>,
     /// When it opened (the ⌘P list's age for a workspace of browser tabs only).
     since: Instant,
+    /// Pointing at a part of the page, or drawing a box over it.
+    picking: pick::Picking,
+    /// The comments on its pages.
+    notes: comments::Notes,
     /// The page's address last recorded as a visit.
     recorded: Option<String>,
-    events: UnboundedSender<PageEvent>,
+    events: UnboundedSender<EngineEvent>,
     _events: Task<()>,
 }
 
@@ -167,7 +188,7 @@ impl BrowserTab {
     /// A browser tab for `tab` that opens `url` (none: a blank page), its page on the data store
     /// `keep_data` picks.
     pub fn new(tab: TabId, url: Option<String>, keep_data: bool, cx: &mut Context<Self>) -> Self {
-        let (events, mut rx) = mpsc::unbounded::<PageEvent>();
+        let (events, mut rx) = mpsc::unbounded::<EngineEvent>();
         let task = cx.spawn(async move |this, cx| {
             while let Some(event) = rx.next().await {
                 if this
@@ -194,6 +215,8 @@ impl BrowserTab {
             field_bounds: Rc::new(Cell::new(None)),
             last_used: Cell::new(0),
             since: Instant::now(),
+            picking: pick::Picking::default(),
+            notes: comments::Notes::default(),
             recorded: None,
             events,
             _events: task,
@@ -232,8 +255,13 @@ impl BrowserTab {
     }
 
     /// The page, once made.
-    pub fn page(&self) -> Option<&Page> {
-        self.web.as_deref().map(PaneWebView::page)
+    pub fn page(&self) -> Option<&dyn Engine> {
+        Some(self.web.as_deref()?.page())
+    }
+
+    /// The page as it is placed and pressed (the self-test does both).
+    pub fn web(&self) -> Option<Rc<PaneWebView>> {
+        self.web.clone()
     }
 
     /// Whether it was made with "Keep history and data" on.
@@ -301,7 +329,7 @@ impl BrowserTab {
 
     /// Back, forward, reload or stop (the bar's buttons); the first three are navigations the
     /// person started.
-    fn go(&mut self, action: fn(&Page), navigates: bool, cx: &mut Context<Self>) {
+    fn go(&mut self, action: fn(&dyn Engine), navigates: bool, cx: &mut Context<Self>) {
         if let Some(page) = self.page() {
             action(page);
             if navigates {
@@ -316,7 +344,7 @@ impl BrowserTab {
     /// first, as a click on the button closes it.
     fn go_by_key(
         &mut self,
-        action: fn(&Page),
+        action: fn(&dyn Engine),
         usable: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -375,16 +403,19 @@ impl BrowserTab {
                     BrowserHistory::retitle(&state.url, &state.title, keep, cx);
                 }
             }
+            let left = self.picking_follows(&next);
             self.shown = next;
+            self.notes_follow(left, cx);
             cx.emit(BrowserTabEvent::Changed);
             cx.notify();
         }
     }
 
-    fn on_page_event(&mut self, event: PageEvent, cx: &mut Context<Self>) {
+    fn on_page_event(&mut self, event: EngineEvent, cx: &mut Context<Self>) {
         match event {
-            PageEvent::Clicked => cx.emit(BrowserTabEvent::Clicked),
-            PageEvent::Changed => self.refresh(cx),
+            EngineEvent::Clicked => cx.emit(BrowserTabEvent::Clicked),
+            EngineEvent::Changed => self.refresh(cx),
+            EngineEvent::Said(said) => self.on_said(&said, cx),
         }
     }
 
@@ -428,7 +459,10 @@ impl BrowserTab {
 
     /// The page, out of fuxx's window (Pop Out); none without one (or if a frame still holds
     /// it, which can't happen between frames).
-    pub fn take_page(&mut self) -> Option<Page> {
+    pub fn take_page(&mut self, cx: &mut Context<Self>) -> Option<Page> {
+        self.stop_picking(cx);
+        // Nobody hears a card or a marker in a window of the page's own.
+        self.tell_picker(fuxx_browser::pick::end_js(), &serde_json::Map::new());
         let web = self.web.take()?;
         match Rc::try_unwrap(web) {
             Ok(web) => Some(web.into_page()),
@@ -581,19 +615,20 @@ impl Render for BrowserTab {
             )
             .on_action(cx.listener(|this, _: &Reload, window, cx| {
                 let usable = !this.shown.url.is_empty();
-                this.go_by_key(Page::reload, usable, window, cx)
+                this.go_by_key(|p| p.reload(), usable, window, cx)
             }))
             .on_action(cx.listener(|this, _: &GoBack, window, cx| {
                 let usable = this.shown.can_back;
-                this.go_by_key(Page::back, usable, window, cx)
+                this.go_by_key(|p| p.back(), usable, window, cx)
             }))
             .on_action(cx.listener(|this, _: &GoForward, window, cx| {
                 let usable = this.shown.can_forward;
-                this.go_by_key(Page::forward, usable, window, cx)
+                this.go_by_key(|p| p.forward(), usable, window, cx)
             }))
             .on_action(cx.listener(|this, _: &ZoomIn, _, _| this.zoom(Zoom::In)))
             .on_action(cx.listener(|this, _: &ZoomOut, _, _| this.zoom(Zoom::Out)))
             .on_action(cx.listener(|this, _: &ResetZoom, _, _| this.zoom(Zoom::Reset)))
+            .on_action(cx.listener(|this, _: &PointAt, window, cx| this.toggle_pick(window, cx)))
             .child(bar)
             .child(page)
             .children(popover)

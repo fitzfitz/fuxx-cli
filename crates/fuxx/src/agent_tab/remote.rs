@@ -158,15 +158,12 @@ impl AgentTab {
             self.ask_submit(&text, cx);
             return;
         }
-        let kept = std::mem::take(&mut self.attachments);
-        let view = self.view.clone();
-        self.send(text, cx);
-        let mut attachments = kept;
-        attachments.append(&mut self.attachments);
-        self.attachments = attachments;
-        if self.view != view {
-            self.show_view(view, cx);
+        if text.trim().is_empty() {
+            return;
         }
+        let (folder, write) = (self.history_folder(), !self.no_process);
+        crate::prompt_history::PromptHistory::record(&folder, &text, write, cx);
+        self.send_apart(text, vec![], cx);
     }
 
     /// The phone's `/clear` or `/compact`: the tab's own command when it offers it now; what the topic hears.

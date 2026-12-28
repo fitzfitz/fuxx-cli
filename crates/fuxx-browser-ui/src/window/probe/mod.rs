@@ -1,6 +1,6 @@
 //! The hidden `fuxx __browser-probe` self-test: an off-screen `Browser` driven through every
 //! operation, against pages it serves itself on 127.0.0.1; one JSON report line, then it quits.
-//! `bar` drives the top bar, `server` serves the pages, `steps` is what every check uses.
+//! `bar` drives the top bar, `engine` what the picker is built on, `server` serves the pages, `steps` is what every check uses.
 
 use fuxx_ui::platform::png::png_size;
 use fuxx_ui::platform::web_answer::{CLOSED, within};
@@ -15,7 +15,7 @@ use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
 use objc2_web_kit::WKWebsiteDataStore;
 use serde_json::{Value, json};
 
-use crate::page::answers::EVAL_REFUSED_HINT;
+use crate::webkit::page::answers::EVAL_REFUSED_HINT;
 use crate::window::{BarLook, Browser, WINDOW_SIZE};
 use fuxx_browser::scripts::{self};
 
@@ -24,6 +24,7 @@ use server::*;
 use steps::*;
 
 mod bar;
+mod engine;
 mod server;
 mod steps;
 
@@ -326,8 +327,10 @@ async fn probe(mtm: MainThreadMarker, cx: &mut AsyncApp) -> Result<String, Strin
         ex.timer(LOAD_POLL).await;
     }
 
+    let engine = engine::probe_engine(&b, &ex).await?;
+
     // The screenshot: the whole view at the backing scale.
-    let png = within(b.screenshot(), PROBE_ANSWER_LIMIT, &ex).await?;
+    let png = within(b.screenshot(None), PROBE_ANSWER_LIMIT, &ex).await?;
     let scale = b.window.backingScaleFactor();
     let size = png_size(&png);
     let expected = (
@@ -468,7 +471,7 @@ async fn probe(mtm: MainThreadMarker, cx: &mut AsyncApp) -> Result<String, Strin
     let hang_text = format!("the page didn't answer in {} s", PROBE_HANG_LIMIT.as_secs());
     check(hang == Err(hang_text), "timeout", &hang)?;
     let late_eval = b.eval("'late'");
-    let late_screenshot = b.screenshot();
+    let late_screenshot = b.screenshot(None);
     b.close();
     let late_eval = late_eval.await.map_err(|_| "dropped".to_string())?;
     let late_screenshot = late_screenshot.await.map_err(|_| "dropped".to_string())?;
@@ -513,6 +516,7 @@ async fn probe(mtm: MainThreadMarker, cx: &mut AsyncApp) -> Result<String, Strin
         "target_blank": blank_target.url,
         "back": back.url,
         "reload": true,
+        "engine": engine,
         "screenshot": { "bytes": png.len(), "size": size, "scale": scale },
         "patched_json": {
             "run_script": patched_run.unwrap_err(),

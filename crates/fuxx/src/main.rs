@@ -1320,7 +1320,7 @@ fn main() {
             // The marks stop animating while this window can't be seen.
             reduce_motion::watch_window(&windows_before, cx);
             // Browser tabs' pages go in this window, over GPUI's view.
-            match fuxx_browser_ui::pane::NativeWindow::find(&windows_before) {
+            match fuxx_browser_ui::webkit::NativeWindow::find(&windows_before) {
                 Some(native) => cx.set_global(native),
                 None => eprintln!(
                     "[fuxx] browser: the main window wasn't found; browser tabs show no page"

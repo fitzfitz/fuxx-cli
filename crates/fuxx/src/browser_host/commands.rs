@@ -16,7 +16,7 @@ use crate::api_server::Conn;
 use crate::workspace::Workspace;
 use fuxx_browser::address::normalize_url;
 use fuxx_browser::scripts::{self, Snapshot};
-use fuxx_browser_ui::page::{Page, settled};
+use fuxx_browser_ui::engine::{Engine, settled};
 use fuxx_browser_ui::state::BrowserPlace;
 use fuxx_ui::platform::web_answer::{CLOSED, didnt_answer, within};
 use fuxx_wire::scripting::{self as api, ApiError, Request};
@@ -39,6 +39,11 @@ fn no_browser(session: u64) -> ApiError {
     ))
 }
 
+/// The page has no comment `number`.
+fn no_comment(number: u32) -> ApiError {
+    ApiError::not_found(format!("no comment {number} on this page"))
+}
+
 /// A page's own error as the reply's: a time limit passed is `timeout`, the rest `refused`.
 fn page_error(message: String) -> ApiError {
     if message.starts_with("the page didn't answer") {
@@ -51,7 +56,7 @@ fn page_error(message: String) -> ApiError {
 impl Workspace {
     /// A `browser.*` request for the target session (by default the caller's), on its
     /// workspace's browser tab (`agent_place`). Bad parameters and a workspace with no browser
-    /// tab are answered now, as are `url` and `close`; the rest (`None`) reply to `conn` from a
+    /// tab are answered now, as are `url`, `close` and `comments`; the rest (`None`) reply to `conn` from a
     /// GPUI task once the page has loaded or answered.
     pub(crate) fn browser_request(
         &mut self,
@@ -86,7 +91,7 @@ impl Workspace {
             BrowserCommand::Url => {
                 let state = self
                     .tab_page(tab, cx)
-                    .map(Page::state)
+                    .map(|p| p.state())
                     .ok_or_else(|| ApiError::refused(CLOSED))?;
                 return Ok(Some(json!({
                     "url": state.url,
@@ -98,6 +103,9 @@ impl Workspace {
                 // An agent's: the person's focus stays where it is.
                 self.close_browser_tab(tab, window, cx);
                 return Ok(Some(json!({})));
+            }
+            BrowserCommand::Comments { resolve } => {
+                return self.page_comments(tab, *resolve, cx).map(Some);
             }
             _ => {}
         }
@@ -116,8 +124,26 @@ impl Workspace {
         Ok(None)
     }
 
+    /// The unsent comments of the page browser tab `tab` shows, once `resolve` is taken away.
+    fn page_comments(
+        &self,
+        tab: TabId,
+        resolve: Option<u32>,
+        cx: &mut App,
+    ) -> Result<Value, ApiError> {
+        let view = self
+            .browser_tab(tab)
+            .ok_or_else(|| ApiError::refused(CLOSED))?;
+        if let Some(number) = resolve
+            && !view.update(cx, |view, cx| view.resolve(number, cx))
+        {
+            return Err(no_comment(number));
+        }
+        Ok(json!({ "comments": view.read(cx).listed() }))
+    }
+
     /// Browser tab `tab`'s page, if it has one.
-    fn tab_page<'a>(&'a self, tab: TabId, cx: &'a App) -> Option<&'a Page> {
+    fn tab_page<'a>(&'a self, tab: TabId, cx: &'a App) -> Option<&'a dyn Engine> {
         self.browser_tab(tab)?.read(cx).page()
     }
 }
@@ -133,17 +159,17 @@ struct TabPage {
 }
 
 impl TabPage {
-    /// `command`'s reply (`url` and `close` are answered before any task).
+    /// `command`'s reply (`url`, `close` and `comments` are answered before any task).
     async fn run(&self, command: BrowserCommand, cx: &mut AsyncApp) -> Result<Value, ApiError> {
         match command {
             // `browser_request` has started the load.
             BrowserCommand::Open { .. } => self.loaded(cx).await,
             BrowserCommand::Back => {
-                self.with(cx, Page::back)?;
+                self.with(cx, |p| p.back())?;
                 self.loaded(cx).await
             }
             BrowserCommand::Reload => {
-                self.with(cx, Page::reload)?;
+                self.with(cx, |p| p.reload())?;
                 self.loaded(cx).await
             }
             BrowserCommand::Snapshot => {
@@ -178,14 +204,14 @@ impl TabPage {
                 self.shows(cx, &check, limit).await
             }
             BrowserCommand::Screenshot { path } => self.screenshot(cx, path).await,
-            BrowserCommand::Url | BrowserCommand::Close => {
+            BrowserCommand::Url | BrowserCommand::Close | BrowserCommand::Comments { .. } => {
                 unreachable!("answered in browser_request")
             }
         }
     }
 
     /// `f` of the tab's page, if it is still there.
-    fn with<R>(&self, cx: &AsyncApp, f: impl FnOnce(&Page) -> R) -> Result<R, ApiError> {
+    fn with<R>(&self, cx: &AsyncApp, f: impl FnOnce(&dyn Engine) -> R) -> Result<R, ApiError> {
         self.workspace
             .read_with(cx, |this, cx| this.tab_page(self.tab, cx).map(f))
             .ok()
@@ -214,7 +240,7 @@ impl TabPage {
         let deadline = Instant::now() + LOAD_LIMIT;
         loop {
             self.executor.timer(BROWSER_POLL).await;
-            if let Some(reply) = settled(&self.with(cx, Page::state)?) {
+            if let Some(reply) = settled(&self.with(cx, |p| p.state())?) {
                 return reply;
             }
             if Instant::now() >= deadline {
@@ -240,7 +266,7 @@ impl TabPage {
 
     /// A PNG of the page, written to `path` (or a new temp file) off the UI thread; its path.
     async fn screenshot(&self, cx: &AsyncApp, path: Option<PathBuf>) -> Result<Value, ApiError> {
-        let answer = self.with(cx, Page::screenshot)?;
+        let answer = self.with(cx, |p| p.screenshot(None))?;
         let png = within(answer, SCRIPT_LIMIT, &self.executor)
             .await
             .map_err(page_error)?;

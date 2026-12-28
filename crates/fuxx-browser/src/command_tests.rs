@@ -176,3 +176,19 @@ fn page_actions_answer_ok_or_their_error() {
     assert!(action_answer(&json!(null)).is_err());
     assert!(action_answer(&json!({"ok": false})).is_err());
 }
+
+#[test]
+fn comments_are_listed_or_one_is_resolved() {
+    let asks = |p| parse("browser.comments", p);
+    let resolve = |resolve| Ok(BrowserCommand::Comments { resolve });
+    assert_eq!(asks(json!({})), resolve(None));
+    assert_eq!(asks(json!({"resolve": null})), resolve(None));
+    assert_eq!(asks(json!({"resolve": 3})), resolve(Some(3)));
+    for bad in [json!("3"), json!(-1), json!(1.5), json!(5_000_000_000_u64)] {
+        let e = asks(json!({ "resolve": bad })).unwrap_err();
+        assert_eq!(
+            (e.code, e.message.as_str()),
+            ("bad_request", "resolve must be a comment's number")
+        );
+    }
+}
