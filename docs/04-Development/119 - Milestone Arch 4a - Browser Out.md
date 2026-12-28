@@ -4,7 +4,8 @@ tags: [milestone, architecture]
 
 # 119 - Milestone Arch 4a - Browser Out
 
-**Status:** 🟡 **built and reviewed 2026-12-27**, on branch `arch4a-browser-out`; not merged, waiting for your word. Design approved the same day ("approved"). Your
+**Status:** 🟡 **merged to master 2026-12-28** (`776d80de`, your "yes go, merge and push") and pushed; not released. Built and
+reviewed 2026-12-27; waiting for your check on the Mac. Design approved the same day ("approved"). Your
 words: "mantap? start design", "oke gas" (option 1: features first, the shell last).
 
 - Design: `docs/superpowers/specs/2026-12-27-arch4a-browser-out-design.md`; parent

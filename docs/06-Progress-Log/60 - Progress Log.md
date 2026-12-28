@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-27):** **Arch 4a (Browser out) built and reviewed** on branch `arch4a-browser-out`: the browser is two
+- **Latest (2026-12-28):** **Arch 4a merged to master and pushed** (your "yes go, merge and push") as `776d80de`, gate green
+  on the merged tree; not released. Your check on the Mac still open (note 119 "Your check").
+- **Before (2026-12-27):** **Arch 4a (Browser out) built and reviewed** on branch `arch4a-browser-out`: the browser is two
   crates of its own, and nothing you see changed. One review (Opus), one fix pass; gate green, suite 4477/4477,
   screenshots 507/507. Not merged, not pushed: waiting for your word (note 119 "Your check").
 - **Before (2026-12-27):** **Arch 4a (the shared parts, then Browser out) designed** on branch `arch4a-browser-out`
@@ -254,6 +256,15 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-28 — Arch 4a merged to master and pushed
+
+- **What:** your "yes go, merge and push", without a release: `arch4a-browser-out` merged as `776d80de` (master hadn't
+  moved since the branch started, so the merged tree is the reviewed one); the gate on it green, 8 of 8; the outgoing
+  commits' privacy grep clean, all as the gmail address; the branch deleted.
+- **Open, your call:** fixing `scripts/prune-target.sh`, which frees nothing since cargo 1.100 (note 119 "Found on the way").
+- **Next task:** your checks on the real Mac (notes 109–119 "Your check"); a release only on your word; then Arch 4b (files
+  and terminal), design first.
 
 ### 2026-12-27 — Arch 4a built and reviewed: Browser is the first feature crate
 

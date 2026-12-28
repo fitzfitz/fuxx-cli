@@ -19,9 +19,9 @@ below. Every task carries a status indicator, and every step is a checkbox.
 
 | | |
 |---|---|
-| **Current milestone** | **Arch 4a — Browser out**, built and reviewed 2026-12-27 on branch `arch4a-browser-out`; not merged, waiting for your word. [[119 - Milestone Arch 4a - Browser Out]] |
-| **Status** | **v0.17.0 released 2026-12-26** (M11bi, M11bb–M11be, Arch 3a, Arch 3b). Merged and pushed since, not released: Arch 3c, M11bk, Arch 3d, M11bf. Details per day: [[60 - Progress Log]]. |
-| **▶ Next action** | Yours: the word to merge Arch 4a, and the "Your check" lists of notes 109–119. Then Arch 4b (files and terminal), design first. |
+| **Current milestone** | **Arch 4a — Browser out**, merged to master and pushed 2026-12-28, not released; waiting for your check on the Mac. [[119 - Milestone Arch 4a - Browser Out]] |
+| **Status** | **v0.17.0 released 2026-12-26** (M11bi, M11bb–M11be, Arch 3a, Arch 3b). Merged and pushed since, not released: Arch 3c, M11bk, Arch 3d, M11bf, Arch 4a. Details per day: [[60 - Progress Log]]. |
+| **▶ Next action** | Arch 4b (files and terminal), design first, on your word. Yours: the "Your check" lists of notes 109–119. |
 | **Blocked on** | Nothing. |
 | **Last updated** | 2026-12-27 |
 
