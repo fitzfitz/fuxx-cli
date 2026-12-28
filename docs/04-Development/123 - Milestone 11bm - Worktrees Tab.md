@@ -4,8 +4,8 @@ tags: [milestone, git, sidebar]
 
 # 123 - Milestone 11bm - The Worktrees Tab
 
-**Status:** 🟨 **built and reviewed 2026-12-29 on branch `m11bm-worktrees-tab`; not merged, not pushed: waiting for your word**
-(your "Browser 1 udah kelar dan merge ke master, udah bisa mulai M11bm"). Then your check (below). Your
+**Status:** 🟨 **built, reviewed, merged to master and pushed 2026-12-29** (`6393f671`, your "yes, merge dan push"; built on your
+"Browser 1 udah kelar dan merge ke master, udah bisa mulai M11bm"). Not released. Waiting for your check (below). Your
 words: "nambah tab baru lagi khusus untuk worktree yang dibuat di project yang lagi dibuka"; "khusus untuk project git aja";
 "bisa dibuat accordion untuk 'in use' dan 'not in use'"; "setuju, update scope dan roadmap, lanjut tulis plan M11bm".
 
@@ -93,7 +93,7 @@ with a test that fails without the fix.
 
 ### Your check
 
-On the real Mac, with a build of this branch, in a project with a few worktrees:
+On the real Mac, with a build of master, in a project with a few worktrees:
 
 1. ⌥⌘\, the Worktrees tab: is each agent on the right row, and does it look like the mockup, light and dark?
 2. Ask Claude to work in a worktree: its row moves there by itself, and its tab stays in the project's group on the left.
@@ -111,7 +111,7 @@ On the real Mac, with a build of this branch, in a project with a few worktrees:
 - [x] 4. Delete and Clean up
 - [x] 5. Tabs stay with their project
 - [x] 6. In the real app, and closing
-- [ ] Your word to merge and push
+- [x] Your word to merge and push
 - [ ] Your check on the real Mac
 
 ## Checked before planning (2026-12-28)

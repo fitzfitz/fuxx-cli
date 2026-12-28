@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-29):** **M11bm (the Worktrees tab) built and reviewed** on branch `m11bm-worktrees-tab`: every working
+- **Latest (2026-12-29):** **M11bm merged to master and pushed** (your "yes, merge dan push") as `6393f671`; the merged tree
+  is the one the gate passed on, suite 4787/4787; not released. Your check on the Mac still open (note 123 "Your check").
+  Next: M11bn, on your word.
+- **Before (2026-12-29):** **M11bm (the Worktrees tab) built and reviewed** on branch `m11bm-worktrees-tab`: every working
   folder of a git project, who works there, what it holds; delete a finished one, never work. One review (Opus), one fix
   pass; gate green, suite 4787/4787, screenshots 537/537. Not merged, not pushed: waiting for your word (note 123 "Your check").
 - **Before (2026-12-28):** **Browser 1 merged to master and pushed** (your "yes") as `f7b3eb0b`, gate green on the merged
@@ -283,6 +286,12 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-29 — M11bm merged to master and pushed
+
+- Merged as `6393f671` on your word. Master had not moved, so the merged tree is exactly the one the gate passed on.
+- Not released. Next: M11bn (make a worktree and start an agent in it), on your word; your checks on the real Mac (notes
+  109–123).
 
 ### 2026-12-29 — M11bm built and reviewed: the Worktrees tab
 
