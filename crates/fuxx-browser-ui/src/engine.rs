@@ -81,7 +81,8 @@ pub trait Engine {
     /// Run `body`, the body of an async function whose parameters are `args`' names, in `world`; what it returns once
     /// it is done, answered like `eval`.
     fn call(&self, world: World, body: &str, args: &Map<String, Value>) -> Answer<Value>;
-    /// A PNG of `rect` of the page (none: all of it that is on screen), at its window's backing scale (2× on Retina).
+    /// A PNG of `rect` of the page (none: all of it that is on screen), at its window's backing scale (2× on Retina),
+    /// without what fuxx draws over it.
     fn screenshot(&self, rect: Option<PageRect>) -> Answer<Vec<u8>>;
 }
 

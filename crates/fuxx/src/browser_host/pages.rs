@@ -129,10 +129,10 @@ impl Workspace {
             self.browsers.set_data_kept(true);
             self.save();
         }
-        let (ask, folder) = self.browser_ask(tab);
+        let asks = self.browser_asks(tab);
         let view = cx.new(|cx| {
             let mut view = BrowserTab::new(tab, url, keep_data, cx);
-            view.set_ask(ask, folder, cx);
+            view.set_ask(asks, cx);
             view
         });
         cx.subscribe_in(&view, window, Self::on_browser_tab_event)
@@ -172,6 +172,9 @@ impl Workspace {
                 cx.notify();
             }
             BrowserTabEvent::Ask(part) => self.ask_page(tab, part.clone(), window, cx),
+            BrowserTabEvent::Send(comments) => {
+                self.send_comments(tab, comments.clone(), window, cx)
+            }
         }
     }
 

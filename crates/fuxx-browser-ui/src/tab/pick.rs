@@ -1,12 +1,14 @@
 //! A browser tab's picking (Browser 1): its button and ⇧⌘C start the picker in the page and end it; what it says reaches
 //! the tab here. What is picked is looked up in your code at once (`source`); Ask waits a little for that and for its
-//! picture, then whoever shows the tab is told (`BrowserTabEvent::Ask`).
+//! picture, then whoever shows the tab is told (`BrowserTabEvent::Ask`). A comment's
+//! card and what is kept are `comments`'.
 //! Must not: know where Ask goes, only its words.
 
 use std::path::PathBuf;
 use std::time::Duration;
 
-use futures::future::{self, Either};
+use futures::FutureExt;
+use futures::future::{self, Either, Shared};
 use gpui::{BackgroundExecutor, Context, SharedString, Task, Window};
 use serde_json::{Map, Value, json};
 
@@ -20,7 +22,8 @@ use fuxx_ui::theme::{ActiveTheme, UiColors};
 
 use super::bar::BarButton;
 use super::{BarState, BrowserTab, BrowserTabEvent, source};
-use crate::engine::{Answer, World};
+use crate::engine::World;
+use fuxx_workspace::model::TabId;
 
 /// How long the picker may take to start before the button lets go again.
 const START_LIMIT: Duration = Duration::from_secs(2);
@@ -33,15 +36,24 @@ const LOOKUP_LIMIT: Duration = Duration::from_secs(20);
 const TIP: &str = "Point or draw a box (⇧⌘C)";
 const NO_AGENTS: &str = "Agent tabs can't run on this host";
 
+/// Who can be asked from the tab, as the workspace says.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Asks {
+    /// The Ask button's words; none: there is no one to ask here, and no picking.
+    pub words: Option<SharedString>,
+    /// The folder your code is in; none: no file is named.
+    pub folder: Option<PathBuf>,
+    /// The agent tabs a comment can go to, by name, and the one Ask goes to (none: a new one).
+    pub agents: Vec<(TabId, SharedString)>,
+    pub to: Option<TabId>,
+}
+
 /// The tab's picking.
 #[derive(Default)]
 pub(super) struct Picking {
     /// Whether the page is being picked from.
-    on: bool,
-    /// The Ask button's words; none: there is no one to ask here, and no picking.
-    ask: Option<SharedString>,
-    /// The folder your code is in; none: no file is named.
-    folder: Option<PathBuf>,
+    pub(super) on: bool,
+    pub(super) asks: Asks,
     /// Where what is picked now is in your code, once found.
     lookup: Option<Task<Vec<Option<Source>>>>,
     /// Which start it was: an answer to an earlier one changes nothing.
@@ -53,6 +65,24 @@ impl Picking {
         self.on = false;
         self.lookup = None;
     }
+}
+
+/// What is still being found out of a pick. Asked again, it answers the same.
+#[derive(Clone)]
+pub(super) struct Found {
+    /// A picture of it.
+    pub shot: Shared<Task<Option<Vec<u8>>>>,
+    /// Where it is in your code.
+    pub lookup: Shared<Task<Vec<Option<Source>>>>,
+}
+
+/// `picked` as an agent gets it, with as much of `found` as is there in `ASK_LIMIT`.
+pub(super) async fn made(mut picked: Picked, found: Found, ex: &BackgroundExecutor) -> PagePart {
+    let png = before(found.shot, ASK_LIMIT, ex);
+    let sources = before(found.lookup, ASK_LIMIT, ex);
+    let (png, sources) = future::join(png, sources).await;
+    picked.set_sources(sources.unwrap_or_default());
+    PagePart::new(&picked, png.flatten())
 }
 
 /// What `work` gives if it does before `limit`.
@@ -72,10 +102,15 @@ fn left(before: &BarState, after: &BarState) -> bool {
     after.loading && (!before.loading || before.url != after.url)
 }
 
-fn look(ask: &str, ui: &UiColors) -> Look {
+fn look(asks: &Asks, ui: &UiColors) -> Look {
     let channels = |c: Rgb| format!("{}, {}, {}", c.r, c.g, c.b);
+    let agents = asks.agents.iter();
     Look {
-        ask: ask.to_string(),
+        ask: asks.words.as_deref().unwrap_or_default().to_string(),
+        agents: agents
+            .map(|(tab, name)| (tab.0, name.to_string()))
+            .collect(),
+        to: asks.to.map(|tab| tab.0),
         colors: Colors {
             accent: channels(ui.accent),
             on_accent: channels(ui.on_accent),
@@ -103,31 +138,25 @@ impl BrowserTab {
     /// Who the button says Ask goes to (the UI screenshots).
     #[cfg(feature = "ui-shots")]
     pub fn asks(&self) -> Option<&SharedString> {
-        self.picking.ask.as_ref()
+        self.picking.asks.words.as_ref()
     }
 
-    /// Who Ask goes to, as its button says it (none: agent tabs can't run here), and the folder of your code.
-    pub fn set_ask(
-        &mut self,
-        ask: Option<SharedString>,
-        folder: Option<PathBuf>,
-        cx: &mut Context<Self>,
-    ) {
-        self.picking.folder = folder;
-        if self.picking.ask == ask {
+    /// Who can be asked now.
+    pub fn set_ask(&mut self, asks: Asks, cx: &mut Context<Self>) {
+        if self.picking.asks == asks {
             return;
         }
-        if self.picking.on {
-            match &ask {
-                Some(ask) => {
-                    let args = Map::from_iter([("ask".to_string(), json!(ask.as_ref()))]);
-                    self.tell_picker(pick::words_js(), &args);
-                }
-                None => self.stop_picking(cx),
-            }
+        self.picking.asks = asks;
+        if self.picking.on && self.picking.asks.words.is_none() {
+            self.stop_picking(cx);
         }
-        self.picking.ask = ask;
+        self.tell_picker(pick::told_js(), &self.look_args(cx));
         cx.notify();
+    }
+
+    /// The layer's look now, as its scripts take it.
+    pub(super) fn look_args(&self, cx: &Context<Self>) -> Map<String, Value> {
+        look(&self.picking.asks, &cx.theme().ui()).args()
     }
 
     /// Whether there is a page to pick from, and someone to ask.
@@ -135,11 +164,11 @@ impl BrowserTab {
         // The screenshots have no pages.
         (self.page().is_some() || cfg!(feature = "ui-shots"))
             && !self.shown.url.is_empty()
-            && self.picking.ask.is_some()
+            && self.picking.asks.words.is_some()
     }
 
     /// The bar's button, or ⇧⌘C: start picking, or stop. From the address field, the field closes first.
-    pub(super) fn toggle_pick(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn toggle_pick(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.picking.on {
             self.stop_picking(cx);
         } else if self.can_pick() {
@@ -152,11 +181,10 @@ impl BrowserTab {
     }
 
     fn start_picking(&mut self, cx: &mut Context<Self>) {
-        let (Some(page), Some(ask)) = (self.page(), &self.picking.ask) else {
+        let (Some(page), Some(_)) = (self.page(), &self.picking.asks.words) else {
             return;
         };
-        let look = look(ask, &cx.theme().ui());
-        let started = page.call(World::Fuxx, &pick::start_js(), &look.args());
+        let started = page.call(World::Fuxx, &pick::start_js(), &self.look_args(cx));
         self.picking.on = true;
         self.picking.start += 1;
         // Esc and ⌘↵ are the page's to hear.
@@ -189,26 +217,32 @@ impl BrowserTab {
     }
 
     /// Run one of the picker's scripts, its answer unheard: a page that is gone has no picker either.
-    fn tell_picker(&self, body: &str, args: &Map<String, Value>) {
+    pub(super) fn tell_picker(&self, body: &str, args: &Map<String, Value>) {
         if let Some(page) = self.page() {
             drop(page.call(World::Fuxx, body, args));
         }
     }
 
-    /// The bar goes from what it shows to `next`: a page that left took its picker along.
-    pub(super) fn picking_follows(&mut self, next: &BarState) {
-        if left(&self.shown, next) {
+    /// The bar goes from what it shows to `next`: a page that left took its picker along. Whether it did.
+    pub(super) fn picking_follows(&mut self, next: &BarState) -> bool {
+        let left = left(&self.shown, next);
+        if left {
             self.picking.end();
         }
+        left
     }
 
     /// The page's picker said something.
     pub(super) fn on_said(&mut self, said: &Value, cx: &mut Context<Self>) {
+        let said = pick::parse(said);
+        if let Some(Said::Card(card)) = said {
+            return self.on_card(card, cx);
+        }
         // What a page left behind says late isn't about the page there is now.
         if !self.picking.on {
             return;
         }
-        match pick::parse(said) {
+        match said {
             Some(Said::Stopped) => {
                 self.picking.end();
                 cx.notify();
@@ -216,14 +250,15 @@ impl BrowserTab {
             Some(Said::Selected(_)) => self.look_up(cx),
             Some(Said::Cleared) => self.picking.lookup = None,
             Some(Said::Ask(picked)) => self.ask(picked, cx),
-            Some(Said::Comment(_)) => {}
+            Some(Said::Comment(picked)) => self.on_comment(picked, cx),
+            Some(Said::Card(_)) => {}
             None => eprintln!("[fuxx] browser: the picker said something it doesn't say"),
         }
     }
 
     /// Look for what is picked now in your code, and say in the page where it is once found.
     fn look_up(&mut self, cx: &mut Context<Self>) {
-        let folder = self.picking.folder.clone();
+        let folder = self.picking.asks.folder.clone();
         self.picking.lookup = Some(cx.spawn(async move |this, cx| {
             let ex = cx.background_executor().clone();
             let app = cx.clone();
@@ -246,40 +281,39 @@ impl BrowserTab {
     /// Ask was pressed: the picking ends, and the pick goes out with its picture and where it is in your code, as much of
     /// it as is there in `ASK_LIMIT`. (The picker hid itself before it said so: it isn't in the picture.)
     fn ask(&mut self, picked: Picked, cx: &mut Context<Self>) {
-        let shot = self
-            .page()
-            .map(|page| page.screenshot(Some(picked.target.rect())));
-        let lookup = self.picking.lookup.take();
+        let found = self.find_out(&picked, cx);
         self.stop_picking(cx);
-        self.send_out(picked, shot, lookup, cx);
+        self.send_out(picked, found, cx);
     }
 
-    fn send_out(
-        &self,
-        mut picked: Picked,
-        shot: Option<Answer<Vec<u8>>>,
-        lookup: Option<Task<Vec<Option<Source>>>>,
-        cx: &mut Context<Self>,
-    ) {
+    fn send_out(&self, picked: Picked, found: Found, cx: &mut Context<Self>) {
         cx.spawn(async move |this, cx| {
-            let ex = cx.background_executor().clone();
-            let png = async {
-                match within(shot?, ASK_LIMIT, &ex).await {
-                    Ok(png) => Some(png),
-                    Err(why) => {
-                        eprintln!("[fuxx] browser: no picture of what was picked: {why}");
-                        None
-                    }
-                }
-            };
-            let sources = async { before(lookup?, ASK_LIMIT, &ex).await };
-            let (png, sources) = future::join(png, sources).await;
-            picked.set_sources(sources.unwrap_or_default());
-            let part = PagePart::new(&picked, png);
+            let part = made(picked, found, &cx.background_executor().clone()).await;
             // The tab may be gone.
             let _ = this.update(cx, |_, cx| cx.emit(BrowserTabEvent::Ask(part)));
         })
         .detach();
+    }
+
+    /// The picture of what is picked now, asked of the page, and where that is in your code, being looked for.
+    pub(super) fn find_out(&mut self, picked: &Picked, cx: &mut Context<Self>) -> Found {
+        let shot = self
+            .page()
+            .map(|p| p.screenshot(Some(picked.target.rect())));
+        let shot = cx.spawn(async move |_, cx| {
+            match within(shot?, ASK_LIMIT, &cx.background_executor().clone()).await {
+                Ok(png) => Some(png),
+                Err(why) => {
+                    eprintln!("[fuxx] browser: no picture of what was picked: {why}");
+                    None
+                }
+            }
+        });
+        let lookup = self.picking.lookup.take().unwrap_or(Task::ready(vec![]));
+        Found {
+            shot: shot.shared(),
+            lookup: lookup.shared(),
+        }
     }
 
     /// The bar's button for it.
@@ -287,7 +321,7 @@ impl BrowserTab {
         BarButton {
             id: "browser-pick",
             kind: Icon::PointAt,
-            tip: if self.picking.ask.is_some() {
+            tip: if self.picking.asks.words.is_some() {
                 TIP
             } else {
                 NO_AGENTS

@@ -5,7 +5,8 @@
 //! screenshots through completion blocks, also on the main thread; each answer goes into a channel the caller awaits
 //! from a GPUI task, so nothing ever blocks the run loop waiting for a page.
 //!
-//! `answers` is what WebKit's answers mean, `data` where pages keep cookies and logins, `delegate` what WebKit tells.
+//! `answers` is what WebKit's answers mean, `data` where pages keep cookies and logins, `delegate` what WebKit tells,
+//! `shot` a picture of one.
 //! Must not: know who asked for the page (a tab, a window, an agent).
 
 use std::cell::{Cell, RefCell};
@@ -20,20 +21,16 @@ use objc2::runtime::{AnyObject, ProtocolObject};
 use objc2::{DefinedClass, MainThreadMarker, msg_send, sel};
 use objc2_app_kit::{
     NSAppearance, NSAppearanceCustomization, NSAppearanceNameAqua, NSAppearanceNameDarkAqua,
-    NSApplication, NSImage,
+    NSApplication,
 };
-use objc2_foundation::{
-    NSArray, NSDictionary, NSError, NSObjectProtocol, NSPoint, NSRect, NSSize, NSString, ns_string,
-};
+use objc2_foundation::{NSArray, NSDictionary, NSError, NSObjectProtocol, NSString, ns_string};
 use objc2_web_kit::{
-    WKContentWorld, WKSnapshotConfiguration, WKUserScript, WKUserScriptInjectionTime, WKWebView,
-    WKWebViewConfiguration,
+    WKContentWorld, WKUserScript, WKUserScriptInjectionTime, WKWebView, WKWebViewConfiguration,
 };
 use serde_json::{Map, Value};
 
 use fuxx_browser::pick::{self, PageRect};
 use fuxx_browser::scripts;
-use fuxx_ui::platform::png::png_bytes;
 use fuxx_ui::platform::web_answer::CLOSED;
 
 use crate::engine::{Answer, Engine, EngineEvent, PageState, World};
@@ -45,6 +42,7 @@ use delegate::{BrowserDelegate, navigate};
 pub(crate) mod answers;
 mod data;
 pub(crate) mod delegate;
+mod shot;
 
 pub use data::forget_saved_data;
 
@@ -251,37 +249,7 @@ impl Engine for Page {
 
     fn screenshot(&self, rect: Option<PageRect>) -> Answer<Vec<u8>> {
         let (tx, rx) = oneshot::channel();
-        let slot = self.pend(tx);
-        // SAFETY: main thread; a configuration's own initialiser and a plain property write.
-        let part = rect.map(|rect| unsafe {
-            let config = WKSnapshotConfiguration::new(MainThreadMarker::from(&*self.view));
-            on_screen(rect, self.zoom(), self.view.bounds().size).map(|rect| {
-                config.setRect(rect);
-                config
-            })
-        });
-        if let Some(None) = part {
-            answer(&slot, Err(OFF_SCREEN.to_string()));
-            return rx;
-        }
-        let part = part.flatten();
-        let block = RcBlock::new(move |image: *mut NSImage, error: *mut NSError| {
-            // SAFETY: WebKit passes a valid object or nil for each.
-            let shot = match unsafe { (image.as_ref(), error.as_ref()) } {
-                (_, Some(error)) => Err(format!(
-                    "the screenshot failed: {}",
-                    error.localizedDescription()
-                )),
-                (Some(image), None) => png_bytes(image),
-                (None, None) => Err("the screenshot came back empty".to_string()),
-            };
-            answer(&slot, shot);
-        });
-        // SAFETY: main thread; no configuration means the whole visible view.
-        unsafe {
-            self.view
-                .takeSnapshotWithConfiguration_completionHandler(part.as_deref(), &block)
-        };
+        shot::take(&self.view, rect, self.pend(tx));
         rx
     }
 
@@ -354,9 +322,6 @@ impl Drop for Page {
     }
 }
 
-/// The error for a picture of a part of the page that isn't on screen.
-const OFF_SCREEN: &str = "that part of the page isn't on screen";
-
 /// The name of fuxx's world, and of the channel its scripts speak through there.
 const FUXX: &str = "fuxx";
 
@@ -369,22 +334,6 @@ fn content_world(world: World, mtm: MainThreadMarker) -> Retained<WKContentWorld
             World::Fuxx => WKContentWorld::worldWithName(&NSString::from_str(FUXX), mtm),
         }
     }
-}
-
-/// `rect` of a page (CSS pixels) as a part of its view, `view` points large, at `zoom`: whole points, cut to the view;
-/// none when nothing of it is on screen.
-fn on_screen(rect: PageRect, zoom: f64, view: NSSize) -> Option<NSRect> {
-    let edge = |at: f64, most: f64| at.clamp(0.0, most);
-    let left = edge((rect.x * zoom).floor(), view.width);
-    let top = edge((rect.y * zoom).floor(), view.height);
-    let right = edge(((rect.x + rect.width) * zoom).ceil(), view.width);
-    let bottom = edge(((rect.y + rect.height) * zoom).ceil(), view.height);
-    (right > left && bottom > top).then(|| {
-        NSRect::new(
-            NSPoint::new(left, top),
-            NSSize::new(right - left, bottom - top),
-        )
-    })
 }
 
 /// What a page's web view is watched for (key-value observing): a change to any of them is a

@@ -42,6 +42,7 @@ use crate::agent_box::{
     slash_rows, step_for, switched_notice,
 };
 use crate::agent_settings::AgentSettings;
+mod apart;
 mod called;
 pub(crate) use called::WaitingCall;
 mod drag_link;
@@ -4175,15 +4176,7 @@ impl AgentTab {
         if !attachable(&self.attachments, &attachment) {
             return;
         }
-        let attachment = match attachment {
-            Attachment::Page(page) => Attachment::Page(page.named_apart(|name| {
-                self.images.contains_key(name) || self.attachments.iter().any(|a| a.label() == name)
-            })),
-            other => other,
-        };
-        if let Some((name, picture)) = attachment.shown_picture() {
-            self.images.insert(name.clone(), picture.clone());
-        }
+        let attachment = self.named_here(attachment);
         if let Attachment::Image { name, inline, .. } = &attachment {
             // A pasted image goes into the text where the caret is, as a pill.
             if *inline {

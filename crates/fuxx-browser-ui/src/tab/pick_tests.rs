@@ -56,14 +56,18 @@ fn the_button_needs_someone_to_ask() {
     let tab = tab(&mut cx);
     tab.update(&mut cx, |tab, cx| {
         assert_eq!(tab.pick_button().tip, "Agent tabs can't run on this host");
-        tab.set_ask(Some("Ask claude ⌘↵".into()), None, cx);
+        let asks = Asks {
+            words: Some("Ask claude ⌘↵".into()),
+            ..Asks::default()
+        };
+        tab.set_ask(asks, cx);
         assert_eq!(tab.pick_button().tip, "Point or draw a box (⇧⌘C)");
         // Not without a page.
         assert!(!tab.pick_button().enabled && !tab.pick_button().on);
         tab.picking.on = true;
         assert!(tab.pick_button().on);
         // The workspace has no one to ask any more: it ends.
-        tab.set_ask(None, None, cx);
+        tab.set_ask(Asks::default(), cx);
         assert!(!tab.picking());
     });
 }
@@ -128,13 +132,15 @@ fn ask_goes_without_a_slow_source() {
     let tab = tab(&mut cx);
     let asked = asked(&tab, &mut cx);
     // A page that never answers with its picture, nor with where the element is written.
-    let (never, shot) = futures::channel::oneshot::channel();
     tab.update(&mut cx, |tab, cx| {
         let Some(Said::Ask(picked)) = pick::parse(&picked("ask")) else {
             panic!("not read");
         };
-        let lookup = cx.spawn(async |_, _| future::pending().await);
-        tab.send_out(picked, Some(shot), Some(lookup), cx);
+        let found = Found {
+            shot: cx.spawn(async |_, _| future::pending().await).shared(),
+            lookup: cx.spawn(async |_, _| future::pending().await).shared(),
+        };
+        tab.send_out(picked, found, cx);
     });
     cx.executor().advance_clock(Duration::from_millis(1900));
     cx.run_until_parked();
@@ -142,7 +148,6 @@ fn ask_goes_without_a_slow_source() {
     cx.executor().advance_clock(Duration::from_millis(200));
     cx.run_until_parked();
     assert_eq!(asked.borrow().len(), 1);
-    drop(never);
 }
 
 #[test]
@@ -150,8 +155,6 @@ fn ask_says_where_the_element_is_written() {
     let mut cx = TestAppContext::single();
     let tab = tab(&mut cx);
     let asked = asked(&tab, &mut cx);
-    let (shot, answer) = futures::channel::oneshot::channel();
-    shot.send(Ok(b"png".to_vec())).expect("it is waited for");
     tab.update(&mut cx, |tab, cx| {
         let Some(Said::Ask(picked)) = pick::parse(&picked("ask")) else {
             panic!("not read");
@@ -161,8 +164,11 @@ fn ask_says_where_the_element_is_written() {
             file: Some("src/Card.tsx".into()),
             line: Some(8),
         };
-        let lookup = Task::ready(vec![Some(source)]);
-        tab.send_out(picked, Some(answer), Some(lookup), cx);
+        let found = Found {
+            shot: Task::ready(Some(b"png".to_vec())).shared(),
+            lookup: Task::ready(vec![Some(source)]).shared(),
+        };
+        tab.send_out(picked, found, cx);
     });
     cx.run_until_parked();
     let asked = asked.borrow();

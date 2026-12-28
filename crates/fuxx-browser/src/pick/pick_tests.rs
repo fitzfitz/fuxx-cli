@@ -22,6 +22,7 @@ fn expected() -> Picked {
         url: "http://a.test/".into(),
         title: "A".into(),
         window: (800.0, 600.0),
+        scroll: (0.0, 0.0),
         target: Target::Element(Box::new(Element {
             selector: "#save".into(),
             tag: "button".into(),
@@ -117,6 +118,8 @@ fn the_look_goes_in_as_an_argument_never_as_code() {
     let hostile = "\"); alert(1); (\"";
     let look = Look {
         ask: hostile.into(),
+        agents: vec![(3, hostile.into())],
+        to: Some(3),
         colors: Colors {
             accent: "1, 2, 3".into(),
             on_accent: String::new(),
@@ -130,13 +133,14 @@ fn the_look_goes_in_as_an_argument_never_as_code() {
     let args = look.args();
     assert_eq!(args["look"]["ask"], json!(hostile));
     assert_eq!(args["look"]["colors"]["accent"], json!("1, 2, 3"));
-    // What overlay.js names `--on-accent`.
+    assert_eq!(args["look"]["agents"], json!([[3, hostile]]));
+    // What stage.js names `--on-accent`.
     assert!(args["look"]["colors"].get("on-accent").is_some());
     let guard = guard_js().trim_end();
     assert!(guard.contains("(() => {") && guard.ends_with("})()"));
     // `parse` knows each kind the script says.
     let script = start_js();
-    for kind in ["selected", "cleared", "stopped", "ask", "comment"] {
+    for kind in ["selected", "cleared", "stopped", "ask", "comment", "card"] {
         assert!(script.contains(&format!("'{kind}'")), "{kind}");
     }
 }
@@ -158,4 +162,29 @@ fn a_source_in_short_and_put_on_its_element() {
         panic!("not an element");
     };
     assert_eq!(element.source, Some(card), "one too many changes nothing");
+}
+
+#[test]
+fn what_is_done_in_a_card_is_read() {
+    let said = json!({ "kind": "card", "url": "http://a.test/#b", "does": "send-all", "number": 3, "intent": "question",
+        "words": "é".repeat(20_000), "to": null });
+    let Some(Said::Card(card)) = parse(&said) else {
+        panic!("not read");
+    };
+    assert_eq!(
+        (card.does, card.number, card.to),
+        (Does::SendAll, Some(3), None)
+    );
+    assert_eq!(card.intent, crate::comments::Intent::Question);
+    assert_eq!(card.words.chars().count(), 10_000);
+    for (field, value) in [("does", "burn"), ("intent", "praise"), ("number", "3")] {
+        let mut wrong = said.clone();
+        wrong[field] = json!(value);
+        assert_eq!(parse(&wrong), None, "{field}");
+    }
+    // `card.js` says each by its name.
+    let script = kept_js();
+    for does in ["add", "send", "send-all", "edit", "delete", "closed"] {
+        assert!(script.contains(&format!("'{does}'")), "{does}");
+    }
 }

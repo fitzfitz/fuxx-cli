@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use super::{Attachment, marker, picture, write_pasted};
+use super::{AgentTab, Attachment, marker, picture, write_pasted};
 use fuxx_agent::providers::{Picture, Provider};
 use fuxx_browser::message::PagePart;
 
@@ -72,6 +72,22 @@ impl PageChip {
             }
         }
         self
+    }
+}
+
+impl AgentTab {
+    /// `attachment` by a name no other here has, its picture ready for the viewer.
+    pub(super) fn named_here(&mut self, attachment: Attachment) -> Attachment {
+        let attachment = match attachment {
+            Attachment::Page(page) => Attachment::Page(page.named_apart(|name| {
+                self.images.contains_key(name) || self.attachments.iter().any(|a| a.label() == name)
+            })),
+            other => other,
+        };
+        if let Some((name, picture)) = attachment.shown_picture() {
+            self.images.insert(name.clone(), picture.clone());
+        }
+        attachment
     }
 }
 

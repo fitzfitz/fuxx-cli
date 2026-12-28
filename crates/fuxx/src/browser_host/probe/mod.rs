@@ -42,13 +42,14 @@ use fuxx_workspace::actions::Copy;
 use events::*;
 use view::*;
 
+mod comments;
 mod events;
 mod pick;
 mod steps;
 mod view;
 
 /// The probe gives up and exits with code 2 after this long, whatever is still pending.
-const PROBE_DEADLINE: Duration = Duration::from_secs(15);
+const PROBE_DEADLINE: Duration = Duration::from_secs(30);
 /// How long the probe waits for a page to load, and how often it looks.
 const SETTLE_LIMIT: Duration = Duration::from_secs(5);
 const LOAD_POLL: Duration = Duration::from_millis(50);
@@ -62,11 +63,11 @@ const CONTENT: (f32, f32) = (800.0, 600.0);
 const TALLER: f64 = 700.0;
 
 /// `fuxx __pane-browser-probe`: never returns. Exits 0 after printing a one-line JSON report, 1
-/// with a message on stderr if something that must hold doesn't, 2 if it takes longer than 15 s.
+/// with a message on stderr if something that must hold doesn't, 2 if it takes longer than 30 s.
 pub fn run_probe() -> ! {
     std::thread::spawn(|| {
         std::thread::sleep(PROBE_DEADLINE);
-        eprintln!("fuxx __pane-browser-probe: no answer in 15 s");
+        eprintln!("fuxx __pane-browser-probe: no answer in 30 s");
         std::process::exit(2);
     });
     gpui_platform::application().run(|cx: &mut App| {

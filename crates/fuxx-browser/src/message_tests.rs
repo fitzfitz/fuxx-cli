@@ -36,6 +36,7 @@ fn on_login(target: Target) -> Picked {
         url: "http://localhost:3000/login?token=abc".into(),
         title: "Sign in".into(),
         window: (800.0, 600.0),
+        scroll: (0.0, 0.0),
         target,
     }
 }
@@ -130,6 +131,7 @@ fn a_hostile_page_stays_in_its_place() {
         url: format!("http://a.test/{evil}"),
         title: evil.into(),
         window: (800.0, 600.0),
+        scroll: (0.0, 0.0),
         target: Target::Element(Box::new(Element {
             selector: evil.into(),
             tag: evil.into(),

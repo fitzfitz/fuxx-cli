@@ -80,11 +80,12 @@ impl Workspace {
             .collect()
     }
 
-    /// Tell every box which tabs are open now, if that changed.
+    /// Tell every box which tabs are open now, and the browser tabs which a comment can go to, if that changed.
     pub(super) fn tell_open_tabs(&self, cx: &mut Context<Self>) {
         let now = self.open_tabs();
         if OpenTabs::of(cx) != now {
             cx.set_global(OpenTabs(now));
+            self.tell_ask_targets(cx);
         }
     }
 }

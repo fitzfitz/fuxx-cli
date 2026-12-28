@@ -2,12 +2,14 @@
 //! page and the outline read back (`scripts`), what is a web address or a local page (`address`), the
 //! shims that bring a program's own browser opening to fuxx (`open_shims`), a `browser.*` request read
 //! into a command (`command`), a part of a page someone picked (`pick`), where it
-//! is in your code (`source`) and what an agent is told of it (`message`). The pages and windows are
+//! is in your code (`source`), what an agent is told of it (`message`), and the comments kept on a page
+//! until they are sent (`comments`). The pages and windows are
 //! `fuxx-browser-ui`'s.
 //! Must not: depend on GPUI, on WebKit or on the app.
 
 pub mod address;
 pub mod command;
+pub mod comments;
 pub mod message;
 pub mod open_shims;
 pub mod pick;

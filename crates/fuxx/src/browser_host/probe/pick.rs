@@ -1,6 +1,7 @@
 //! The self-test's picking (Browser 1): a page's parts pointed at and boxed with real clicks, drags and keys, handed to
 //! the window as AppKit would. Must not: call the picker's functions but to start and end it.
 
+use std::rc::Rc;
 use std::time::Instant;
 
 use futures::channel::mpsc::{self, UnboundedReceiver};
@@ -20,17 +21,17 @@ use super::events::{check, key_event_of, mouse_event_with, rect};
 use super::{ANSWER_LIMIT, LOAD_POLL, SETTLE_LIMIT};
 
 const KEY_ESCAPE: u16 = 0x35;
-const KEY_RETURN: u16 = 0x24;
+pub(super) const KEY_RETURN: u16 = 0x24;
 /// How long the page may take to say something, and how long it has to stay silent to have said nothing.
 const SAYS: std::time::Duration = std::time::Duration::from_secs(2);
 const SILENT: std::time::Duration = std::time::Duration::from_millis(400);
 
 /// The page over part of the window, and what it says.
-struct Picker<'a> {
-    window: &'a NSWindow,
-    web: PaneWebView,
-    said: UnboundedReceiver<EngineEvent>,
-    ex: &'a BackgroundExecutor,
+pub(super) struct Picker<'a> {
+    pub(super) window: &'a NSWindow,
+    pub(super) web: Rc<PaneWebView>,
+    pub(super) said: UnboundedReceiver<EngineEvent>,
+    pub(super) ex: &'a BackgroundExecutor,
 }
 
 /// Every step on `home`'s `/pick`, each checked; what was seen.
@@ -51,7 +52,7 @@ pub(super) async fn steps(
     web.view().setHidden(false);
     let mut p = Picker {
         window,
-        web,
+        web: Rc::new(web),
         said,
         ex,
     };
@@ -229,6 +230,8 @@ impl Picker<'_> {
         let color = |s: &str| s.to_string();
         let look = Look {
             ask: "Ask claude ⌘↵".into(),
+            agents: vec![(7, "claude-1".into()), (9, "agy-1".into())],
+            to: Some(7),
             colors: Colors {
                 accent: color("137, 180, 250"),
                 on_accent: color("17, 17, 27"),
@@ -273,7 +276,7 @@ impl Picker<'_> {
         Ok(short.map(|s| s.to_string()).unwrap_or_default())
     }
 
-    async fn eval(&self, js: &str) -> Result<Value, String> {
+    pub(super) async fn eval(&self, js: &str) -> Result<Value, String> {
         within(self.web.page().eval(js), ANSWER_LIMIT, self.ex).await
     }
 
@@ -307,7 +310,7 @@ impl Picker<'_> {
         Ok(())
     }
 
-    fn click(&self, x: f64, y: f64, flags: NSEventModifierFlags) -> Result<(), String> {
+    pub(super) fn click(&self, x: f64, y: f64, flags: NSEventModifierFlags) -> Result<(), String> {
         for kind in [
             NSEventType::MouseMoved,
             NSEventType::LeftMouseDown,
@@ -328,7 +331,12 @@ impl Picker<'_> {
         self.mouse(NSEventType::LeftMouseUp, to, none)
     }
 
-    fn key(&self, chars: &str, code: u16, flags: NSEventModifierFlags) -> Result<(), String> {
+    pub(super) fn key(
+        &self,
+        chars: &str,
+        code: u16,
+        flags: NSEventModifierFlags,
+    ) -> Result<(), String> {
         let view: &NSView = self.web.view();
         let down = key_event_of(self.window, NSEventType::KeyDown, chars, code, flags)?;
         // As AppKit: a shortcut is offered as one first.

@@ -1,7 +1,8 @@
 //! A part of a page someone picked (Browser 1): an element, or a box drawn over the page and the elements in it.
 //! `redact` keeps secrets out of what an agent is told of it. The picker itself runs in the page, in fuxx's world:
-//! `guard.js` before the page's scripts, `overlay.js` (with `context.js` and the snapshot's `names.js`) while picking; it
-//! says what the person did, which `parse` reads.
+//! `guard.js` before the page's scripts; `stage.js`, with the picker (`overlay.js`), the kept comments' markers
+//! (`markers.js`) and their card (`card.js`) on it, once something is picked or kept. They say what the person did, which
+//! `parse` reads.
 //! Must not: reach a page (the tab runs the scripts), or word anything for an agent (`crate::message`).
 
 use std::path::PathBuf;
@@ -12,7 +13,10 @@ use serde_json::{Map, Value, json};
 use crate::scripts::NAMES_JS;
 use fuxx_base::text::{cut, one_line};
 
+mod card;
 pub mod redact;
+
+pub use card::{Card, Does};
 
 /// The script every page starts with, in fuxx's world: it hears the mouse and the keyboard before the page does, and does
 /// nothing with them until something is being picked.
@@ -20,29 +24,56 @@ pub fn guard_js() -> &'static str {
     include_str!("guard.js")
 }
 
-/// Says beside the picked element's name where it is in your code: a function's body whose one parameter is `where`.
-pub fn where_js() -> &'static str {
-    "if (globalThis.fuxxPick) globalThis.fuxxPick.where(where);"
-}
-
-/// The picker: a function's body whose one parameter is `look` (`Look::args`).
-pub fn start_js() -> String {
+/// The layer over a page (`stage.js` says of what), made when there is none yet; the start of a function's body.
+fn layer_js() -> String {
     [
         NAMES_JS,
         include_str!("context.js"),
+        "if (!globalThis.fuxxLayer) {",
+        include_str!("stage.js"),
         include_str!("overlay.js"),
+        include_str!("markers.js"),
+        include_str!("card.js"),
+        include_str!("layer.js"),
+        "}",
     ]
     .join("\n")
 }
 
-/// Ends the picking, if any: a function's body.
-pub fn stop_js() -> &'static str {
-    "if (globalThis.fuxxPick) globalThis.fuxxPick.stop();"
+/// The picker: a function's body whose one parameter is `look` (`Look::args`).
+pub fn start_js() -> String {
+    layer_js() + "\nglobalThis.fuxxLayer.pick(look);"
 }
 
-/// Renames the Ask button while picking: a function's body whose one parameter is `ask`.
-pub fn words_js() -> &'static str {
-    "if (globalThis.fuxxPick) globalThis.fuxxPick.words(ask);"
+/// The comments the page has now: a function's body whose parameters are `look`, `kept` (`Comment`s as `markers.js` has
+/// them) and `close` (what the open card was for is done).
+pub fn kept_js() -> String {
+    layer_js() + "\nglobalThis.fuxxLayer.kept(look, kept, close);"
+}
+
+/// Ends the picking, if any: a function's body.
+pub fn stop_js() -> &'static str {
+    "if (globalThis.fuxxLayer) globalThis.fuxxLayer.stop();"
+}
+
+/// A changed `Look`, while the page has the layer: a function's body whose one parameter is `look`.
+pub fn told_js() -> &'static str {
+    "if (globalThis.fuxxLayer) globalThis.fuxxLayer.told(look);"
+}
+
+/// Says beside the picked element's name where it is in your code: a function's body whose one parameter is `where`.
+pub fn where_js() -> &'static str {
+    "if (globalThis.fuxxLayer) globalThis.fuxxLayer.where(where);"
+}
+
+/// Says in the open card why it wasn't done: a function's body whose one parameter is `why`.
+pub fn says_js() -> &'static str {
+    "if (globalThis.fuxxLayer) globalThis.fuxxLayer.says(why);"
+}
+
+/// Before a picture of the page (`true`), and after it: nothing of fuxx's is in one. One expression.
+pub fn hide_js(hides: bool) -> String {
+    format!("globalThis.fuxxLayer && globalThis.fuxxLayer.hide({hides})")
 }
 
 /// How the picker looks in the page.
@@ -50,6 +81,10 @@ pub fn words_js() -> &'static str {
 pub struct Look {
     /// The Ask button's words.
     pub ask: String,
+    /// The agent tabs a comment can go to, by id and name, and the one it goes to unless you choose another (none: a new
+    /// one).
+    pub agents: Vec<(u64, String)>,
+    pub to: Option<u64>,
     pub colors: Colors,
 }
 
@@ -67,7 +102,7 @@ pub struct Colors {
 }
 
 impl Look {
-    /// The arguments of `start_js`.
+    /// The arguments of `start_js` and `told_js`.
     pub fn args(&self) -> Map<String, Value> {
         Map::from_iter([("look".to_string(), json!(self))])
     }
@@ -85,6 +120,8 @@ pub enum Said {
     /// Ask was pressed, or Comment, with this picked.
     Ask(Picked),
     Comment(Picked),
+    /// Something was done in a comment's card.
+    Card(Card),
 }
 
 /// Texts are cut to these many characters: what a page says has no other limit.
@@ -104,6 +141,7 @@ pub fn parse(said: &Value) -> Option<Said> {
         "stopped" => Some(Said::Stopped),
         "ask" => pick().map(Said::Ask),
         "comment" => pick().map(Said::Comment),
+        "card" => card::parse(said).map(Said::Card),
         _ => None,
     }
 }
@@ -125,6 +163,8 @@ fn picked(pick: &Value) -> Option<Picked> {
         url: String,
         title: String,
         window: (f64, f64),
+        #[serde(default)]
+        scroll: (f64, f64),
         #[serde(flatten)]
         target: Raw,
     }
@@ -144,6 +184,7 @@ fn picked(pick: &Value) -> Option<Picked> {
         url: cut(&pick.url, MAX_URL),
         title: cut(&pick.title, MAX_LINE),
         window: pick.window,
+        scroll: pick.scroll,
         target,
     })
 }
@@ -193,6 +234,8 @@ pub struct Picked {
     pub title: String,
     /// The page's window, in CSS pixels.
     pub window: (f64, f64),
+    /// How far the page is scrolled.
+    pub scroll: (f64, f64),
     pub target: Target,
 }
 

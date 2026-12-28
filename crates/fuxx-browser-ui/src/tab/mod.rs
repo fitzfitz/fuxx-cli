@@ -11,7 +11,8 @@
 //! ⌘R, ⌘[ / ⌘] and ⌘= / ⌘- / ⌘0 are the page's (`page_bindings`): reload, back / forward, and
 //! its zoom (`zoomed`, kept by the web view for the run). Everywhere else they stay fuxx's.
 //!
-//! `bar` draws the bar, `suggest` the rows under the field, `pick` points at parts of the page and `source` finds them in your code, `zoom` is the page's zoom steps, `data` what the layout
+//! `bar` draws the bar, `suggest` the rows under the field, `pick` points at parts of the page and `source` finds them
+//! in your code, `comments` keeps what you write on them, `zoom` is the page's zoom steps, `data` what the layout
 //! keeps of the tab. Must not: know the workspace; it is told by `BrowserTabEvent`.
 
 use fuxx_ui::theme::ActiveTheme;
@@ -39,15 +40,18 @@ use fuxx_ui::theme::hsla;
 use fuxx_workspace::model::TabId;
 
 mod bar;
+mod comments;
 mod data;
 mod pick;
 mod source;
 mod suggest;
 mod zoom;
 
+pub use comments::{PageSend, SendTo};
 #[cfg(any(test, feature = "test-support"))]
 pub use data::saved;
 pub use data::{BROWSER_TITLE, BrowserData, browser_of, follow_page, is_browser};
+pub use pick::Asks;
 pub use source::find as find_source;
 pub use suggest::Suggestion;
 pub use zoom::{Zoom, zoomed};
@@ -123,6 +127,8 @@ pub enum BrowserTabEvent {
     Changed,
     /// Ask was pressed with this picked in the page.
     Ask(PagePart),
+    /// Send these comments; the tab hears back by `sent` or `not_sent`.
+    Send(PageSend),
 }
 
 /// The address field while it is being typed in.
@@ -162,6 +168,8 @@ pub struct BrowserTab {
     since: Instant,
     /// Pointing at a part of the page, or drawing a box over it.
     picking: pick::Picking,
+    /// The comments on its pages.
+    notes: comments::Notes,
     /// The page's address last recorded as a visit.
     recorded: Option<String>,
     events: UnboundedSender<EngineEvent>,
@@ -208,6 +216,7 @@ impl BrowserTab {
             last_used: Cell::new(0),
             since: Instant::now(),
             picking: pick::Picking::default(),
+            notes: comments::Notes::default(),
             recorded: None,
             events,
             _events: task,
@@ -248,6 +257,11 @@ impl BrowserTab {
     /// The page, once made.
     pub fn page(&self) -> Option<&dyn Engine> {
         Some(self.web.as_deref()?.page())
+    }
+
+    /// The page as it is placed and pressed (the self-test does both).
+    pub fn web(&self) -> Option<Rc<PaneWebView>> {
+        self.web.clone()
     }
 
     /// Whether it was made with "Keep history and data" on.
@@ -389,8 +403,9 @@ impl BrowserTab {
                     BrowserHistory::retitle(&state.url, &state.title, keep, cx);
                 }
             }
-            self.picking_follows(&next);
+            let left = self.picking_follows(&next);
             self.shown = next;
+            self.notes_follow(left, cx);
             cx.emit(BrowserTabEvent::Changed);
             cx.notify();
         }
