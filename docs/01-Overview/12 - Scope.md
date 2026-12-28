@@ -263,7 +263,7 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   pick is held until your next message, and after 5 quiet minutes (nothing running: no turn, nothing waiting for you,
   no subagent, tool, background shell or process the agent started) fuxx ends the agent's process; the tab reads Idle
   and your next message starts it again on the same conversation with the held picks. Every agent tab, Terminal
-  Agentic and Native. **10 minutes from M11bl on** (your "naikin jadi 10 menit", 2026-12-28). Not in it: terminals, a
+  Agentic and Native. **10 minutes since M11bl** (your "naikin jadi 10 menit", 2026-12-28). Not in it: terminals, a
   setting for the minutes, scripts sending to agent tabs, changes during
   a turn. Design `docs/superpowers/specs/2026-12-07-idle-agent-tabs-design.md`.
 
@@ -324,7 +324,8 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   what runs; what a turn left running is listed under "Also running"; the sidebar says `2 running` for a finished tab
   with work still going; a click on a shell opens its last 10 lines in the popover. Not in it: ending anything for being
   old, closing idle terminals, an output tab, input to a running shell, stopping a leftover process, new signals from
-  other agents. Design `docs/superpowers/specs/2026-12-28-background-work-design.md`.
+  other agents. Design `docs/superpowers/specs/2026-12-28-background-work-design.md`. Built 2026-12-28 (note 121); a command
+  detached with `nohup … &` leaves the agent for good, so it is neither listed nor counted.
 
 - **The agentic browser** (Browser 1–3, after M11bl (it was after Arch 4b until 2026-12-28); your words 2026-12-10: "an agentic browser inside fuxx … that
   can easily [be] controlled by the agent including get target component, comment on it and many more capabilities";

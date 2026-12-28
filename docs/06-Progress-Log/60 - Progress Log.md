@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-28):** **Arch 4b merged to master and pushed** (your "yes go, merge and push") as `39f586de`, gate green
+- **Latest (2026-12-28):** **M11bl (background work you can see) built and reviewed** on branch `m11bl-background-work`: a
+  quiet Claude tab really sleeps, after 10 minutes, and what still runs is seen. One review (Opus), one fix pass; gate
+  green, suite 4526/4526, screenshots 513/513. Not merged, not pushed: waiting for your word (note 121 "Your check").
+- **Before (2026-12-28):** **Arch 4b merged to master and pushed** (your "yes go, merge and push") as `39f586de`, gate green
   on the merged tree; not released. Your check on the Mac still open (note 120 "Your check"). Next: M11bl, on your word.
 - **Before (2026-12-28):** **M11bl (background work you can see) added to the plan, designed, approved and planned** (note
   121), before Browser 1 on your word. Nothing built; it starts once Arch 4b is merged.
@@ -266,6 +269,18 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-28 — M11bl built and reviewed: background work you can see
+
+- Claude's own git monitor no longer keeps a tab awake; a tab sleeps after 10 quiet minutes. A finished tab with something
+  still running says `2 running`; the shells list follows Claude's own; a click on a command shows its output in the popover.
+- Tried in the real app with real Claude and Codex, behind a hidden window (you were using the Mac). That found a command
+  that had just ended still showing as running; the review then found my fix for it left the sidebar's count behind.
+- **Learned:** a cost measured behind a hidden window measured nothing, since fuxx reads no processes then; and `/bin/ps`
+  runs as root, so a watcher that asks for names never sees it. Test a measuring tool on something known first.
+- **Learned:** work out what changed before counting it. The number was told before the list it counts was cleared.
+- Found, not fixed: an unlisted command started in an agent's first 20 seconds counts as the agent's own (note 121).
+- Next: your word to merge and push; your checks on the real Mac (notes 109–121); then Browser 1.
 
 ### 2026-12-28 — Arch 4b merged to master and pushed
 

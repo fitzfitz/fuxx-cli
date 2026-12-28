@@ -43,7 +43,7 @@ things still run, and the chrome words it.
    `without_a_list_shells_end_as_before`.
 4. A shell that runs the git monitor and something else is work, and keeps the tab awake — Task 1,
    `a_shell_with_more_than_the_git_monitor_is_work`.
-5. The agent crashes, restarts or sleeps while a row is open: the row closes and nothing reads as running — Task 4,
+5. The agent crashes, restarts or sleeps while a row is open: the row stays, with what it read, and nothing reads as running — Task 4,
    `an_asleep_or_ended_tab_says_nothing_runs`, and Task 5's scene `agent-shells-detail-gone`.
 
 ---
@@ -268,14 +268,14 @@ fn an_open_row_stays_after_two_minutes()
 
 ### Task 6: The real app, the review, the docs
 
-- [ ] **Step 1: On this Mac, with a dev build** (its own settings and socket): the spec's on-screen list, items 1–6, as
+- [x] **Step 1: On this Mac, with a dev build** (its own settings and socket): the spec's on-screen list, items 1–6, as
   far as `ps`, the socket and screenshots can show. Item 1 must show `claude` and its git monitor both gone from `ps`.
-- [ ] **Step 2: Cost.** With the window idle and three finished tabs, `top -l 6 -s 5 -pid <pid>` before (master) and after:
+- [x] **Step 2: Cost.** With the window idle and three finished tabs, `top -l 6 -s 5 -pid <pid>` before (master) and after:
   no `ps` child of fuxx's beyond the gauge's, CPU within its usual spread.
-- [ ] **Step 3:** The full `scripts/ui-shots.sh`: only the scenes named in Task 5, and any that show the words of Task 4,
+- [x] **Step 3:** The full `scripts/ui-shots.sh`: only the scenes named in Task 5, and any that show the words of Task 4,
   differ. List them in note 121.
-- [ ] **Step 4:** One whole-branch review on the most capable model, one fix pass (each fix test-first), the full
+- [x] **Step 4:** One whole-branch review on the most capable model, one fix pass (each fix test-first), the full
   screenshot run and the gate again.
-- [ ] **Step 5: Docs:** `11 - Features.md` (10 minutes, `2 running`, the popover), note 121 "Built" and "Your check",
+- [x] **Step 5: Docs:** `11 - Features.md` (10 minutes, `2 running`, the popover), note 121 "Built" and "Your check",
   roadmap, tracker, Progress Log. Delete scratch files, pictures and servers this milestone made.
-- [ ] **Step 6: Commit** `docs: M11bl built and reviewed`. Merge, push and release wait for the user's word.
+- [x] **Step 6: Commit** `docs: M11bl built and reviewed`. Merge, push and release wait for the user's word.

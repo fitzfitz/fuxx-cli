@@ -4,8 +4,8 @@ tags: [milestone, agent-tabs]
 
 # 121 - Milestone 11bl - Background Work You Can See
 
-**Status:** 🟨 **being built since 2026-12-28** on branch `m11bl-background-work` (your "yes go, start M11bl"); designed,
-approved and planned the same day. Your words: "some of the processes are idle but they still cost memory"; "status di sidebar idle/stop.. jadi gw bingung"; "buka
+**Status:** 🟨 **built and reviewed 2026-12-28** on branch `m11bl-background-work` (your "yes go, start M11bl"); designed,
+approved and planned the same day. Not merged, not pushed: waiting for your word, and your check (below). Your words: "some of the processes are idle but they still cost memory"; "status di sidebar idle/stop.. jadi gw bingung"; "buka
 detailnya di popover aja"; "naikin jadi 10 menit... setuju, update scope dan roadmap, lanjut tulis plan-nya".
 
 - Design: `docs/superpowers/specs/2026-12-28-background-work-design.md`
@@ -34,6 +34,75 @@ From real runs on Haiku: Claude Code 2.1.358 on the stream, and through its adap
 Recordings: `claude-background-moved.jsonl`, `claude-monitor.jsonl`, `acp-claude-background-moved.jsonl`. The scratch repos and
 their sessions are deleted.
 
+## Built (2026-12-28)
+
+- **The git monitor no longer counts as work.** Its shell and all under it must match what Claude runs for itself; a shell
+  that runs anything else beside it still keeps the tab awake. A tab sleeps after 10 quiet minutes.
+- **The shells list follows Claude's own list**: a missed end ends there, a command moved to the background mid-run
+  appears, and a Claude that sends no list behaves as before.
+- **What a turn left running** is read off the UI thread every 5 seconds, only while something the agent doesn't list
+  itself runs or the popover is open, and never while the window can't be seen. A process counts once two reads in a row
+  saw it.
+- **`2 running`** in the sidebar, the status bar and the tips of a finished tab. The status underneath doesn't change.
+- **The popover:** a click opens a shell's whole command and its last 10 lines, read again each second; Open full log
+  opens the file. The list scrolls once the popover fills 60 % of the window.
+
+### Seen in the real app
+
+The dev build with its own home folder and settings, real Claude (2.1.358) and Codex. You were using the Mac, so its window
+stayed hidden and its prompts came from a file: **no real click was made and the real window was not looked at.** The
+pictures come from the scenes.
+
+| The design's check | Seen |
+|---|---|
+| 1. A quiet Claude tab sleeps | Asleep after 10 minutes, `claude` and everything under it gone. **No git monitor appeared in these runs**; that it ends with Claude was measured in Task 1. |
+| 2. A server in the background | `1 running` after the turn; still awake at almost 14 minutes |
+| 3. The server killed from outside | The row ended and the count went to 0. This showed a fault, now fixed (below). |
+| 4. A `… \| tail` command | "No output yet…" while it ran, then its lines without another click |
+| 5. A command that prints as it goes | Its last line moved; Open full log opened the file tab |
+| 6. Codex | The same words, and its last line in the open row |
+
+**Fixed, found this way:** a command that had just ended still showed as `1 running` and "Also running" for up to 5
+seconds, from the last reading of its process.
+
+**Cost**, three finished tabs, old and new build side by side: both 0.4–0.8 % CPU, 1.08 s of CPU time each at the same age,
+and no `ps` started by either in 25 seconds. A running server the agent lists costs no reads either (seen live). Only an
+unlisted process or an open popover does: two `ps` runs every 5 seconds.
+
+Gate green, suite 4526/4526, screenshots 513/513 (6 new) with all 857 reference pictures the same. The shells scenes have no
+reference picture; I looked at the first five new ones. New: `agent-shells-detail`, `-detail-empty`, `-detail-gone`, `agent-shells-also-running`,
+`sidebar-still-running`, `sidebar-shell-ended`.
+
+### Review and fixes
+
+One whole-branch review (Opus): no Critical, one Important, three Minor. Fixed, each with a test that failed first:
+
+- **The sidebar could stay on `1 running` after the last command had ended**, when its end came as one message with nothing
+  after it. My own fix from the live run had caused it.
+- The process list was read every 5 seconds for as long as a listed server ran, for nothing.
+- A long line still being written (a test run's dots) showed text from far before its end; now its newest end.
+
+Left as it is: if Claude's list ends a command before its own message about it comes, the row reads "Stopped", not done or
+failed, and no banner comes. No recording shows that order.
+
+### Your check
+
+On the real Mac, with a build of this branch:
+
+1. A Claude tab in a git repo, left alone for 10 minutes: it reads Idle.
+2. Ask Claude to start a dev server in the background: the sidebar reads `1 running` after the turn.
+3. Stop that server from a terminal: the count goes, the row reads Done again.
+4. Click a command in the shells popover: its output opens under it, moves while it runs, and a second click closes it.
+5. Click a `… \| tail` command while it runs: it says there is no output yet, then shows it by itself.
+6. If "Git file monitor" shows under "Also running": the tab still goes to sleep.
+
+## Found on the way (not fixed here; your call)
+
+- **An unlisted command started in an agent's first 20 seconds is taken for the agent's own helper** (M11ba's rule: what
+  runs 20 seconds after the start is the agent's). It isn't shown and doesn't keep the tab awake. Commands the agent lists
+  itself, as Claude and Codex do, are not affected.
+- **A command detached with `nohup … &`** leaves the agent's process tree for good. fuxx neither shows nor ends it.
+
 ## Checklist
 
 - [x] Design
@@ -43,5 +112,28 @@ their sessions are deleted.
 - [x] Task 3 — what a turn left behind
 - [x] Task 4 — the words
 - [x] Task 5 — the details in the popover
-- [ ] Task 6 — the real app, the review, the docs
+- [x] Task 6 — the real app, the review, the docs
+- [ ] Your word to merge and push
 - [ ] Your check on the real Mac
+
+## Every call I made while building
+
+In the order made, each with why, and what it costs if it was wrong.
+
+- **Task 1:** the scratch repos for the recordings sit in $TMPDIR, not target/m11bl-facts — inside the repo Claude loads fuxx's own CLAUDE.md, and the recorder says never in the repo — cost if wrong: none
+- **Task 1:** AcpProvider forwards own_helper to its twin (not in the plan's file list) — the git monitor was seen on the native path — cost if wrong: none
+- **Task 1:** Left and left_running sit in idle/left.rs, not own.rs — own.rs would grow past the size rule's +50, and it is a subject of its own — cost if wrong: one file to fold in
+- **Task 2:** only `task_type: local_bash` entries of the list are shells (Monitor is one in the recording) — the start rule knows no other kind — a future Monitor kind would be missing.
+- **Task 2:** a moved command's time counts from its `task_started` (Claude's own `start_time`), not from the call — a permission wait would be counted — up to ~3 s short.
+- **Task 2:** list logic in new `agent_shells/live.rs`, message parsing in new `claude/shell_words.rs` — the +50 line rule — none.
+- **Task 3:** the reading starts when a busy tab becomes finished, never on a fresh tab — nothing ran yet, no reads for restored tabs — none seen.
+- **Task 3:** the tests and code were written together; three rules were broken on purpose afterwards and 4 of 8 tests failed — proof the tests guard them — none.
+- **Task 4:** between equally urgent tabs the one with something running wins also over a Done terminal and over another agent tab, not only an idle terminal — the row then says what runs — the row could follow the agent tab where the terminal finished later.
+- **Task 4:** the chat's own status line keeps "Done"; only the status pill's tip, the sidebar, the status bar and the tab tip say "2 running" — the design: "inside the tab: the shells pill says it" — none.
+- **Task 4:** the Activity panel's header keeps its status word — not named in the design — it reads "Done" beside a bar that reads "2 running".
+- **Task 5:** the view code was written before its two tests; two rules were broken on purpose afterwards and both tests failed — proof they guard them — none.
+- **Task 5:** the footer "Click a row to see its output" shows only when there is a shell row to click — a leftover's row does nothing on a click — none.
+- **Task 5:** scenes never read this Mac's real processes (`cfg!(feature = "ui-shots")`) — the pictures would differ from run to run — the reading itself has no picture.
+- **Task 5:** the model sits in new `agent_shells/detail.rs` — the +50 line rule — none.
+- **Task 6:** the live run used a hidden window and a prompt file instead of clicks — the Mac was in use — clicks and looks are only covered by the scenes and the user's own check.
+- **Final:** an open row stays open, with what it read, when the agent ends — the spec says it stays while open; the plan's Review Focus 5 says "closes" — none.
