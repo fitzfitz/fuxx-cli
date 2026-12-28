@@ -8,7 +8,7 @@ use super::tools::OwnStep;
 use crate::model_news::ModelKey;
 use crate::providers::{
     Applies, Catalog, ChangeKind, Fresh, ModeChoice, ModelChoice, Probe, Provider, ProviderInfo,
-    Start, Translator, UsageGroup,
+    Start, Translator, UsageGroup, WorktreeLock,
 };
 use crate::updates::Updates;
 use std::path::PathBuf;
@@ -303,6 +303,14 @@ impl Provider for AcpProvider {
         match &self.look {
             Look::Twin(twin) => twin.own_helper(group),
             Look::Own { .. } => self.helper?(group),
+        }
+    }
+
+    /// Its stream twin's answer; an agent of its own locks none.
+    fn worktree_lock(&self, reason: &str) -> Option<WorktreeLock> {
+        match &self.look {
+            Look::Twin(twin) => twin.worktree_lock(reason),
+            Look::Own { .. } => None,
         }
     }
 

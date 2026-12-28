@@ -275,6 +275,14 @@ pub enum Tools {
     File(PathBuf),
 }
 
+/// Who locked a git worktree, as an agent's own reason says (`Provider::worktree_lock`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WorktreeLock {
+    pub pid: u32,
+    /// The conversation itself moved there; else only a helper of its own works there.
+    pub moved: bool,
+}
+
 pub trait Provider: Sync {
     fn info(&self) -> &'static ProviderInfo;
     /// The full command line, program first.
@@ -483,6 +491,10 @@ pub trait Provider: Sync {
     /// The name of the helper of the agent's own that a process and everything under it are, when they are nothing else
     /// (`group`: their command lines, the top one's first; M11bl): such a helper never keeps a quiet tab awake. Default: none.
     fn own_helper(&self, _group: &[&str]) -> Option<&'static str> {
+        None
+    }
+    /// The process a git worktree's lock names, when `reason` is how this agent locks one (M11bm). Default: none.
+    fn worktree_lock(&self, _reason: &str) -> Option<WorktreeLock> {
         None
     }
     /// What it can do to go back in a conversation (batch 3, chore 2). Default: nothing.

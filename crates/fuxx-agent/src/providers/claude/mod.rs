@@ -28,6 +28,7 @@ mod sessions;
 mod shell_words;
 mod shells;
 mod tasks;
+mod worktree_lock;
 
 pub struct Claude;
 pub static CLAUDE: Claude = Claude;
@@ -319,6 +320,10 @@ impl Provider for Claude {
 
     fn own_helper(&self, group: &[&str]) -> Option<&'static str> {
         helpers::own_helper(group)
+    }
+
+    fn worktree_lock(&self, reason: &str) -> Option<WorktreeLock> {
+        worktree_lock::read(reason)
     }
 
     /// Its background shells on the native path: the same reader as its stream's (M11bj).
