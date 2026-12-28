@@ -1,31 +1,63 @@
 //! The shells tab and its popover (chore 16, note 93): `▣ 1/3` beside the plan tab, and over
 //! the chat each background shell with its time, command, last output line and ■. The state
-//! is `agent_shells`; the last lines are read off the UI thread while the popover is open.
+//! is `agent_shells`; the last lines are read off the UI thread while the popover is open. A click on a row opens its
+//! output in place (M11bl: `detail`); under the shells, what else the last turn left running (`row`).
 
 use fuxx_ui::theme::ActiveTheme;
 use std::time::{Duration, Instant};
 
 use gpui::{
-    AnyElement, AppContext, Context, FontWeight, InteractiveElement, IntoElement, MouseButton,
-    ParentElement, StatefulInteractiveElement, Styled, div, prelude::FluentBuilder, px,
+    AnyElement, AppContext, Context, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled, div, px,
 };
 
-use super::popover::{self, Mark};
+use super::popover;
 use super::{AgentTab, AgentTabEvent, BLACK, Colors, MARK};
 use crate::agent_box::BoxMenu;
 use crate::agent_box::menus::MenuPlace;
-use fuxx_agent::agent_shells::{Shell, Tone, banner_words, last_line, read_tail};
+use fuxx_agent::agent_shells::{
+    DETAIL_BYTES, FileEnd, Shell, TAIL_BYTES, Tone, banner_words, last_line, read_end,
+};
 use fuxx_agent::providers::{Action, ShellEnd};
 use fuxx_term::status::Status;
 use fuxx_ui::marks::mark_view::MarkView;
-use fuxx_ui::theme::hsla;
-use fuxx_ui::typeface::Typeface;
+
+mod detail;
+mod row;
 
 /// The popover's width (a row carries a command and an output line).
 pub(crate) const SHELLS_WIDTH: f32 = 400.0;
 
 /// How often the open popover reads its shells' last lines.
 const POLL_EVERY: Duration = Duration::from_secs(1);
+
+/// The most of the window's height the popover takes, and what its header and footer take of that.
+const MOST_OF_WINDOW: f32 = 0.6;
+const HEAD_AND_FOOT: f32 = 64.0;
+
+/// The popover's own state: which row is open, and what its shell wrote.
+#[derive(Default)]
+pub(crate) struct ShellsOpen {
+    /// The shell whose output shows, one at a time; forgotten when the popover opens again.
+    open: Option<String>,
+    /// The end of its file, as last read (none: not yet, or it has none).
+    end: Option<FileEnd>,
+    /// The window's height, as last drawn (the popover hangs where the window isn't at hand).
+    pub(crate) window_h: f32,
+}
+
+impl ShellsOpen {
+    /// A click on shell `id`'s row: it opens (another one closes), or closes.
+    fn click(&mut self, id: &str) {
+        self.open = (self.open.as_deref() != Some(id)).then(|| id.to_string());
+        self.end = None;
+    }
+
+    /// How high the rows get before they scroll.
+    fn list_max(&self) -> f32 {
+        (self.window_h * MOST_OF_WINDOW - HEAD_AND_FOOT).max(3.0 * popover::ROW_H)
+    }
+}
 
 impl AgentTab {
     /// The shells tab's pill (`▣ 1/3`): peach while one runs, its green icon alone once all are
@@ -67,7 +99,7 @@ impl AgentTab {
     pub(crate) fn shells_running(&self) -> bool {
         self.conversation
             .shells()
-            .rows(Instant::now())
+            .rows(Instant::now(), None)
             .iter()
             .any(|s| s.running())
     }
@@ -112,49 +144,51 @@ impl AgentTab {
             self.close_menu(cx);
         } else if self.shells_pill().is_some() {
             self.conversation.shells_mut().seen();
+            self.shells_open.open = None;
             self.open_menu(BoxMenu::Shells, cx);
             self.poll_shell_lines(cx);
             self.read_leftovers(cx);
         }
     }
 
-    /// While the popover is open, each `POLL_EVERY`: the shown rows' output files' ends read on
-    /// the background executor, their last lines kept (a file that can't be read keeps the line
-    /// it had).
+    /// While the popover is open, each `POLL_EVERY`: the shown rows' output files' ends read on the background
+    /// executor, their last lines kept (a file that can't be read keeps the line it had), and more of the open row's
+    /// (M11bl).
     fn poll_shell_lines(&mut self, cx: &mut Context<Self>) {
         self.shell_poll = Some(cx.spawn(async move |this, cx| {
             loop {
-                let files = this
+                let wanted = this
                     .update(cx, |this, _| {
+                        let shells = this.conversation.shells();
+                        let open = this
+                            .shells_open
+                            .open
+                            .as_deref()
+                            .and_then(|id| shells.get(id));
+                        let open = open.and_then(|s| Some((s.id.clone(), s.output.clone()?)));
                         matches!(this.menu, Some(BoxMenu::Shells))
-                            .then(|| this.conversation.shells().row_files(Instant::now()))
+                            .then(|| (shells.row_files(Instant::now()), open))
                     })
                     .ok()
                     .flatten();
-                let Some(files) = files else {
+                let Some((files, open)) = wanted else {
                     break;
                 };
-                let lines: Vec<(String, String)> = cx
+                let last = |path: &std::path::Path| match read_end(path, TAIL_BYTES) {
+                    FileEnd::Text(tail) => last_line(&tail),
+                    FileEnd::Gone | FileEnd::Empty => None,
+                };
+                let (lines, end) = cx
                     .background_spawn(async move {
-                        files
+                        let lines: Vec<(String, String)> = files
                             .into_iter()
-                            .filter_map(|(id, path)| Some((id, last_line(&read_tail(&path)?)?)))
-                            .collect()
+                            .filter_map(|(id, path)| Some((id, last(&path)?)))
+                            .collect();
+                        let end = open.map(|(id, path)| (id, read_end(&path, DETAIL_BYTES)));
+                        (lines, end)
                     })
                     .await;
-                let kept = this.update(cx, |this, cx| {
-                    let shells = this.conversation.shells_mut();
-                    let mut changed = false;
-                    for (id, line) in lines {
-                        if shells.get(&id).and_then(|s| s.last_line.as_deref()) != Some(&line) {
-                            shells.set_last_line(&id, Some(line));
-                            changed = true;
-                        }
-                    }
-                    if changed {
-                        cx.notify();
-                    }
-                });
+                let kept = this.update(cx, |this, cx| this.keep_read(lines, end, cx));
                 if kept.is_err() {
                     break;
                 }
@@ -163,13 +197,48 @@ impl AgentTab {
         }));
     }
 
+    /// What one poll read: each row's last line, and the open row's end (`end`: whose).
+    fn keep_read(
+        &mut self,
+        lines: Vec<(String, String)>,
+        end: Option<(String, FileEnd)>,
+        cx: &mut Context<Self>,
+    ) {
+        let shells = self.conversation.shells_mut();
+        // A leftover's time turns too (a shell's does by the tab's own ticker).
+        let mut changed = !self.leftovers.rows().is_empty();
+        for (id, line) in lines {
+            if shells.get(&id).and_then(|s| s.last_line.as_deref()) != Some(&line) {
+                shells.set_last_line(&id, Some(line));
+                changed = true;
+            }
+        }
+        if let Some((id, end)) = end
+            && self.shells_open.open == Some(id)
+            && self.shells_open.end.as_ref() != Some(&end)
+        {
+            self.shells_open.end = Some(end);
+            changed = true;
+        }
+        if changed {
+            cx.notify();
+        }
+    }
+
+    /// A row's click: its output opens under it, or closes; read now, then each `POLL_EVERY`.
+    fn click_shell(&mut self, id: &str, cx: &mut Context<Self>) {
+        self.shells_open.click(id);
+        self.poll_shell_lines(cx);
+        cx.notify();
+    }
+
     /// ■ on shell `id`: the agent stops it (its end comes as any other).
     pub(crate) fn stop_shell(&mut self, id: &str, cx: &mut Context<Self>) {
         self.write(&Action::StopShell { id: id.to_string() });
         cx.notify();
     }
 
-    /// A row's click: its output file in a file tab (which follows the file as it grows).
+    /// Open full log: its output file in a file tab (which follows the file as it grows).
     fn open_shell_output(&mut self, id: &str, cx: &mut Context<Self>) {
         let Some(path) = self
             .conversation
@@ -188,7 +257,7 @@ impl AgentTab {
         let running: Vec<String> = self
             .conversation
             .shells()
-            .rows(Instant::now())
+            .rows(Instant::now(), None)
             .iter()
             .filter(|s| s.running())
             .map(|s| s.id.clone())
@@ -203,27 +272,36 @@ impl AgentTab {
     }
 
     /// The popover (pointing at the tab, as the plan's), in the popovers' one look (chore 36):
-    /// "Shells" and "1 of 3 done · 2 running", a row per shell, and "Click a shell to follow
-    /// its output".
+    /// "Shells" and "1 of 3 done · 2 running", a row per shell, "Also running" and what else the last turn left
+    /// (M11bl), and "Click a row to see its output".
     pub(crate) fn shells_popover(&self, c: &Colors, cx: &mut Context<Self>) -> AnyElement {
         let ui = cx.theme().ui();
         let now = Instant::now();
         let shells = self.conversation.shells();
-        let rows: Vec<AnyElement> = shells
-            .rows(now)
+        let mut rows: Vec<AnyElement> = shells
+            .rows(now, self.shells_open.open.as_deref())
             .into_iter()
             .enumerate()
             .map(|(i, shell)| self.shell_row(i, shell, now, c, cx))
             .collect();
-        let mut content = vec![
-            popover::header("Shells", Some(popover::count(shells.header())), &ui)
-                .into_any_element(),
-        ];
+        let clickable = !rows.is_empty();
+        rows.extend(self.also_running(now, cx));
         if rows.is_empty() {
-            content.push(popover::quiet("All finished", &ui).into_any_element());
+            rows.push(popover::quiet("All finished", &ui).into_any_element());
         }
-        content.extend(rows);
-        content.push(popover::quiet("Click a shell to follow its output", &ui).into_any_element());
+        let count = (!shells.is_empty()).then(|| popover::count(shells.header()));
+        let list = div()
+            .id("shell-rows")
+            .max_h(px(self.shells_open.list_max()))
+            .overflow_y_scroll()
+            .children(rows);
+        let mut content = vec![
+            popover::header("Shells", count, &ui).into_any_element(),
+            list.into_any_element(),
+        ];
+        if clickable {
+            content.push(popover::quiet("Click a row to see its output", &ui).into_any_element());
+        }
         // Hung inside the corner tab's edge (`corner_tabs`): out by that edge to the box's.
         self.popover_frame(
             "shells-popover",
@@ -233,109 +311,8 @@ impl AgentTab {
             cx,
         )
     }
-
-    /// One shell's row: its mark, description and time, ■ while it runs; under them its
-    /// command and its last output line. Finished, it dims.
-    fn shell_row(
-        &self,
-        i: usize,
-        shell: &Shell,
-        now: Instant,
-        c: &Colors,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let ui = cx.theme().ui();
-        let mono = Typeface::get(cx).font.family.clone();
-        let running = shell.running();
-        let (title_ink, dim) = if running {
-            (ui.text, ui.text_dim)
-        } else {
-            (ui.text_dim, ui.text_dim)
-        };
-        let mark = match (shell.ended, self.shell_marks.get(&shell.id)) {
-            (None, Some(arc)) => arc.clone().into_any_element(),
-            (None, None) => popover::mark(Mark::Building, c, &ui),
-            (Some((ShellEnd::Done, _)), _) => popover::mark(Mark::Done, c, &ui),
-            (Some((ShellEnd::Failed, _)), _) => popover::mark(Mark::Failed, c, &ui),
-            (Some((ShellEnd::Stopped, _)), _) => popover::mark(Mark::Stopped, c, &ui),
-        };
-        let small = |text: String| {
-            popover::mono(text, dim, mono.clone())
-                .pl(px(popover::PAD_X + popover::INDENT))
-                .pr(px(popover::PAD_X))
-                .text_size(px(11.))
-        };
-        let id = shell.id.clone();
-        // ■ only where the agent can stop it (M11bj: a shell only the turn-end rule knows has none).
-        let stop = (running && shell.stop).then(|| {
-            let id = id.clone();
-            let el = div()
-                .id(("shell-stop", i))
-                .flex_none()
-                .size(px(18.))
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded(px(4.))
-                .cursor_pointer()
-                .hover(move |s| s.bg(hsla(ui.row_hover)))
-                .child(div().size(px(8.)).rounded(px(1.5)).bg(hsla(ui.text_dim)))
-                .tooltip(|_, cx| {
-                    cx.new(|_| fuxx_ui::components::tip::Tip("Stop this shell".into()))
-                        .into()
-                })
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(move |this, _, _, cx| {
-                        cx.stop_propagation();
-                        this.stop_shell(&id, cx);
-                    }),
-                );
-            if i == 0 {
-                self.marked("shell-stop", el).into_any_element()
-            } else {
-                el.into_any_element()
-            }
-        });
-        let openable = shell.output.is_some();
-        // Two lines under the first (its command, its last output line): the row's own height.
-        let row = div()
-            .id(("shell-row", i))
-            .flex()
-            .flex_col()
-            .gap(px(2.))
-            .py(px(5.))
-            .rounded(px(6.))
-            .when(openable, |d| {
-                d.cursor_pointer()
-                    .hover(move |s| s.bg(hsla(ui.row_hover)))
-                    .on_mouse_down(
-                        MouseButton::Left,
-                        cx.listener(move |this, _, _, cx| {
-                            cx.stop_propagation();
-                            this.open_shell_output(&id, cx);
-                        }),
-                    )
-            })
-            .child(
-                popover::line()
-                    .child(popover::mark_cell(mark))
-                    .child(
-                        popover::title(shell.description.clone(), title_ink)
-                            .font_weight(FontWeight::MEDIUM),
-                    )
-                    .child(popover::tail(
-                        fuxx_agent::agent_lanes::clock(shell.elapsed(now)),
-                        dim,
-                    ))
-                    .children(stop),
-            )
-            .child(small(shell.command.clone()))
-            .children(shell.last_line.clone().map(small));
-        if i == 0 {
-            self.marked("shell-row", row).into_any_element()
-        } else {
-            row.into_any_element()
-        }
-    }
 }
+
+#[cfg(test)]
+#[path = "detail_tests.rs"]
+mod tests;

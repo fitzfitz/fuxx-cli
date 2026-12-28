@@ -2,23 +2,24 @@
 //! and the chat's "running in the background" row read. Pure and GPUI-free; the tab and the
 //! popover are `agent_shells_view`.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use crate::providers::ShellEnd;
 
+mod detail;
 mod live;
+#[cfg(test)]
+use detail::LINE_MAX;
+pub use detail::{
+    DETAIL_BYTES, DETAIL_LINES, Detail, FileEnd, TAIL_BYTES, detail, detail_words, last_line,
+    last_lines, read_end,
+};
 pub use live::START_WAIT;
 
 /// A finished shell's row leaves the popover this long after it ended (the tab still counts it
 /// until your next message).
 pub const DROP_AFTER: Duration = Duration::from_secs(120);
-
-/// How much of an output file's end is read for its last line.
-pub const TAIL_BYTES: u64 = 4096;
-
-/// The longest last line a row keeps, in characters (the row truncates it to its width).
-const LINE_MAX: usize = 200;
 
 /// One background shell.
 #[derive(Clone, Debug, PartialEq)]
@@ -157,13 +158,14 @@ impl Shells {
         self.failure_unseen = false;
     }
 
-    /// The popover's rows: the running ones, then the finished ones under `DROP_AFTER`, each in
-    /// start order.
-    pub fn rows(&self, now: Instant) -> Vec<&Shell> {
+    /// The popover's rows: the running ones, then the finished ones under `DROP_AFTER` and the one whose output is
+    /// `open` however long ago it ended (M11bl), each in start order.
+    pub fn rows(&self, now: Instant, open: Option<&str>) -> Vec<&Shell> {
         let running = self.list.iter().filter(|s| s.running());
         let recent = self.list.iter().filter(|s| {
-            s.ended
-                .is_some_and(|(_, at)| now.saturating_duration_since(at) < DROP_AFTER)
+            s.ended.is_some_and(|(_, at)| {
+                now.saturating_duration_since(at) < DROP_AFTER || open == Some(s.id.as_str())
+            })
         });
         running.chain(recent).collect()
     }
@@ -222,7 +224,7 @@ impl Shells {
 
     /// The rows' output files, to read their last lines from.
     pub fn row_files(&self, now: Instant) -> Vec<(String, PathBuf)> {
-        self.rows(now)
+        self.rows(now, None)
             .into_iter()
             .filter_map(|s| Some((s.id.clone(), s.output.clone()?)))
             .collect()
@@ -266,49 +268,6 @@ pub fn banner_words(shell: &Shell) -> String {
         None => "running".to_string(),
     };
     format!("{} \u{b7} {how}", shell.description)
-}
-
-/// An output's last line from its file's end: the last line with words, after any `\r`
-/// rewrite (a progress bar) and without terminal colours.
-pub fn last_line(tail: &str) -> Option<String> {
-    tail.lines().rev().find_map(|line| {
-        let shown = line.rsplit('\r').next().unwrap_or(line);
-        let plain = strip_colours(shown);
-        let words = plain.trim();
-        (!words.is_empty()).then(|| words.chars().take(LINE_MAX).collect())
-    })
-}
-
-/// `text` without its terminal escape sequences (`ESC [ … letter`, and a lone `ESC x`).
-fn strip_colours(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut chars = text.chars();
-    while let Some(c) = chars.next() {
-        if c != '\u{1b}' {
-            out.push(c);
-            continue;
-        }
-        if chars.next() == Some('[') {
-            for c in chars.by_ref() {
-                if c.is_ascii_alphabetic() || c == '~' {
-                    break;
-                }
-            }
-        }
-    }
-    out
-}
-
-/// The last `TAIL_BYTES` of file `path` (blocking: run it off the UI thread).
-pub fn read_tail(path: &Path) -> Option<String> {
-    use std::io::{Read, Seek, SeekFrom};
-    let mut file = std::fs::File::open(path).ok()?;
-    let len = file.metadata().ok()?.len();
-    file.seek(SeekFrom::Start(len.saturating_sub(TAIL_BYTES)))
-        .ok()?;
-    let mut bytes = Vec::new();
-    file.take(TAIL_BYTES).read_to_end(&mut bytes).ok()?;
-    Some(String::from_utf8_lossy(&bytes).into_owned())
 }
 
 #[cfg(test)]

@@ -79,8 +79,11 @@ fn finished_rows_drop_off_after_two_minutes() {
     let mut s = three(t0);
     s.end("a", ShellEnd::Done, None, t0 + Duration::from_secs(10));
     let ids = |rows: Vec<&Shell>| rows.iter().map(|r| r.id.clone()).collect::<Vec<_>>();
-    assert_eq!(ids(s.rows(t0 + Duration::from_secs(20))), ["b", "c", "a"]);
-    assert_eq!(ids(s.rows(t0 + Duration::from_secs(131))), ["b", "c"]);
+    assert_eq!(
+        ids(s.rows(t0 + Duration::from_secs(20), None)),
+        ["b", "c", "a"]
+    );
+    assert_eq!(ids(s.rows(t0 + Duration::from_secs(131), None)), ["b", "c"]);
     assert_eq!(s.counts(), (1, 3), "the tab still counts it");
     assert_eq!(s.row_files(t0 + Duration::from_secs(131)).len(), 2);
 }
@@ -175,10 +178,12 @@ fn read_tail_reads_the_files_end() {
     let mut text = "old line\n".repeat(1000);
     text.push_str("step 3\n");
     std::fs::write(&path, &text).unwrap();
-    let tail = read_tail(&path).unwrap();
+    let FileEnd::Text(tail) = read_end(&path, TAIL_BYTES) else {
+        panic!("it has words");
+    };
     assert!(tail.len() <= TAIL_BYTES as usize);
     assert_eq!(last_line(&tail).as_deref(), Some("step 3"));
-    assert!(read_tail(&dir.join("none")).is_none());
+    assert_eq!(read_end(&dir.join("none"), TAIL_BYTES), FileEnd::Gone);
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -266,10 +271,10 @@ fn a_listed_task_without_a_start_shows_after_two_seconds() {
     s.live(listed(&[("b2", "Watch CI")]), t0);
     assert!(s.waits());
     assert!(!s.promote(t0 + second));
-    assert!(s.rows(t0 + second).is_empty());
+    assert!(s.rows(t0 + second, None).is_empty());
     assert!(s.promote(t0 + START_WAIT));
     assert!(!s.waits());
-    let rows = s.rows(t0 + START_WAIT);
+    let rows = s.rows(t0 + START_WAIT, None);
     let said: Vec<_> = rows
         .iter()
         .map(|r| (r.description.as_str(), r.command.as_str(), r.stop))
@@ -302,7 +307,7 @@ fn its_start_then_fills_the_row_in() {
     s.live(listed(&[("b2", "Watch CI")]), t0);
     s.promote(t0 + START_WAIT);
     s.start(shell("b2", t0 + START_WAIT));
-    let rows = s.rows(t0 + START_WAIT);
+    let rows = s.rows(t0 + START_WAIT, None);
     assert_eq!(rows.len(), 1);
     assert_eq!(
         (rows[0].command.as_str(), rows[0].started),
@@ -335,4 +340,17 @@ fn a_shell_told_again_keeps_its_time_and_last_line() {
     s.end("b1", ShellEnd::Done, None, t0);
     s.start(shell("b1", t0));
     assert_eq!(s.counts(), (1, 1));
+}
+
+#[test]
+fn an_open_row_stays_after_two_minutes() {
+    let t0 = Instant::now();
+    let mut s = three(t0);
+    s.end("a", ShellEnd::Done, None, t0);
+    s.end("b", ShellEnd::Done, None, t0);
+    let later = t0 + DROP_AFTER + Duration::from_secs(60);
+    let ids = |open| -> Vec<String> { s.rows(later, open).iter().map(|r| r.id.clone()).collect() };
+    assert_eq!(ids(None), ["c"]);
+    assert_eq!(ids(Some("a")), ["c", "a"]);
+    assert_eq!(ids(Some("c")), ["c"], "a running one once");
 }

@@ -21,7 +21,8 @@ fn the_five_popovers_share_one_look() {
     let plan = &plan[..plan.find("\n    }\n").expect("its end")];
     for (name, text) in [
         ("agent_subagents_view.rs", include_str!("subagents_view.rs")),
-        ("agent_shells_view.rs", include_str!("shells_view/mod.rs")),
+        ("shells_view/mod.rs", include_str!("shells_view/mod.rs")),
+        ("shells_view/row.rs", include_str!("shells_view/row.rs")),
         ("agent_ledger_view.rs", include_str!("ledger_view.rs")),
         ("plan_popover", plan),
     ] {

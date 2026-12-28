@@ -1766,8 +1766,9 @@ pub struct AgentTab {
     shell_poll: Option<Task<()>>,
     /// The watch on shells known only by their process (M11bj: Gemini's).
     pid_watch: Option<Task<()>>,
-    /// What its last turn left running (M11bl).
+    /// What its last turn left running, and the shells popover's open row (M11bl).
     leftovers: leftovers::Leftovers,
+    shells_open: shells_view::ShellsOpen,
     /// A resumed conversation's state for its first translator (M11bj: `Provider::resume_state`).
     resume_carry: Option<fuxx_agent::providers::Carry>,
     thinking_mark: Entity<MarkView>,
@@ -2683,6 +2684,7 @@ impl AgentTab {
             shell_poll: None,
             pid_watch: None,
             leftovers: Default::default(),
+            shells_open: Default::default(),
             resume_carry: None,
             thinking_mark,
             checks_mark: None,
@@ -3713,7 +3715,7 @@ impl AgentTab {
         let shell_calls = self
             .conversation
             .shells()
-            .rows(Instant::now())
+            .rows(Instant::now(), None)
             .into_iter()
             .filter(|s| s.running())
             .map(|s| s.call.clone());
@@ -3987,7 +3989,7 @@ impl AgentTab {
                         // A background shell's Bash row turns its time too (chore 16).
                         let shells: Vec<usize> = c
                             .shells()
-                            .rows(Instant::now())
+                            .rows(Instant::now(), None)
                             .into_iter()
                             .filter(|s| s.running())
                             .filter_map(|s| c.tool_index(&s.call))
@@ -6925,6 +6927,7 @@ impl Render for AgentTab {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.refresh_plan(cx);
         self.refresh_ledger_facts(cx);
+        self.shells_open.window_h = f32::from(window.viewport_size().height);
         self.plan_frame.set(self.plan_frame.get() + 1);
         let theme = *cx.theme();
         let mono = Typeface::get(cx).font.family.clone();

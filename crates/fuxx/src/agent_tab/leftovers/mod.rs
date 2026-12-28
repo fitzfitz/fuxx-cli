@@ -76,10 +76,6 @@ impl Leftovers {
     }
 
     /// The agent's own helpers that run: never counted.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "the popover lists them: M11bl Task 5")
-    )]
     pub(crate) fn helpers(&self) -> &[&'static str] {
         &self.helpers
     }
@@ -179,6 +175,10 @@ impl AgentTab {
 
     /// Read what this tab's agent left running, now and for as long as there is something to tell.
     pub(crate) fn read_leftovers(&mut self, cx: &mut Context<Self>) {
+        // A scene says what runs itself: this Mac's own processes aren't its agent's.
+        if cfg!(feature = "ui-shots") {
+            return;
+        }
         read::watch(cx.weak_entity(), cx);
     }
 

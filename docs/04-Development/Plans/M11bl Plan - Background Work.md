@@ -235,8 +235,8 @@ fn an_asleep_or_ended_tab_says_nothing_runs()
   `fn detail(shell: &Shell, end: Option<&FileEnd>) -> Detail`, `fn detail_words(d: &Detail, agent: &str) -> Option<String>`;
   `Shells::rows(&self, now: Instant, open: Option<&str>)` keeps the open row past `DROP_AFTER`.
 
-- [ ] **Step 1: Move** `shells_view.rs` into the folder, gate, commit `refactor: the shells popover is a folder (M11bl)`
-- [ ] **Step 2: Write the failing tests.**
+- [x] **Step 1: Move** `shells_view.rs` into the folder, gate, commit `refactor: the shells popover is a folder (M11bl)`
+- [x] **Step 2: Write the failing tests.**
 
 ```rust
 fn a_huge_or_broken_log_reads_only_its_end()
@@ -251,20 +251,20 @@ fn each_silence_has_its_words()
 fn an_open_row_stays_after_two_minutes()
 ```
 
-- [ ] **Step 3: Run them.** `cargo test -p fuxx-agent agent_shells` → FAIL.
-- [ ] **Step 4: Implement the model** → PASS.
-- [ ] **Step 5: The popover.** A click opens or closes the row in place (`AgentTab::shell_open: Option<String>`, one at a
+- [x] **Step 3: Run them.** `cargo test -p fuxx-agent agent_shells` → FAIL.
+- [x] **Step 4: Implement the model** → PASS.
+- [x] **Step 5: The popover.** A click opens or closes the row in place (`AgentTab::shell_open: Option<String>`, one at a
   time; closing the popover forgets it). The 1-second poll also reads the open row's `read_end`, and redraws while a time
   shown is running. The command wraps to 4 lines, the output box is mono. **Open full log** (only with `FileEnd::Text`)
   does what a row's click did. **Also running** lists the leftovers while no listed shell runs, then each helper dimmed
   with `Claude's own, doesn't keep this tab awake`; neither has ■. Height at most 60% of the window, then it scrolls. The
   footer's new words.
-- [ ] **Step 6: Scenes** in `ui_shots/agent_shells.rs`, both themes: `agent-shells-detail` (10 lines and Open full log),
+- [x] **Step 6: Scenes** in `ui_shots/agent_shells.rs`, both themes: `agent-shells-detail` (10 lines and Open full log),
   `agent-shells-detail-empty`, `agent-shells-detail-gone` (the agent ended with the row open), `agent-shells-also-running`
   (a leftover and the git monitor), `sidebar-still-running`. `agent-shells-popover` changes only in its footer.
-- [ ] **Step 7: Run the changed scenes** with `scripts/ui-shots.sh agent-shells` and `… sidebar-still-running`; look at
+- [x] **Step 7: Run the changed scenes** with `scripts/ui-shots.sh agent-shells` and `… sidebar-still-running`; look at
   each picture against the spec's sketch.
-- [ ] **Step 8: Gate, commit** `feat: a click on a shell shows its output in the popover (M11bl)`
+- [x] **Step 8: Gate, commit** `feat: a click on a shell shows its output in the popover (M11bl)`
 
 ### Task 6: The real app, the review, the docs
 

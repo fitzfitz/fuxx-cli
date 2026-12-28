@@ -42,6 +42,6 @@ their sessions are deleted.
 - [x] Task 2 — the list matches what runs
 - [x] Task 3 — what a turn left behind
 - [x] Task 4 — the words
-- [ ] Task 5 — the details in the popover
+- [x] Task 5 — the details in the popover
 - [ ] Task 6 — the real app, the review, the docs
 - [ ] Your check on the real Mac
