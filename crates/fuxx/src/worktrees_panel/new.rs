@@ -46,12 +46,16 @@ pub(super) struct NameBox {
 pub(super) struct Form {
     /// The project it is for (`Known::home`).
     pub project: PathBuf,
+    /// Its main folder, where git is asked: its home may be git's own folder, elsewhere.
+    pub main: PathBuf,
     /// The name as typed so far.
     pub name: String,
     /// None in the tests.
     pub input: Option<NameBox>,
     /// The branches and the files to copy; none: not read yet.
     pub offer: Option<Offer>,
+    /// git gave no answer about them.
+    pub unread: bool,
     /// The one of `Offer::starts` it starts from.
     pub from: usize,
     /// What you chose to open; none: as it comes (`first_choice`).
@@ -65,12 +69,14 @@ pub(super) struct Form {
 }
 
 impl Form {
-    pub(super) fn new(project: PathBuf) -> Form {
+    pub(super) fn new(project: PathBuf, main: PathBuf) -> Form {
         Form {
             project,
+            main,
             name: String::new(),
             input: None,
             offer: None,
+            unread: false,
             from: 0,
             picked: None,
             menu: None,
@@ -79,9 +85,37 @@ impl Form {
         }
     }
 
-    /// Whether Create can be clicked.
+    /// Whether Create has all it needs, if only to read again.
     pub(super) fn ready(&self) -> bool {
-        !self.making && !self.name.is_empty() && self.offer.is_some()
+        let read = self.offer.is_some() || self.unread;
+        !self.making && !self.name.is_empty() && read
+    }
+
+    /// `name` is typed: what was said is about another one. Whether it is new.
+    pub(super) fn typed(&mut self, name: String) -> bool {
+        if self.name == name {
+            return false;
+        }
+        self.name = name;
+        self.said = None;
+        true
+    }
+
+    /// What it offers came; none: git gave no answer.
+    pub(super) fn offered(&mut self, offer: Option<Offer>) {
+        self.unread = offer.is_none();
+        self.offer = offer;
+    }
+
+    /// Create, where git gave no answer: whether to ask it again.
+    pub(super) fn reads_again(&mut self) -> bool {
+        std::mem::take(&mut self.unread)
+    }
+
+    /// What went wrong, in words.
+    pub(super) fn says(&self) -> Option<&str> {
+        let said = self.said.as_ref().map(|(line, _)| line.as_str());
+        said.or(self.unread.then_some("git gave no answer"))
     }
 
     /// What it opens as it stands; `last`: the agent used last.
@@ -98,23 +132,31 @@ impl Form {
 }
 
 impl WorktreesPanel {
-    /// The project a new worktree would go in; none: not listed yet, or it has no main folder (bare).
+    /// The main folder a new worktree would go in; none: not listed yet, or there is none (bare).
     pub(super) fn makes_in(&self) -> Option<&Path> {
-        let known = self.known.as_ref()?;
-        let main = known.listed.iter().any(|l| l.main);
-        main.then_some(known.home.as_path())
+        let main = self.listed().find(|l| l.main)?;
+        Some(&main.path)
     }
 
-    /// The form, where the project it is for is the one shown.
+    /// The form of the project shown.
     pub(super) fn form_shown(&self) -> Option<&Form> {
-        let form = self.form.as_ref()?;
-        (Some(&form.project) == self.project.as_ref()).then_some(form)
+        let project = self.project.as_ref()?;
+        self.forms.iter().find(|f| f.project == *project)
     }
 
-    /// The project shown is left: its form goes, but one git is at stays for the answer.
-    pub(super) fn leave_form(&mut self) {
-        let left = self.project.as_ref();
-        self.form = (self.form.take()).filter(|f| f.making || Some(&f.project) != left);
+    pub(super) fn form_shown_mut(&mut self) -> Option<&mut Form> {
+        let project = self.project.clone()?;
+        self.form_of(&project)
+    }
+
+    pub(super) fn form_of(&mut self, project: &Path) -> Option<&mut Form> {
+        self.forms.iter_mut().find(|f| f.project == project)
+    }
+
+    /// The form of the project shown goes.
+    pub(super) fn close_form(&mut self) {
+        let shown = self.project.as_ref();
+        self.forms.retain(|f| Some(&f.project) != shown);
     }
 }
 
@@ -177,13 +219,16 @@ pub(super) fn words(no: &NotMade, name: &str) -> Said {
             "{} couldn't be copied: {why}. Nothing was made.",
             file.display()
         )),
-        NotMade::Left { path, why } => Said::Form {
-            line: format!(
-                "{why}\nNot all of it could be taken back. What is left is in {}.",
-                path.display()
-            ),
-            left: Some(path.clone()),
-        },
+        NotMade::Left { path, why } => {
+            let rest = path.as_ref().map_or_else(
+                || format!(": branch {name} is still there."),
+                |path| format!(". What is left is in {}.", path.display()),
+            );
+            Said::Form {
+                line: format!("{why}\nNot all of it could be taken back{rest}"),
+                left: path.clone(),
+            }
+        }
     }
 }
 

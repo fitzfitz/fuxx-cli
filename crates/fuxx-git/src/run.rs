@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
-use fuxx_base::proc::{Ran, run_capped_bytes, run_capped_outcome, run_capped_streams};
+use fuxx_base::proc::{Ran, RunOptions, run, run_capped_bytes, run_capped_outcome};
 
 /// How long git may take before it is killed (and the branch left unknown).
 pub const GIT_CAP: Duration = Duration::from_secs(2);
@@ -121,6 +121,8 @@ fn git_command(git: &Path, dir: &Path, args: &[&str]) -> Command {
 pub const SWITCH_CAP: Duration = Duration::from_secs(120);
 /// How long a `fetch` may take (the network).
 pub const FETCH_CAP: Duration = Duration::from_secs(30);
+/// How long git's output may stay open once git has ended (`run_git_hooked`).
+const HOOK_GRACE: Duration = Duration::from_secs(1);
 
 /// `git -C dir args…` for a command that changes things (`switch`, `fetch`): like `run_git`
 /// (own session, no terminal, never prompts) but without `GIT_OPTIONAL_LOCKS=0` (it writes),
@@ -152,6 +154,37 @@ pub(crate) fn run_git_checked_all(
     cap: Duration,
     env: &[(&str, &str)],
 ) -> Result<String, String> {
+    let opts = RunOptions {
+        capture_stderr: true,
+        ..RunOptions::git(cap)
+    };
+    checked(git, dir, args, &opts, env)
+}
+
+/// `run_git_checked_all` for a command whose hook may leave something running (a watcher, a daemon), which then holds
+/// git's output open: that isn't waited for.
+pub(crate) fn run_git_hooked(
+    git: &Path,
+    dir: &Path,
+    args: &[&str],
+    cap: Duration,
+) -> Result<String, String> {
+    let opts = RunOptions {
+        capture_stderr: true,
+        output_grace: Some(HOOK_GRACE),
+        so_far: true,
+        ..RunOptions::git(cap)
+    };
+    checked(git, dir, args, &opts, &[])
+}
+
+fn checked(
+    git: &Path,
+    dir: &Path,
+    args: &[&str],
+    opts: &RunOptions,
+    env: &[(&str, &str)],
+) -> Result<String, String> {
     let mut command = Command::new(git);
     command
         .arg("-C")
@@ -161,7 +194,7 @@ pub(crate) fn run_git_checked_all(
         // English messages: callers match on git's words ("couldn't find remote ref").
         .env("LC_ALL", "C")
         .envs(env.iter().copied());
-    match run_capped_streams(command, None, cap, true) {
+    match run(command, None, opts) {
         Ran::Exited(Some(0), (out, _)) => {
             String::from_utf8(out).map_err(|_| "git could not run".to_string())
         }

@@ -186,5 +186,12 @@ fn a_helper_left_running_holds_nothing_up() {
     let started = std::time::Instant::now();
     let ran = run(sh("printf hi; sleep 6 & exit 3"), None, &opts);
     assert_eq!(ran, Ran::Failed, "what it printed couldn't be read");
+    // Where that will do: how it ended, and what it said by then.
+    let opts = RunOptions {
+        so_far: true,
+        ..opts
+    };
+    let ran = run(sh("printf hi; echo no >&2; sleep 6 & exit 3"), None, &opts);
+    assert_eq!(ran, Ran::Exited(Some(3), (b"hi".into(), b"no\n".into())));
     assert!(started.elapsed() < Duration::from_secs(5));
 }

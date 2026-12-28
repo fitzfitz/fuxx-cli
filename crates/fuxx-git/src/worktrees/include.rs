@@ -8,7 +8,7 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::run::run_git;
+use crate::run::{SWITCH_CAP, run_git_checked};
 use crate::status::ignored;
 
 /// The list's name, in the project's main folder.
@@ -49,7 +49,8 @@ fn listed(git: &Path, main: &Path, folders: bool) -> Option<Vec<PathBuf>> {
     if folders {
         args.push("--directory");
     }
-    let out = run_git(git, main, &args)?;
+    // It walks the whole project, so it isn't held to a glance's cap.
+    let out = run_git_checked(git, main, &args, SWITCH_CAP, &[]).ok()?;
     let files = out
         .split('\0')
         .filter(|f| !f.is_empty() && !f.ends_with('/'));
@@ -87,22 +88,23 @@ pub(super) struct NotCopied {
 }
 
 /// Copies `files` of `main` into `to`, a link as what it points to. One that is there already stays as it is. The ones
-/// left out: no plain file (any more), or a link in the way, which would lead out of `to`.
+/// left out: no plain file (any more), a link in the way, which would lead out of `to`, or not `ignored` there (what git
+/// ignores of these in `to`; none: no answer), where it would go into a commit.
 pub(super) fn copy_in(
     main: &Path,
     to: &Path,
     files: &[PathBuf],
+    ignored: &dyn Fn(&[PathBuf]) -> Option<HashSet<PathBuf>>,
 ) -> Result<Vec<PathBuf>, NotCopied> {
-    let mut left_out = Vec::new();
-    for file in files {
+    let can = |file: &PathBuf| main.join(file).is_file() && clear_way(to, file);
+    let (mut new, mut left_out): (Vec<_>, Vec<_>) = files.iter().cloned().partition(can);
+    new.retain(|file| fs::symlink_metadata(to.join(file)).is_err());
+    let ignored = ignored(&new).unwrap_or_default();
+    let (new, bare): (Vec<_>, Vec<_>) = new.into_iter().partition(|f| ignored.contains(f));
+    left_out.extend(bare);
+    left_out.sort();
+    for file in &new {
         let (from, at) = (main.join(file), to.join(file));
-        if !from.is_file() || !clear_way(to, file) {
-            left_out.push(file.clone());
-            continue;
-        }
-        if fs::symlink_metadata(&at).is_ok() {
-            continue;
-        }
         let folder = at.parent().unwrap_or(to);
         fs::create_dir_all(folder)
             .and_then(|()| fs::copy(&from, &at))

@@ -5,6 +5,7 @@
 use std::path::Path;
 
 use fuxx_git::worktrees::{NotMade, Offer, Start};
+use fuxx_ui::components::cursor_prefs::CursorPrefs;
 use gpui::{App, Context, Window};
 
 use super::new::{Menu, Said, choices, words};
@@ -30,8 +31,12 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // A caret that stands still: how long a picture takes says nothing of the form.
+        let mut cursor = CursorPrefs::get(cx);
+        cursor.glow = false;
+        cx.set_global(cursor);
         self.open_new_worktree(window, cx);
-        let Some(form) = &mut self.panels.worktrees.form else {
+        let Some(form) = self.panels.worktrees.form_shown_mut() else {
             return;
         };
         form.name = "fix-login-flash".into();
@@ -39,7 +44,7 @@ impl Workspace {
         if stage == Stage::Failed {
             let left = form.project.join(".fuxx/worktrees/fix-login-flash");
             let no = NotMade::Left {
-                path: left,
+                path: Some(left),
                 why: "fatal: q.txt: smudge filter lfs failed".into(),
             };
             if let Said::Form { line, left } = words(&no, &form.name) {
@@ -72,10 +77,16 @@ impl Workspace {
     ) {
         let offered = choices(&self.agent_rows(cx));
         let opens = offered.into_iter().find(|(_, label)| label == open);
-        let form = self.panels.worktrees.form.as_mut().expect("the form");
+        let form = self.panels.worktrees.form_shown_mut().expect("the form");
         form.name = name.into();
         form.picked = Some(opens.expect("offered").0);
         self.create_worktree(window, cx);
+    }
+
+    /// git gave the form no answer about its branches.
+    pub(crate) fn silent_for_shots(&mut self) {
+        let form = self.panels.worktrees.form_shown_mut();
+        form.expect("the form").offered(None);
     }
 
     /// The one being made.

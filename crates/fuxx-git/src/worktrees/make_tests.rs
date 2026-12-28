@@ -39,10 +39,11 @@ fn hook(repo: &Repo, lines: &str) {
     fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
 }
 
-/// `.env`, ignored and listed; `mode` its rights.
+/// `.env`, ignored and listed, both in a commit; `mode` its rights.
 fn env_file(repo: &Repo, mode: u32) {
-    fs::write(repo.root.join(".gitignore"), ".env\n").unwrap();
-    fs::write(repo.root.join(".worktreeinclude"), ".env\n").unwrap();
+    for list in [".gitignore", ".worktreeinclude"] {
+        repo.commit(&repo.root, list, ".env");
+    }
     let env = repo.root.join(".env");
     fs::write(&env, "A=1\n").unwrap();
     fs::set_permissions(&env, fs::Permissions::from_mode(mode)).unwrap();
@@ -121,6 +122,7 @@ fn a_new_worktree_on_a_new_branch() {
     assert_eq!((made.left_out, made.said), (vec![], None));
     let env = fs::read_to_string(made.at.path.join(".env")).unwrap();
     assert_eq!(env, "A=1\n");
+    assert_eq!(repo.run(&made.at.path, &["status", "--porcelain"]), "");
     assert_eq!(repo.run(&repo.root, &["status", "--porcelain"]), status);
 }
 
@@ -270,12 +272,103 @@ fn what_cant_go_is_named() {
     hook(&repo, "echo work > made-by-hook");
     let no = go(&repo, "new").unwrap_err();
     let left = NotMade::Left {
-        path: at(&repo, "new"),
+        path: Some(at(&repo, "new")),
         why: ".env couldn't be copied: permission denied".into(),
     };
     assert_eq!(no, left);
     assert!(at(&repo, "new").join("made-by-hook").exists());
     assert!(repo.has_ref("refs/heads/new"));
+}
+
+/// A secret there would go in with the next `git add`.
+#[test]
+fn what_its_branch_doesnt_ignore_isnt_copied() {
+    let Some(repo) = Repo::new("make-unignored") else {
+        return;
+    };
+    repo.run(&repo.root, &["branch", "old"]);
+    let theirs = repo.worktree("theirs", "theirs");
+    repo.commit(&theirs, ".env", "theirs");
+    env_file(&repo, 0o600);
+    let made = make(&repo.git, &repo.root, "new", "refs/heads/old").unwrap();
+    assert_eq!(made.left_out, [PathBuf::from(".env")]);
+    assert_eq!(repo.run(&made.at.path, &["status", "--porcelain"]), "");
+    // One the branch has itself is no loss.
+    let made = make(&repo.git, &repo.root, "mine", "refs/heads/theirs").unwrap();
+    assert!(made.left_out.is_empty());
+    let env = fs::read_to_string(made.at.path.join(".env")).unwrap();
+    assert_eq!(env, "theirs\n");
+}
+
+/// A watcher, a daemon: it holds what git prints to.
+#[test]
+fn a_hook_leaving_something_running_holds_nothing_up() {
+    let Some(repo) = Repo::new("make-running") else {
+        return;
+    };
+    hook(&repo, "echo husky is not here >&2; sleep 8 & exit 1");
+    let started = std::time::Instant::now();
+    let made = go(&repo, "new").unwrap();
+    let took = started.elapsed();
+    assert!(took < Duration::from_secs(6), "{took:?}");
+    assert_eq!(made.said.as_deref(), Some("husky is not here"));
+}
+
+#[test]
+fn a_worktree_made_there_meanwhile_stays() {
+    let Some(repo) = Repo::new("make-theirs") else {
+        return;
+    };
+    let path = at(&repo, "new");
+    let theirs = || {
+        let add = ["worktree", "add", "-q", "-b", "theirs"];
+        repo.run(&repo.root, &[&add[..], &[path.to_str().unwrap()]].concat());
+    };
+    let no = make_checked(&repo.git, &repo.root, "new", MAIN, &theirs).unwrap_err();
+    assert!(matches!(&no, NotMade::Left { why, .. } if why.contains("already exists")));
+    assert_eq!(repo.listed(&path).branch.as_deref(), Some("theirs"));
+    assert!(!repo.has_ref("refs/heads/new"));
+}
+
+/// A hook committed: the branch isn't where this attempt put it, so it stays, though the folder goes.
+#[test]
+fn a_branch_left_alone_is_no_folder() {
+    let Some(repo) = Repo::new("make-moved") else {
+        return;
+    };
+    env_file(&repo, 0o000);
+    let me = "-c user.name=t -c user.email=t@t -c commit.gpgsign=false";
+    hook(&repo, &format!("git {me} commit -q --allow-empty -m work"));
+    let left = NotMade::Left {
+        path: None,
+        why: ".env couldn't be copied: permission denied".into(),
+    };
+    assert_eq!(go(&repo, "new"), Err(left));
+    assert!(!at(&repo, "new").exists());
+    assert!(repo.has_ref("refs/heads/new"));
+}
+
+/// Git's own folder elsewhere: asked in the main folder, as the panel does.
+#[test]
+fn its_git_folder_may_be_elsewhere() {
+    let Some(repo) = Repo::new("make-apart") else {
+        return;
+    };
+    let root = repo.base.join("apart");
+    let apart = repo.base.join("apart.git");
+    let (root_arg, apart_arg) = (root.to_str().unwrap(), apart.to_str().unwrap());
+    let clone = [
+        "clone",
+        "-q",
+        "--separate-git-dir",
+        apart_arg,
+        ".",
+        root_arg,
+    ];
+    repo.run(&repo.root, &clone);
+    assert_eq!(offer(&repo.git, &root).unwrap().main, root);
+    let made = make(&repo.git, &root, "new", MAIN).unwrap();
+    assert_eq!(made.at.path, root.join(FOLDER).join("new"));
 }
 
 #[test]

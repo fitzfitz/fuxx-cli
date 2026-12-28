@@ -3,10 +3,10 @@
 //!
 //! Must not: draw, or make a worktree but through `fuxx_git::worktrees::make`.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use fuxx_git::run::find_git;
-use fuxx_git::worktrees::{BadName, Home, Made, NotMade, Offer, home_of, make, offer};
+use fuxx_git::worktrees::{BadName, Home, Made, NotMade, home_of, make, offer};
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_workspace::model::PaneId;
 use fuxx_workspace::overlay::Refocus;
@@ -41,10 +41,11 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
-        let Some(project) = self.panels.worktrees.makes_in() else {
+        let panel = &self.panels.worktrees;
+        let (Some(project), Some(main)) = (panel.project.clone(), panel.makes_in()) else {
             return false;
         };
-        let mut form = Form::new(project.to_path_buf());
+        let mut form = Form::new(project, main.to_path_buf());
         let input = cx.new(|cx| {
             let mut input = NameInput::new(String::new(), window, cx);
             input.bare();
@@ -61,15 +62,9 @@ impl Workspace {
         });
         let typed = cx.observe(&input, |this, input, cx| {
             let name = input.read(cx).text().trim().to_string();
-            if let Some(form) = this
-                .panels
-                .worktrees
-                .form
-                .as_mut()
-                .filter(|f| f.name != name)
-            {
-                form.name = name;
-                form.said = None;
+            let its = |f: &&mut Form| f.input.as_ref().is_some_and(|n| n.input == input);
+            let form = this.panels.worktrees.forms.iter_mut().find(its);
+            if form.is_some_and(|f| f.typed(name)) {
                 cx.notify();
             }
         });
@@ -78,21 +73,23 @@ impl Workspace {
             input,
             _events: [events, typed],
         });
-        self.panels.worktrees.question = None;
-        self.panels.worktrees.form = Some(form);
+        let panel = &mut self.panels.worktrees;
+        panel.question = None;
+        panel.close_form();
+        panel.forms.push(form);
         cx.notify();
         true
     }
 
     /// The form goes; the keyboard goes back to the focused tab.
     pub(super) fn close_new_worktree(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.panels.worktrees.form = None;
+        self.panels.worktrees.close_form();
         self.focus_active(window, cx);
         cx.notify();
     }
 
     fn escape_new_worktree(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let form = self.panels.worktrees.form.as_mut();
+        let form = self.panels.worktrees.form_shown_mut();
         if form.is_some_and(Form::escape) {
             self.close_new_worktree(window, cx);
         }
@@ -108,21 +105,21 @@ impl Workspace {
 
     /// Unfolds one of the form's lists, or none.
     pub(super) fn unfold_new_worktree(&mut self, menu: Option<Menu>, cx: &mut Context<Self>) {
-        if let Some(form) = &mut self.panels.worktrees.form {
+        if let Some(form) = self.panels.worktrees.form_shown_mut() {
             form.menu = menu;
         }
         cx.notify();
     }
 
     pub(super) fn pick_start(&mut self, at: usize, cx: &mut Context<Self>) {
-        if let Some(form) = &mut self.panels.worktrees.form {
+        if let Some(form) = self.panels.worktrees.form_shown_mut() {
             form.from = at;
         }
         self.unfold_new_worktree(None, cx);
     }
 
     pub(super) fn pick_opens(&mut self, opens: Opens, cx: &mut Context<Self>) {
-        if let Some(form) = &mut self.panels.worktrees.form {
+        if let Some(form) = self.panels.worktrees.form_shown_mut() {
             form.picked = Some(opens);
         }
         self.unfold_new_worktree(None, cx);
@@ -133,12 +130,18 @@ impl Workspace {
         let agents = self.agent_rows(cx);
         let last = ask_agent(None, self.agents.last_provider());
         let panel = &mut self.panels.worktrees;
-        let Some(form) = panel.form_shown().filter(|f| !f.making) else {
+        let Some(form) = panel.form_shown_mut().filter(|f| !f.making) else {
             return;
         };
         if form.name.is_empty() {
             let no = words(&NotMade::Name(BadName::Empty), "");
-            self.say_of_name(no, window, cx);
+            let project = form.project.clone();
+            self.say_of_name(&project, no, window, cx);
+            return;
+        }
+        if form.reads_again() {
+            self.read_offer(cx);
+            cx.notify();
             return;
         }
         let opens = form.opens(&agents, last);
@@ -154,7 +157,7 @@ impl Workspace {
         let asked = attempt.clone();
         let made = cx.background_spawn(async move {
             let git = find_git().ok_or_else(|| NotMade::Git("git isn't installed".into()))?;
-            let made = make(&git, &asked.project, &asked.name, &asked.from)?;
+            let made = make(&git, &asked.main, &asked.name, &asked.from)?;
             let home = home_of(&made.at.path);
             Ok((made, home))
         });
@@ -181,7 +184,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         match made {
-            Err(no) => self.say_of_name(words(&no, &attempt.name), window, cx),
+            Err(no) => self.say_of_name(&attempt.project, words(&no, &attempt.name), window, cx),
             Ok((made, home)) => {
                 let path = made.at.path.clone();
                 let show = opens == Opens::Nothing;
@@ -195,21 +198,25 @@ impl Workspace {
         cx.notify();
     }
 
-    /// Says why there is none, in the form; a bad name under Name, which has the keyboard again.
-    fn say_of_name(&mut self, no: Said, window: &mut Window, cx: &mut Context<Self>) {
-        let line = match no {
-            Said::Name(line) if self.panels.worktrees.being_made().is_none() => Some(line),
-            no => self.panels.worktrees.not_made(no),
-        };
-        let form = self.panels.worktrees.form.as_ref();
+    /// Says why there is none, in `project`'s form; a bad name under Name, which has the keyboard again.
+    fn say_of_name(
+        &mut self,
+        project: &Path,
+        no: Said,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let panel = &mut self.panels.worktrees;
+        let line = panel.not_made(project, no);
+        let form = panel.form_of(project);
         let input = form.and_then(|f| Some(f.input.as_ref()?.input.clone()));
+        let shown = panel.project.as_deref() == Some(project);
         let (Some(line), Some(input)) = (line, input) else {
             return;
         };
         input.update(cx, |input, cx| input.refuse(line, cx));
         let side = &self.right_sidebar;
-        let seen =
-            !side.hidden && side.panel == KEY && self.panels.worktrees.form_shown().is_some();
+        let seen = !side.hidden && side.panel == KEY && shown;
         let kept = self.overlay.keeps_keyboard(Refocus::Any, window, cx);
         if seen && kept.is_none() {
             input.focus_handle(cx).focus(window, cx);
@@ -249,17 +256,15 @@ impl Workspace {
 
     /// Reads the branches and the files to copy for the form.
     fn read_offer(&mut self, cx: &mut Context<Self>) {
-        let Some(form) = &self.panels.worktrees.form else {
+        let Some(form) = self.panels.worktrees.form_shown() else {
             return;
         };
-        let project = form.project.clone();
-        let home = project.clone();
-        let read = cx.background_spawn(async move { offer(&find_git()?, &home) });
+        let (project, main) = (form.project.clone(), form.main.clone());
+        let read = cx.background_spawn(async move { offer(&find_git()?, &main) });
         cx.spawn(async move |this, cx| {
             let offer = read.await;
             let come = |this: &mut Self, cx: &mut Context<Self>| {
-                let form = this.panels.worktrees.form.as_mut();
-                if let Some(form) = form.filter(|f| f.project == project) {
+                if let Some(form) = this.panels.worktrees.form_of(&project) {
                     form.offered(offer);
                     cx.notify();
                 }
@@ -267,15 +272,5 @@ impl Workspace {
             this.update(cx, come).ok();
         })
         .detach();
-    }
-}
-
-impl Form {
-    /// What it offers came; none: git gave no answer.
-    pub(super) fn offered(&mut self, offer: Option<Offer>) {
-        if offer.is_none() {
-            self.said = Some(("git gave no answer".into(), None));
-        }
-        self.offer = offer;
     }
 }

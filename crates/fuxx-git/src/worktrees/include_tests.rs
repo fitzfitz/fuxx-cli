@@ -111,6 +111,27 @@ fn another_worktree_is_never_copied() {
     assert_eq!(found(&repo), [".env"]);
 }
 
+/// Untracked files by the hundred thousand: it is asked off the UI thread, so there is time.
+#[test]
+fn a_slow_listing_is_waited_for() {
+    let lines = Some(".env\n");
+    let Some(repo) = repo("include-slow", ".env\n", &[".env"], lines) else {
+        return;
+    };
+    let slow = repo.base.join("git");
+    // Written by another process: a script this one has just written may not start yet.
+    let script = format!(
+        "printf '%s\\n' '#!/bin/sh' 'case \"$*\" in *ls-files*) sleep 3;; esac' 'exec {} \"$@\"' > '{}'; chmod +x '{1}'",
+        repo.git.display(),
+        slow.display()
+    );
+    let wrote = std::process::Command::new("sh")
+        .args(["-c", &script])
+        .status();
+    assert!(wrote.unwrap().success());
+    assert_eq!(included(&slow, &repo.root), Some(vec![".env".into()]));
+}
+
 /// A folder to copy from and one to copy into.
 struct Two {
     base: PathBuf,
@@ -131,7 +152,8 @@ impl Two {
     /// The names left out.
     fn copy(&self, files: &[&str]) -> Result<Vec<PathBuf>, NotCopied> {
         let files: Vec<PathBuf> = files.iter().map(PathBuf::from).collect();
-        copy_in(&self.main, &self.to, &files)
+        let all = |files: &[PathBuf]| Some(files.iter().cloned().collect());
+        copy_in(&self.main, &self.to, &files, &all)
     }
 
     fn got(&self, rel: &str) -> Option<String> {

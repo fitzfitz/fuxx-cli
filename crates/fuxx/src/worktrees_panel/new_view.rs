@@ -79,7 +79,7 @@ impl Workspace {
             .child(labelled("From", self.start_field(form, field, ui, cx), &ui))
             .child(labelled("Open", self.open_field(form, field, ui, cx), &ui))
             .child(small)
-            .children(form.said.as_ref().map(|(line, _)| refusal(line, &ui)))
+            .children(form.says().map(|line| refusal(line, &ui)))
             .child(self.form_buttons(form, &ui, cx));
         Some(boxed)
     }
@@ -159,7 +159,7 @@ impl Workspace {
                 .border_color(hsla(ui.accent))
                 .text_color(hsla(ui.on_accent))
                 .font_weight(FontWeight::SEMIBOLD)
-                .map(|b| match form.ready() {
+                .map(|b| match self.panels.worktrees.can_create() {
                     true => b.hover(|s| s.opacity(0.85)).on_click(cx.listener(
                         |this, _: &ClickEvent, window, cx| this.create_worktree(window, cx),
                     )),

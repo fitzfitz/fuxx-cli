@@ -49,7 +49,7 @@ fn read(panel: &mut WorktreesPanel, home: &str, linked: &[&str]) {
 fn filled() -> WorktreesPanel {
     let mut panel = WorktreesPanel::new();
     read(&mut panel, "/r", &["/r/a"]);
-    let mut form = Form::new("/r".into());
+    let mut form = Form::new("/r".into(), "/r".into());
     form.name = "x".into();
     let start = |name: &str| Start {
         name: name.into(),
@@ -61,7 +61,7 @@ fn filled() -> WorktreesPanel {
         copies: Vec::new(),
     });
     form.from = 1;
-    panel.form = Some(form);
+    panel.forms.push(form);
     panel
 }
 
@@ -93,6 +93,7 @@ fn create_says_what_and_where() {
     let attempt = panel.attempt().expect("begun");
     let want = Attempt {
         project: "/r".into(),
+        main: "/r".into(),
         name: "x".into(),
         from: "refs/heads/next".into(),
         at: AT.into(),
@@ -100,7 +101,7 @@ fn create_says_what_and_where() {
     assert_eq!(attempt, want);
     // No branch yet to choose from: from what is checked out, and git says there is no commit.
     let mut panel = filled();
-    let form = panel.form.as_mut().unwrap();
+    let form = panel.form_shown_mut().unwrap();
     form.offer.as_mut().unwrap().starts.clear();
     assert_eq!(panel.attempt().expect("begun").from, "HEAD");
 }
@@ -115,7 +116,34 @@ fn a_second_create_waits() {
     // In another project too: one at a time in a window.
     read(&mut panel, "/other", &[]);
     assert_eq!(panel.being_made(), Some("x"));
+    let mut form = Form::new("/other".into(), "/other".into());
+    form.name = "y".into();
+    form.offer = filled().forms.remove(0).offer;
+    panel.forms.push(form);
+    assert!(!panel.can_create());
     assert_eq!(panel.attempt(), None);
+    // What is said there is no word on the one being made.
+    let no = words(&NotMade::Name(BadName::Empty), "");
+    let line = panel.not_made(Path::new("/other"), no);
+    assert_eq!(line.as_deref(), Some("Type a name"));
+    assert_eq!(panel.being_made(), Some("x"));
+}
+
+/// Two windows, one name: the one refused must not unhide the other's.
+#[gpui::test]
+fn one_made_twice_is_hidden_till_both_are_over(cx: &mut gpui::TestAppContext) {
+    cx.update(|cx| {
+        let hidden = |cx: &App| {
+            let listed = vec![listed(AT, false)];
+            (Making::now(cx).leave_out(listed, &|p| p.to_path_buf())).is_empty()
+        };
+        Making::begin(AT.into(), cx);
+        Making::begin(AT.into(), cx);
+        Making::end(Path::new(AT), cx);
+        assert!(hidden(cx));
+        Making::end(Path::new(AT), cx);
+        assert!(!hidden(cx));
+    });
 }
 
 #[test]
@@ -157,7 +185,7 @@ fn a_bad_name_comes_back_under_the_field() {
     panel.attempt().unwrap();
     let said = words(&NotMade::Name(BadName::Branch), "x");
     assert_eq!(
-        panel.not_made(said).as_deref(),
+        panel.not_made(Path::new("/r"), said).as_deref(),
         Some("A branch has this name")
     );
     let form = panel.form_shown().expect("the form stays");
@@ -166,7 +194,7 @@ fn a_bad_name_comes_back_under_the_field() {
     assert!(panel.attempt().is_some(), "and can be tried again");
     // Something may be left of it: the list is read again, not at the end of a long wait.
     assert!(panel.begin(Instant::now(), Vec::new()).is_some());
-    panel.not_made(words(&NotMade::Git("no".into()), "x"));
+    panel.not_made(Path::new("/r"), words(&NotMade::Git("no".into()), "x"));
     assert!(panel.begin(Instant::now(), Vec::new()).is_some());
 }
 
@@ -176,7 +204,10 @@ fn a_failure_waits_for_its_project() {
     panel.attempt().unwrap();
     read(&mut panel, "/other", &[]);
     assert_eq!(
-        panel.not_made(words(&NotMade::Git("fatal: no".into()), "x")),
+        panel.not_made(
+            Path::new("/r"),
+            words(&NotMade::Git("fatal: no".into()), "x")
+        ),
         None
     );
     assert!(
@@ -187,9 +218,6 @@ fn a_failure_waits_for_its_project() {
     let form = panel.form_shown().expect("said on coming back");
     let (line, _) = form.said.as_ref().expect("why");
     assert_eq!(line, "fatal: no\nNothing was made.");
-    // Left once it was seen, it goes.
-    read(&mut panel, "/other", &[]);
-    assert!(panel.form.is_none());
 }
 
 /// Its row is there at once, so a tab in it doesn't look like another project; a pass begun before says nothing.
@@ -201,7 +229,7 @@ fn a_new_one_is_listed_at_once() {
         .begin(Instant::now(), Vec::new())
         .expect("Create reads anew");
     panel.made(Path::new("/r"), "x", &whole(), false);
-    assert!(panel.form.is_none(), "the form closes");
+    assert!(panel.forms.is_empty(), "the form closes");
     assert_eq!(panel.being_made(), None);
     assert_eq!(paths(&panel), ["/r", "/r/a", AT].map(Path::new));
     assert!(!panel.list(pass, known("/r", &["/r/a"])), "begun before");

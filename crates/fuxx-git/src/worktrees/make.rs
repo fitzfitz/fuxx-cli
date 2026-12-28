@@ -11,10 +11,10 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use super::include::{NotCopied, copy_in};
-use super::remove::take_back;
+use super::remove::{Rest, take_back};
 use super::{Listed, Listing, base, included, list};
 use crate::branches::valid_branch;
-use crate::run::{SWITCH_CAP, run_git, run_git_checked, run_git_checked_all};
+use crate::run::{SWITCH_CAP, run_git, run_git_checked, run_git_hooked};
 use crate::status::ignored;
 use crate::sync::refusal;
 
@@ -71,9 +71,9 @@ pub enum NotMade {
         file: PathBuf,
         why: String,
     },
-    /// It failed, for `why`, and not all of it could be taken back.
+    /// It failed, for `why`, and not all of it could be taken back: its folder is left, or (none) its branch alone.
     Left {
-        path: PathBuf,
+        path: Option<PathBuf>,
         why: String,
     },
 }
@@ -183,19 +183,17 @@ fn make_checked(
 
     let path = main.join(FOLDER).join(name);
     let or_left = |no: NotMade, why: String| {
-        if take_back(git, &main, &path, name, commit) {
-            no
-        } else {
-            NotMade::Left {
-                path: path.clone(),
-                why,
-            }
-        }
+        let path = match take_back(git, &main, &path, name, commit) {
+            Rest::Nothing => return no,
+            Rest::Branch => None,
+            Rest::Folder => Some(path.clone()),
+        };
+        NotMade::Left { path, why }
     };
     let at = path.to_string_lossy();
     // Quiet, or git's progress comes before what a hook says.
     let add = ["worktree", "add", "-q", &at, name];
-    let said = run_git_checked_all(git, &main, &add, ADD_CAP, &[])
+    let said = run_git_hooked(git, &main, &add, ADD_CAP)
         .err()
         .map(|e| refusal(&e));
     let there = list(git, &main).and_then(|l| placed(&l, &path).cloned());
@@ -205,7 +203,7 @@ fn make_checked(
     if let Some(words) = said.as_ref().filter(|_| !whole) {
         return Err(or_left(NotMade::Git(words.clone()), words.clone()));
     }
-    match copy_in(&main, &path, &files) {
+    match copy_in(&main, &path, &files, &|files| ignored(git, &path, files)) {
         Ok(left_out) => Ok(Made {
             at: there.unwrap_or_else(|| Listed {
                 path: path.clone(),

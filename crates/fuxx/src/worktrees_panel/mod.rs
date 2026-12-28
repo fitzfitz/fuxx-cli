@@ -105,8 +105,8 @@ pub(crate) struct WorktreesPanel {
     /// Shown again since the sizes were last looked over.
     look_over: bool,
     question: Option<delete::Question>,
-    /// The new worktree form.
-    form: Option<new::Form>,
+    /// The new worktree forms that are open, one a project.
+    forms: Vec<new::Form>,
     /// What to say of a worktree made while another project was shown, and its project.
     untold: Option<(PathBuf, delete::Question)>,
     /// It changed between the question and the delete: asked about anew once it is read.
@@ -146,7 +146,7 @@ impl WorktreesPanel {
             measuring: false,
             look_over: false,
             question: None,
-            form: None,
+            forms: Vec::new(),
             untold: None,
             again: None,
             deleting: HashSet::new(),
@@ -183,7 +183,9 @@ impl WorktreesPanel {
         if self.listed().any(|l| l.path == root) {
             return;
         }
-        self.leave_form();
+        for form in &mut self.forms {
+            form.menu = None;
+        }
         self.project = None;
         self.known = None;
         self.pass += 1;

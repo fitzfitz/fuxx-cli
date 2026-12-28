@@ -117,14 +117,26 @@ fn hidden(git: &Path, dir: &Path) -> Option<usize> {
     Some(overlooked.filter(there).count())
 }
 
-/// Takes back what `make` just made: the worktree at `path`, if it came to one, and its branch `name`, while it is still
-/// at `commit`. Whether all of it is gone: git keeps a folder with work in it (a hook's), and then the branch too.
-pub(super) fn take_back(git: &Path, home: &Path, path: &Path, name: &str, commit: &str) -> bool {
+/// What `take_back` couldn't.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Rest {
+    Nothing,
+    /// The branch alone.
+    Branch,
+    /// Something is in the folder.
+    Folder,
+}
+
+/// Takes back what `make` just made: the worktree at `path`, if it came to one on branch `name` (else it is someone
+/// else's), and that branch, while it is still at `commit`. git keeps a folder with work in it (a hook's), and then the
+/// branch too.
+pub(super) fn take_back(git: &Path, home: &Path, path: &Path, name: &str, commit: &str) -> Rest {
     let run = |args: &[&str], cap| run_git_checked(git, home, args, cap, &[]).is_ok();
     let Some(listing) = list(git, home) else {
-        return false;
+        return Rest::Folder;
     };
-    if let Some(at) = placed(&listing, path) {
+    let ours = |l: &&Listed| l.branch.as_deref() == Some(name);
+    if let Some(at) = placed(&listing, path).filter(ours) {
         let shown = at.path.to_string_lossy();
         // git's own lock while it fills one; the git that did has ended.
         if at.lock.as_deref() == Some("initializing") {
@@ -132,10 +144,15 @@ pub(super) fn take_back(git: &Path, home: &Path, path: &Path, name: &str, commit
         }
         run(&["-c", ALL, "worktree", "remove", &shown], REMOVE_CAP);
         if list(git, home).is_none_or(|l| placed(&l, path).is_some()) {
-            return false;
+            return Rest::Folder;
         }
     }
-    delete_ref(git, home, name, commit) && vacant(path)
+    let gone = delete_ref(git, home, name, commit);
+    match (vacant(path), gone) {
+        (false, _) => Rest::Folder,
+        (true, false) => Rest::Branch,
+        (true, true) => Rest::Nothing,
+    }
 }
 
 /// Deletes branch `name` with its settings, if it still points at `head`. Whether it went.

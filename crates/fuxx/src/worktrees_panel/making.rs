@@ -10,13 +10,14 @@ use fuxx_git::worktrees::{FOLDER, Listed, Lock, Made, Offer};
 use gpui::{App, Global};
 
 use super::delete::{Question, Words};
-use super::new::{Said, some_of};
+use super::new::{Form, Said, some_of};
 use super::seats::{Held, Placement};
 use super::{Whole, WorktreesPanel};
 
-/// Worktrees being made, whichever window makes them: no row, never deleted. git lists one while it still fills it.
+/// Worktrees being made, whichever window makes them: no row, never deleted. git lists one while it still fills it. Twice
+/// where two windows were asked for the same one.
 #[derive(Clone, Debug, Default)]
-pub(super) struct Making(HashSet<PathBuf>);
+pub(super) struct Making(Vec<PathBuf>);
 
 impl Global for Making {}
 
@@ -27,11 +28,14 @@ impl Making {
     }
 
     pub(super) fn begin(at: PathBuf, cx: &mut App) {
-        cx.default_global::<Making>().0.insert(at);
+        cx.default_global::<Making>().0.push(at);
     }
 
     pub(super) fn end(at: &Path, cx: &mut App) {
-        cx.default_global::<Making>().0.remove(at);
+        let all = &mut cx.default_global::<Making>().0;
+        if let Some(i) = all.iter().position(|p| p == at) {
+            all.swap_remove(i);
+        }
     }
 
     /// `listed` without them, `real` being a path as the disk has it. The main folder always stays.
@@ -49,8 +53,10 @@ impl Making {
 /// What Create asks for.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct Attempt {
-    /// The folder git is asked in (`Known::home`).
+    /// `Known::home`.
     pub project: PathBuf,
+    /// The folder git is asked in.
+    pub main: PathBuf,
     pub name: String,
     /// The whole ref it starts at.
     pub from: String,
@@ -61,19 +67,27 @@ pub(super) struct Attempt {
 impl WorktreesPanel {
     /// The one git is at, whichever project it is for; this window makes no other meanwhile.
     pub(super) fn being_made(&self) -> Option<&str> {
-        let form = self.form.as_ref().filter(|f| f.making)?;
+        let form = self.forms.iter().find(|f| f.making)?;
         Some(&form.name)
+    }
+
+    /// Whether Create can be clicked.
+    pub(super) fn can_create(&self) -> bool {
+        self.being_made().is_none() && self.form_shown().is_some_and(Form::ready)
     }
 
     /// Create: the form waits for git from now on. None: not filled in, or git is at it already.
     pub(super) fn attempt(&mut self) -> Option<Attempt> {
-        self.form_shown().filter(|f| f.ready())?;
-        let form = self.form.as_mut()?;
+        if !self.can_create() {
+            return None;
+        }
+        let form = self.form_shown_mut()?;
         let Offer { main, starts, .. } = form.offer.as_ref()?;
         // Without a branch: git says there is no commit, or takes what a main folder off any branch has.
         let from = starts.get(form.from).map_or("HEAD", |s| &s.full);
         let attempt = Attempt {
             project: form.project.clone(),
+            main: form.main.clone(),
             name: form.name.clone(),
             from: from.to_string(),
             at: main.join(FOLDER).join(&form.name),
@@ -85,10 +99,11 @@ impl WorktreesPanel {
         Some(attempt)
     }
 
-    /// It came to nothing: the form has the word again, wherever you are by now. What goes under its name, if anything.
-    pub(super) fn not_made(&mut self, said: Said) -> Option<String> {
-        let form = self.form.as_mut().filter(|f| f.making)?;
-        form.making = false;
+    /// It came to nothing: `project`'s form has the word again, wherever you are by now. What goes under its name, if
+    /// anything.
+    pub(super) fn not_made(&mut self, project: &Path, said: Said) -> Option<String> {
+        let form = self.form_of(project)?;
+        let tried = std::mem::take(&mut form.making);
         let line = match said {
             Said::Name(line) => Some(line),
             Said::Form { line, left } => {
@@ -96,14 +111,16 @@ impl WorktreesPanel {
                 None
             }
         };
-        self.read_anew();
+        if tried {
+            self.read_anew();
+        }
         line
     }
 
     /// `name` is there: its row at once, for a tab in it is still in this project. `show`: open it, its section
     /// unfolded. What git complained of all the same, or what wasn't copied, is said once `project` is shown.
     pub(super) fn made(&mut self, project: &Path, name: &str, made: &Made, show: bool) {
-        self.form.take_if(|f| f.making);
+        self.forms.retain(|f| f.project != project);
         self.read_anew();
         let shown = self.project.as_deref() == Some(project);
         if let Some(known) = self.known.as_mut().filter(|_| shown) {

@@ -96,11 +96,17 @@ fn a_failure_in_words() {
     let line = ".env couldn't be copied: permission denied. Nothing was made.";
     assert_eq!(words(&copy, "x"), form(line, None));
     let left = NotMade::Left {
-        path: "/r/x".into(),
+        path: Some("/r/x".into()),
         why: "fatal: no".into(),
     };
     let line = "fatal: no\nNot all of it could be taken back. What is left is in /r/x.";
     assert_eq!(words(&left, "x"), form(line, Some("/r/x")));
+    let left = NotMade::Left {
+        path: None,
+        why: "fatal: no".into(),
+    };
+    let line = "fatal: no\nNot all of it could be taken back: branch x is still there.";
+    assert_eq!(words(&left, "x"), form(line, None));
 }
 
 #[test]
@@ -127,7 +133,7 @@ fn the_agent_used_last_is_chosen() {
 /// What you picked stays, as long as it is there to pick.
 #[test]
 fn a_pick_stays_while_it_is_there() {
-    let mut form = Form::new("/r".into());
+    let mut form = Form::new("/r".into(), "/r".into());
     let agents = agents();
     assert_eq!(form.opens(&agents, "claude"), Opens::Agent(0));
     form.picked = Some(Opens::Nothing);
@@ -138,7 +144,7 @@ fn a_pick_stays_while_it_is_there() {
 
 #[test]
 fn escape_closes_an_open_list_first() {
-    let mut form = Form::new("/r".into());
+    let mut form = Form::new("/r".into(), "/r".into());
     form.menu = Some(Menu::From);
     assert!(!form.escape());
     assert_eq!(form.menu, None);
@@ -150,7 +156,7 @@ fn escape_closes_an_open_list_first() {
 /// Create waits for a name and for the branches.
 #[test]
 fn create_needs_a_name_and_the_branches() {
-    let mut form = Form::new("/r".into());
+    let mut form = Form::new("/r".into(), "/r".into());
     form.offer = Some(Offer {
         main: "/r".into(),
         starts: vec![],
@@ -164,6 +170,37 @@ fn create_needs_a_name_and_the_branches() {
     form.making = false;
     form.offer = None;
     assert!(!form.ready());
+}
+
+/// Nothing can be made without it, so it stays said until Create reads again.
+#[test]
+fn a_silent_git_stays_said() {
+    let mut form = Form::new("/r".into(), "/r".into());
+    form.offered(None);
+    assert_eq!(form.says(), Some("git gave no answer"));
+    assert!(form.typed("x".into()));
+    assert_eq!(form.says(), Some("git gave no answer"));
+    assert!(form.ready(), "Create reads again");
+    assert!(form.reads_again());
+    assert_eq!((form.says(), form.ready()), (None, false));
+    assert!(!form.reads_again(), "once");
+    form.offered(Some(Offer {
+        main: "/r".into(),
+        starts: vec![],
+        copies: vec![],
+    }));
+    assert_eq!((form.says(), form.ready()), (None, true));
+}
+
+/// What was wrong with one name says nothing of the next.
+#[test]
+fn typing_takes_what_was_said_away() {
+    let mut form = Form::new("/r".into(), "/r".into());
+    form.said = Some(("fatal: no".into(), None));
+    assert!(!form.typed(String::new()), "the same name");
+    assert_eq!(form.says(), Some("fatal: no"));
+    assert!(form.typed("y".into()));
+    assert_eq!((form.name.as_str(), form.says()), ("y", None));
 }
 
 /// The panel at `/r`, a git project with (or, bare, without) a main folder.
@@ -192,20 +229,34 @@ fn plus_needs_a_main_folder() {
     assert_eq!(panel(true).makes_in(), Some(Path::new("/r")));
     assert_eq!(panel(false).makes_in(), None);
     assert_eq!(WorktreesPanel::new().makes_in(), None, "not listed yet");
+    // git's own folder is elsewhere, and says nothing of a working one.
+    let mut apart = panel(true);
+    apart.known.as_mut().unwrap().home = "/r.git".into();
+    assert_eq!(apart.makes_in(), Some(Path::new("/r")));
 }
 
+/// A look at another project costs nothing typed here.
 #[test]
-fn the_form_goes_with_its_project() {
+fn each_project_keeps_its_form() {
     let mut there = panel(true);
-    there.form = Some(Form::new("/r".into()));
+    let mut form = Form::new("/r".into(), "/r".into());
+    form.typed("fix".into());
+    form.menu = Some(Menu::From);
+    there.forms.push(form);
     assert!(there.form_shown().is_some());
     there.follow(Path::new("/other"));
-    assert!(there.form.is_none());
-    // git is at it: it is kept for the answer, and shown only there.
-    let mut there = panel(true);
-    let mut form = Form::new("/r".into());
-    form.making = true;
-    there.form = Some(form);
-    there.follow(Path::new("/other"));
-    assert!(there.form.is_some() && there.form_shown().is_none());
+    assert!(there.form_shown().is_none());
+    there.project = Some("/other".into());
+    assert!(there.form_shown().is_none(), "not over another project");
+    let other = Form::new("/other".into(), "/other".into());
+    there.forms.push(other);
+    assert_eq!(there.form_shown().unwrap().name, "");
+    there.follow(Path::new("/r"));
+    there.project = Some("/r".into());
+    let form = there.form_shown().expect("kept");
+    assert_eq!((form.name.as_str(), form.menu), ("fix", None));
+    // Closed, the other project's stays.
+    there.close_form();
+    assert!(there.form_shown().is_none());
+    assert_eq!(there.forms.len(), 1);
 }

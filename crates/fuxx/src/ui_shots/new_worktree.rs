@@ -288,7 +288,15 @@ fn new_made() {
             assert_eq!(preset, Some("mine --go"), "{n}: which runs it");
         });
 
+        // git said nothing of the branches: the first Create only reads them again.
         open(cx);
+        on_ws(cx, window, &ws, |ws, window, cx| {
+            ws.silent_for_shots();
+            ws.create_for_shots("third", "Nothing", window, cx);
+            assert_eq!(ws.being_made_for_shots(), None, "{n}: read again first");
+        });
+        settled(cx);
+        assert!(!at("third").exists(), "{n}: not made yet");
         on_ws(cx, window, &ws, |ws, window, cx| {
             ws.create_for_shots("third", "Nothing", window, cx)
         });

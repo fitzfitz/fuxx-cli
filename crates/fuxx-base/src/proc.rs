@@ -7,10 +7,10 @@
 //! anything on the UI thread's behalf without a cap.
 
 use std::ffi::c_int;
-use std::io::{Read, Write};
+use std::io::{ErrorKind, Read, Write};
 use std::os::unix::process::CommandExt;
 use std::process::{Child, Command, Stdio};
-use std::sync::mpsc;
+use std::sync::{Arc, Mutex, PoisonError, mpsc};
 use std::time::{Duration, Instant};
 
 /// What a capped command did; what it printed as text (`String`), or as bytes.
@@ -47,6 +47,8 @@ pub struct RunOptions {
     pub retry_text_busy: bool,
     /// After it exits, wait at most this long for its output (none: until the pipe closes).
     pub output_grace: Option<Duration>,
+    /// Output still held open when that is over: the exit counts, with what was printed so far (else `Failed`).
+    pub so_far: bool,
 }
 
 impl RunOptions {
@@ -58,6 +60,7 @@ impl RunOptions {
             own_session: true,
             retry_text_busy: false,
             output_grace: None,
+            so_far: false,
         }
     }
 
@@ -69,6 +72,7 @@ impl RunOptions {
             own_session: false,
             retry_text_busy: true,
             output_grace: Some(Duration::from_secs(1)),
+            so_far: false,
         }
     }
 }
@@ -160,6 +164,47 @@ pub fn spawn_held(mut command: Command) -> Option<Child> {
     spawn_retrying(&mut command)
 }
 
+/// One of a command's streams, read on a thread.
+struct Reading {
+    so_far: Arc<Mutex<Vec<u8>>>,
+    /// The stream is over: whether it could be read.
+    over: mpsc::Receiver<bool>,
+}
+
+impl Reading {
+    fn of(mut stream: impl Read + Send + 'static) -> Reading {
+        let so_far = Arc::new(Mutex::new(Vec::new()));
+        let (tell, over) = mpsc::channel();
+        let into = so_far.clone();
+        std::thread::spawn(move || {
+            let mut part = vec![0; 64 * 1024];
+            let read = loop {
+                match stream.read(&mut part) {
+                    Ok(0) => break true,
+                    Ok(n) => {
+                        let mut all = into.lock().unwrap_or_else(PoisonError::into_inner);
+                        all.extend_from_slice(&part[..n]);
+                    }
+                    Err(e) if e.kind() == ErrorKind::Interrupted => {}
+                    Err(_) => break false,
+                }
+            };
+            let _ = tell.send(read);
+        });
+        Reading { so_far, over }
+    }
+
+    /// All of it, waited for as `opts` says.
+    fn all(self, opts: &RunOptions) -> Option<Vec<u8>> {
+        let read = match opts.output_grace {
+            Some(grace) => self.over.recv_timeout(grace).unwrap_or(opts.so_far),
+            None => self.over.recv().unwrap_or(false),
+        };
+        let mut all = self.so_far.lock().unwrap_or_else(PoisonError::into_inner);
+        read.then(|| std::mem::take(&mut *all))
+    }
+}
+
 /// Runs `command` with `input` (if any) on its stdin; what it printed on stdout and stderr. The one kill
 /// loop every capped command goes through.
 pub fn run(
@@ -206,24 +251,13 @@ pub fn run(
             let _ = stdin.write_all(&input); // dropped after: the command sees the end of its input
         })
     });
-    let Some(mut stdout) = child.stdout.take() else {
+    let Some(stdout) = child.stdout.take() else {
         let _ = child.kill();
         let _ = child.wait();
         return Ran::Failed;
     };
-    let (out_tx, out_rx) = mpsc::channel();
-    std::thread::spawn(move || {
-        let mut out = Vec::new();
-        let _ = out_tx.send(stdout.read_to_end(&mut out).ok().map(|_| out));
-    });
-    let err_reader = child.stderr.take().map(|mut stderr| {
-        let (err_tx, err_rx) = mpsc::channel();
-        std::thread::spawn(move || {
-            let mut out = Vec::new();
-            let _ = err_tx.send(stderr.read_to_end(&mut out).ok().map(|_| out));
-        });
-        err_rx
-    });
+    let out = Reading::of(stdout);
+    let err = child.stderr.take().map(Reading::of);
     let started = Instant::now();
     let status = loop {
         match child.try_wait() {
@@ -249,13 +283,8 @@ pub fn run(
     if let Some(writer) = writer {
         let _ = writer.join();
     }
-    let read = |rx: &mpsc::Receiver<Option<Vec<u8>>>| match opts.output_grace {
-        Some(grace) => rx.recv_timeout(grace).ok().flatten(),
-        None => rx.recv().ok().flatten(),
-    };
-    let err = err_reader.map_or_else(|| Some(Vec::new()), |rx| read(&rx));
-    let out = read(&out_rx);
-    match (out, err) {
+    let err = err.map_or_else(|| Some(Vec::new()), |err| err.all(opts));
+    match (out.all(opts), err) {
         (Some(out), Some(err)) => Ran::Exited(status.code(), (out, err)),
         _ => Ran::Failed,
     }
