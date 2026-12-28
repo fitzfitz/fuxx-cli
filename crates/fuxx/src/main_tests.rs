@@ -1029,3 +1029,50 @@ fn the_browser_s_actions_are_registered() {
         assert!(known.contains(&name.as_str()), "{name} isn't registered");
     }
 }
+
+/// An action GPUI doesn't know by name, as one a linker dropped would be.
+#[derive(Clone, Default, PartialEq, gpui::Action)]
+#[action(namespace = main_tests, no_json, no_register)]
+struct Dropped;
+
+/// The actions under a menu's items, its submenus' too.
+fn menu_actions(items: &[MenuItem]) -> Vec<&'static str> {
+    items
+        .iter()
+        .flat_map(|item| match item {
+            MenuItem::Action { action, .. } => vec![action.name()],
+            MenuItem::Submenu(menu) => menu_actions(&menu.items),
+            _ => vec![],
+        })
+        .collect()
+}
+
+/// Every action a key, a palette row or a menu item runs is known to GPUI by its name. One in a library crate registers
+/// itself only if the linker keeps it (Arch 4b: the terminal's left the app).
+#[test]
+fn every_action_the_app_binds_or_lists_is_registered() {
+    use crate::palette_items::{COMMANDS, Run};
+    let cx = gpui::TestAppContext::single();
+    let known = cx.read(|cx| cx.all_action_names().to_vec());
+    let missing = |names: Vec<&'static str>| -> Vec<&'static str> {
+        names.into_iter().filter(|n| !known.contains(n)).collect()
+    };
+    let bound: Vec<&str> = key_bindings().iter().map(|b| b.action().name()).collect();
+    let listed: Vec<&str> = COMMANDS
+        .iter()
+        .filter_map(|c| match c.run {
+            Run::Action(make) => Some(make().name()),
+            Run::NewBrowserTab => None,
+        })
+        .collect();
+    let menus = [
+        edit_menu(),
+        file_menu(vec![]),
+        view_menu(),
+        window_menu(),
+    ];
+    let in_menus: Vec<&str> = menus.iter().flat_map(|m| menu_actions(&m.items)).collect();
+    assert!(bound.len() > 100 && listed.len() > 30 && in_menus.len() > 20);
+    assert_eq!(missing(vec![Dropped.name()]), ["main_tests::Dropped"]);
+    assert_eq!(missing([bound, listed, in_menus].concat()), [""; 0]);
+}
