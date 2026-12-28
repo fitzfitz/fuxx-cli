@@ -731,6 +731,12 @@ fn worktrees_go_only_through_git() {
         stray.is_empty(),
         "delete a worktree through fuxx_git::worktrees::remove (it judges first): {stray:#?}"
     );
+    let adds = |code: &str| code.contains("\"worktree\", \"add\"");
+    let made = breaking(&[], adds);
+    assert!(
+        made.len() == 1 && made[0].starts_with("fuxx-git/src/worktrees/make.rs"),
+        "make a worktree through fuxx_git::worktrees::make (it takes back what fails): {made:#?}"
+    );
     // The rule reads the folder it is about.
     assert!(sources().iter().any(|(rel, _)| of_worktrees(rel)));
 }

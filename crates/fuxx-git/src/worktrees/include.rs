@@ -81,7 +81,6 @@ fn reaches(lines: &str, dir: &Path) -> bool {
 
 /// A file that couldn't be copied, and why.
 #[derive(Clone, Debug, PartialEq, Eq)]
-#[allow(dead_code)] // `make` uses it, next.
 pub(super) struct NotCopied {
     pub file: PathBuf,
     pub why: String,
@@ -89,7 +88,6 @@ pub(super) struct NotCopied {
 
 /// Copies `files` of `main` into `to`, a link as what it points to. One that is there already stays as it is. The ones
 /// left out: no plain file (any more), or a link in the way, which would lead out of `to`.
-#[allow(dead_code)] // `make` uses it, next.
 pub(super) fn copy_in(
     main: &Path,
     to: &Path,
@@ -117,7 +115,6 @@ pub(super) fn copy_in(
 }
 
 /// Whether every folder above `file` in `to` is a real one, or not there yet.
-#[allow(dead_code)] // `make` uses it, next.
 fn clear_way(to: &Path, file: &Path) -> bool {
     folders_above(file).all(|dir| fs::symlink_metadata(to.join(dir)).map_or(true, |m| m.is_dir()))
 }

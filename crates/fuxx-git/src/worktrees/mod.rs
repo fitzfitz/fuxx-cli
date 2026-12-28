@@ -1,5 +1,6 @@
 //! A repository's worktrees: listed with their locks (`list`), what each holds that nothing else does
-//! (`read`), whether one may go (`judge`) and the only code that deletes one (`remove`), M11bm; the project a folder's
+//! (`read`), whether one may go (`judge`) and the only code that deletes one (`remove`), M11bm; the only code that makes one
+//! (`make`), with the files `.worktreeinclude` lists (`include`), M11bn; the project a folder's
 //! worktree belongs to (`home`); and the shorter list Storage shows (M11be). Blocking where git runs; `parse_list` and `judge` are pure.
 //!
 //! Must not: force git (it never loses work that way), delete a folder itself, or know who works in a
@@ -9,6 +10,7 @@ mod home;
 mod include;
 mod judge;
 mod list;
+mod make;
 mod read;
 mod remove;
 
@@ -18,6 +20,7 @@ pub use home::{Home, home_of};
 pub use include::included;
 pub use judge::{Block, Branch, Facts, Lock, Verdict, inside, judge};
 pub use list::{Listed, Listing, list, parse_list};
+pub use make::{BadName, FOLDER, Made, NotMade, Offer, Start, make, offer};
 pub use read::{Base, Holds, Line, base, read};
 pub use remove::{Refused, remove};
 
