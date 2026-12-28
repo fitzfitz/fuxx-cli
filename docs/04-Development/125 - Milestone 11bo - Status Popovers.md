@@ -4,8 +4,8 @@ tags: [milestone, status-bar]
 
 # 125 - Milestone 11bo - Status Popovers
 
-**Status:** ⬜ **design approved 2026-12-29 (your "setuju, commit lalu lanjut tulis plan M11bo"), nothing built.** The plan
-is being written. Building waits for M11bn's merge.
+**Status:** ⬜ **design approved 2026-12-29 (your "setuju, commit lalu lanjut tulis plan M11bo"), planned the same day, nothing
+built.** [[M11bo Plan - Status Popovers]] (7 tasks) waits for your OK. M11bn is merged, so nothing else is in the way.
 
 - Design: `docs/superpowers/specs/2026-12-29-status-popovers-design.md`
 - Mockups: `mockups/resources-popover.html`, `mockups/ports-popover.html`, `mockups/network-popover.html`
@@ -27,6 +27,7 @@ One milestone for all three (your "1 milestone ngerjain ketiganya langsung"):
 ## Checklist
 
 - [x] Your word on the written design
-- [ ] Plan
+- [x] Plan ([[M11bo Plan - Status Popovers]], 7 tasks)
+- [ ] Your OK on the plan
 - [ ] Build, review, one fix wave
 - [ ] Your check on the real Mac

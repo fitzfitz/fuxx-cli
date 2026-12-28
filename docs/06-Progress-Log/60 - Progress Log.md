@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-29):** **M11bn merged to master and pushed** (your "yes, merge dan push") as `6e087cc8`; the merged tree
+- **Latest (2026-12-29):** **M11bo (Resources, Ports and Network, redrawn) planned** (note 125, 7 tasks). Nothing built:
+  waiting for your OK on the plan.
+- **Before (2026-12-29):** **M11bn merged to master and pushed** (your "yes, merge dan push") as `6e087cc8`; the merged tree
   is the one the gate passed on, suite 4845/4845; not released. Your check on the Mac still open (note 124 "Your check").
 - **Before (2026-12-29):** **M11bn (make a worktree and start an agent in it) built and reviewed** on branch
   `m11bn-new-worktree`. One review (Opus), one fix pass; gate green, suite 4845/4845, screenshots 545/545. Not merged, not
@@ -295,6 +297,15 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-29 — M11bo planned: Resources, Ports and Network, redrawn
+
+- The plan (note 125, 7 tasks): the right numbers, what the popovers say, the shared parts with Resources, Ports, Network, motion
+  and keys, the real app. The branch now stands on master with M11bn in it.
+- **Learned:** macOS does tell the CPU of programs that ended, through their parent's child times. On a real `cargo build` of 42.0 s
+  of CPU, today's way sees 3.9 s and the new one 41.7 s.
+- **Learned:** an agent's MCP servers are its direct children in its own process group. What a turn runs has a group of its own.
+- Next: your OK on the plan, then Task 1.
 
 ### 2026-12-29 — M11bn merged to master and pushed
 
