@@ -73,6 +73,8 @@ pub(crate) mod paste;
 mod cancel;
 
 pub(crate) mod idle;
+/// What a turn left running (M11bl).
+mod leftovers;
 
 pub(crate) mod layout;
 pub(crate) mod tab_item;
@@ -1761,6 +1763,8 @@ pub struct AgentTab {
     shell_poll: Option<Task<()>>,
     /// The watch on shells known only by their process (M11bj: Gemini's).
     pid_watch: Option<Task<()>>,
+    /// What its last turn left running (M11bl).
+    leftovers: leftovers::Leftovers,
     /// A resumed conversation's state for its first translator (M11bj: `Provider::resume_state`).
     resume_carry: Option<fuxx_agent::providers::Carry>,
     thinking_mark: Entity<MarkView>,
@@ -2675,6 +2679,7 @@ impl AgentTab {
             shell_marks: std::collections::HashMap::new(),
             shell_poll: None,
             pid_watch: None,
+            leftovers: Default::default(),
             resume_carry: None,
             thinking_mark,
             checks_mark: None,
@@ -3770,6 +3775,7 @@ impl AgentTab {
         self.update_placeholder(cx);
         self.keep_ticking(cx);
         self.watch_idle(cx);
+        self.watch_leftovers(cx);
         cx.notify();
     }
 
@@ -3959,7 +3965,9 @@ impl AgentTab {
                 let more = this
                     .update(cx, |this, cx| {
                         // A listed shell whose start never came is shown now (M11bl).
-                        this.conversation.shells_mut().promote(Instant::now());
+                        if this.conversation.shells_mut().promote(Instant::now()) {
+                            this.after_change(true, cx);
+                        }
                         // The running calls and the live subagents' calls, from what the
                         // conversation keeps (no scan: the perf chore).
                         let c = &this.conversation;

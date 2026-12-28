@@ -40,7 +40,7 @@ their sessions are deleted.
 - [x] Plan
 - [x] Task 1 — the facts, the git monitor, and 10 minutes
 - [x] Task 2 — the list matches what runs
-- [ ] Task 3 — what a turn left behind
+- [x] Task 3 — what a turn left behind
 - [ ] Task 4 — the words
 - [ ] Task 5 — the details in the popover
 - [ ] Task 6 — the real app, the review, the docs

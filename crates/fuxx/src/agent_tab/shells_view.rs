@@ -14,7 +14,7 @@ use super::popover::{self, Mark};
 use super::{AgentTab, AgentTabEvent, BLACK, Colors, MARK};
 use crate::agent_box::BoxMenu;
 use crate::agent_box::menus::MenuPlace;
-use fuxx_agent::agent_shells::{Shell, Tone, banner_words, last_line, read_tail, tab_words};
+use fuxx_agent::agent_shells::{Shell, Tone, banner_words, last_line, read_tail};
 use fuxx_agent::providers::{Action, ShellEnd};
 use fuxx_term::status::Status;
 use fuxx_ui::marks::mark_view::MarkView;
@@ -29,20 +29,21 @@ const POLL_EVERY: Duration = Duration::from_secs(1);
 
 impl AgentTab {
     /// The shells tab's pill (`▣ 1/3`): peach while one runs, its green icon alone once all are
-    /// done (chore 34), red after a failure you haven't looked at; none before a shell started.
+    /// done (chore 34), red after a failure you haven't looked at; none before a shell started
+    /// (a process the last turn left running counts too: M11bl).
     pub(crate) fn shells_tab(&self, c: &Colors, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let shells = self.conversation.shells();
-        if shells.is_empty() {
-            return None;
-        }
-        let ink = match shells.tone() {
+        let (words, tone) = self.shells_pill()?;
+        let ink = match tone {
             Tone::Running => c.todo_active,
             Tone::Done => c.tool_ok,
             Tone::Failed => c.failed_panel,
         };
         // All done: the count moves into the tip (chore 34).
-        let tip = match shells.tone() {
-            Tone::Done => crate::corner_tabs::done_tip(shells.counts().1, "shell", "shells"),
+        let tip = match tone {
+            Tone::Done => {
+                let all = self.conversation.shells().counts().1;
+                crate::corner_tabs::done_tip(all, "shell", "shells")
+            }
             _ => "Background shells".to_string(),
         };
         Some(
@@ -50,7 +51,7 @@ impl AgentTab {
                 "agent-shells-tab",
                 "shells-tab",
                 fuxx_ui::icons::Icon::Terminal,
-                tab_words(shells),
+                words,
                 ink,
                 BoxMenu::Shells,
                 tip,
@@ -109,10 +110,11 @@ impl AgentTab {
     pub(crate) fn toggle_shells(&mut self, cx: &mut Context<Self>) {
         if matches!(self.menu, Some(BoxMenu::Shells)) {
             self.close_menu(cx);
-        } else if !self.conversation.shells().is_empty() {
+        } else if self.shells_pill().is_some() {
             self.conversation.shells_mut().seen();
             self.open_menu(BoxMenu::Shells, cx);
             self.poll_shell_lines(cx);
+            self.read_leftovers(cx);
         }
     }
 

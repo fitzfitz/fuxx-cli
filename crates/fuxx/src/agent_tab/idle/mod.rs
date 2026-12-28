@@ -11,7 +11,8 @@ use super::*;
 
 mod left;
 mod own;
-pub(crate) use own::{new_descendants, sleepable, sleeps_on};
+pub(crate) use left::{Left, left_running};
+pub(crate) use own::{is_shell, new_descendants, sleepable, sleeps_on};
 
 /// How long a tab stays quiet before its agent's process is ended (your call, 2026-12-28: "naikin jadi 10 menit"; it was
 /// 5). The sleep costs no more than the wait did: a resumed conversation still finds the provider's prompt cache, or
@@ -227,8 +228,9 @@ impl AgentTab {
                     this.fall_asleep(cx);
                 } else {
                     // Something of its own still runs, or the list couldn't be read: another
-                    // 10 minutes.
+                    // 10 minutes, and what runs is told (M11bl).
                     this.watch_idle(cx);
+                    this.read_leftovers(cx);
                 }
             });
         }));
@@ -259,6 +261,19 @@ impl AgentTab {
             fresh,
             &self.helper_of(),
         )
+    }
+
+    /// What runs under agent `pid` on `table`, besides itself and the helpers it started with; none until those were
+    /// read (which this asks for).
+    pub(super) fn left_running(
+        &mut self,
+        pid: u32,
+        table: &[Proc],
+        cx: &mut Context<Self>,
+    ) -> Option<Left> {
+        self.read_baseline(pid, cx);
+        let (_, own) = self.idle.baseline.as_ref().filter(|(p, _)| *p == pid)?;
+        Some(left_running(table, pid, own, &self.helper_of()))
     }
 
     /// Which helper of the agent's own a shell and all under it are, as its provider says.

@@ -115,7 +115,7 @@ pub(crate) fn sleeps_on(
 }
 
 /// A shell (what a tool's command runs in), by its command line's program.
-pub(super) fn is_shell(args: &str) -> bool {
+pub(crate) fn is_shell(args: &str) -> bool {
     let program = args.split_whitespace().next().unwrap_or_default();
     let name = program.rsplit('/').next().unwrap_or(program);
     let name = name.trim_start_matches('-');

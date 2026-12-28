@@ -162,7 +162,7 @@ fn its_start_then_fills_the_row_in()
   `AgentTab::note_processes(&mut self, table, ages, cx) -> bool` (keep reading for me);
   `AgentTab::still_running(&self) -> usize`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```rust
 fn ages_read_every_form()            // "05" 5 s, "04:12" 252 s, "01:02:03" 3723 s, "01-09:57:33" 122253 s; junk skipped
@@ -175,16 +175,16 @@ fn the_git_monitor_is_never_counted()        // helpers == ["Git file monitor"],
 fn the_pill_counts_a_leftover()      // no shell: "0/1"; one done shell and a leftover: "1/2"; both peach
 ```
 
-- [ ] **Step 2: Run them.** `cargo test -p fuxx leftovers` and `cargo test -p fuxx-term procs` → FAIL.
-- [ ] **Step 3: Implement the model.** A row is a process of `Left::work` whose parent isn't in it.
-- [ ] **Step 4: Implement the read.** One app-wide loop holds weak tabs. It reads `ps_table` and `ages` once on the
+- [x] **Step 2: Run them.** `cargo test -p fuxx leftovers` and `cargo test -p fuxx-term procs` → FAIL.
+- [x] **Step 3: Implement the model.** A row is a process of `Left::work` whose parent isn't in it.
+- [x] **Step 4: Implement the read.** One app-wide loop holds weak tabs. It reads `ps_table` and `ages` once on the
   background executor, gives them to every tab, drops those that answer false, sleeps `READ_EVERY` and ends when none is
   left. While `WindowVisible` is false it doesn't read. A tab watches from the moment its turn and subagents are over,
   when its popover opens, and when the 10-minute check finds work. It keeps on while its helpers' first read
   (`baseline`) is missing, a process is seen, or the popover is open.
-- [ ] **Step 5:** A turn starting, the process ending and falling asleep all `clear` the leftovers.
-- [ ] **Step 6: Run them** → PASS.
-- [ ] **Step 7: Gate, commit** `feat: an agent tab knows what its last turn left running (M11bl)`
+- [x] **Step 5:** A turn starting, the process ending and falling asleep all `clear` the leftovers.
+- [x] **Step 6: Run them** → PASS.
+- [x] **Step 7: Gate, commit** `feat: an agent tab knows what its last turn left running (M11bl)`
 
 ### Task 4: The words
 
