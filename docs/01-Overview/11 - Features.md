@@ -86,7 +86,8 @@ Added 2026-11-13 by you; see [[79 - Milestone 11aa - Agent Tabs]] and [[93 - Mil
   and then goes. After 10 quiet minutes the agent's process is ended and the tab reads **Idle**; your next message
   starts it again on the same conversation. A turn, a question for you, a subagent, a tool, a background shell or a
   process the agent started keeps it awake; Claude's own git monitor and Codex's code runner don't.
-  *(M11ba; 10 minutes, the git monitor and the code runner since M11bl.)*
+  `/new` and `/clear` in a Native Claude tab end the old conversation's processes, once no command it started runs.
+  *(M11ba; 10 minutes, the git monitor, the code runner and `/new` since M11bl.)*
 - Background work you can see: a finished agent tab with something still running reads `2 running` in the sidebar, the
   status bar and the tips. The shells list follows Claude's own list of what runs; under it, "Also running" names the
   processes a turn left behind and Claude's git file monitor. A click on a shell shows its whole command and its last 10

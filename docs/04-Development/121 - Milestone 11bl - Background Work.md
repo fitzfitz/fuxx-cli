@@ -139,6 +139,45 @@ Gate green, suite 4530/4530. No picture changed on purpose, so no screenshots we
 Your check: a Codex tab, first message after half a minute, asking for any command. After the turn it reads Done, not
 `1 running`, and it reads Idle 10 minutes later.
 
+## Second chore after M11bl (2026-12-28): `/new` closes the conversation it leaves
+
+Your question, "ini tabnya sekarang idle, tapi kok di memory masih ke simpen banyak banget?", then your "yes go, kerjain
+chorenya di worktree terpisah". Built beside Browser 1, merged to master and pushed the same day (your "kalau gate hijau,
+commit, merge dan push"). Not released.
+
+- **What you saw:** a finished Native Claude tab at 1.8 GB on v0.17.0. The git monitor kept it awake (fixed in this milestone,
+  not released). Under it ran two `claude` processes, each with its own MCP servers, and a Chrome that Playwright had opened.
+- **The fault:** `/new` and `/clear` in a Native Claude tab opened a new session and never closed the old one. Its `claude` and
+  its MCP servers stayed until the tab slept or closed, one more set per `/new`.
+- **Now the old session is closed** (`session/close`). The conversation stays on disk and opens again from the history.
+- **A command it left running keeps it open**, a dev server for example, since closing would end the command. It closes by
+  itself once Claude says that no command runs there any more.
+- What a closed session still says is dropped. While the new one opened, it would have counted as the new one's.
+
+Run with the real Claude (Haiku, adapter from this Mac), through fuxx's own client and its own way of ending an agent; the
+app's window was not used:
+
+| Check | Seen |
+|---|---|
+| `/new` | 1 `claude` and 9 processes before and 15 s after |
+| The old conversation, resumed | Opens as itself, with its history |
+| `/new` while `sleep 611` ran in the background | The command lived on, with 2 `claude` and 19 processes. After it ended: 1 and 9 |
+| A Chrome opened by Playwright (headless), then `/new` | All 7 Chrome processes gone within 2 s |
+| The same, the agent ended as a sleeping tab ends it | Everything gone within 2 s, Chrome too |
+
+My calls:
+
+- Only Claude: its adapter runs a process per session. agy can close a session too, but doesn't tell fuxx what a turn left
+  running, so closing could end a server unseen — cost if wrong: another agent's old session stays, as before.
+- A Claude too old to list what runs has its session closed at once — a server it left would end with it.
+
+Not done, found on the way: with a command of the old conversation still running, the new conversation's first own background
+command makes the old one's row read "Stopped", though it runs. It was so before this chore. Codex keeps the old thread
+loaded in its one process; what that costs was not measured.
+
+Your check, once this is in a build: a Native Claude tab, a message, `/new`, another message. The resource manager shows one
+`claude` under the tab.
+
 ## Every call I made while building
 
 In the order made, each with why, and what it costs if it was wrong.

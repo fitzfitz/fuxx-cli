@@ -274,6 +274,15 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-28 — Second chore after M11bl: `/new` closes the conversation it leaves
+
+- `/new` and `/clear` in a Native Claude tab left the old session's `claude` and MCP servers running. The old session is now
+  closed, once no command it started runs any more (note 121 "Second chore"). Checked with the real Claude, and that a Chrome
+  opened by Playwright ends with the agent.
+- **Learned:** an agent that can close a session may still not say what closing would end (agy). Only Claude is asked to.
+- Built in a worktree beside Browser 1. Merged to master and pushed on your "kalau gate hijau, commit, merge dan push"; not
+  released.
+
 ### 2026-12-28 — Browser 1 gains a box and Ask; planned
 
 - Scope, the Roadmap and the design now have it, on your "setuju": a click or a box, and Ask straight to the agent tab you
