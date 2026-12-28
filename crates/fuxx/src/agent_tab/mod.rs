@@ -45,6 +45,7 @@ use crate::agent_settings::AgentSettings;
 mod called;
 pub(crate) use called::WaitingCall;
 mod drag_link;
+mod page_chip;
 mod pending;
 mod rows;
 
@@ -54,6 +55,7 @@ mod lane_row;
 
 pub(crate) mod tracks;
 pub(crate) use lanes_view::{BAR_FADE, BoxMode};
+pub(crate) use page_chip::PageChip;
 pub(crate) use rows::centred;
 
 mod latest;
@@ -663,6 +665,8 @@ pub enum Attachment {
         agent: String,
         folder: String,
     },
+    /// A part of a page asked about from a browser tab (Browser 1).
+    Page(PageChip),
 }
 
 impl Attachment {
@@ -678,6 +682,7 @@ impl Attachment {
             Attachment::Quote { text, .. } => quote_label(text),
             Attachment::PathPill { label, .. } => label.clone(),
             Attachment::Tab { handle, .. } => handle.clone(),
+            Attachment::Page(page) => page.label.clone(),
         }
     }
 
@@ -695,6 +700,7 @@ impl Attachment {
     pub fn glyph(&self) -> &'static str {
         match self {
             Attachment::Image { .. } => "\u{1f5bc}",
+            Attachment::Page(_) => "\u{2316}",
             Attachment::Code(_) => "</>",
             Attachment::Quote { .. } => "\u{275d}",
             _ => "\u{1f4ce}",
@@ -836,11 +842,7 @@ pub fn clean_pasted(dir: &Path, age: Duration, now: std::time::SystemTime) -> us
 /// At start: pasted images older than a day are removed from the temp folder.
 pub fn clean_old_pasted() {
     let day = Duration::from_secs(24 * 60 * 60);
-    clean_pasted(
-        &std::env::temp_dir().join(PASTED_DIR),
-        day,
-        fuxx_base::clock::now(),
-    );
+    clean_pasted(&pasted_dir(), day, fuxx_base::clock::now());
 }
 
 /// Write a pasted `picture` to a new file in `dir` (made if needed), for an agent that is
@@ -866,6 +868,11 @@ pub fn remove_attachment<T>(list: &mut Vec<T>, i: usize) -> bool {
 
 /// The folder in the temp folder that pasted images are written to (for an agent told a path).
 const PASTED_DIR: &str = "fuxx-images";
+
+/// Where that folder is.
+pub(crate) fn pasted_dir() -> PathBuf {
+    std::env::temp_dir().join(PASTED_DIR)
+}
 
 /// Where an image chip's bytes come from.
 enum ImageFrom {
@@ -901,6 +908,7 @@ pub fn wire_text(
                 None => continue,
             },
             Attachment::Image { .. } => continue,
+            Attachment::Page(page) => page.wire(images_inline),
             // In the text already, as the box showed it.
             Attachment::PathPill { .. } => continue,
             Attachment::Tab {
@@ -957,6 +965,10 @@ fn pictures(attachments: &[Attachment]) -> Vec<Picture> {
             } => Some(Picture {
                 label: inline.then(|| Arc::from(marker(name))),
                 ..picture.clone()
+            }),
+            Attachment::Page(page) => Some(Picture {
+                label: Some(Arc::from(marker(&page.label))),
+                ..page.picture.clone()?
             }),
             _ => None,
         })
@@ -4163,14 +4175,16 @@ impl AgentTab {
         if !attachable(&self.attachments, &attachment) {
             return;
         }
-        if let Attachment::Image {
-            name,
-            picture,
-            inline,
-            ..
-        } = &attachment
-        {
+        let attachment = match attachment {
+            Attachment::Page(page) => Attachment::Page(page.named_apart(|name| {
+                self.images.contains_key(name) || self.attachments.iter().any(|a| a.label() == name)
+            })),
+            other => other,
+        };
+        if let Some((name, picture)) = attachment.shown_picture() {
             self.images.insert(name.clone(), picture.clone());
+        }
+        if let Attachment::Image { name, inline, .. } = &attachment {
             // A pasted image goes into the text where the caret is, as a pill.
             if *inline {
                 let mark = marker(name);
@@ -4257,7 +4271,7 @@ impl AgentTab {
         };
         let by_path = !provider.sends_images();
         let (limit, label) = (provider.image_limit(), provider.info().label);
-        let dir = std::env::temp_dir().join(PASTED_DIR);
+        let dir = pasted_dir();
         // A pasted (or Finder-dropped) one goes into the text as a pill.
         let job = cx.background_spawn(async move {
             let (bytes, path) = match from {

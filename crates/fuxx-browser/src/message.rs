@@ -13,6 +13,24 @@ const MAX_HTML: usize = 2048;
 const MAX_ADDRESS: usize = 500;
 const MAX_LABEL: usize = 32;
 
+/// A picked part of a page as an agent gets it: a chip's words, what is sent for it, and its picture (a PNG).
+#[derive(Clone, Debug, PartialEq)]
+pub struct PagePart {
+    pub label: String,
+    pub text: String,
+    pub png: Option<Vec<u8>>,
+}
+
+impl PagePart {
+    pub fn new(picked: &Picked, png: Option<Vec<u8>>) -> PagePart {
+        PagePart {
+            label: label(picked),
+            text: text(picked),
+            png,
+        }
+    }
+}
+
 /// A chip's words: the component, else the element's name, else its tag, and the page's host.
 pub fn label(picked: &Picked) -> String {
     let what = match &picked.target {

@@ -132,7 +132,7 @@ impl Workspace {
                         .model
                         .locate(tab)
                         .and_then(|(ws, _)| {
-                            crate::workspace_menu::add_target_label(this.ask_target(ws, cx))
+                            crate::workspace_menu::add_target_label(this.ask_target(ws))
                         })
                         .filter(|_| code.is_some());
                     let entries = crate::context_menu::text_menu(
@@ -161,7 +161,7 @@ impl Workspace {
         // Told at once, though the view is held only once `make_missing_views` takes it.
         let ws = self.model.locate(tab).map(|(ws, _)| ws);
         if let Some(ws) = ws {
-            let to = self.ask_target(ws, cx);
+            let to = self.ask_target(ws);
             view.update(cx, |view, cx| view.set_ask(to, cx));
         }
         view

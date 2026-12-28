@@ -140,3 +140,22 @@ fn the_look_goes_in_as_an_argument_never_as_code() {
         assert!(script.contains(&format!("'{kind}'")), "{kind}");
     }
 }
+
+#[test]
+fn a_source_in_short_and_put_on_its_element() {
+    let source = |component: Option<&str>, file: Option<&str>, line| Source {
+        component: component.map(String::from),
+        file: file.map(PathBuf::from),
+        line,
+    };
+    let card = source(Some("Card"), Some("src/ui/Card.tsx"), Some(8));
+    assert_eq!(card.short(), "Card.tsx:8");
+    assert_eq!(source(None, Some("a/B.vue"), None).short(), "B.vue");
+    assert_eq!(source(Some("Card"), None, None).short(), "Card");
+    let mut picked = expected();
+    picked.set_sources(vec![Some(card.clone()), None]);
+    let Target::Element(element) = picked.target else {
+        panic!("not an element");
+    };
+    assert_eq!(element.source, Some(card), "one too many changes nothing");
+}

@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use crate::scripts::NAMES_JS;
-use fuxx_base::text::cut;
+use fuxx_base::text::{cut, one_line};
 
 pub mod redact;
 
@@ -18,6 +18,11 @@ pub mod redact;
 /// nothing with them until something is being picked.
 pub fn guard_js() -> &'static str {
     include_str!("guard.js")
+}
+
+/// Says beside the picked element's name where it is in your code: a function's body whose one parameter is `where`.
+pub fn where_js() -> &'static str {
+    "if (globalThis.fuxxPick) globalThis.fuxxPick.where(where);"
 }
 
 /// The picker: a function's body whose one parameter is `look` (`Look::args`).
@@ -201,6 +206,15 @@ pub enum Target {
     },
 }
 
+impl Picked {
+    /// Where its elements are in your code, in their order, as far as it was found.
+    pub fn set_sources(&mut self, sources: Vec<Option<Source>>) {
+        for (element, source) in self.target.elements_mut().iter_mut().zip(sources) {
+            element.source = source;
+        }
+    }
+}
+
 impl Target {
     /// Where it is in the page's window.
     pub fn rect(&self) -> PageRect {
@@ -250,6 +264,22 @@ pub struct Source {
     pub file: Option<PathBuf>,
     pub line: Option<u32>,
 }
+
+impl Source {
+    /// In a few words: `Card.tsx:8`, else the component.
+    pub fn short(&self) -> String {
+        let file = self.file.as_ref().and_then(|file| file.file_name());
+        let words = match (file, self.line) {
+            (Some(file), Some(line)) => format!("{}:{line}", file.to_string_lossy()),
+            (Some(file), None) => file.to_string_lossy().into_owned(),
+            (None, _) => self.component.clone().unwrap_or_default(),
+        };
+        cut(&one_line(&words), MAX_SHORT)
+    }
+}
+
+/// `Source::short` is cut to this many characters.
+const MAX_SHORT: usize = 48;
 
 #[cfg(test)]
 #[path = "pick_tests.rs"]

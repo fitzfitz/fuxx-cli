@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use fuxx_browser::message;
 use fuxx_browser::pick::{self, Colors, Look, PageRect, Picked, Said, Target};
 use fuxx_browser_ui::engine::{Engine, EngineEvent, World};
+use fuxx_browser_ui::tab::find_source;
 use fuxx_browser_ui::webkit::PaneWebView;
 use fuxx_ui::platform::web_answer::within;
 
@@ -69,6 +70,7 @@ pub(super) async fn steps(
         &save,
     )?;
     seen.insert("click".into(), json!(save.selector));
+    seen.insert("source".into(), json!(p.react_19_leads_to_a_file().await?));
 
     // With ⌥, what holds it.
     p.click(70.0, 25.0, NSEventModifierFlags::Option)?;
@@ -124,12 +126,16 @@ pub(super) async fn steps(
         "cmd_enter_asks",
         &(),
     )?;
-    p.let_go().await?;
+    // Asked, it takes nothing more: the tab ends it once the picture is taken.
+    p.click(70.0, 25.0, NSEventModifierFlags::empty())?;
+    p.quiet("nothing_more_once_asked").await?;
+    p.start().await?;
     p.click(70.0, 25.0, NSEventModifierFlags::empty())?;
     p.element("the_ask_button_asks").await?;
     p.click(30.0, 62.0, NSEventModifierFlags::empty())?;
     let asked = p.says("the_ask_button_asks").await?;
     check(matches!(asked, Said::Ask(_)), "the_ask_button_asks", &asked)?;
+    p.start().await?;
 
     // What the page's own script makes up picks nothing.
     p.eval(
@@ -160,6 +166,9 @@ pub(super) async fn steps(
     p.click(x - 30.0, y + 39.0, NSEventModifierFlags::empty())?;
     let asked = p.says("ask_over_a_modal").await?;
     check(matches!(asked, Said::Ask(_)), "ask_over_a_modal", &asked)?;
+    p.start().await?;
+    p.click(x, y, NSEventModifierFlags::empty())?;
+    p.element("escape_clears_then_leaves").await?;
 
     // Esc lets go of the pick, then ends the picking (and doesn't close the page's dialog).
     p.key("\u{1b}", KEY_ESCAPE, NSEventModifierFlags::empty())?;
@@ -235,6 +244,33 @@ impl Picker<'_> {
         within(started, ANSWER_LIMIT, self.ex).await?;
         self.web.take_keyboard();
         Ok(())
+    }
+
+    /// What the picked button's framework noted, its script and that one's map lead to the file it is written in, on a
+    /// page whose own scripts may fetch nothing.
+    async fn react_19_leads_to_a_file(&self) -> Result<String, String> {
+        const STEP: &str = "react_19_leads_to_a_file";
+        let root = std::env::temp_dir().join(format!("fuxx-pick-probe-{}", std::process::id()));
+        let card = root.join("src/Card.tsx");
+        let made =
+            std::fs::create_dir_all(root.join("src")).and_then(|()| std::fs::write(&card, ""));
+        made.map_err(|e| format!("{STEP}: {e}"))?;
+        let page = self.web.page();
+        let call = |world, body: &str, args: &_| Some(page.call(world, body, args));
+        let found = find_source(call, Some(root.clone()), self.ex).await;
+        let _ = std::fs::remove_dir_all(&root);
+        let source = found.into_iter().next().flatten();
+        let short = source.as_ref().map(|s| s.short());
+        let component = source.as_ref().and_then(|s| s.component.as_deref());
+        let file = source.as_ref().and_then(|s| s.file.as_deref());
+        check(
+            component == Some("SignIn")
+                && file.is_some_and(|f| f.ends_with("src/Card.tsx"))
+                && source.as_ref().and_then(|s| s.line) == Some(8),
+            STEP,
+            &source,
+        )?;
+        Ok(short.map(|s| s.to_string()).unwrap_or_default())
     }
 
     async fn eval(&self, js: &str) -> Result<Value, String> {

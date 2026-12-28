@@ -139,11 +139,13 @@
   const rectOfPick = () => pick.el ? rectOf(pick.el)
     : { ...pick.box, x: pick.box.x - scrollX, y: pick.box.y - scrollY };
 
-  const show = (f, r, words) => {
+  // Where the pick is in your code, once found.
+  let where = '';
+  const show = (f, r, words, more) => {
     f.e.hidden = !r;
     if (!r) return;
     put(f.e, r);
-    f.size.textContent = `${words} ${Math.round(r.width)}×${Math.round(r.height)}`.trim();
+    f.size.textContent = `${words} ${Math.round(r.width)}×${Math.round(r.height)}`.trim() + (more ? ' · ' + more : '');
     f.size.classList.toggle('in', r.y < 22);
   };
   // Below the pick, else above it, else inside its lower edge.
@@ -163,7 +165,7 @@
     if (hovered && !hovered.isConnected) hovered = null;
     const same = pick && pick.el === hovered;
     show(over, !press && hovered && !same ? rectOf(hovered) : null, hovered ? hovered.localName : '');
-    show(chosen, pick && !(press && press.box) ? rectOfPick() : null, pick && pick.el ? pick.el.localName : '');
+    show(chosen, pick && !(press && press.box) ? rectOfPick() : null, pick && pick.el ? pick.el.localName : '', where);
     show(drawn, press && press.box, '');
     placeBar(pick && !(press && press.from) ? rectOfPick() : null);
   };
@@ -179,6 +181,7 @@
   };
   const choose = (next) => {
     unmark();
+    where = '';
     pick = next;
     // By these its source is found, in the page's own world.
     (pick.el ? [pick.el] : pick.inside).forEach((el, i) => el.setAttribute(MARK, String(i + 1)));
@@ -190,7 +193,15 @@
     pick = null;
     say('cleared');
   };
-  const send = (kind) => { if (pick) say(kind, { pick: about() }); };
+  // Asked: nothing of it shows any more (the picture comes next), and it takes nothing more; whoever hears ends it.
+  let asked = false;
+  const ask = () => {
+    if (!pick) return;
+    const told = about();
+    asked = true;
+    host.style.setProperty('display', 'none', 'important');
+    say('ask', { pick: told });
+  };
 
   const boxOf = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(a.x - b.x),
     height: Math.abs(a.y - b.y) });
@@ -245,7 +256,7 @@
       return false;
     }
     if (event.metaKey && event.key === 'Enter') {
-      send('ask');
+      ask();
       return false;
     }
     // fuxx's and macOS's own shortcuts; what the page would do with one it never hears of.
@@ -254,6 +265,7 @@
     return SCROLLS.includes(event.key) && !(a && (isField(a) || a.localName === 'button'));
   };
   const hear = (event) => {
+    if (asked) return false;
     let passes = false;
     switch (event.type) {
       case 'pointerdown': down(event); break;
@@ -268,11 +280,13 @@
   };
 
   const tick = () => {
+    if (asked) return;
     settle();
     shield();
     draw();
   };
   const scrolled = () => {
+    if (asked) return;
     if (mouse && !press) hovered = aim(mouse);
     shield();
     draw();
@@ -293,11 +307,12 @@
   const me = {
     stop,
     // The Ask button's words.
-    words(ask) { askButton.textContent = ask; draw(); },
+    words(words) { askButton.textContent = words; draw(); },
+    where(found) { where = found; draw(); },
   };
 
-  const askButton = button('main', look.ask, () => send('ask'));
-  button('comment', 'Comment', () => send('comment'));
+  const askButton = button('main', look.ask, ask);
+  button('comment', 'Comment', () => { if (pick) say('comment', { pick: about() }); });
   button('close', '×', clear);
   globalThis.fuxxPick = me;
   guard.on = hear;

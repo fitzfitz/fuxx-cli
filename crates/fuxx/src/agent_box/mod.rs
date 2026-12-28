@@ -2272,8 +2272,7 @@ impl AgentTab {
                 let label = a.label();
                 let tip = a.tip();
                 // An image chip opens the image in the viewer (your words, 2026-11-22).
-                let image =
-                    matches!(a, crate::agent_tab::Attachment::Image { .. }).then(|| label.clone());
+                let image = a.shown_picture().map(|(name, _)| name.clone());
                 chip(
                     format!("{} {}", a.glyph(), label.lines().next().unwrap_or("")),
                     true,

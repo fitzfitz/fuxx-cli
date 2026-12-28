@@ -13,10 +13,9 @@ use fuxx_workspace::overlay::Overlay;
 use gpui::AnyElement;
 use std::time::Duration;
 
-use gpui::{App, Context, Entity, Focusable, SharedString, Window, prelude::*};
+use gpui::{App, Context, Entity, Focusable, Window, prelude::*};
 use objc2::MainThreadMarker;
 
-use crate::code_ask::ask_words;
 use crate::workspace::Workspace;
 use fuxx_browser_ui::address_box::{AddressBox, AddressBoxEvent};
 use fuxx_browser_ui::history::{BrowserHistory, enter_target};
@@ -130,10 +129,10 @@ impl Workspace {
             self.browsers.set_data_kept(true);
             self.save();
         }
-        let ask = self.browser_ask(tab, cx);
+        let (ask, folder) = self.browser_ask(tab);
         let view = cx.new(|cx| {
             let mut view = BrowserTab::new(tab, url, keep_data, cx);
-            view.set_ask(ask, cx);
+            view.set_ask(ask, folder, cx);
             view
         });
         cx.subscribe_in(&view, window, Self::on_browser_tab_event)
@@ -143,12 +142,6 @@ impl Workspace {
         // (`make_missing_views`), where a notify reaches no one: the rows are built again.
         self.rows_cache.get_mut().take();
         view
-    }
-
-    /// What browser tab `tab`'s Ask says; none on another host (`ask_words`).
-    pub(crate) fn browser_ask(&self, tab: TabId, cx: &App) -> Option<SharedString> {
-        let (ws, _) = self.model.locate(tab)?;
-        ask_words(self.ask_target(ws, cx)).map(SharedString::from)
     }
 
     /// A click in a page: its tab (pane, workspace) takes the focus and the page the keyboard.
@@ -178,8 +171,7 @@ impl Workspace {
                 }
                 cx.notify();
             }
-            // To the agent tab's box, next (Browser 1, Task 4).
-            BrowserTabEvent::Ask(_) => {}
+            BrowserTabEvent::Ask(part) => self.ask_page(tab, part.clone(), window, cx),
         }
     }
 

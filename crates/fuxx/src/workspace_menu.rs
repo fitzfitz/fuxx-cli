@@ -112,7 +112,7 @@ impl Workspace {
             .model
             .terminal_tab(session)
             .and_then(|t| self.model.locate(t))
-            .and_then(|(ws, _)| add_target_label(self.ask_target(ws, cx)));
+            .and_then(|(ws, _)| add_target_label(self.ask_target(ws)));
         let entries = context_menu::terminal_menu(selection.is_some(), link.as_deref(), target);
         self.end_menu_underline(true, cx);
         self.open_context_menu(

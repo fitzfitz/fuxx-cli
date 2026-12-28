@@ -418,14 +418,10 @@ impl AgentTab {
     /// `text` and `attachments` in the box, in place of what it held.
     fn put_back(&mut self, text: String, attachments: Vec<Attachment>, cx: &mut Context<Self>) {
         for a in &attachments {
-            if let Attachment::Image {
-                name,
-                picture,
-                inline,
-                ..
-            } = a
-            {
+            if let Some((name, picture)) = a.shown_picture() {
                 self.images.insert(name.clone(), picture.clone());
+            }
+            if let Attachment::Image { name, inline, .. } = a {
                 let mark = marker(name);
                 if *inline && !self.pills.contains(&mark) {
                     self.pills.push(mark);

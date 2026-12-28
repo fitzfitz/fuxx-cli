@@ -3,6 +3,8 @@
 use super::*;
 use fuxx_workspace::model::TabId;
 use gpui::{AppContext, Entity, TestAppContext};
+use std::cell::RefCell;
+use std::rc::Rc;
 
 fn tab(cx: &mut TestAppContext) -> Entity<BrowserTab> {
     cx.new(|cx| BrowserTab::new(TabId(1), Some("http://a.test/".into()), false, cx))
@@ -54,43 +56,117 @@ fn the_button_needs_someone_to_ask() {
     let tab = tab(&mut cx);
     tab.update(&mut cx, |tab, cx| {
         assert_eq!(tab.pick_button().tip, "Agent tabs can't run on this host");
-        tab.set_ask(Some("Ask claude ⌘↵".into()), cx);
+        tab.set_ask(Some("Ask claude ⌘↵".into()), None, cx);
         assert_eq!(tab.pick_button().tip, "Point or draw a box (⇧⌘C)");
         // Not without a page.
         assert!(!tab.pick_button().enabled && !tab.pick_button().on);
         tab.picking.on = true;
         assert!(tab.pick_button().on);
         // The workspace has no one to ask any more: it ends.
-        tab.set_ask(None, cx);
+        tab.set_ask(None, None, cx);
         assert!(!tab.picking());
     });
+}
+
+/// What each Ask told.
+fn asked(tab: &Entity<BrowserTab>, cx: &mut TestAppContext) -> Rc<RefCell<Vec<PagePart>>> {
+    let asked = Rc::new(RefCell::new(vec![]));
+    let seen = asked.clone();
+    let told = cx.update(|cx| {
+        cx.subscribe(tab, move |_, event, _| {
+            if let BrowserTabEvent::Ask(part) = event {
+                seen.borrow_mut().push(part.clone());
+            }
+        })
+    });
+    told.detach();
+    asked
 }
 
 #[test]
 fn ask_is_told_and_only_while_picking() {
     let mut cx = TestAppContext::single();
     let tab = tab(&mut cx);
-    let asked = std::rc::Rc::new(std::cell::RefCell::new(vec![]));
-    let seen = asked.clone();
-    let _told = cx.update(|cx| {
-        cx.subscribe(&tab, move |_, event, _| {
-            if let BrowserTabEvent::Ask(picked) = event {
-                seen.borrow_mut().push(picked.url.clone());
-            }
-        })
-    });
+    let asked = asked(&tab, &mut cx);
     tab.update(&mut cx, |tab, cx| tab.on_said(&picked("ask"), cx));
+    cx.run_until_parked();
     assert!(asked.borrow().is_empty(), "nobody is picking");
     tab.update(&mut cx, |tab, cx| {
         tab.picking.on = true;
         tab.on_said(&json!({ "kind": "nonsense" }), cx);
-        tab.on_said(&picked("selected"), cx);
-        tab.on_said(&picked("ask"), cx);
-    });
-    assert_eq!(*asked.borrow(), ["http://a.test/"]);
-    tab.update(&mut cx, |tab, cx| {
         assert!(tab.picking());
         tab.on_said(&json!({ "kind": "stopped" }), cx);
         assert!(!tab.picking());
+        tab.picking.on = true;
+        tab.on_said(&picked("ask"), cx);
     });
+    cx.run_until_parked();
+    let asked = asked.borrow();
+    assert_eq!(asked.len(), 1);
+    assert!(asked[0].text.contains("Element: #a"), "{}", asked[0].text);
+    assert_eq!(asked[0].png, None, "there is no page to take a picture of");
+}
+
+#[test]
+fn a_second_ask_while_waiting_is_one_ask() {
+    let mut cx = TestAppContext::single();
+    let tab = tab(&mut cx);
+    let asked = asked(&tab, &mut cx);
+    tab.update(&mut cx, |tab, cx| {
+        tab.picking.on = true;
+        tab.on_said(&picked("ask"), cx);
+        assert!(!tab.picking(), "it ended the picking");
+        tab.on_said(&picked("ask"), cx);
+    });
+    cx.run_until_parked();
+    assert_eq!(asked.borrow().len(), 1);
+}
+
+#[test]
+fn ask_goes_without_a_slow_source() {
+    let mut cx = TestAppContext::single();
+    let tab = tab(&mut cx);
+    let asked = asked(&tab, &mut cx);
+    // A page that never answers with its picture, nor with where the element is written.
+    let (never, shot) = futures::channel::oneshot::channel();
+    tab.update(&mut cx, |tab, cx| {
+        let Some(Said::Ask(picked)) = pick::parse(&picked("ask")) else {
+            panic!("not read");
+        };
+        let lookup = cx.spawn(async |_, _| future::pending().await);
+        tab.send_out(picked, Some(shot), Some(lookup), cx);
+    });
+    cx.executor().advance_clock(Duration::from_millis(1900));
+    cx.run_until_parked();
+    assert!(asked.borrow().is_empty(), "it waits a little");
+    cx.executor().advance_clock(Duration::from_millis(200));
+    cx.run_until_parked();
+    assert_eq!(asked.borrow().len(), 1);
+    drop(never);
+}
+
+#[test]
+fn ask_says_where_the_element_is_written() {
+    let mut cx = TestAppContext::single();
+    let tab = tab(&mut cx);
+    let asked = asked(&tab, &mut cx);
+    let (shot, answer) = futures::channel::oneshot::channel();
+    shot.send(Ok(b"png".to_vec())).expect("it is waited for");
+    tab.update(&mut cx, |tab, cx| {
+        let Some(Said::Ask(picked)) = pick::parse(&picked("ask")) else {
+            panic!("not read");
+        };
+        let source = Source {
+            component: Some("Card".into()),
+            file: Some("src/Card.tsx".into()),
+            line: Some(8),
+        };
+        let lookup = Task::ready(vec![Some(source)]);
+        tab.send_out(picked, Some(answer), Some(lookup), cx);
+    });
+    cx.run_until_parked();
+    let asked = asked.borrow();
+    assert_eq!(asked[0].label, "Card · a.test");
+    assert!(asked[0].text.contains("Component: Card, src/Card.tsx:8"));
+    assert_eq!(asked[0].png.as_deref(), Some(&b"png"[..]));
 }

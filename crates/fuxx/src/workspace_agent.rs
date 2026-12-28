@@ -1829,12 +1829,17 @@ impl Workspace {
 
     /// What a file tab of workspace `ws` offers: Ask the agent it would go to (the picked tab's,
     /// else the last used anywhere, else Claude), or copy only on another host (spec §1.6).
-    pub(crate) fn ask_target(&self, ws: WorkspaceId, _cx: &App) -> AskTo {
+    pub(crate) fn ask_target(&self, ws: WorkspaceId) -> AskTo {
         if self.workspace_is_ssh(ws) {
             return AskTo::CopyOnly;
         }
+        AskTo::Agent(self.ask_provider(ws))
+    }
+
+    /// The agent Ask goes to in workspace `ws`, by name.
+    pub(crate) fn ask_provider(&self, ws: WorkspaceId) -> &'static str {
         let picked = self.ask_pick(ws).and_then(|tab| self.agent_provider(tab));
-        AskTo::Agent(ask_agent(picked, self.agents.last_provider()))
+        ask_agent(picked, self.agents.last_provider())
     }
 
     /// Remember the focused tab if it is an agent tab: the one Ask goes to next in its
@@ -1857,13 +1862,13 @@ impl Workspace {
             .filter_map(|(tab, view)| Some((self.model.locate(tab)?.0, view.clone())))
             .collect();
         for (ws, view) in files {
-            let to = self.ask_target(ws, cx);
+            let to = self.ask_target(ws);
             view.update(cx, |view, cx| view.set_ask(to, cx));
         }
         let pages: Vec<_> = self.browser_views().map(|(t, v)| (t, v.clone())).collect();
         for (tab, view) in pages {
-            let ask = self.browser_ask(tab, cx);
-            view.update(cx, |view, cx| view.set_ask(ask, cx));
+            let (ask, folder) = self.browser_ask(tab);
+            view.update(cx, |view, cx| view.set_ask(ask, folder, cx));
         }
     }
 
@@ -1883,29 +1888,24 @@ impl Workspace {
     /// `chip` in the box of the agent tab Ask picks for tab `from`'s workspace (a new one in
     /// `from`'s pane when the workspace has none; `from` itself when it is an agent tab), that
     /// tab shown with the keyboard in its box (M11ag's Ask; batch 3's Add to Chat). Never
-    /// sends. Nothing on another host.
+    /// sends. Nothing on another host. The tab it went to.
     pub(crate) fn attach_to_agent(
         &mut self,
         from: TabId,
         chip: Attachment,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) {
-        let Some((ws, pane)) = self.model.locate(from) else {
-            return;
-        };
+    ) -> Option<TabId> {
+        let (ws, pane) = self.model.locate(from)?;
         if self.workspace_is_ssh(ws) {
-            return;
+            return None;
         }
         let own = self.agents.has(from).then_some(from);
         let tab = match own.or_else(|| self.ask_pick(ws)) {
             Some(tab) => tab,
             None => {
                 let provider = ask_agent(None, self.agents.last_provider());
-                let Some(tab) = self.new_agent_tab(pane, provider, window, cx) else {
-                    return;
-                };
-                tab
+                self.new_agent_tab(pane, provider, window, cx)?
             }
         };
         match self.agents.slot(tab) {
@@ -1920,6 +1920,7 @@ impl Workspace {
         self.model.select_tab(tab);
         self.sync();
         self.activate(window, cx);
+        Some(tab)
     }
 
     /// Paths dropped on agent tab `tab`'s pill in a bar (batch 3, chore 5): the tab is shown,

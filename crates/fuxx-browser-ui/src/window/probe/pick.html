@@ -21,6 +21,12 @@
 <dialog id="ask"><button id="yes" style="width:100px;height:30px">Yes</button></dialog>
 <script nonce="fuxx">
   window.heard = 0;
+  // As React 19 notes an element in a development build, its stack as WebKit writes one.
+  function SignIn() {}
+  document.querySelector('.save').__reactFiber$x1 = {
+    _debugOwner: { type: SignIn },
+    _debugStack: { stack: `jsxDEV@${origin}/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=1:9:9\nSignIn@${origin}/src/Card.tsx?t=7:5:25` },
+  };
   for (const type of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'mousemove', 'mouseup', 'click',
     'keydown', 'keyup']) {
     addEventListener(type, () => { window.heard += 1; }, true);

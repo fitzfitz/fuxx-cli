@@ -11,7 +11,7 @@
 //! ⌘R, ⌘[ / ⌘] and ⌘= / ⌘- / ⌘0 are the page's (`page_bindings`): reload, back / forward, and
 //! its zoom (`zoomed`, kept by the web view for the run). Everywhere else they stay fuxx's.
 //!
-//! `bar` draws the bar, `suggest` the rows under the field, `pick` points at parts of the page, `zoom` is the page's zoom steps, `data` what the layout
+//! `bar` draws the bar, `suggest` the rows under the field, `pick` points at parts of the page and `source` finds them in your code, `zoom` is the page's zoom steps, `data` what the layout
 //! keeps of the tab. Must not: know the workspace; it is told by `BrowserTabEvent`.
 
 use fuxx_ui::theme::ActiveTheme;
@@ -33,7 +33,7 @@ use crate::settings::BrowserSettings;
 use crate::showing::{Showing, page_hidden};
 use crate::webkit::page::follow_system_appearance;
 use crate::webkit::{NativeWindow, Page, PaneWebView};
-use fuxx_browser::pick::Picked;
+use fuxx_browser::message::PagePart;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::theme::hsla;
 use fuxx_workspace::model::TabId;
@@ -41,12 +41,14 @@ use fuxx_workspace::model::TabId;
 mod bar;
 mod data;
 mod pick;
+mod source;
 mod suggest;
 mod zoom;
 
 #[cfg(any(test, feature = "test-support"))]
 pub use data::saved;
 pub use data::{BROWSER_TITLE, BrowserData, browser_of, follow_page, is_browser};
+pub use source::find as find_source;
 pub use suggest::Suggestion;
 pub use zoom::{Zoom, zoomed};
 
@@ -120,7 +122,7 @@ pub enum BrowserTabEvent {
     /// list), or it started or stopped loading.
     Changed,
     /// Ask was pressed with this picked in the page.
-    Ask(Box<Picked>),
+    Ask(PagePart),
 }
 
 /// The address field while it is being typed in.
