@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-29):** **M11bn (make a worktree and start an agent in it) built and reviewed** on branch
+- **Latest (2026-12-29):** **M11bn merged to master and pushed** (your "yes, merge dan push") as `6e087cc8`; the merged tree
+  is the one the gate passed on, suite 4845/4845; not released. Your check on the Mac still open (note 124 "Your check").
+- **Before (2026-12-29):** **M11bn (make a worktree and start an agent in it) built and reviewed** on branch
   `m11bn-new-worktree`. One review (Opus), one fix pass; gate green, suite 4845/4845, screenshots 545/545. Not merged, not
   pushed: waiting for your word (note 124 "Your check").
 - **Before (2026-12-29):** **M11bn (make a worktree and start an agent in it) planned** (note 124, 5 tasks). Nothing built:
@@ -291,6 +293,11 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-29 — M11bn merged to master and pushed
+
+- Merged as `6e087cc8` on your word. Master had not moved, so the merged tree is exactly the one the gate passed on.
+- Not released. Next: your checks on the real Mac (notes 109–124); Browser 2 on your word.
 
 ### 2026-12-29 — M11bn built and reviewed: a new worktree from the tab
 

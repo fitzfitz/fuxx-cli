@@ -4,8 +4,8 @@ tags: [milestone, git, sidebar]
 
 # 124 - Milestone 11bn - New Worktree
 
-**Status:** 🟨 **built and reviewed 2026-12-29 on branch `m11bn-new-worktree`; not merged, not pushed: waiting for your word**
-(your "sesuai, commit dan push, lanjut bangun M11bn"). Then your check (below). Design approved 2026-12-28 ("setuju, update
+**Status:** 🟨 **built, reviewed, merged to master and pushed 2026-12-29** (`6e087cc8`, your "yes, merge dan push"; built on your
+"sesuai, commit dan push, lanjut bangun M11bn"). Not released. Waiting for your check (below). Design approved 2026-12-28 ("setuju, update
 scope dan roadmap, lanjut tulis plan M11bm"); the plan on your "lanjut tulis plan M11bn".
 
 - Design: `docs/superpowers/specs/2026-12-28-worktrees-tab-design.md` (Part 2); mockup `mockups/worktrees-tab.html`
@@ -87,7 +87,7 @@ is long and slow.
 
 ### Your check
 
-On the real Mac, with a build of this branch, in a git project:
+On the real Mac, with a build of master, in a git project:
 
 1. The Worktrees tab, **+**: does the form look like the mockup, light and dark?
 2. A name, Enter: Claude starts in the new worktree, its tab in the project's group on the left.
@@ -115,7 +115,7 @@ On the real Mac, with a build of this branch, in a git project:
 - [x] 3. The form
 - [x] 4. Create, and what opens in it
 - [x] 5. In the real app, and closing
-- [ ] Your word to merge and push
+- [x] Your word to merge and push
 - [ ] Your check on the real Mac
 
 ## Checked before planning (2026-12-28 and 29)
