@@ -18,7 +18,7 @@ pub fn app_settings() -> SettingsList {
         .with::<crate::agent_settings::AgentSettings>()
         .with::<crate::agent_settings::PresetSettings>()
         .with::<fuxx_browser_ui::settings::BrowserSettings>()
-        .with::<crate::terminal_settings::TerminalSettings>()
+        .with::<fuxx_terminal_ui::settings::TerminalSettings>()
         .with::<crate::file_tab::FileSettings>()
         .with::<crate::session_settings::SessionSettings>()
         .with::<crate::scripting_state::ScriptingSettings>()

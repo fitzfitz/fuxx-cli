@@ -52,5 +52,5 @@ pub const SHELL_CARDS: SettingRow = SettingRow::switch(
 .needs(|cx| TerminalSettings::get(cx).command_blocks);
 
 #[cfg(test)]
-#[path = "terminal_settings_tests.rs"]
+#[path = "settings_tests.rs"]
 mod tests;

@@ -1,5 +1,4 @@
 use super::*;
-use crate::terminal_settings::TerminalSettings;
 
 fn entry(key: &str, value: &str) -> Entry {
     Entry {

@@ -1,7 +1,7 @@
 //! The terminal view: the cursor (M11f), a flood of output (M11n) and command blocks (M11l).
 
 use super::*;
-use crate::terminal_settings::TerminalSettings;
+use fuxx_terminal_ui::settings::TerminalSettings;
 use fuxx_ui::components::cursor_prefs::CursorPrefs;
 use fuxx_ui::platform::reduce_motion::Motion;
 use fuxx_ui::settings::Setting;

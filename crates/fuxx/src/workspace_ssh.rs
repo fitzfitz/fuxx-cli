@@ -13,7 +13,6 @@ use std::time::{Duration, Instant};
 
 use gpui::{Context, Entity, EntityId, Focusable, Task, Window, prelude::*};
 
-use crate::host_picker::{HostPicker, HostPickerEvent};
 use crate::restore::{Launch, SavedSession};
 use crate::terminal_view::TerminalView;
 use crate::workspace::{At, Opened, Session, Workspace};
@@ -24,6 +23,7 @@ use fuxx_term::ssh_session::{
 };
 use fuxx_term::ssh_target::{self, SshTarget};
 use fuxx_term::status::Status;
+use fuxx_terminal_ui::host_picker::{HostPicker, HostPickerEvent};
 use fuxx_wire::events::{Event, Subject};
 use fuxx_workspace::model::split_tree::Axis;
 

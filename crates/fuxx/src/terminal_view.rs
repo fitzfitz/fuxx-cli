@@ -33,7 +33,6 @@ use crate::block_view::{
     self, BAR_END_GAP, BAR_RADIUS, CHIP_GAP, CHIP_HIDE_MS, CHIP_PAD, CHIP_RADIUS, GUTTER_BAR,
     GUTTER_BAR_ACTIVE, GutterHit, Jump, Refusal,
 };
-use crate::terminal_settings::TerminalSettings;
 use fuxx_term::blocks::{self, Block, BlockDrag, Outcome};
 use fuxx_term::command_name::{Change, CommandMark, CommandRun};
 use fuxx_term::daemon_client::DaemonClient;
@@ -45,6 +44,7 @@ use fuxx_term::pty;
 use fuxx_term::status::{Status, StatusTracker, TAIL_LINES};
 use fuxx_term::term_dims::{CellPx, TermDims};
 use fuxx_term::terminal::{TermEvent, TerminalCore};
+use fuxx_terminal_ui::settings::TerminalSettings;
 use fuxx_ui::components::cell_metrics::CellMetrics;
 use fuxx_ui::components::cursor_look::{self, Frames, PaintShape};
 use fuxx_ui::components::cursor_prefs::{CursorFun, CursorPrefs};

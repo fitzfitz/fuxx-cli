@@ -1,0 +1,22 @@
+[package]
+name = "fuxx-terminal-ui"
+# The app's version, not its own: one binary, and what a core tells others is the app's.
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "fuxx's terminal tab (Arch 4b, layer 3): its settings, the view and its painting, command blocks and cards, what the layout keeps of it, the SSH host picker. Names no other feature."
+
+[dependencies]
+fuxx-base = { workspace = true }
+fuxx-term = { workspace = true }
+fuxx-text = { workspace = true }
+fuxx-ui = { workspace = true }
+gpui = { workspace = true }
+
+[features]
+# What the app's off-screen scenes read (its own `ui-shots` turns this on).
+ui-shots = []
+
+[lints]
+workspace = true

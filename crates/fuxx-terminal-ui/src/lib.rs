@@ -1,0 +1,7 @@
+//! fuxx's terminal tab (Arch 4b, design 2026-12-28, layer 3), the second feature crate. This file is its only door:
+//! `settings` (command blocks, cards), `host_picker` (File → New SSH Workspace…).
+//! What needs the app's `Workspace` waits in the app's `terminal_host` until the shell leaves too (4e).
+//! Must not: name another feature or the app.
+
+pub mod host_picker;
+pub mod settings;

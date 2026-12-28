@@ -63,7 +63,6 @@ mod help_commands;
 mod help_menu;
 mod help_panel;
 mod help_shortcuts;
-mod host_picker;
 mod lane_follow;
 #[cfg(test)]
 mod layout_test_kit;
@@ -117,7 +116,6 @@ mod tab_menu;
 mod tab_tools;
 mod temp_files;
 mod terminal_layout;
-mod terminal_settings;
 mod terminal_tab_item;
 mod terminal_view;
 #[cfg(test)]
@@ -406,8 +404,16 @@ pub(crate) fn key_bindings() -> Vec<KeyBinding> {
         KeyBinding::new("escape", name_input::Cancel, Some("NameInput")),
         // The SSH host picker: its box is a NameInput (Enter, Escape above); these keys
         // move through the hosts and choose.
-        KeyBinding::new("up", host_picker::SelectPrev, Some("HostPicker")),
-        KeyBinding::new("down", host_picker::SelectNext, Some("HostPicker")),
+        KeyBinding::new(
+            "up",
+            fuxx_terminal_ui::host_picker::SelectPrev,
+            Some("HostPicker"),
+        ),
+        KeyBinding::new(
+            "down",
+            fuxx_terminal_ui::host_picker::SelectNext,
+            Some("HostPicker"),
+        ),
         // The agent box's folder picker (the 2026-11-25 chores): ↑/↓ move, ⌘1…⌘8 open Recent's.
         KeyBinding::new("up", agent_tab::FolderUp, Some("FolderPicker > NameInput")),
         KeyBinding::new(
@@ -455,8 +461,16 @@ pub(crate) fn key_bindings() -> Vec<KeyBinding> {
             agent_tab::FolderPick8,
             Some("FolderPicker > NameInput"),
         ),
-        KeyBinding::new("tab", host_picker::ToggleTmux, Some("HostPicker")),
-        KeyBinding::new("alt-enter", host_picker::OpenWithTmux, Some("HostPicker")),
+        KeyBinding::new(
+            "tab",
+            fuxx_terminal_ui::host_picker::ToggleTmux,
+            Some("HostPicker"),
+        ),
+        KeyBinding::new(
+            "alt-enter",
+            fuxx_terminal_ui::host_picker::OpenWithTmux,
+            Some("HostPicker"),
+        ),
         // The command palette: its box is a NameInput too; these keys move through its list
         // and change its scope.
         KeyBinding::new("up", palette::SelectPrev, Some("Palette")),
