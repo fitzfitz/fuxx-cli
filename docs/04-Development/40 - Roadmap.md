@@ -226,8 +226,8 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   Design `docs/superpowers/specs/2026-12-09-agent-tab-calls-design.md`; plan written when it's next. Scope:
   [[12 - Scope]] "Agent tabs calling each other".
 - **Arch 4a / 4b / 4c / 4d / 4e — Features out** — Arch 4a 🟡 **merged to master and pushed 2026-12-28, not released: waiting for your check on the Mac**
-  ([[119 - Milestone Arch 4a - Browser Out]]), after M11bf. Arch 4b 📝 designed 2026-12-28,
-  waiting for your word ([[120 - Milestone Arch 4b - Terminal Out]]); the rest not started. Five milestones since 2026-12-28
+  ([[119 - Milestone Arch 4a - Browser Out]]), after M11bf. Arch 4b 🟡 **built and reviewed
+  2026-12-28, not merged** ([[120 - Milestone Arch 4b - Terminal Out]]); the rest not started. Five milestones since 2026-12-28
   (your "oke gas" to features first, the shell last; then "split it"): **4a** the shared parts, then Browser (`fuxx-browser`,
   `fuxx-browser-ui`); **4b** the terminal; **4c** files; **4d** agent tabs; **4e** `Workspace`, Git and the small screens, the
   screenshot scenes to their features, `xtask tidy` strict, ARCHITECTURE.md in place of STRUCTURE.md.

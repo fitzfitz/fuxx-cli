@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-28):** **Arch 4b (terminal out) designed** on branch `arch4b-terminal-out` (note 120; your "split it":
+- **Latest (2026-12-28):** **Arch 4b (terminal out) built and reviewed** on branch `arch4b-terminal-out`: the terminal is
+  a crate of its own, and nothing you see changed. One review (Opus), one fix pass. Gate green, suite 4479/4479, screenshots 507/507. Not merged, not pushed: the
+  speed benchmark needs your screen, then your word (note 120 "Your check").
+- **Before (2026-12-28):** **Arch 4b (terminal out) designed** on branch `arch4b-terminal-out` (note 120; your "split it":
   terminal now, files as 4c). Waiting for your word on the design; nothing built.
 - **Before (2026-12-28):** **Arch 4a merged to master and pushed** (your "yes go, merge and push") as `776d80de`, gate green
   on the merged tree; not released. Your check on the Mac still open (note 119 "Your check").
@@ -258,6 +261,15 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-28 — Arch 4b built and reviewed: the terminal is the second feature crate
+
+- `fuxx-terminal-ui` holds the terminal's view, painting, cards, blocks, settings, layout rules and host picker; the kit
+  took the font and the text cursor, `fuxx-term` the SSH session's rules. The app's side is `terminal_host/`, until 4e.
+- `paint_cards` and `render` are divided, each in its own commit with its scenes between: every picture the same.
+- The feature crates' rules are one table; six planted faults, each caught by its rule.
+- One review (Opus): no Critical, no Important, five Minor, all fixed. Gate green, suite 4479/4479, screenshots 507/507.
+- Open: the speed benchmark (your screen), your check on the Mac, your word to merge.
 
 ### 2026-12-28 — Arch 4b designed: the terminal out, and files a milestone of its own
 

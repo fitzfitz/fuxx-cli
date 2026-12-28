@@ -59,18 +59,18 @@ adds the gate rules. Task 7 measures, reviews, fixes and writes the docs.
 - `fuxx_term::blocks::{BlockDrag, attachment_text, with_command}`; `fuxx_term::status::{urgency, rolled_up}`;
   `fuxx_base::clock::clock_hm(unix_secs: i64, utc_offset_secs: i64) -> String`.
 
-- [ ] **Step 1:** baseline into the ledger: the gate and its test count, the full `scripts/ui-shots.sh`, `cargo xtask
+- [x] **Step 1:** baseline into the ledger: the gate and its test count, the full `scripts/ui-shots.sh`, `cargo xtask
   cycle`, the release binary (kept as `target/arch4b/base-fuxx` for Task 7) with its size and start time (median of 5
   `--version`), a touch rebuild (median of 3) of `terminal_view.rs`, `workspace.rs` and `fuxx-ui/src/components/mod.rs`.
-- [ ] **Step 2:** `main_tests.rs`, `every_action_the_app_binds_or_lists_is_registered`: every action of `key_bindings()`
+- [x] **Step 2:** `main_tests.rs`, `every_action_the_app_binds_or_lists_is_registered`: every action of `key_bindings()`
   and of the palette's commands is in `cx.all_action_names()`. PASS today; seen FAILING on an action left out of the
   registry (a hand-written `Action` impl planted in the bindings, then taken out). `the_browser_s_actions_are_registered`
   stays.
-- [ ] **Step 3:** 4d → 4e where it means the shell: `browser_host/mod.rs`, `fuxx-browser-ui/src/lib.rs`,
+- [x] **Step 3:** 4d → 4e where it means the shell: `browser_host/mod.rs`, `fuxx-browser-ui/src/lib.rs`,
   `feature_crates_tests.rs`, STRUCTURE.md, note 50. Commit.
-- [ ] **Step 4:** the actions, one commit; the dragged block, urgency and the clock label, one commit, tests with them.
+- [x] **Step 4:** the actions, one commit; the dragged block, urgency and the clock label, one commit, tests with them.
   `cargo test -p fuxx -p fuxx-term -p fuxx-base -p fuxx-workspace`: PASS.
-- [ ] **Step 5:** `scripts/gate.sh`: PASS.
+- [x] **Step 5:** `scripts/gate.sh`: PASS.
 
 ### Task 2: The font, the cell and the cursor to the kit
 
@@ -92,13 +92,13 @@ adds the gate rules. Task 7 measures, reviews, fixes and writes the docs.
   fixed screen.
 - `Appearance` keeps `theme_name`, `user_theme_dir`, `plugin_folders`, `plugin_themes`.
 
-- [ ] **Step 1:** `fonts.rs` moves whole, its tests with it. Commit.
-- [ ] **Step 2:** `settings_file_tests.rs`, `a_new_size_reaches_the_kit_and_redraws_once`: with the settings file loaded, a
+- [x] **Step 1:** `fonts.rs` moves whole, its tests with it. Commit.
+- [x] **Step 2:** `settings_file_tests.rs`, `a_new_size_reaches_the_kit_and_redraws_once`: with the settings file loaded, a
   `font-size` line changes; after `reload`, `Typeface::get(cx).size` is the new one, `SettingsRevision` rose by exactly 1;
   a second `reload` with nothing changed raises it by 0. Expected: FAIL (no `Typeface`). Then `Typeface`, set just before
   `Appearance`; the readers follow; the file tab watches `Typeface`. PASS. Commit.
-- [ ] **Step 3:** `CellMetrics`, then the cursor, a commit each, tests with them. PASS.
-- [ ] **Step 4:** `scripts/gate.sh`; `scripts/ui-shots.sh --changed <Task 1's last commit>`: PASS, 0 look different.
+- [x] **Step 3:** `CellMetrics`, then the cursor, a commit each, tests with them. PASS.
+- [x] **Step 4:** `scripts/gate.sh`; `scripts/ui-shots.sh --changed <Task 1's last commit>`: PASS, 0 look different.
 
 ### Task 3: The SSH rules and the login environment to `fuxx-term`
 
@@ -113,9 +113,9 @@ adds the gate rules. Task 7 measures, reviews, fixes and writes the docs.
 - `fuxx_term::login_env::{login_env, login_env_read, capture_login_env, parse_env}`.
 - `Place`, `Disconnected`, `check_restored` and `checked_launches` stay in the app.
 
-- [ ] **Step 1:** the login environment, tests with it. `cargo test -p fuxx-term login_env`: PASS. Commit.
-- [ ] **Step 2:** the SSH rules, tests with them (those that need `Launch` stay). PASS. Commit.
-- [ ] **Step 3:** `scripts/gate.sh`: PASS.
+- [x] **Step 1:** the login environment, tests with it. `cargo test -p fuxx-term login_env`: PASS. Commit.
+- [x] **Step 2:** the SSH rules, tests with them (those that need `Launch` stay). PASS. Commit.
+- [x] **Step 3:** `scripts/gate.sh`: PASS.
 
 ### Task 4: `fuxx-terminal-ui`: settings, blocks, cards, layout, host picker
 
@@ -130,11 +130,11 @@ adds the gate rules. Task 7 measures, reviews, fixes and writes the docs.
 (likewise)}`, items as today; `layout::{KIND, TerminalData, SavedIndex, TerminalLayout, reads, session_of,
 saved_terminal, terminal_in, terminal_of, to_saved, renumber}`.
 
-- [ ] **Step 1:** the crate with settings and the host picker. `cargo test -p fuxx-terminal-ui`: PASS. Commit.
-- [ ] **Step 2:** `cargo deny check bans` without the new wrapper line: FAIL; with it: PASS.
-- [ ] **Step 3:** blocks and cards, `inset` with them. PASS. Commit.
-- [ ] **Step 4:** the layout and its restore half. The golden session files: PASS, unchanged. Commit.
-- [ ] **Step 5:** `scripts/gate.sh`: PASS.
+- [x] **Step 1:** the crate with settings and the host picker. `cargo test -p fuxx-terminal-ui`: PASS. Commit.
+- [x] **Step 2:** `cargo deny check bans` without the new wrapper line: FAIL; with it: PASS.
+- [x] **Step 3:** blocks and cards, `inset` with them. PASS. Commit.
+- [x] **Step 4:** the layout and its restore half. The golden session files: PASS, unchanged. Commit.
+- [x] **Step 5:** `scripts/gate.sh`: PASS.
 
 ### Task 5: `fuxx-terminal-ui`: the view and its painting
 
@@ -148,14 +148,14 @@ saved_terminal, terminal_in, terminal_of, to_saved, renumber}`.
 ScrollPageUp, ScrollPageDown, PrevCommand, NextCommand, CopyCommandOutput, CopyCommand, CopyCommandAndOutput,
 RerunCommand}, paint::paint_fixed_screen}`; with `ui-shots`, the `shot_*` readers.
 
-- [ ] **Step 1:** the split inside the app first (a folder `terminal_view/`), each file ≤ 800 lines. `cargo test -p fuxx`:
+- [x] **Step 1:** the split inside the app first (a folder `terminal_view/`), each file ≤ 800 lines. `cargo test -p fuxx`:
   PASS. Commit.
-- [ ] **Step 2:** the folder leaves for the crate; paths and visibility only. Long functions carry an `expect` with its
+- [x] **Step 2:** the folder leaves for the crate; paths and visibility only. Long functions carry an `expect` with its
   reason. `scripts/ui-shots.sh --changed`: PASS, 0 look different. Commit.
-- [ ] **Step 3:** `paint_cards` (487 lines) divided into its steps, in the same order. The card scenes: 0 look different.
+- [x] **Step 3:** `paint_cards` (487 lines) divided into its steps, in the same order. The card scenes: 0 look different.
   Commit.
-- [ ] **Step 4:** `render` (342) likewise. The terminal scenes: 0 look different. Commit.
-- [ ] **Step 5:** the test of Task 1 with `--release`: PASS. `scripts/gate.sh`: PASS.
+- [x] **Step 4:** `render` (342) likewise. The terminal scenes: 0 look different. Commit.
+- [x] **Step 5:** the test of Task 1 with `--release`: PASS. `scripts/gate.sh`: PASS.
 
 ### Task 6: `terminal_host/`, the gate rules, STRUCTURE.md
 
@@ -164,19 +164,19 @@ RerunCommand}, paint::paint_fixed_screen}`; with `ui-shots`, the `shot_*` reader
   `command.rs`; `workspace_ssh.rs` → `ssh.rs`; beside `restore.rs`, their tests with them
 - Modify: `feature_crates_tests.rs`, `source_scan_tests.rs` (the seats' paths), STRUCTURE.md, note 119's recipe
 
-- [ ] **Step 1:** the folder, ≤ 900 lines without tests. PASS. Commit.
-- [ ] **Step 2:** `feature_crates_tests.rs`: the browser's four rules take a list of features, so the terminal's are the same
+- [x] **Step 1:** the folder, ≤ 900 lines without tests. PASS. Commit.
+- [x] **Step 2:** `feature_crates_tests.rs`: the browser's four rules take a list of features, so the terminal's are the same
   code: `only_these_name_a_feature_s_crate`, `nobody_passes_a_feature_s_crate_on`, `no_feature_code_outside_its_host`. Each
   seen FAILING on a planted fault for the terminal, then PASS. No file tab, agent tab, agent box or text box file is on
   the terminal's list. Commit.
-- [ ] **Step 3:** STRUCTURE.md; the recipe's corrections. `scripts/gate.sh`: PASS. Commit.
+- [x] **Step 3:** STRUCTURE.md; the recipe's corrections. `scripts/gate.sh`: PASS. Commit.
 
 ### Task 7: Measure, review, fix, docs
 
-- [ ] **Step 1:** the full `scripts/ui-shots.sh`: every scene passes, 0 look different. The cycle, rebuilds, start and
+- [x] **Step 1:** the full `scripts/ui-shots.sh`: every scene passes, 0 look different. The cycle, rebuilds, start and
   binary size beside the baseline.
-- [ ] **Step 2:** one whole-branch review (Opus) with this plan, the spec, Review Focus and the rulings.
-- [ ] **Step 3:** one fix pass, each fix's test failing first; the gate; the full screenshots again.
+- [x] **Step 2:** one whole-branch review (Opus) with this plan, the spec, Review Focus and the rulings.
+- [x] **Step 3:** one fix pass, each fix's test failing first; the gate; the full screenshots again.
 - [ ] **Step 4:** ask for the screen, once: the benchmark, the kept build and the new one in turns, five runs each of
   `tput`, `cpu_working` (cards on, and with `shell-cards = off`) and `cpu_base`. A median outside the old build's lowest to
   highest, on the bad side, is explained and fixed.
