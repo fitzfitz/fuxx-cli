@@ -2,11 +2,11 @@
 //! rule of its own on how it looks (`blocks` does).
 
 use super::TerminalView;
+use crate::blocks as block_view;
+use crate::blocks::{CHIP_GAP, CHIP_HIDE_MS, CHIP_PAD, CHIP_RADIUS, Refusal};
+use crate::settings::TerminalSettings;
 use alacritty_terminal::vte::ansi::Rgb;
 use fuxx_term::blocks::BlockDrag;
-use fuxx_terminal_ui::blocks as block_view;
-use fuxx_terminal_ui::blocks::{CHIP_GAP, CHIP_HIDE_MS, CHIP_PAD, CHIP_RADIUS, Refusal};
-use fuxx_terminal_ui::settings::TerminalSettings;
 use fuxx_ui::components::tip::Tip;
 use fuxx_ui::theme::ActiveTheme;
 use fuxx_ui::theme::{UiColors, hsla};
@@ -196,6 +196,10 @@ impl Render for BlockDragChip {
 /// output, Rerun; a press runs one for the chip's block). A disabled
 /// button is dimmed and does nothing; a disabled Rerun's tooltip says why. It blocks presses
 /// from the grid under it (so they never select or reach the program) but not the wheel.
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element, its words then its buttons"
+)]
 pub(super) fn chip_element(
     chip: Chip,
     ui: &UiColors,

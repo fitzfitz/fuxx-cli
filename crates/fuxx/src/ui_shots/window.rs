@@ -36,7 +36,8 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/workspace.rs",
             "crates/fuxx/src/panes.rs",
-            "crates/fuxx/src/terminal_view/",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx/src/status_bar/",
@@ -112,7 +113,11 @@ pub(super) const SCENES: &[Scene] = &[
         themes: Themes::Both,
         serial: false,
         kind: Kind::Visual,
-        sources: &["crates/fuxx/src/panes.rs", "crates/fuxx/src/terminal_view/"],
+        sources: &[
+            "crates/fuxx/src/panes.rs",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
+        ],
     },
     Scene {
         name: "card",
@@ -123,7 +128,8 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/workspace.rs",
             "crates/fuxx/src/panes.rs",
-            "crates/fuxx/src/terminal_view/",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
         ],
     },
     Scene {
@@ -136,7 +142,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/workspace.rs",
             "crates/fuxx/src/panes.rs",
             "crates/fuxx-workspace/src/model/split_tree.rs",
-            "crates/fuxx/src/terminal_view/",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
         ],
     },
     Scene {
@@ -160,7 +167,8 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/workspace.rs",
             "crates/fuxx/src/panes.rs",
-            "crates/fuxx/src/terminal_view/",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
             "crates/fuxx/src/right_sidebar/",
             "crates/fuxx/src/files_panel/",
         ],

@@ -23,10 +23,10 @@ use gpui::{
 };
 
 use super::*;
-use crate::terminal_view::TerminalEvent;
 use crate::workspace::Workspace;
 use fuxx_term::command_name::{Change, Ending, Finished};
 use fuxx_term::status::Status;
+use fuxx_terminal_ui::view::TerminalEvent;
 use fuxx_ui::platform::reduce_motion::Motion;
 use fuxx_workspace::model::split_tree::Axis;
 
@@ -252,7 +252,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/tab_bar.rs",
-            "crates/fuxx/src/terminal_view/",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
             "crates/fuxx-term/src/ssh_target.rs",
         ],
     },

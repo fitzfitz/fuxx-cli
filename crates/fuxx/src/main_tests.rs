@@ -6,13 +6,13 @@ use super::{
     edit_menu, file_menu, key_bindings, menu_bar, new_bindings, new_items, quit_title, view_menu,
     window_menu,
 };
-use crate::terminal_view::Paste;
 use crate::workspace::{
     CloseSession, EqualizePanes, NewTab, NewTabInWorkspaceFolder, NewWorkspace, NextNeedingYou,
     NextPane, NextTab, OpenPalette, OpenSwitcher, PrevPane, PrevTab, RenameSession, SelectSession1,
     SelectSession9, SplitDown, SplitRight, ToggleRightSidebar, ToggleSidebar,
 };
 use fuxx_browser_ui::tab::{GoBack, GoForward, Reload, ResetZoom, ZoomIn, ZoomOut};
+use fuxx_terminal_ui::actions::Paste;
 use fuxx_workspace::actions::Copy;
 use gpui::{Action, KeyBinding, KeyContext, Keymap, Keystroke};
 
@@ -328,7 +328,7 @@ fn fuxx_keys_still_reach_fuxx_from_a_browser_tab() {
 
 #[test]
 fn shift_command_arrows_jump_between_commands_in_a_terminal() {
-    use crate::terminal_view::{
+    use fuxx_terminal_ui::actions::{
         CopyCommandOutput, NextCommand, PrevCommand, ScrollPageDown, ScrollPageUp,
     };
     let keymap = keymap();

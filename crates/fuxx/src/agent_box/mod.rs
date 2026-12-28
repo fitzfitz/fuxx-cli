@@ -1734,7 +1734,7 @@ impl AgentTab {
         // The step: the box's fill under a page-coloured square whose rounded corner (its left
         // and bottom edges drawn) carves the concave curve; 1 pt over the tab's right edge.
         // The concave corner where the tab steps down: only the wedge inside the curve and its
-        // edge (`terminal_view::paint_tab_step`), so the box's shadow beside it falls freely.
+        // edge (`folder_tab::paint_tab_step`), so the box's shadow beside it falls freely.
         let step = div().flex_none().ml(px(-EDGE)).size(px(16.)).child(
             gpui::canvas(
                 |_, _, _| (),

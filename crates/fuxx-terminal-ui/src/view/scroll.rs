@@ -2,7 +2,7 @@
 
 use super::TerminalView;
 use super::mouse::mods;
-use crate::terminal_view::actions::{ScrollPageDown, ScrollPageUp};
+use crate::actions::{ScrollPageDown, ScrollPageUp};
 use alacritty_terminal::grid::Scroll;
 use alacritty_terminal::term::TermMode;
 use fuxx_term::mouse;
@@ -111,8 +111,7 @@ impl TerminalView {
         if self.cards_on.get() {
             let mut cards = self.cards.borrow_mut();
             let up = matches!(scroll, Scroll::PageUp);
-            cards.scroll =
-                fuxx_terminal_ui::cards::page(cards.scroll, cards.view, cards.max_scroll, up);
+            cards.scroll = crate::cards::page(cards.scroll, cards.view, cards.max_scroll, up);
             drop(cards);
             cx.notify();
             return;

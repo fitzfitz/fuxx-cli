@@ -1,16 +1,16 @@
 //! The command blocks' actions (M11l): picking one, copying and rerunning it. Must not: paint.
 
 use super::TerminalView;
-use crate::terminal_view::actions::{
+use crate::actions::{
     CopyCommand, CopyCommandAndOutput, CopyCommandOutput, NextCommand, PrevCommand, RerunCommand,
 };
+use crate::blocks as block_view;
+use crate::blocks::Jump;
+use crate::settings::TerminalSettings;
 use alacritty_terminal::grid::Scroll;
 use alacritty_terminal::term::TermMode;
 use fuxx_term::blocks;
 use fuxx_term::blocks::{Block, Outcome};
-use fuxx_terminal_ui::blocks as block_view;
-use fuxx_terminal_ui::blocks::Jump;
-use fuxx_terminal_ui::settings::TerminalSettings;
 use gpui::{App, ClipboardItem, Context, Window, prelude::*};
 
 impl TerminalView {

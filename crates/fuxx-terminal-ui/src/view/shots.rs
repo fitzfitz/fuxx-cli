@@ -1,11 +1,11 @@
 //! What the off-screen scenes read and set (the `ui-shots` feature only). Must not: be called by the app.
 
 use super::TerminalView;
+use crate::blocks as block_view;
+use crate::blocks::Refusal;
 use fuxx_term::blocks::Block;
 use fuxx_term::status::Status;
 use fuxx_term::terminal::{TermEvent, TerminalCore};
-use fuxx_terminal_ui::blocks as block_view;
-use fuxx_terminal_ui::blocks::Refusal;
 use fuxx_ui::components::cursor_look;
 use fuxx_ui::components::cursor_look::Frames;
 use gpui::{Bounds, Context, Pixels, point, size};
@@ -53,7 +53,7 @@ impl TerminalView {
 
     /// Whether the empty column's welcome shows (the last frame drew cards, only the prompt).
     pub fn shot_welcome(&self) -> bool {
-        self.cards_on.get() && fuxx_terminal_ui::cards::is_empty_column(&self.cards.borrow().items)
+        self.cards_on.get() && crate::cards::is_empty_column(&self.cards.borrow().items)
     }
 
     /// The card view's placeholder as drawn and its left edge (none: not drawn).

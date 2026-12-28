@@ -480,7 +480,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-terminal-ui/src/blocks.rs",
             "crates/fuxx-term/src/blocks/",
             "crates/fuxx-term/src/shell_marks.rs",
-            "crates/fuxx/src/terminal_view/",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx-workspace/src/model/",
@@ -3243,7 +3244,7 @@ fn settle_until(
 fn drag_block(
     cx: &mut VisualTestAppContext,
     window: AnyWindowHandle,
-    shell: &Entity<crate::terminal_view::TerminalView>,
+    shell: &Entity<fuxx_terminal_ui::view::TerminalView>,
     row: usize,
     to: gpui::Point<gpui::Pixels>,
     over: impl FnOnce(&mut VisualTestAppContext),

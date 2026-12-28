@@ -1230,7 +1230,7 @@ fn chrome_window_with(
 fn focused_view(
     cx: &mut VisualTestAppContext,
     ws: &gpui::Entity<Workspace>,
-) -> gpui::Entity<crate::terminal_view::TerminalView> {
+) -> gpui::Entity<fuxx_terminal_ui::view::TerminalView> {
     cx.read(|cx| {
         let ws = ws.read(cx);
         let id = ws.focused_terminal().expect("a focused terminal");

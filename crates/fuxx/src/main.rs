@@ -115,7 +115,6 @@ mod tab_tools;
 mod temp_files;
 mod terminal_host;
 mod terminal_tab_item;
-mod terminal_view;
 #[cfg(test)]
 #[path = "test_temp_scan_tests.rs"]
 mod test_temp_scan;
@@ -170,10 +169,10 @@ use fuxx_ui::theme::tokens::size::TRAFFIC_LIGHTS;
 use help_panel::HelpPage;
 use preferences::FontStep;
 
-use fuxx_workspace::actions::{Copy, ShowMenu};
-use terminal_view::{
+use fuxx_terminal_ui::actions::{
     CopyCommandOutput, NextCommand, Paste, PrevCommand, ScrollPageDown, ScrollPageUp,
 };
+use fuxx_workspace::actions::{Copy, ShowMenu};
 use workspace::{
     AnswerWaitingQuestion, CloseSession, EqualizePanes, FocusPaneDown, FocusPaneLeft,
     FocusPaneRight, FocusPaneUp, LaunchPreset1, LaunchPreset2, LaunchPreset3, LaunchPreset4,

@@ -2314,6 +2314,7 @@ dependencies = [
  "fuxx-term",
  "fuxx-text",
  "fuxx-ui",
+ "fuxx-wire",
  "fuxx-workspace",
  "gpui",
  "portable-pty",

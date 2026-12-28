@@ -257,10 +257,6 @@ pub static COMMANDS: &[Command] = {
     use crate::file_tab::{
         Find, FindNext, FindPrev, FoldAll, NextChange, PrevChange, ShowAllUnchanged, UnfoldAll,
     };
-    use crate::terminal_view::{
-        CopyCommand, CopyCommandAndOutput, CopyCommandOutput, NextCommand, Paste, PrevCommand,
-        RerunCommand, ScrollPageDown, ScrollPageUp,
-    };
     use crate::workspace::*;
     use crate::{
         ActualSize, Bigger, CheckForUpdates, Hide, Minimize, OpenPreferences, Quit,
@@ -271,6 +267,10 @@ pub static COMMANDS: &[Command] = {
     use ShortcutGroup::*;
     use fuxx_browser_ui::tab::{
         FocusAddress, GoBack, GoForward, Reload, ResetZoom, ZoomIn, ZoomOut,
+    };
+    use fuxx_terminal_ui::actions::{
+        CopyCommand, CopyCommandAndOutput, CopyCommandOutput, NextCommand, Paste, PrevCommand,
+        RerunCommand, ScrollPageDown, ScrollPageUp,
     };
     use fuxx_workspace::actions::{Copy, SwitchBranch};
     const TF: Place = Place::TerminalOrFile;

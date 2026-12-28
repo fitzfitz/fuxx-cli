@@ -2,13 +2,13 @@
 //! open a link itself (its owner does).
 
 use super::{TerminalEvent, TerminalView};
+use crate::settings::TerminalSettings;
 use alacritty_terminal::index::{Point, Side};
 use alacritty_terminal::selection::SelectionType;
 use alacritty_terminal::term::TermMode;
 use fuxx_term::links::Link;
 use fuxx_term::mouse;
 use fuxx_term::mouse::{Button, Mods, MouseAction};
-use fuxx_terminal_ui::settings::TerminalSettings;
 use gpui::{
     Context, DispatchPhase, Entity, Modifiers, ModifiersChangedEvent, MouseButton, MouseDownEvent,
     MouseMoveEvent, MouseUpEvent, Pixels, Window, point, prelude::*,
@@ -46,13 +46,8 @@ impl TerminalView {
         }?;
         let cell = self.card_cell.get();
         let cols = self.core.dims().cols;
-        let (point, side) = fuxx_terminal_ui::cards::card_point(
-            (x, y),
-            (region.x, region.y),
-            region.top,
-            cell,
-            cols,
-        );
+        let (point, side) =
+            crate::cards::card_point((x, y), (region.x, region.y), region.top, cell, cols);
         // Kept to the region's own rows.
         let rows = ((region.bottom - region.y) / cell.1).round().max(1.0) as i32;
         let line = point.line.max(region.top).min(region.top + (rows - 1));

@@ -39,7 +39,8 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/context_menu.rs",
             "crates/fuxx/src/workspace_menu.rs",
-            "crates/fuxx/src/terminal_view/",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/mouse.rs",
             "crates/fuxx-ui/src/components/overlay_panel.rs",
@@ -126,7 +127,8 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/agent_tab/pills.rs",
-            "crates/fuxx/src/terminal_view/",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
         ],
     },
     Scene {
@@ -169,7 +171,8 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/browser_host/links.rs",
             "crates/fuxx-browser-ui/src/links/",
             "crates/fuxx-term/src/links.rs",
-            "crates/fuxx/src/terminal_view/",
+            "crates/fuxx-terminal-ui/src/view/",
+            "crates/fuxx-terminal-ui/src/paint/",
             "crates/fuxx/src/browser_host/pages.rs",
             "crates/fuxx-browser-ui/src/state/",
             "crates/fuxx/src/tab_bar.rs",
@@ -268,7 +271,7 @@ fn choose(
 fn terminal(
     cx: &mut VisualTestAppContext,
     ws: &Entity<Workspace>,
-) -> Entity<crate::terminal_view::TerminalView> {
+) -> Entity<fuxx_terminal_ui::view::TerminalView> {
     cx.read(|cx| ws.read(cx).sessions.items()[0].view.clone())
 }
 

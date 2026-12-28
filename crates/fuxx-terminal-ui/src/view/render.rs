@@ -3,15 +3,15 @@
 use super::TerminalView;
 use super::chip::{ChipSlots, chip_element};
 use super::mouse::follow_mouse;
-use crate::terminal_view::paint::{
+use crate::blocks as block_view;
+use crate::cards::inset;
+use crate::paint::{
     BlockMarks, CardPaint, GridLayout, layout_cards, paint_cards, paint_grid, pane_dims,
 };
+use crate::settings::TerminalSettings;
 use alacritty_terminal::term::TermMode;
 use fuxx_term::grid;
 use fuxx_term::term_dims::CellPx;
-use fuxx_terminal_ui::blocks as block_view;
-use fuxx_terminal_ui::cards::inset;
-use fuxx_terminal_ui::settings::TerminalSettings;
 use fuxx_ui::components::cell_metrics::CellMetrics;
 use fuxx_ui::components::cursor_look;
 use fuxx_ui::components::cursor_look::Frames;
@@ -23,6 +23,10 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 impl Render for TerminalView {
+    #[expect(
+        clippy::too_many_lines,
+        reason = "divided into its steps in the next commits"
+    )]
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let focused = self.focus_handle.is_focused(window);
         let key_window = self.key_window(window);
@@ -125,7 +129,7 @@ impl Render for TerminalView {
             };
             // Cut to the column's view (final review #5): nothing over the padding or the bar.
             hits.iter()
-                .filter_map(|hit| fuxx_terminal_ui::cards::clip_hit(hit, view))
+                .filter_map(|hit| crate::cards::clip_hit(hit, view))
                 .map(|hit| self.card_overlay(hit, origin, &ui, cx))
                 .collect()
         } else {
@@ -171,7 +175,7 @@ impl Render for TerminalView {
                     // whole pane: a click in the padding lands on the nearest cell.
                     move |bounds, window, cx| {
                         let metrics = CellMetrics::measure(Typeface::get(cx), window);
-                        let cards = fuxx_terminal_ui::cards::card_mode(
+                        let cards = crate::cards::card_mode(
                             shell_cards,
                             integrated,
                             alt_screen,

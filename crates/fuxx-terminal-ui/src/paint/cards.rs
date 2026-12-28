@@ -2,11 +2,11 @@
 
 use super::grid::paint_grid;
 use super::lines::{paint_lines, paint_words};
+use crate::cards::inset;
 use alacritty_terminal::grid::Scroll;
 use fuxx_term::grid;
 use fuxx_term::grid::GridSnapshot;
 use fuxx_term::terminal::TerminalCore;
-use fuxx_terminal_ui::cards::inset;
 use fuxx_ui::components::cell_metrics::CellMetrics;
 use fuxx_ui::components::folder_tab::paint_tab_step;
 use fuxx_ui::components::text_cursor::{CursorMotion, CursorSettings};
@@ -22,7 +22,7 @@ pub const PLACEHOLDER: &str = "Type a command";
 /// What `paint_cards` reads from (M11ab).
 pub(crate) struct CardPaint<'a> {
     pub(crate) core: &'a TerminalCore,
-    pub(crate) state: &'a RefCell<fuxx_terminal_ui::cards::CardsState>,
+    pub(crate) state: &'a RefCell<crate::cards::CardsState>,
     pub(crate) split: bool,
     pub(crate) theme: &'a Theme,
     pub(crate) ui: &'a UiColors,
@@ -36,15 +36,15 @@ pub(crate) struct CardPaint<'a> {
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn layout_cards(
     core: &TerminalCore,
-    state: &RefCell<fuxx_terminal_ui::cards::CardsState>,
+    state: &RefCell<crate::cards::CardsState>,
     marks: u64,
     utc_offset: i64,
     split: bool,
     theme: &Theme,
     m: &CellMetrics,
     bounds: Bounds<Pixels>,
-) -> (fuxx_terminal_ui::cards::CardFrame, u64) {
-    use fuxx_terminal_ui::cards::{CacheKey, Draw};
+) -> (crate::cards::CardFrame, u64) {
+    use crate::cards::{CacheKey, Draw};
     // The column keeps the terminal at its bottom: no scrolled-back screen under the cards.
     if core.display_offset() > 0 {
         core.scroll(Scroll::Bottom);
@@ -63,7 +63,7 @@ pub(crate) fn layout_cards(
             rows: dims.rows,
             alt: false,
         };
-        let frame = fuxx_terminal_ui::cards::frame(
+        let frame = crate::cards::frame(
             term,
             &mut state.borrow_mut(),
             key,
@@ -86,10 +86,14 @@ pub(crate) fn layout_cards(
 
 /// Paint a tab in card view (note 88): the column of earlier rows, cards and the live box,
 /// bottom-anchored in the pane's padding, only the rows in view read (under one lock).
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    clippy::too_many_lines,
+    reason = "divided into its steps in the next commits"
+)]
 pub(crate) fn paint_cards(
     p: CardPaint,
-    laid: (fuxx_terminal_ui::cards::CardFrame, u64),
+    laid: (crate::cards::CardFrame, u64),
     m: &CellMetrics,
     bounds: Bounds<Pixels>,
     cursor: &CursorSettings,
@@ -97,7 +101,7 @@ pub(crate) fn paint_cards(
     window: &mut Window,
     cx: &mut App,
 ) {
-    use fuxx_terminal_ui::cards::{
+    use crate::cards::{
         CTX_ROW, CardHit, Draw, HEADER_H, INNER_PAD_X, Region, SURF_PAD_TOP, SURF_PAD_X,
     };
     use fuxx_ui::components::folder_tab::{EDGE, OUTER_INSET, TAB_RISE};
@@ -123,7 +127,7 @@ pub(crate) fn paint_cards(
     let mut regions: Vec<Region> = Vec::new();
     let mut hits: Vec<CardHit> = Vec::new();
     let mut composer = None;
-    let region = |key: String, rows: &fuxx_terminal_ui::cards::Rows, x: f32, live: bool| Region {
+    let region = |key: String, rows: &crate::cards::Rows, x: f32, live: bool| Region {
         key,
         x,
         y: rows.y,
@@ -327,7 +331,7 @@ pub(crate) fn paint_cards(
                         point(left, px(body_top)),
                         size(width, px(height - TAB_RISE)),
                     );
-                    let tab = fuxx_terminal_ui::cards::composer_tab(p.state.borrow().pills_w, w);
+                    let tab = crate::cards::composer_tab(p.state.borrow().pills_w, w);
                     let (r_tab, r_body) = (px(14.0), px(15.0));
                     // Your reference (2026-11-21, "the FEELS"): the box rests on the page with a
                     // soft shadow under it.
@@ -460,7 +464,7 @@ pub(crate) fn paint_cards(
                             // The rows under it hang under the typing, not under `❯` (your
                             // words: "the second line is supposed to align with the first
                             // line, the icon below should be empty").
-                            let indent = fuxx_terminal_ui::cards::INDENT_COLS;
+                            let indent = crate::cards::INDENT_COLS;
                             for row in lines.iter_mut().skip(1) {
                                 row.splice(0..0, std::iter::repeat_n(blank, indent));
                             }
@@ -478,8 +482,7 @@ pub(crate) fn paint_cards(
                             if rows.lines.len() > 1 {
                                 regions.push(Region {
                                     key: "live".into(),
-                                    x: origin_x
-                                        + fuxx_terminal_ui::cards::INDENT_COLS as f32 * cell_w,
+                                    x: origin_x + crate::cards::INDENT_COLS as f32 * cell_w,
                                     y: rows.y + line_h,
                                     bottom: rows.y + rows.lines.len() as f32 * line_h,
                                     top: rows.top + 1i32,
@@ -519,7 +522,7 @@ pub(crate) fn paint_cards(
                         // The agent box's style (the designer): the terminal's font and size,
                         // dim, from the cursor's own cell after `❯ ` (no gap: your words,
                         // 2026-11-22), "…" when it doesn't fit.
-                        let from = origin_x + fuxx_terminal_ui::cards::INDENT_COLS as f32 * cell_w;
+                        let from = origin_x + crate::cards::INDENT_COLS as f32 * cell_w;
                         let room = f32::from(inner.right()) - INNER_PAD_X - from;
                         let cols = (room / cell_w).floor().max(0.0) as usize;
                         let words = fuxx_ui::components::folder_tab::fit_words(PLACEHOLDER, cols);
@@ -534,7 +537,7 @@ pub(crate) fn paint_cards(
                             cx,
                         );
                         if let Some((ink, alpha, at)) = block
-                            && at == (fuxx_terminal_ui::cards::INDENT_COLS as f32, 0.0)
+                            && at == (crate::cards::INDENT_COLS as f32, 0.0)
                             && let Some(first) = words.chars().next()
                         {
                             let letter = fuxx_ui::theme::mix(p.ui.text_dim, ink, alpha);

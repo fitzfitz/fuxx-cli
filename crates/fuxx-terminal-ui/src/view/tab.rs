@@ -1,7 +1,7 @@
 //! The view as a tab's (`fuxx_workspace::tab`). Must not: name the workspace; seating it is its host's.
 
 use super::TerminalView;
-use fuxx_terminal_ui::layout::KIND;
+use crate::layout::KIND;
 use fuxx_workspace::tab::TabItem;
 use gpui::Context;
 

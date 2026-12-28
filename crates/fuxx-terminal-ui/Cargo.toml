@@ -11,9 +11,11 @@ description = "fuxx's terminal tab (Arch 4b, layer 3): its settings, the view an
 fuxx-base = { workspace = true }
 fuxx-term = { workspace = true }
 fuxx-text = { workspace = true }
+fuxx-wire = { workspace = true }
 fuxx-ui = { workspace = true }
 fuxx-workspace = { workspace = true }
 alacritty_terminal = { workspace = true }
+futures = { workspace = true }
 gpui = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
@@ -22,7 +24,6 @@ serde_json = { workspace = true }
 # `every_theme` for the contrast tests.
 fuxx-ui = { workspace = true, features = ["test-support"] }
 # Real terminals for the command blocks' tests.
-futures = { workspace = true }
 portable-pty = { workspace = true }
 
 [features]

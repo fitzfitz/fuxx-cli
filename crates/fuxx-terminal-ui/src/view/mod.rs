@@ -21,7 +21,10 @@ mod scroll;
 mod shots;
 mod tab;
 
-use crate::terminal_view::paint::{GridLayout, GutterPaint};
+#[cfg(feature = "ui-shots")]
+pub use shots::{ChipButtonsShot, Spot};
+
+use crate::paint::{GridLayout, GutterPaint};
 use futures::StreamExt;
 use futures::channel::mpsc::UnboundedReceiver;
 use fuxx_term::command_name::{Change, CommandRun};
@@ -96,7 +99,7 @@ pub struct TerminalView {
     marks_seen: u64,
     /// The card view's state (M11ab), whether the last frame drew cards, and its line height
     /// (the wheel scrolls the column in points).
-    cards: Rc<RefCell<fuxx_terminal_ui::cards::CardsState>>,
+    cards: Rc<RefCell<crate::cards::CardsState>>,
     cards_on: Rc<Cell<bool>>,
     card_line_h: Rc<Cell<f32>>,
     /// The cell width and line height last measured (pointing into cards; the scenes check

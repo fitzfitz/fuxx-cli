@@ -37,13 +37,8 @@ impl TerminalView {
         match next {
             Some(i) => {
                 let (id, top, height) = cards.order[i].clone();
-                cards.scroll = fuxx_terminal_ui::cards::reveal(
-                    top,
-                    height,
-                    cards.total,
-                    cards.view,
-                    cards.scroll,
-                );
+                cards.scroll =
+                    crate::cards::reveal(top, height, cards.total, cards.view, cards.scroll);
                 drop(cards);
                 self.chosen_block = Some(id);
             }
@@ -71,7 +66,7 @@ impl TerminalView {
     ) -> Option<gpui::AnyElement> {
         let ((ox, oy), (x, y, w, h)) = {
             let cards = self.cards.borrow();
-            if !fuxx_terminal_ui::cards::is_empty_column(&cards.items) {
+            if !crate::cards::is_empty_column(&cards.items) {
                 return None;
             }
             (cards.origin, cards.view_rect)
@@ -130,12 +125,13 @@ impl TerminalView {
         )
     }
 
+    #[expect(clippy::too_many_lines, reason = "one row of pills, left to right")]
     pub(super) fn context_row(
         &self,
         ui: &UiColors,
         cx: &mut Context<Self>,
     ) -> Option<gpui::AnyElement> {
-        use fuxx_terminal_ui::cards::CTX_ROW;
+        use crate::cards::CTX_ROW;
         use fuxx_ui::components::folder_tab::{EDGE, PILL_GAP, PILL_H, PILL_MAX, TAB_PAD};
         use fuxx_ui::icons::{Icon, icon};
         let (composer, (ox, oy), view) = {
@@ -166,7 +162,7 @@ impl TerminalView {
                 .run
                 .running()
                 .unwrap_or(fuxx_term::command_name::NO_SHORT);
-            let words = fuxx_terminal_ui::cards::running_words(short, at.elapsed());
+            let words = crate::cards::running_words(short, at.elapsed());
             let words = words.trim_start_matches("\u{25cf} ").to_string();
             pill()
                 .child(
@@ -284,12 +280,12 @@ impl TerminalView {
     /// an agent tab, its fold row a button.
     pub(super) fn card_overlay(
         &self,
-        hit: fuxx_terminal_ui::cards::CardHit,
+        hit: crate::cards::CardHit,
         (ox, oy): (f32, f32),
         ui: &UiColors,
         cx: &mut Context<Self>,
     ) -> gpui::AnyElement {
-        use fuxx_terminal_ui::cards::HEADER_H;
+        use crate::cards::HEADER_H;
         let (x, y, w, h) = hit.card;
         let group = SharedString::from(format!("card-{}", hit.id));
         let button = |label: &'static str, key: &str| {
@@ -391,7 +387,7 @@ impl TerminalView {
 pub(super) struct FollowComposer {
     pub(super) child: gpui::AnyElement,
     pub(super) base: (f32, f32),
-    pub(super) state: Rc<RefCell<fuxx_terminal_ui::cards::CardsState>>,
+    pub(super) state: Rc<RefCell<crate::cards::CardsState>>,
 }
 
 impl IntoElement for FollowComposer {

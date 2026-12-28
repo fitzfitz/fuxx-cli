@@ -1,7 +1,7 @@
 //! Typing and pasting: keystrokes to bytes, and the bytes to the program. Must not: decide what a mouse press does.
 
 use super::{TerminalEvent, TerminalView};
-use crate::terminal_view::actions::Paste;
+use crate::actions::Paste;
 use alacritty_terminal::term::TermMode;
 use fuxx_term::keys;
 use fuxx_workspace::actions::Copy;

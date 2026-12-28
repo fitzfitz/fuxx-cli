@@ -1621,7 +1621,7 @@ fn activity_scenes() {
                         ran: Duration::from_secs(ran),
                     };
                     let ended =
-                        crate::terminal_view::TerminalEvent::Command(Change::Ended(finished));
+                        fuxx_terminal_ui::view::TerminalEvent::Command(Change::Ended(finished));
                     cx.update(|cx| api_view.update(cx, |_, cx| cx.emit(ended)));
                     cx.run_until_parked();
                 }
