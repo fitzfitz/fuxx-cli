@@ -19,9 +19,9 @@ below. Every task carries a status indicator, and every step is a checkbox.
 
 | | |
 |---|---|
-| **Current milestone** | **Browser 1 — Point, box and ask**, built and reviewed 2026-12-28 on branch `browser1-point-box-ask`, not merged. [[122 - Milestone Browser 1 - Point, Box and Ask]] |
-| **Status** | **v0.17.0 released 2026-12-26** (M11bi, M11bb–M11be, Arch 3a, Arch 3b). Merged and pushed since, not released: Arch 3c, M11bk, Arch 3d, M11bf, Arch 4a, Arch 4b, M11bl. Details per day: [[60 - Progress Log]]. |
-| **▶ Next action** | **Yours:** your word to merge Browser 1 and push it, and the "Your check" lists of notes 109–122. Then Browser 2 (the agent drives), designed, not planned yet. |
+| **Current milestone** | **Browser 1 — Point, box and ask**, merged to master and pushed 2026-12-28, not released; waiting for your check on the Mac. [[122 - Milestone Browser 1 - Point, Box and Ask]] |
+| **Status** | **v0.17.0 released 2026-12-26** (M11bi, M11bb–M11be, Arch 3a, Arch 3b). Merged and pushed since, not released: Arch 3c, M11bk, Arch 3d, M11bf, Arch 4a, Arch 4b, M11bl, Browser 1. Details per day: [[60 - Progress Log]]. |
+| **▶ Next action** | **M11bm — The Worktrees tab**: planned 2026-12-28 ([[M11bm Plan - Worktrees Tab]], 6 tasks), nothing built; it starts when you approve the plan. Yours: the "Your check" lists of notes 109–122. |
 | **Blocked on** | Nothing. |
 | **Last updated** | 2026-12-28 |
 

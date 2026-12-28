@@ -4,14 +4,14 @@ tags: [milestone, browser]
 
 # 122 - Milestone Browser 1 - Point, Box and Ask
 
-**Status:** 🟨 **built and reviewed 2026-12-28 on branch `browser1-point-box-ask`** (your "yes go, Comment tetap masuk"). Not
-merged, not pushed, not released: waiting for your word, and for your check (below). Your words: "ga cuma tunjuk tapi sqare
+**Status:** 🟨 **built, reviewed, merged to master and pushed 2026-12-28** (`f7b3eb0b`, your "yes"; built on your "yes go,
+Comment tetap masuk"). Not released. Waiting for your check (below). Your words: "ga cuma tunjuk tapi sqare
 blok, kita bisa tanya ke agent"; "block -> ask to chat -> langsung ke current active chat agent"; "setuju, update scope dan
 roadmap".
 
 - Design: `docs/superpowers/specs/2026-12-10-agentic-browser-design.md` (§1, §2 with its "Changed 2026-12-28", §7)
 - Plan: [[Browser1 Plan - Point, Box and Ask]] (6 tasks)
-- Before it: [[121 - Milestone 11bl - Background Work]]. Next: Browser 2 (the agent drives).
+- Before it: [[121 - Milestone 11bl - Background Work]]. Next: [[123 - Milestone 11bm - Worktrees Tab]].
 
 ## What it is
 
@@ -106,7 +106,7 @@ are scenes; `fuxx-browser-ui` turns on GPUI's test support for its tests.
 
 ### Your check
 
-On the real Mac, with a build of this branch and a dev server of yours open in a browser tab:
+On the real Mac, with a build of master and a dev server of yours open in a browser tab:
 
 1. ⇧⌘C, click a button of the page, press Ask: a chip in the box of the agent tab you used last. Write a question, send it.
    The agent names the right file.
@@ -125,7 +125,7 @@ On the real Mac, with a build of this branch and a dev server of yours open in a
 - [x] 4. Ask
 - [x] 5. Comments
 - [x] 6. An agent reads them, and the whole thing in the real app
-- [ ] Your word to merge and push
+- [x] Your word to merge and push
 - [ ] Your check on the real Mac
 
 ## Checked before planning (2026-12-28)

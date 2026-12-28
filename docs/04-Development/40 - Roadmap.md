@@ -237,8 +237,8 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   gw bingung"): a quiet Claude tab really sleeps (after 10 minutes, was 5), and what still runs is seen in the sidebar,
   the shells list and its popover. Design `docs/superpowers/specs/2026-12-28-background-work-design.md`. Scope:
   [[12 - Scope]] "Background work you can see".
-- **Browser 1 / Browser 2 / Browser 3 — The agentic browser** — 🟨 **Browser 1 built and reviewed 2026-12-28 on branch
-  `browser1-point-box-ask`, not merged: waiting for your word**; Browser 2 and 3 not started ([[122 - Milestone Browser 1 - Point, Box and Ask]], plan [[Browser1 Plan - Point, Box and Ask]], 6 tasks), design approved 2026-12-10 ("all good!
+- **Browser 1 / Browser 2 / Browser 3 — The agentic browser** — 🟨 **Browser 1 built, merged and pushed
+  2026-12-28, not released: waiting for your check on the Mac**; Browser 2 and 3 not started ([[122 - Milestone Browser 1 - Point, Box and Ask]], plan [[Browser1 Plan - Point, Box and Ask]], 6 tasks), design approved 2026-12-10 ("all good!
   Approved"); **after M11bl** (it was right after Arch 4b until 2026-12-28; your "it's okay to work on it late when everything done, because we would need to
   build our browser module/feature"). You and the agent on the same page: **Browser 1** point, box and ask (click an
   element or drag a box over any part of the page, **Ask** puts it in the box of the agent tab you used last, never sent by
