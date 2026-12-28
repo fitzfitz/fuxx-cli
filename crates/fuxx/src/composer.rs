@@ -24,7 +24,6 @@ use gpui::{
     fill, point, prelude::*, px, relative, size,
 };
 
-use crate::terminal_view::{CursorMotion, CursorSettings, breath_redraw, breath_sleep};
 use fuxx_term::grid::{CellView, CursorView, GridSnapshot};
 use fuxx_term::status::Status;
 use fuxx_ui::components::cell_metrics::CellMetrics;
@@ -32,6 +31,10 @@ use fuxx_ui::components::cursor_look::{self, Frames, PaintShape};
 use fuxx_ui::components::cursor_prefs::{CursorFun, CursorPrefs, CursorShapeSetting};
 use fuxx_ui::components::name_input::{
     next_char, prev_char, utf8_offset, utf16_offset, word_end, word_start,
+};
+use fuxx_ui::components::text_cursor::{
+    CursorLook, CursorMotion, CursorSettings, breath_redraw, breath_sleep, paint_cursor_over,
+    paint_cursor_under,
 };
 use fuxx_ui::theme::hsla;
 use fuxx_ui::typeface::Typeface;
@@ -2102,7 +2105,7 @@ impl Element for ComposerText {
             })
         };
         // Where the cursor's cells start: shifted with the words, except a beam (before them).
-        let cursor_origin = |c: &crate::terminal_view::CursorLook| {
+        let cursor_origin = |c: &CursorLook| {
             if c.shape == PaintShape::Bar {
                 origin
             } else {
@@ -2132,7 +2135,7 @@ impl Element for ComposerText {
             window.paint_quad(fill(*rect, pill_fill(PILL)).corner_radii(px(4.)));
         }
         if let Some(c) = &look {
-            crate::terminal_view::paint_cursor_under(c, cursor_origin(c), &m, window);
+            paint_cursor_under(c, cursor_origin(c), &m, window);
         }
         for (n, line) in lines.iter().enumerate() {
             let range = &rows[first + n];
@@ -2286,7 +2289,7 @@ impl Element for ComposerText {
                     .paint(at, line_height, TextAlign::Left, None, window, cx)
                     .ok();
             }
-            crate::terminal_view::paint_cursor_over(c, origin, &m, window);
+            paint_cursor_over(c, origin, &m, window);
             let at = point(origin.x + cell_w * c.at.0, origin.y + line_height * c.at.1);
             drawn_caret = Some((c.shape, c.bounds(at, &m, 1.0)));
         }

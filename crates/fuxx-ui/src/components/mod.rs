@@ -23,6 +23,7 @@ pub mod pick_rows;
 pub mod popup;
 pub mod scrollbar;
 pub mod strokes;
+pub mod text_cursor;
 pub mod text_select;
 pub mod tip;
 pub mod undo_history;

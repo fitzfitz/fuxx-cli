@@ -1,7 +1,7 @@
 //! The terminal cursor's rules (M11f, spec note 58): which shape to draw, its colour, the
 //! breathing glow, the glide between cells, the trail behind a glide and the sparks off a
 //! keystroke. Pure: every function takes its `Instant`s and `Duration`s as arguments and never
-//! reads the clock, so each rule is unit-tested. Drawing lives in the terminal view.
+//! reads the clock, so each rule is unit-tested. Drawing is `text_cursor`'s.
 
 use std::f32::consts::TAU;
 use std::sync::OnceLock;

@@ -18,12 +18,12 @@ use alacritty_terminal::grid::Scroll;
 use alacritty_terminal::index::{Point, Side};
 use alacritty_terminal::selection::SelectionType;
 use alacritty_terminal::term::TermMode;
-use alacritty_terminal::vte::ansi::{self, Rgb};
+use alacritty_terminal::vte::ansi::Rgb;
 use futures::StreamExt;
 use futures::channel::mpsc::UnboundedReceiver;
 use gpui::{
-    AnyView, App, Bounds, BoxShadow, ClipboardItem, Context, Corners, CursorStyle, DispatchPhase,
-    Entity, EventEmitter, FocusHandle, Focusable, Font, FontStyle, FontWeight, HitboxBehavior,
+    AnyView, App, Bounds, ClipboardItem, Context, Corners, CursorStyle, DispatchPhase, Entity,
+    EventEmitter, FocusHandle, Focusable, Font, FontStyle, FontWeight, HitboxBehavior,
     KeyDownEvent, Modifiers, ModifiersChangedEvent, MouseButton, MouseDownEvent, MouseMoveEvent,
     MouseUpEvent, Pixels, ScrollWheelEvent, SharedString, Subscription, Task, TextAlign, TextRun,
     TouchPhase, UnderlineStyle, Window, actions, canvas, div, fill, point, prelude::*, px, size,
@@ -46,8 +46,12 @@ use fuxx_term::status::{Status, StatusTracker, TAIL_LINES};
 use fuxx_term::term_dims::{CellPx, TermDims};
 use fuxx_term::terminal::{TermEvent, TerminalCore};
 use fuxx_ui::components::cell_metrics::CellMetrics;
-use fuxx_ui::components::cursor_look::{self, Frames, Glide, PaintShape, Spark};
-use fuxx_ui::components::cursor_prefs::{CursorFun, CursorPrefs, CursorShapeSetting};
+use fuxx_ui::components::cursor_look::{self, Frames, PaintShape};
+use fuxx_ui::components::cursor_prefs::{CursorFun, CursorPrefs};
+use fuxx_ui::components::text_cursor::{
+    CursorLook, CursorMotion, CursorSettings, breath_redraw, breath_sleep, cursor_cells,
+    paint_cursor_over, paint_cursor_under,
+};
 use fuxx_ui::components::tip::Tip;
 use fuxx_ui::theme::tokens::size as ui_size;
 use fuxx_ui::theme::{GlobalTheme, Theme, UiColors, hsla};
@@ -74,14 +78,8 @@ actions!(
 
 /// How often to run housekeeping (flush stuck synchronized updates, re-evaluate status).
 const TICK: Duration = Duration::from_millis(50);
-/// The glow around the cursor: its blur and the share of the cursor's colour it takes.
-const GLOW_BLUR: f32 = 6.0;
-const GLOW_ALPHA: f32 = 0.30;
-/// The bar's width and the underline's height; a spark's size.
-const BAR: f32 = cursor_look::BAR;
 /// The shell box's placeholder.
 pub const PLACEHOLDER: &str = "Type a command";
-const SPARK: f32 = 2.0;
 
 /// What a terminal tells its owner.
 pub enum TerminalEvent {
@@ -744,20 +742,20 @@ impl TerminalView {
 
     /// The cursor's glide, if one was set going.
     #[cfg(feature = "ui-shots")]
-    pub fn cursor_glide(&self) -> Option<Glide> {
-        self.motion.borrow().glide
+    pub fn cursor_glide(&self) -> Option<cursor_look::Glide> {
+        self.motion.borrow().glide()
     }
 
     /// The sparks flying now.
     #[cfg(feature = "ui-shots")]
     pub fn live_sparks(&self) -> usize {
-        self.motion.borrow().sparks.len()
+        self.motion.borrow().live_sparks()
     }
 
     /// How many keystrokes have sparked.
     #[cfg(feature = "ui-shots")]
     pub fn spark_bursts(&self) -> u64 {
-        self.motion.borrow().seed
+        self.motion.borrow().spark_bursts()
     }
 
     /// The block picked with ⇧⌘↑ / ⇧⌘↓ or a click on its bar (M11l Task 5), by id.
@@ -3008,197 +3006,6 @@ pub fn paint_fixed_screen(
     );
 }
 
-/// What the canvas knows of the cursor before it paints (read in `render`).
-#[derive(Clone, Copy)]
-pub(crate) struct CursorSettings {
-    pub(crate) setting: CursorShapeSetting,
-    pub(crate) focused: bool,
-    pub(crate) key_window: bool,
-    /// The `animations` setting on and macOS Reduce motion off.
-    pub(crate) motion: bool,
-    pub(crate) glide: bool,
-    pub(crate) glow: bool,
-    pub(crate) fun: CursorFun,
-    /// `cursor_look::cursor_color` for the session's status.
-    pub(crate) color: Rgb,
-}
-
-impl CursorSettings {
-    /// The cursor to paint over `snap` at `now`, with `motion` brought up to date (where it
-    /// is, its glide, its sparks, the frames it needs next). `None` when there's no cursor.
-    pub(crate) fn look(
-        &self,
-        snap: &GridSnapshot,
-        theme: &Theme,
-        motion: &mut CursorMotion,
-        now: Instant,
-    ) -> Option<CursorLook> {
-        let live = self.focused && self.key_window;
-        motion.note_live(live, now);
-        let moving = live && self.motion;
-        let c = snap
-            .cursor
-            .filter(|c| c.row < snap.rows && c.col < snap.cols);
-        let style = c.map(|c| {
-            cursor_look::effective_style(
-                ansi::CursorStyle {
-                    shape: c.shape,
-                    blinking: c.blinking,
-                },
-                self.setting,
-            )
-        });
-        let cell = c
-            .filter(|_| style.is_some_and(|s| s.shape != PaintShape::Hidden))
-            .map(|c| (c.col, c.row));
-        let at = motion.follow(cell, Screen::of(snap), moving && self.glide, now);
-        if !moving {
-            motion.sparks.clear();
-        }
-        motion
-            .sparks
-            .retain(|s| cursor_look::spark_at(s, now).is_some());
-        let trail = match motion.glide {
-            Some(g) if moving && self.fun == CursorFun::Trail => cursor_look::trail(&g, now),
-            _ => Vec::new(),
-        };
-        let animating = motion.gliding(now) || !trail.is_empty() || !motion.sparks.is_empty();
-        if !animating {
-            motion.glide = None;
-        }
-        let glowing = self.glow && style.is_some_and(|s| s.blinking) && at.is_some();
-        motion.note_glowing(glowing && self.motion, now);
-        // At rest (five minutes with no change, M11n) the glow stays, solid, with no frames.
-        let since = now.saturating_duration_since(motion.changed);
-        let resting = cursor_look::breath_rests(since.saturating_sub(cursor_look::HOLD));
-        motion.frames = cursor_look::needs_frames(
-            self.focused,
-            self.key_window,
-            self.motion,
-            glowing && !resting,
-            animating,
-        );
-        let (Some(c), Some(style), Some(at)) = (c, style, at) else {
-            motion.drawn = None;
-            return None;
-        };
-        let cells = cursor_cells(&snap.lines[c.row], c.col);
-        if !live {
-            motion.drawn = None;
-            return Some(CursorLook::outline(c, cells, theme));
-        }
-        motion.drawn = Some((at, style.shape));
-        let glow = glowing && self.motion;
-        let alpha = if glow {
-            cursor_look::breath_alpha(since, since.saturating_sub(cursor_look::HOLD))
-        } else {
-            1.0
-        };
-        let own = theme.cursor.unwrap_or(theme.foreground);
-        Some(CursorLook {
-            cell: (c.col, c.row),
-            cells,
-            at,
-            shape: style.shape,
-            color: self.color,
-            text: if self.color == own {
-                theme.cursor_text.unwrap_or(theme.background)
-            } else {
-                theme.background
-            },
-            alpha,
-            glow,
-            trail,
-            sparks: motion
-                .sparks
-                .iter()
-                .filter_map(|s| cursor_look::spark_at(s, now))
-                .collect(),
-        })
-    }
-}
-
-/// The cursor as `paint_grid` draws it.
-pub(crate) struct CursorLook {
-    /// The cell it is on (a block's letter there takes `text`).
-    pub(crate) cell: (usize, usize),
-    /// How many cells wide it is: 2 on a wide (CJK) character (`cursor_cells`).
-    cells: usize,
-    /// Where it is drawn, in cells (fractional mid-glide).
-    pub(crate) at: (f32, f32),
-    /// Never `Hidden`.
-    pub(crate) shape: PaintShape,
-    color: Rgb,
-    /// The letter's colour under a full block.
-    pub(crate) text: Rgb,
-    /// The breath: the cursor's opacity.
-    pub(crate) alpha: f32,
-    glow: bool,
-    /// `(column, row, scale, alpha)` copies under the cursor (`cursor_look::trail`).
-    trail: Vec<(f32, f32, f32, f32)>,
-    /// Each spark's position (pixels from the grid's origin) and alpha.
-    sparks: Vec<((f32, f32), f32)>,
-}
-
-impl CursorLook {
-    /// The still 1 px outline in the theme's cursor colour of a terminal that isn't focused
-    /// in the key window.
-    fn outline(c: grid::CursorView, cells: usize, theme: &Theme) -> Self {
-        Self {
-            cell: (c.col, c.row),
-            cells,
-            at: (c.col as f32, c.row as f32),
-            shape: PaintShape::Hollow,
-            color: theme.cursor.unwrap_or(theme.foreground),
-            text: theme.background,
-            alpha: 1.0,
-            glow: false,
-            trail: Vec::new(),
-            sparks: Vec::new(),
-        }
-    }
-
-    /// The shape's box with its cell's top-left at `at`, scaled about its middle by `scale`
-    /// (the trail's copies): a 2 px bar at the left edge, a 2 px underline at the bottom, the
-    /// whole cell for a block or hollow (both halves of a wide character).
-    pub(crate) fn bounds(
-        &self,
-        at: gpui::Point<Pixels>,
-        m: &CellMetrics,
-        scale: f32,
-    ) -> Bounds<Pixels> {
-        let (cw, lh) = (m.cell_width * self.cells as f32, m.line_height);
-        match self.shape {
-            PaintShape::Bar => Bounds::new(
-                point(at.x, at.y + lh * (1.0 - scale) / 2.0),
-                size(px(BAR), lh * scale),
-            ),
-            PaintShape::Underline => Bounds::new(
-                point(at.x + cw * (1.0 - scale) / 2.0, at.y + lh - px(BAR)),
-                size(cw * scale, px(BAR)),
-            ),
-            _ => Bounds::new(
-                point(
-                    at.x + cw * (1.0 - scale) / 2.0,
-                    at.y + lh * (1.0 - scale) / 2.0,
-                ),
-                size(cw * scale, lh * scale),
-            ),
-        }
-    }
-
-    /// Paint the shape in `bounds` at opacity `alpha`.
-    fn paint(&self, bounds: Bounds<Pixels>, alpha: f32, window: &mut Window) {
-        let color = hsla(self.color).opacity(alpha);
-        match self.shape {
-            PaintShape::Hollow => {
-                window.paint_quad(gpui::outline(bounds, color, gpui::BorderStyle::Solid))
-            }
-            _ => window.paint_quad(fill(bounds, color)),
-        }
-    }
-}
-
 /// `a` moved toward `b` by `t` (0 to 1).
 fn mix(a: Rgb, b: Rgb, t: f32) -> Rgb {
     let m = |a: u8, b: u8| (a as f32 + (b as f32 - a as f32) * t.clamp(0.0, 1.0)).round() as u8;
@@ -3213,188 +3020,6 @@ fn mix(a: Rgb, b: Rgb, t: f32) -> Rgb {
 /// not Enter, Tab, Backspace, escape sequences or ctrl-keys.
 fn is_typed_text(bytes: &[u8]) -> bool {
     std::str::from_utf8(bytes).is_ok_and(|t| !t.is_empty() && !t.chars().any(char::is_control))
-}
-
-/// The screen the cursor is on, as its glide tells screens apart: a move onto another one
-/// (the alternate screen, the view scrolled back, a resize, a clear) appears at once.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-struct Screen {
-    alt: bool,
-    offset: usize,
-    cols: usize,
-    rows: usize,
-    clears: u64,
-}
-
-impl Screen {
-    fn of(snap: &GridSnapshot) -> Self {
-        Self {
-            alt: snap.alt_screen,
-            offset: snap.display_offset,
-            cols: snap.cols,
-            rows: snap.rows,
-            clears: snap.clears,
-        }
-    }
-}
-
-/// How many cells the cursor at `col` of `line` covers: 2 on a wide character's left half
-/// (the next cell its spacer), else 1.
-fn cursor_cells(line: &[grid::CellView], col: usize) -> usize {
-    match (line.get(col), line.get(col + 1)) {
-        (Some(c), Some(next)) if c.wide && next.spacer => 2,
-        _ => 1,
-    }
-}
-
-/// Whether a breathing tick redraws: not while the breath holds at full strength after a
-/// change (`cursor_look::HOLD`; the cursor looks the same), so steady output or typing costs
-/// no idle repaints.
-pub(crate) fn breath_redraw(since_change: Duration) -> bool {
-    since_change >= cursor_look::HOLD
-}
-
-/// How long the breathing timer sleeps, `since_change` after the cursor last changed: to the
-/// end of the hold while it lasts (it draws nothing new before then), else to the breath's next
-/// frame (`cursor_look::breath_wait`, on the breath's clock, which starts as the hold ends).
-pub(crate) fn breath_sleep(since_change: Duration) -> Duration {
-    match cursor_look::HOLD.checked_sub(since_change) {
-        Some(left) if !left.is_zero() => left,
-        _ => cursor_look::breath_wait(since_change - cursor_look::HOLD),
-    }
-}
-
-/// The cursor's motion between paints (M11f): the cell and screen it was last painted on, its
-/// glide, when it last changed (the breath holds after), the sparks in flight and how many
-/// keystrokes sparked (each burst's seed). Shared by the view and its canvas.
-pub(crate) struct CursorMotion {
-    /// The cell it was last painted on; `None` while hidden.
-    cell: Option<(usize, usize)>,
-    /// The screen of that cell.
-    screen: Screen,
-    glide: Option<Glide>,
-    /// When the cursor last moved, the program wrote or you typed.
-    pub(crate) changed: Instant,
-    sparks: Vec<Spark>,
-    seed: u64,
-    /// Where it was last drawn (cells) and its shape, while live: where sparks start.
-    drawn: Option<((f32, f32), PaintShape)>,
-    /// The redraws its last paint asked for.
-    pub(crate) frames: Frames,
-    /// Whether the last paint was focused in the key window.
-    was_live: bool,
-    /// Whether the last paint's glow could breathe (glow on, a blinking cursor, motion on).
-    was_glowing: bool,
-}
-
-impl CursorMotion {
-    pub(crate) fn new(now: Instant) -> Self {
-        Self {
-            cell: None,
-            screen: Screen::default(),
-            glide: None,
-            changed: now,
-            sparks: Vec::new(),
-            seed: 0,
-            drawn: None,
-            frames: Frames::None,
-            was_live: false,
-            was_glowing: false,
-        }
-    }
-
-    /// A burst of sparks off where the cursor was last drawn (cells `cw` by `lh`), for a
-    /// typed key; nothing while it isn't drawn.
-    pub(crate) fn spark(&mut self, cw: f32, lh: f32, now: Instant) {
-        let Some(((x, y), shape)) = self.drawn else {
-            return;
-        };
-        let ox = x * cw
-            + match shape {
-                PaintShape::Bar => BAR / 2.0,
-                _ => cw / 2.0,
-            };
-        let oy = y * lh
-            + match shape {
-                PaintShape::Underline => lh - BAR / 2.0,
-                _ => lh / 2.0,
-            };
-        self.seed += 1;
-        let seed = self.seed;
-        self.sparks
-            .extend(cursor_look::sparks_for_key(seed, (ox, oy), now));
-    }
-
-    /// Focus or the key window came back: the cursor returns solid, not mid-breath.
-    fn note_live(&mut self, live: bool, now: Instant) {
-        if live && !self.was_live {
-            self.changed = now;
-        }
-        self.was_live = live;
-    }
-
-    /// The breath may run again (the glow, Animations or Reduce motion turned back on): it
-    /// starts afresh, solid at first, rather than staying at rest until the next change.
-    fn note_glowing(&mut self, glowing: bool, now: Instant) {
-        if glowing && !self.was_glowing {
-            self.changed = now;
-        }
-        self.was_glowing = glowing;
-    }
-
-    /// The cursor is on `cell` (`None`: hidden) of `screen` at `now`: start a glide from where
-    /// it is drawn when it moved and `glide` allows (`cursor_look::glide_from_now`; the rows
-    /// moved counted between cells), and say where to draw it, in cells.
-    fn follow(
-        &mut self,
-        cell: Option<(usize, usize)>,
-        screen: Screen,
-        glide: bool,
-        now: Instant,
-    ) -> Option<(f32, f32)> {
-        let screen_changed = std::mem::replace(&mut self.screen, screen) != screen;
-        if !glide {
-            self.glide = None;
-        }
-        let Some(to) = cell else {
-            self.cell = None;
-            self.glide = None;
-            return None;
-        };
-        match self.cell {
-            Some(from) if from != to || screen_changed => {
-                self.changed = now;
-                if glide {
-                    let drawn = self.position(from, now);
-                    self.glide = cursor_look::glide_from_now(
-                        self.glide.as_ref(),
-                        drawn,
-                        to,
-                        from.1.abs_diff(to.1),
-                        screen_changed,
-                        now,
-                    );
-                }
-            }
-            None => self.changed = now,
-            Some(_) => {}
-        }
-        self.cell = Some(to);
-        Some(self.position(to, now))
-    }
-
-    /// Where the cursor headed for (or on) `cell` is drawn at `now`.
-    fn position(&self, cell: (usize, usize), now: Instant) -> (f32, f32) {
-        self.glide
-            .filter(|g| g.to == cell)
-            .map_or((cell.0 as f32, cell.1 as f32), |g| g.position(now))
-    }
-
-    /// Whether a glide is still on its way at `now`.
-    fn gliding(&self, now: Instant) -> bool {
-        self.glide
-            .is_some_and(|g| g.position(now) != (g.to.0 as f32, g.to.1 as f32))
-    }
 }
 
 /// Follow the mouse's moves and releases anywhere in the window this frame (a drag that leaves
@@ -4232,65 +3857,6 @@ fn paint_grid(
 
     if let Some(c) = &cursor {
         paint_cursor_over(c, origin, m, window);
-    }
-}
-
-/// The cursor's parts under the text, on cells from `origin`: its trail, its glow and a block.
-pub(crate) fn paint_cursor_under(
-    c: &CursorLook,
-    origin: gpui::Point<Pixels>,
-    m: &CellMetrics,
-    window: &mut Window,
-) {
-    let at_cells =
-        |(x, y): (f32, f32)| point(origin.x + m.cell_width * x, origin.y + m.line_height * y);
-    for &(x, y, scale, alpha) in &c.trail {
-        c.paint(
-            c.bounds(at_cells((x, y)), m, scale),
-            alpha * c.alpha,
-            window,
-        );
-    }
-    let shape = c.bounds(at_cells(c.at), m, 1.0);
-    if c.glow {
-        window.paint_drop_shadows(
-            shape,
-            Corners::default(),
-            &[BoxShadow {
-                color: hsla(c.color).opacity(GLOW_ALPHA * c.alpha),
-                offset: point(px(0.0), px(0.0)),
-                blur_radius: px(GLOW_BLUR),
-                spread_radius: px(0.0),
-                inset: false,
-            }],
-        );
-    }
-    if c.shape == PaintShape::Block {
-        c.paint(shape, c.alpha, window);
-    }
-}
-
-/// The cursor's parts over the text: any shape but a block, and its sparks.
-pub(crate) fn paint_cursor_over(
-    c: &CursorLook,
-    origin: gpui::Point<Pixels>,
-    m: &CellMetrics,
-    window: &mut Window,
-) {
-    let at_cells =
-        |(x, y): (f32, f32)| point(origin.x + m.cell_width * x, origin.y + m.line_height * y);
-    if c.shape != PaintShape::Block {
-        c.paint(c.bounds(at_cells(c.at), m, 1.0), c.alpha, window);
-    }
-    let dot = px(SPARK);
-    for &((x, y), alpha) in &c.sparks {
-        window.paint_quad(fill(
-            Bounds::new(
-                point(origin.x + px(x) - dot / 2.0, origin.y + px(y) - dot / 2.0),
-                size(dot, dot),
-            ),
-            hsla(c.color).opacity(alpha),
-        ));
     }
 }
 
