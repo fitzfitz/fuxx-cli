@@ -96,11 +96,10 @@ On the real Mac, with a build of this branch:
 5. Click a `… \| tail` command while it runs: it says there is no output yet, then shows it by itself.
 6. If "Git file monitor" shows under "Also running": the tab still goes to sleep.
 
-## Found on the way (not fixed here; your call)
+## Found on the way (your call)
 
-- **An unlisted command started in an agent's first 20 seconds is taken for the agent's own helper** (M11ba's rule: what
-  runs 20 seconds after the start is the agent's). It isn't shown and doesn't keep the tab awake. Commands the agent lists
-  itself, as Claude and Codex do, are not affected.
+- **An unlisted command started in an agent's first 20 seconds was taken for the agent's own helper** (M11ba's rule: what
+  runs 20 seconds after the start is the agent's). Fixed the same day, on your word (the chore below).
 - **A command detached with `nohup … &`** leaves the agent's process tree for good. fuxx neither shows nor ends it.
 
 ## Checklist
@@ -115,6 +114,30 @@ On the real Mac, with a build of this branch:
 - [x] Task 6 — the real app, the review, the docs
 - [x] Your word to merge and push
 - [ ] Your check on the real Mac
+
+## Chore after M11bl (2026-12-28): what is the agent's own
+
+Your "yes go, start the 20-second chore". On master, no branch.
+
+- **A command from an agent's first 20 seconds is work now.** The reading at 20 seconds leaves out what started with the
+  agent's first tool call or later. Covered by tests; not seen live, since Claude and Codex list their own commands.
+- **Found while doing it, a worse fault: Codex tabs.** Codex starts a helper, `codex-code-mode-host`, with its first command
+  and keeps it. When that came more than 20 seconds after the start, fuxx took it for work: **the tab never slept (since
+  M11ba) and, since M11bl, read `1 running` for nothing.** Seen on the build before, gone on this one. It is listed under
+  "Also running" as "Code runner", Codex's own.
+- fuxx now asks an agent's provider about every process that isn't plainly the agent's, not only shells.
+- Claude and agy were run too: neither starts such a helper. Gemini and opencode aren't on this Mac: not checked.
+
+My calls:
+
+- What started up to a second or so before the first call counts as work too, since `ps` tells whole seconds — if wrong, a
+  helper that starts that late keeps its tab awake.
+- No tool call yet, or no ages from `ps`: all of it is the agent's own, as before — if wrong, the old gap in that case.
+
+Gate green, suite 4530/4530. No picture changed on purpose, so no screenshots were taken.
+
+Your check: a Codex tab, first message after half a minute, asking for any command. After the turn it reads Done, not
+`1 running`, and it reads Idle 10 minutes later.
 
 ## Every call I made while building
 

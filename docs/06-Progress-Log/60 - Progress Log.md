@@ -272,6 +272,14 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-28 — Chore after M11bl: what is the agent's own
+
+- A command from an agent's first 20 seconds counts as work. And a Codex tab sleeps again: its own code runner had counted as
+  work whenever the first message came more than 20 seconds after the start, and showed as `1 running` (note 121 "Chore").
+- **Learned:** look at what real agents start before changing a rule about them. The planned fix alone would have made the
+  Codex fault worse.
+- Pushed to master, not released. Next: Browser 1, on your word.
+
 ### 2026-12-28 — M11bl merged to master and pushed
 
 - Merged as `574a61e6` on your word, no conflicts. Gate green on the merged tree.
