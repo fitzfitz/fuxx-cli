@@ -18,7 +18,6 @@ use gpui::{
 
 use crate::agent_catalog::{Catalogs, Lookup};
 use crate::agent_tab::{AgentTab, AgentTabEvent, Colors, chip, tab_pills::tab_query};
-use crate::appearance::Appearance;
 use crate::folder_picker::{
     FolderChecks, KnownFolders, NEW_PROJECT, NO_PROJECT, PickerRow, THIS_COMPUTER,
     computer_folders, folder_row, picker_rows,
@@ -35,6 +34,7 @@ use fuxx_ui::components::pick_rows::name_cell;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
+use fuxx_ui::typeface::Typeface;
 
 /// The box's sizes, named here so the UI uplift (M11al) restyles them in one place.
 /// The room around the box: at its sides, above the folder row, under the box.
@@ -1039,7 +1039,7 @@ impl AgentTab {
     ) -> AnyElement {
         let texts = self.box_texts(cx);
         // The typing on the terminal's cells, after a `❯` (the shell box's, the designer).
-        let cells = crate::terminal_view::CellMetrics::measure(cx.global::<Appearance>(), window);
+        let cells = crate::terminal_view::CellMetrics::measure(Typeface::get(cx), window);
         let menu = self.menu.clone();
         let menu_on = |chip: fn(&BoxMenu) -> bool| menu.as_ref().is_some_and(chip);
         // The context as pills in a folder tab, as the shell tab's composer (chores: "redesign

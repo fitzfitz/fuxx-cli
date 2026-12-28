@@ -7,13 +7,13 @@ use gpui::{AnyElement, App, ClickEvent, Context, Div, Stateful, div, prelude::*,
 use super::choices;
 use super::rows::{SWITCH, button, row_button, toggle};
 use super::{EXPLANATION_SIZE, PreferencesView};
-use crate::appearance::Appearance;
 use crate::preferences_plugins;
 use crate::settings_file::{self, SettingsFile, apply, write_setting};
 use fuxx_ui::platform::sounds::{self, SoundKey};
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
+use fuxx_ui::typeface::Typeface;
 
 /// Draws a row, or its control.
 type Draw = fn(&PreferencesView, UiColors, &Context<PreferencesView>) -> AnyElement;
@@ -325,7 +325,7 @@ impl PreferencesView {
 
 /// The size row: smaller, the size, bigger.
 pub(super) fn size_row(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
-    let size_label = format!("{} pt", format_size(cx.global::<Appearance>().font_size));
+    let size_label = format!("{} pt", format_size(Typeface::get(cx).size));
     let step_button = |id: &'static str, label: &'static str, step: choices::FontStep| {
         button(id, ui)
             .child(label)
@@ -357,9 +357,9 @@ pub(super) fn size_row(ui: UiColors, cx: &Context<PreferencesView>) -> Div {
 /// Ligatures on / off (a switch): rewrites the `font-feature` lines, keeping every other
 /// feature.
 pub(super) fn ligature_switch(ui: UiColors, cx: &Context<PreferencesView>) -> Stateful<Div> {
-    let ligatures = choices::ligatures_on(&cx.global::<Appearance>().font_settings.features);
+    let ligatures = choices::ligatures_on(&Typeface::get(cx).settings.features);
     toggle("ligatures", ligatures, ui).on_click(cx.listener(|_, _: &ClickEvent, _, cx| {
-        let features = cx.global::<Appearance>().font_settings.features.clone();
+        let features = Typeface::get(cx).settings.features.clone();
         let on = !choices::ligatures_on(&features);
         apply(cx, "font-feature", &choices::feature_lines(&features, on));
     }))
@@ -378,7 +378,7 @@ pub fn step_font_size(cx: &mut App, step: choices::FontStep) {
         eprintln!("[fuxx] preferences: $HOME is unset, so there is no settings file to change");
         return;
     };
-    let size = cx.global::<Appearance>().font_size;
+    let size = Typeface::get(cx).size;
     if let Err(err) = write_font_step(&path, size, step) {
         eprintln!("[fuxx] preferences: {err}");
         return;

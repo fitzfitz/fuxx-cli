@@ -118,7 +118,6 @@ pub(crate) use rewind::{fork_tip, fork_title};
 pub(crate) use update_hold::Rest;
 
 use crate::agent_tool_modal::ToolModal;
-use crate::appearance::Appearance;
 use crate::code_ask::{CodeRef, agent_path};
 use crate::composer::{Composer, ComposerEvent};
 use crate::file_tab::{DiffRowColours, diff_row_colours};
@@ -142,6 +141,7 @@ use fuxx_ui::marks::mark_view::{MarkClock, MarkView};
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::{MARK_MIN, QUIET_LINE_MIN, TEXT_MIN, ensure_contrast, text};
 use fuxx_ui::theme::{Theme, UiColors, mix, readable};
+use fuxx_ui::typeface::Typeface;
 use fuxx_workspace::model::TabId;
 
 // ↑ / ↓ in the `@` file list and the `/` list (bound in main.rs to "AtPopup > Composer", so they
@@ -6889,7 +6889,7 @@ impl AgentTab {
             .child(
                 div()
                     .mt(px(6.))
-                    .font_family(cx.global::<Appearance>().font.family.clone())
+                    .font_family(Typeface::get(cx).font.family.clone())
                     .text_size(px(12.5))
                     .text_color(hsla(c.dim))
                     .child(SharedString::from(place)),
@@ -6903,9 +6903,8 @@ impl Render for AgentTab {
         self.refresh_plan(cx);
         self.refresh_ledger_facts(cx);
         self.plan_frame.set(self.plan_frame.get() + 1);
-        let appearance = cx.global::<Appearance>();
         let theme = *cx.theme();
-        let mono = appearance.font.family.clone();
+        let mono = Typeface::get(cx).font.family.clone();
         let c = Colors::of(&theme);
         let narrow = self.bar_width.get() < lanes_view::NARROW;
         if narrow != self.placeholder_narrow {

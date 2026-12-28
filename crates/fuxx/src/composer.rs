@@ -24,7 +24,6 @@ use gpui::{
     fill, point, prelude::*, px, relative, size,
 };
 
-use crate::appearance::Appearance;
 use crate::terminal_view::CellMetrics;
 use crate::terminal_view::{CursorMotion, CursorSettings, breath_redraw, breath_sleep};
 use fuxx_term::grid::{CellView, CursorView, GridSnapshot};
@@ -35,6 +34,7 @@ use fuxx_ui::components::name_input::{
     next_char, prev_char, utf8_offset, utf16_offset, word_end, word_start,
 };
 use fuxx_ui::theme::hsla;
+use fuxx_ui::typeface::Typeface;
 
 /// Rows shown before the box scrolls.
 const MAX_ROWS: usize = 8;
@@ -1815,7 +1815,7 @@ impl Element for ComposerText {
         cx: &mut App,
     ) -> (LayoutId, Self::RequestLayoutState) {
         // The terminal's font, size and cell (the designer: the agent box types as the shell's).
-        let m = CellMetrics::measure(cx.global::<Appearance>(), window);
+        let m = CellMetrics::measure(Typeface::get(cx), window);
         let (cell, line_height) = (m.cell_width, m.line_height);
         let input = self.input.clone();
         let max_rows = input.read(cx).max_rows;
@@ -1863,7 +1863,7 @@ impl Element for ComposerText {
                 first = caret_row + 1 - shown;
             }
         }
-        let m = CellMetrics::measure(cx.global::<Appearance>(), window);
+        let m = CellMetrics::measure(Typeface::get(cx), window);
         let base = TextRun {
             len: 0,
             font: m.font.clone(),
@@ -1967,8 +1967,7 @@ impl Element for ComposerText {
         window: &mut Window,
         cx: &mut App,
     ) {
-        let appearance = cx.global::<Appearance>();
-        let m = CellMetrics::measure(appearance, window);
+        let m = CellMetrics::measure(Typeface::get(cx), window);
         let (cell_w, line_height) = (m.cell_width, m.line_height);
         let theme = *cx.theme();
         let ui = theme.ui();

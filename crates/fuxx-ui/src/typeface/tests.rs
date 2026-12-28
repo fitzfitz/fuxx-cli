@@ -1,5 +1,6 @@
 use super::*;
 use fuxx_base::config::Entry;
+use std::sync::OnceLock;
 
 /// One headless text system for every test: creating several macOS platforms at once (tests run
 /// in parallel) aborts the process.

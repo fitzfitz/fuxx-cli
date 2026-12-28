@@ -563,8 +563,7 @@ impl Workspace {
         if !changes.has_changes() && busy.is_none() && error.is_none() {
             return None;
         }
-        let appearance = cx.global::<crate::appearance::Appearance>();
-        let mono = appearance.font.family.clone();
+        let mono = fuxx_ui::typeface::Typeface::get(cx).font.family.clone();
         // The agent box's own send colours, so Commit matches its send button.
         let box_colors = crate::agent_tab::Colors::of(cx.theme());
         let message = input.read(cx).text().to_string();

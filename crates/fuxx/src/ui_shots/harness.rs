@@ -16,7 +16,6 @@ use super::teardown::{close_windows, open_windows, turn_run_loop_until, window_v
 use crate::agent_settings::{AgentSettings, PresetSettings};
 use crate::appearance::Appearance;
 use crate::chrome_cache::{self, Counted};
-use crate::fonts;
 use crate::scripting_state::ScriptingSettings;
 use crate::window_settings::WindowSettings;
 use crate::workspace::Workspace;
@@ -24,6 +23,7 @@ use fuxx_base::config as settings;
 use fuxx_term::status::Status;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::{self, Theme, UiColors};
+use fuxx_ui::typeface::{self, Typeface};
 
 /// The two themes every scene is shot in: (file slug, built-in theme name).
 pub const SHOT_THEMES: [(&str, &str); 2] =
@@ -169,7 +169,7 @@ thread_local! {
 pub(super) fn register_fonts(cx: &VisualTestAppContext) {
     FONT_NAMES.with(|names| {
         names.get_or_init(|| {
-            fonts::register_bundled_fonts(&cx.text_system().all_font_names());
+            typeface::register_bundled_fonts(&cx.text_system().all_font_names());
             cx.text_system().all_font_names()
         });
     });
@@ -915,11 +915,14 @@ pub(super) fn install_shot(theme: Theme, cx: &mut App) {
     // Festive stays on, as by default: the shots' date is out of season unless a scene sets one
     // (`festive::snow::SHOTS_DATE`).
     fuxx_ui::theme::set_theme(cx, theme);
-    let look = Appearance {
+    let typeface = Typeface {
         font: mono_font(cx),
-        font_size: fonts::DEFAULT_SIZE,
+        size: typeface::DEFAULT_SIZE,
+        settings: typeface::from_entries(&[]),
+    };
+    fuxx_ui::settings::set_changed(cx, typeface);
+    let look = Appearance {
         theme_name: None,
-        font_settings: fonts::from_entries(&[]),
         user_theme_dir: None,
         plugin_folders: None,
         plugin_themes: Vec::new(),
@@ -937,7 +940,7 @@ pub(super) fn install_shot(theme: Theme, cx: &mut App) {
 
 /// The terminal's font as the app builds it with no font settings (bundled JetBrains Mono).
 pub fn mono_font(cx: &App) -> Font {
-    let font = |names: &[String]| fonts::gpui_font(&fonts::from_entries(&[]), names);
+    let font = |names: &[String]| typeface::gpui_font(&typeface::from_entries(&[]), names);
     FONT_NAMES.with(|names| match names.get() {
         Some(names) => font(names),
         None => font(&cx.text_system().all_font_names()),

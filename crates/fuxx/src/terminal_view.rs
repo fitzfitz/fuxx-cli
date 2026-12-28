@@ -29,7 +29,6 @@ use gpui::{
     TouchPhase, UnderlineStyle, Window, actions, canvas, div, fill, point, prelude::*, px, size,
 };
 
-use crate::appearance::Appearance;
 use crate::block_view::{
     self, BAR_END_GAP, BAR_RADIUS, CHIP_GAP, CHIP_HIDE_MS, CHIP_PAD, CHIP_RADIUS, GUTTER_BAR,
     GUTTER_BAR_ACTIVE, GutterHit, Jump, Refusal,
@@ -51,6 +50,7 @@ use fuxx_ui::components::cursor_prefs::{CursorFun, CursorPrefs, CursorShapeSetti
 use fuxx_ui::components::tip::Tip;
 use fuxx_ui::theme::tokens::size as ui_size;
 use fuxx_ui::theme::{GlobalTheme, Theme, UiColors, hsla};
+use fuxx_ui::typeface::Typeface;
 use fuxx_workspace::actions::Copy;
 
 // Bound in main.rs with the "Terminal" key context. GPUI runs key bindings before `on_key_down`,
@@ -1864,7 +1864,7 @@ impl TerminalView {
             .folder
             .as_deref()
             .map(|f| fuxx_base::paths::home_relative(f, home.as_deref()));
-        let mono = cx.global::<Appearance>().font.family.clone();
+        let mono = Typeface::get(cx).font.family.clone();
         let mark = div()
             .size(px(40.0))
             .rounded(px(10.0))
@@ -2506,7 +2506,7 @@ impl Render for TerminalView {
                     // we were given, remember the layout for hit-testing. The hitbox is the
                     // whole pane: a click in the padding lands on the nearest cell.
                     move |bounds, window, cx| {
-                        let metrics = CellMetrics::measure(cx.global::<Appearance>(), window);
+                        let metrics = CellMetrics::measure(Typeface::get(cx), window);
                         let cards = crate::card_view::card_mode(
                             shell_cards,
                             integrated,
@@ -2986,9 +2986,9 @@ pub(crate) struct CellMetrics {
 impl CellMetrics {
     /// The configured font and size; bold/italic runs derive from `font`, keeping its fallbacks
     /// and features.
-    pub(crate) fn measure(appearance: &Appearance, window: &Window) -> Self {
-        let font = appearance.font.clone();
-        let font_size = px(appearance.font_size);
+    pub(crate) fn measure(typeface: &Typeface, window: &Window) -> Self {
+        let font = typeface.font.clone();
+        let font_size = px(typeface.size);
         let text_system = window.text_system();
         let font_id = text_system.resolve_font(&font);
         let cell_width = text_system
@@ -3015,7 +3015,7 @@ pub fn paint_fixed_screen(
     cx: &mut App,
     screen: impl FnOnce(TermDims) -> GridSnapshot,
 ) {
-    let metrics = CellMetrics::measure(cx.global::<Appearance>(), window);
+    let metrics = CellMetrics::measure(Typeface::get(cx), window);
     let grid = GridLayout::fit(
         inset(bounds, false),
         metrics.cell_width,

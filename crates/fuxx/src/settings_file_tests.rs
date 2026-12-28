@@ -2,6 +2,7 @@ use std::collections::HashSet;
 
 use super::*;
 use crate::agent_settings::PresetSettings;
+use fuxx_ui::settings::SettingsRevision;
 
 /// Each settings key belongs to one feature: two readers would warn twice, and could disagree.
 #[test]
@@ -62,4 +63,27 @@ fn added_agents_are_told_once_set() {
         let presets = &cx.global::<PresetSettings>().presets;
         assert!(presets.iter().any(|p| p.name == "settings-mine"));
     });
+}
+
+/// A new font size reaches what every feature measures its text by, and the windows redraw once for it; a file read
+/// again with nothing new in it redraws nothing.
+#[test]
+fn a_new_size_reaches_the_kit_and_redraws_once() {
+    let home = fuxx_base::test_temp::dir("fuxx-settings-size");
+    let config = home.join("config").join("fuxx").join("config");
+    std::fs::create_dir_all(config.parent().unwrap()).unwrap();
+    let cx = gpui::TestAppContext::single();
+    let read_with = |text: &str| {
+        std::fs::write(&config, text).unwrap();
+        cx.update(|cx| {
+            load_from(cx, Some(home.clone()), Some(home.join("config")));
+            let redraws = cx.try_global::<SettingsRevision>().map_or(0, |r| r.0);
+            (Typeface::get(cx).size, redraws)
+        })
+    };
+    let (size, first) = read_with("font-size = 13\n");
+    assert_eq!(size, 13.0);
+    assert_eq!(read_with("font-size = 17\n"), (17.0, first + 1));
+    assert_eq!(read_with("font-size = 17\n"), (17.0, first + 1));
+    std::fs::remove_dir_all(&home).unwrap();
 }

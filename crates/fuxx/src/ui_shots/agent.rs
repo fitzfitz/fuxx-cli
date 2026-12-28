@@ -2117,7 +2117,7 @@ pub(super) fn agent_tab_cached_current() {
         let mut cx = ShotApp::from(VisualTestAppContext::new(gpui_platform::current_platform(
             false,
         )));
-        crate::fonts::register_bundled_fonts(&cx.text_system().all_font_names());
+        fuxx_ui::typeface::register_bundled_fonts(&cx.text_system().all_font_names());
         let slot: Slot = Rc::default();
         let keep = slot.clone();
         let window = cx

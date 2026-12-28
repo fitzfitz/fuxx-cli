@@ -7,11 +7,12 @@ use fuxx_base::config::{self, Entry};
 use fuxx_ui::settings::row::{ON, RowControl, SettingRow};
 use fuxx_ui::settings::{SettingsList, changed, kit_settings, set_changed};
 use fuxx_ui::theme::set_theme;
+use fuxx_ui::typeface::Typeface;
 use gpui::{App, Global};
 
 use crate::appearance;
 
-/// Every setting there is but the look (`appearance`): the kit's, then each feature's.
+/// Every setting there is but the font (`typeface`) and the themes (`appearance`): the kit's, then each feature's.
 pub fn app_settings() -> SettingsList {
     kit_settings()
         .with::<crate::agent_settings::AgentSettings>()
@@ -77,10 +78,11 @@ fn load_from(cx: &mut App, home: Option<PathBuf>, xdg: Option<PathBuf>) {
         }
     };
     let (look, theme) = appearance::read(cx, &entries, home.as_deref(), xdg.as_deref());
+    let typeface = Typeface::read(cx, &entries);
     eprintln!(
         "[fuxx] config: {note}, font {} {}pt, theme {}",
-        look.font.family,
-        look.font_size,
+        typeface.font.family,
+        typeface.size,
         look.theme_name.as_deref().unwrap_or("default")
     );
     let settings = app_settings().read(&entries);
@@ -90,7 +92,8 @@ fn load_from(cx: &mut App, home: Option<PathBuf>, xdg: Option<PathBuf>) {
     // Everything is set before a view hears of any of it.
     set_changed(cx, SettingsFile(path));
     set_theme(cx, theme);
-    let looks_new = set_changed(cx, look);
+    let font_new = set_changed(cx, typeface);
+    let looks_new = set_changed(cx, look) || font_new;
     if settings.install(cx) || looks_new {
         changed(cx);
     }

@@ -27,7 +27,6 @@ use gpui::{
 };
 
 use crate::agent_detect::{self, Found};
-use crate::appearance::Appearance;
 use crate::help_shortcuts::keys_for;
 use crate::palette::binding_table;
 use crate::welcome_items::{
@@ -45,6 +44,7 @@ use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::size::TOP_BAND;
 use fuxx_ui::theme::tokens::text;
+use fuxx_ui::typeface::Typeface;
 
 /// The card's width (less in a narrow window) and its inner padding.
 const CARD_WIDTH: f32 = 520.0;
@@ -655,9 +655,8 @@ impl Welcome {
 
 impl Render for Welcome {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let appearance = cx.global::<Appearance>();
         let ui = cx.theme().ui();
-        let mono = appearance.font.family.clone();
+        let mono = Typeface::get(cx).font.family.clone();
         let mut said = Said::default();
         // Never taller than the window less the top band and the bottom edge.
         let max_h = (f32::from(window.viewport_size().height) - TOP_BAND - EDGE).max(0.0);

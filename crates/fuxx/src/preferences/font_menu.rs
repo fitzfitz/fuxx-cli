@@ -6,10 +6,10 @@ use gpui::{Anchor, ClickEvent, Context, Div, SharedString, Stateful, div, prelud
 use super::choices::DEFAULT_CHOICE;
 use super::rows::SIZE_ROW;
 use super::{PreferencesView, raised};
-use crate::appearance::Appearance;
 use crate::settings_file::apply;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
+use fuxx_ui::typeface::Typeface;
 
 /// The font dropdown, and its list (at most `FONT_MENU_ROWS` rows show, then it scrolls).
 const DROPDOWN_WIDTH: f32 = 200.0;
@@ -18,8 +18,8 @@ const FONT_MENU_ROW: f32 = 28.0;
 const FONT_MENU_ROWS: f32 = 8.0;
 
 impl PreferencesView {
-    pub(super) fn current_font(&self, a: &Appearance) -> String {
-        current_font(&a.font_settings.families, &self.installed)
+    pub(super) fn current_font(&self, a: &Typeface) -> String {
+        current_font(&a.settings.families, &self.installed)
             .unwrap_or(DEFAULT_CHOICE)
             .to_string()
     }
@@ -35,7 +35,7 @@ impl PreferencesView {
 
     /// The font: a pill with the font in use (in its face); a click opens the list under it.
     pub(super) fn font_dropdown(&self, ui: UiColors, cx: &Context<Self>) -> Stateful<Div> {
-        let current = self.current_font(cx.global::<Appearance>());
+        let current = self.current_font(Typeface::get(cx));
         div()
             .id("font-dropdown")
             .relative()
@@ -87,7 +87,7 @@ impl PreferencesView {
 
     /// The font list: Default first, each name in its own face; a pick closes it.
     pub(super) fn font_menu_list(&self, ui: UiColors, cx: &Context<Self>) -> Stateful<Div> {
-        let selected = self.current_font(cx.global::<Appearance>());
+        let selected = self.current_font(Typeface::get(cx));
         div()
             .id("font-menu")
             .occlude()
@@ -139,7 +139,7 @@ impl PreferencesView {
     }
 }
 
-/// The font family in use: the first configured one that is installed (as `fonts::gpui_font`
+/// The font family in use: the first configured one that is installed (as `typeface::gpui_font`
 /// picks it), or `None` for the default.
 pub(super) fn current_font<'a>(families: &'a [String], installed: &[String]) -> Option<&'a str> {
     families

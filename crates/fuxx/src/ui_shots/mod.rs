@@ -39,7 +39,6 @@ use gpui_platform::current_platform;
 
 use crate::agent_settings::PresetSettings;
 use crate::chrome_cache::{self, Counted};
-use crate::fonts;
 use crate::workspace::Workspace;
 use fuxx_term::procs::ProgramState;
 use fuxx_term::status::Status;
@@ -47,6 +46,7 @@ use fuxx_ui::marks::{self, BREATHS_PER_BEAT, TURNS_PER_BEAT};
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::contrast;
 use fuxx_ui::theme::{self, Theme, UiColors};
+use fuxx_ui::typeface;
 use fuxx_workspace::model::split_tree::Axis;
 
 mod accounts;

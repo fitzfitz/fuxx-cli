@@ -396,7 +396,7 @@ impl FileTab {
         select.begin_frame();
         let draw = md_preview::Draw {
             colours: md_preview::Colours::of(&theme),
-            code_font: cx.global::<Appearance>().font.family.clone(),
+            code_font: Typeface::get(cx).font.family.clone(),
             on_link: Rc::new(move |url, _, cx| {
                 view.update(cx, |this, cx| this.follow_link(&url, cx)).ok();
             }),

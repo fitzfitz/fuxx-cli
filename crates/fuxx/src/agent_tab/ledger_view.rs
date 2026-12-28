@@ -13,9 +13,9 @@ use super::{AgentTab, AgentTabEvent, Colors};
 use crate::agent_box::menus::MenuPlace;
 use crate::agent_ledger::Scope;
 use crate::agent_status_line::ChipKind;
-use crate::appearance::Appearance;
 use crate::changed_files::{FileStatus, Group, How};
 use fuxx_ui::theme::hsla;
+use fuxx_ui::typeface::Typeface;
 
 /// The list, at most this tall (it scrolls past it).
 const LIST_MAX: f32 = 360.0;
@@ -106,7 +106,7 @@ impl AgentTab {
             "ledger-files"
         };
         let ui = cx.theme().ui();
-        let mono = cx.global::<Appearance>().font.family.clone();
+        let mono = Typeface::get(cx).font.family.clone();
         if outside {
             out.push(popover::header("Outside the project", None, &ui).into_any_element());
         }
@@ -172,7 +172,7 @@ impl AgentTab {
     ) -> AnyElement {
         let ui = cx.theme().ui();
         let c = Colors::of(cx.theme());
-        let mono = cx.global::<Appearance>().font.family.clone();
+        let mono = Typeface::get(cx).font.family.clone();
         let (letter, ink) = match file.status {
             FileStatus::Added => ("A", c.tool_ok),
             FileStatus::Modified => ("M", c.meter_caution),
@@ -260,7 +260,7 @@ impl AgentTab {
     fn checks_part(&self, out: &mut Vec<AnyElement>, cx: &mut Context<Self>) {
         let ui = cx.theme().ui();
         let c = Colors::of(cx.theme());
-        let mono = cx.global::<Appearance>().font.family.clone();
+        let mono = Typeface::get(cx).font.family.clone();
         let Some(ledger) = self.ledger.as_ref() else {
             return;
         };

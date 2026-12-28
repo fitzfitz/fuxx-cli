@@ -58,7 +58,6 @@ mod files_menu;
 mod files_panel;
 mod flying_fuxx;
 mod folder_picker;
-mod fonts;
 mod graph_panel;
 mod help_commands;
 mod help_menu;

@@ -18,7 +18,6 @@ use gpui::{
     ScrollHandle, SharedString, Subscription, Window, actions, div, prelude::*, px,
 };
 
-use crate::appearance::Appearance;
 use crate::help_commands::{CommandEntry, Reference, entry_matches, reference};
 use crate::help_shortcuts::{ShortcutRow, binding_pairs, row_matches, shortcut_rows};
 use crate::switcher::{LIST_MAX_HEIGHT, ROW_GAP};
@@ -29,6 +28,7 @@ use fuxx_ui::components::pick_rows::ROW;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
+use fuxx_ui::typeface::Typeface;
 
 // Bound in main.rs with the "HelpPanel" key context; Escape is the box's own.
 actions!(help_panel, [ScrollUp, ScrollDown]);
@@ -320,9 +320,8 @@ impl HelpPanel {
 
 impl Render for HelpPanel {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let appearance = cx.global::<Appearance>();
         let ui = cx.theme().ui();
-        let mono = appearance.font.family.clone();
+        let mono = Typeface::get(cx).font.family.clone();
         let lines: Vec<AnyElement> = self
             .lines()
             .iter()

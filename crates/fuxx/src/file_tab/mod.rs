@@ -130,7 +130,6 @@ use gpui::{
     fill, list, point, prelude::*, px, quad, size,
 };
 
-use crate::appearance::Appearance;
 use crate::code_ask::{AskTo, CodeRef};
 use crate::edit_notes::{self, Note, NoteStore, Placed};
 use crate::md_preview::{self, LinkTarget, is_markdown, link_target};
@@ -171,6 +170,7 @@ use fuxx_ui::theme::tokens::code::{self, BAR_WIDTH, GUTTER_LEFT, NUMBER_GAP, TEX
 use fuxx_ui::theme::tokens::size::CARD_RADIUS;
 use fuxx_ui::theme::tokens::{MARK_MIN, TEXT_MIN, contrast, ensure_contrast, text};
 use fuxx_ui::theme::{Theme, UiColors, mix};
+use fuxx_ui::typeface::Typeface;
 use fuxx_workspace::actions::Copy;
 use fuxx_workspace::model::{TabId, WorkspaceId};
 
@@ -4802,9 +4802,14 @@ impl FileTab {
             this.track_due.set(true);
             cx.notify();
         };
-        let mut typeface = cx.global::<Appearance>().typeface();
-        let appearance = cx.observe_global::<Appearance>(move |this, cx| {
-            let now = cx.global::<Appearance>().typeface();
+        // What sizes the text (`size` is the settings' own).
+        let sizes = |cx: &App| {
+            let typeface = Typeface::get(cx);
+            (typeface.font.clone(), typeface.settings.clone())
+        };
+        let mut typeface = sizes(cx);
+        let appearance = cx.observe_global::<Typeface>(move |this, cx| {
+            let now = sizes(cx);
             if now != typeface {
                 typeface = now;
                 measure_again(this, cx);
@@ -6826,7 +6831,7 @@ impl FileTab {
         if shown.is_empty() {
             return Some(Pos { line, col: 0 });
         }
-        let m = CellMetrics::measure(cx.global::<Appearance>(), window);
+        let m = CellMetrics::measure(Typeface::get(cx), window);
         let run = plain_run(shown.len(), &m, Rgb { r: 0, g: 0, b: 0 });
         let at = window
             .text_system()
@@ -8539,7 +8544,7 @@ impl FileTab {
                 text.child(
                     canvas(
                         move |bounds, window, cx| {
-                            let m = CellMetrics::measure(cx.global::<Appearance>(), window);
+                            let m = CellMetrics::measure(Typeface::get(cx), window);
                             let count = laid.doc.lines.len();
                             // M11ah: a file with blocks has a fold column (File mode).
                             let folds = laid.mode == FileMode::Plain
@@ -9415,7 +9420,7 @@ impl FileTab {
             Reveal::First => first_change(&d.rows),
             Reveal::Change(change) => reveal_row(&d.rows, change).or_else(|| first_change(&d.rows)),
         };
-        let m = CellMetrics::measure(cx.global::<Appearance>(), window);
+        let m = CellMetrics::measure(Typeface::get(cx), window);
         let row = row.unwrap_or(0);
         // By the row map (M11ah): the title of the change's card at the top; Wrap on (M11x
         // part 2): the diff wrapped at the width last drawn (its own gutter may move it a

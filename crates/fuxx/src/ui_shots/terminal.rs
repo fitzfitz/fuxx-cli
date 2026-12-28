@@ -1,11 +1,11 @@
 //! The terminal view: the cursor (M11f), a flood of output (M11n) and command blocks (M11l).
 
 use super::*;
-use crate::appearance::Appearance;
 use crate::terminal_settings::TerminalSettings;
 use fuxx_ui::components::cursor_prefs::CursorPrefs;
 use fuxx_ui::platform::reduce_motion::Motion;
 use fuxx_ui::settings::Setting;
+use fuxx_ui::typeface::Typeface;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -2182,7 +2182,7 @@ fn command_blocks_small_font_scene() {
         let ui = theme.ui();
         let n = format!("command-blocks-small-font-{slug}");
         let mut rig = blocks_rig(theme, dims, false, false, |cx| {
-            cx.global_mut::<Appearance>().font_size = 9.0
+            cx.global_mut::<Typeface>().size = 9.0
         });
         let before = rig.frame();
         let g = BlockGeometry::of(&rig, false);
