@@ -2201,7 +2201,7 @@ impl AgentTab {
                     let (path, past, holder, carry) = cx
                         .background_executor()
                         .spawn(async move {
-                            let path = crate::workspace_ssh::login_env().and_then(|env| {
+                            let path = fuxx_term::login_env::login_env().and_then(|env| {
                                 env.iter()
                                     .find(|(k, _)| k == "PATH")
                                     .map(|(_, v)| v.clone())

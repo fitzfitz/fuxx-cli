@@ -101,7 +101,7 @@ pub fn find(
 /// `find` against your login shell's `PATH` and the real files. Blocks (up to the login
 /// environment's 3 s cap the first time): only from a background task.
 pub fn check(commands: Vec<String>) -> Vec<Found> {
-    let path = crate::workspace_ssh::login_env().and_then(|env| {
+    let path = fuxx_term::login_env::login_env().and_then(|env| {
         env.iter()
             .find(|(k, _)| k == "PATH")
             .map(|(_, v)| std::ffi::OsString::from(v))

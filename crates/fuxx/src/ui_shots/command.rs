@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::terminal_view::TerminalEvent;
-use crate::workspace_ssh::Held;
+use fuxx_term::ssh_session::Held;
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
@@ -24,6 +24,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/terminal_view.rs",
             "crates/fuxx/src/workspace_command.rs",
             "crates/fuxx/src/workspace_ssh.rs",
+            "crates/fuxx-term/src/ssh_session.rs",
             "crates/fuxx/src/workspace_daemon.rs",
         ],
     },

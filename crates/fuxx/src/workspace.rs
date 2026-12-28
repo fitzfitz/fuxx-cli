@@ -71,9 +71,7 @@ use crate::welcome_items::Origin;
 use crate::workspace_daemon::{Service, UNANSWERED_NOTICE, open_refusal};
 use crate::workspace_git::Places;
 use crate::workspace_panels::Panels;
-use crate::workspace_ssh::{
-    Disconnected, ExitAction, Place, checked_launches, on_exit, ssh_program, ssh_refusal,
-};
+use crate::workspace_ssh::{Disconnected, Place, checked_launches};
 use fuxx_agent::presets::Preset;
 use fuxx_base::config as settings;
 use fuxx_browser_ui::links::LinkOpens;
@@ -81,6 +79,7 @@ use fuxx_browser_ui::state::BrowserTabs;
 use fuxx_browser_ui::tab::is_browser;
 use fuxx_term::daemon_client::{self, DaemonClient};
 use fuxx_term::pty::ShellEnv;
+use fuxx_term::ssh_session::{ExitAction, on_exit, ssh_program, ssh_refusal};
 use fuxx_term::ssh_target::SshTarget;
 use fuxx_term::status::Status;
 use fuxx_ui::marks;
@@ -3680,7 +3679,7 @@ fn ssh_login_env(saved: &SavedSession) -> Option<&'static [(String, String)]> {
     saved
         .ssh
         .as_ref()
-        .and_then(|_| crate::workspace_ssh::login_env_read())
+        .and_then(|_| fuxx_term::login_env::login_env_read())
 }
 
 /// The background service's `Create` for a session: as `TerminalView::spawn` would start it
