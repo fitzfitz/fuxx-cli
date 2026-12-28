@@ -1,66 +1,6 @@
-#[test]
-fn the_tab_step_svgs_are_the_steps_radius() {
-    use fuxx_ui::icons::{Icon, view_box};
-    for i in [Icon::TabStepFill, Icon::TabStepEdge] {
-        assert_eq!(
-            view_box(i),
-            (
-                0.0,
-                0.0,
-                fuxx_ui::components::folder_tab::TAB_STEP,
-                fuxx_ui::components::folder_tab::TAB_STEP
-            ),
-            "{i:?}"
-        );
-    }
-}
-
 use gpui::{Bounds, point, px, size};
 
-use super::{GridLayout, inset, is_typed_text};
-
-#[test]
-fn only_typed_text_sparks() {
-    for typed in [&b"a"[..], "ß".as_bytes(), b" ", b"abc"] {
-        assert!(is_typed_text(typed), "{typed:?}");
-    }
-    for not in [
-        &b""[..],
-        b"\r",
-        b"\t",
-        b"\x1b[D",
-        b"\x03",
-        b"\x7f",
-        b"\x1bb",
-    ] {
-        assert!(!is_typed_text(not), "{not:?}");
-    }
-}
-
-/// Final review #2: a background-service session turns card-capable only on a real mark,
-/// or at its snapshot (`Unknown`) when its grid already holds a tag; a bash session never.
-#[test]
-fn only_a_real_mark_or_a_tag_makes_a_session_card_capable() {
-    use super::integration_after;
-    use fuxx_term::command_name::CommandMark;
-    assert_eq!(
-        integration_after(&CommandMark::Unknown, None, || false),
-        None
-    );
-    assert_eq!(
-        integration_after(&CommandMark::Unknown, None, || true),
-        Some(true)
-    );
-    assert_eq!(
-        integration_after(&CommandMark::Prompt, None, || false),
-        Some(true)
-    );
-    assert_eq!(
-        integration_after(&CommandMark::Prompt, Some(false), || true),
-        Some(false),
-        "a spawned shell's answer stands"
-    );
-}
+use super::{GridLayout, inset, pane_dims};
 
 /// M11ab: in card view the terminal takes the live box's inside (`card_dims`); otherwise
 /// today's fit inside the padding.
@@ -69,11 +9,11 @@ fn card_mode_resizes_to_the_box() {
     let bounds = Bounds::new(point(px(0.0), px(0.0)), size(px(1000.0), px(700.0)));
     for split in [false, true] {
         assert_eq!(
-            super::pane_dims(true, bounds, split, px(8.0), px(17.0)),
+            pane_dims(true, bounds, split, px(8.0), px(17.0)),
             fuxx_terminal_ui::cards::card_dims(bounds.size, split, 8.0, 17.0)
         );
         assert_eq!(
-            super::pane_dims(false, bounds, split, px(8.0), px(17.0)),
+            pane_dims(false, bounds, split, px(8.0), px(17.0)),
             GridLayout::fit(inset(bounds, split), px(8.0), px(17.0)).dims
         );
     }

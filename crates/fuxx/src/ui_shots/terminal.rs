@@ -22,7 +22,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: true,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx/src/terminal_view/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/pty.rs",
@@ -38,7 +38,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx/src/terminal_view/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/pty.rs",
@@ -52,7 +52,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: true,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx/src/terminal_view/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/pty.rs",
@@ -69,7 +69,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx/src/terminal_view/",
             "crates/fuxx-terminal-ui/src/cards/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
@@ -83,7 +83,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx/src/terminal_view/",
             "crates/fuxx-terminal-ui/src/cards/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
@@ -99,7 +99,7 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx-ui/src/theme/",
             "crates/fuxx-term/src/grid.rs",
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx/src/terminal_view/",
             "crates/fuxx-ui/src/components/name_input/mod.rs",
             "crates/fuxx/src/sidebar.rs",
         ],
@@ -111,7 +111,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx/src/terminal_view/",
             "crates/fuxx-terminal-ui/src/cards/",
         ],
     },
@@ -122,7 +122,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx/src/terminal_view/",
             "crates/fuxx-terminal-ui/src/cards/",
         ],
     },
@@ -133,7 +133,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx/src/terminal_view/",
             "crates/fuxx-terminal-ui/src/cards/",
         ],
     },
@@ -144,7 +144,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx/src/terminal_view/",
             "crates/fuxx-terminal-ui/src/cards/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
@@ -158,7 +158,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx/src/terminal_view/",
             "crates/fuxx-terminal-ui/src/cards/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
@@ -172,7 +172,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx/src/terminal_view/",
             "crates/fuxx-terminal-ui/src/cards/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
@@ -186,7 +186,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx/src/terminal_view/",
             "crates/fuxx-terminal-ui/src/cards/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
@@ -200,7 +200,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx/src/terminal_view/",
             "crates/fuxx-terminal-ui/src/cards/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
@@ -214,7 +214,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx/src/terminal_view/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/pty.rs",
@@ -230,7 +230,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx/src/terminal_view/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/pty.rs",
@@ -246,7 +246,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx/src/terminal_view/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/pty.rs",
@@ -262,7 +262,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx/src/terminal_view/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/pty.rs",
@@ -278,7 +278,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx/src/terminal_view/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/pty.rs",
@@ -295,7 +295,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx/src/terminal_view/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/pty.rs",
@@ -311,7 +311,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx/src/terminal_view/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/pty.rs",
@@ -328,7 +328,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx/src/terminal_view/",
             "crates/fuxx-term/src/terminal/",
             "crates/fuxx-term/src/grid.rs",
             "crates/fuxx-term/src/pty.rs",
@@ -1906,7 +1906,7 @@ fn shell_cards_empty_scene() {
 }
 
 fn shell_cards_placeholder_scene() {
-    use crate::terminal_view::PLACEHOLDER;
+    use crate::terminal_view::paint::PLACEHOLDER;
     let (slug, name) = shot_themes()[0];
     let theme = shot_theme(name);
     let n = format!("shell-cards-placeholder-{slug}");

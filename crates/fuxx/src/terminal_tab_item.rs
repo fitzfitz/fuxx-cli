@@ -6,7 +6,7 @@
 use std::time::Instant;
 
 use fuxx_term::status::Status;
-use fuxx_workspace::tab::{Kind, TabData, TabItem, TabRegistry};
+use fuxx_workspace::tab::{Kind, TabData, TabRegistry};
 use gpui::{App, Context, SharedString, Window};
 
 use crate::palette_items::Focused;
@@ -14,20 +14,9 @@ use crate::right_sidebar::Follow;
 use crate::session_words::extra_title;
 use crate::tab_bar::TabIcon;
 use crate::tab_facts::TabFacts;
-use crate::terminal_view::TerminalView;
 use crate::workspace::Workspace;
 use fuxx_terminal_ui::layout::{KIND, reads, terminal_in};
 use fuxx_workspace::model::TabId;
-
-impl TabItem for TerminalView {
-    const KIND: &'static str = KIND;
-
-    /// Shown, so an adopted session fetches its screen now (once; reopening, M10a). Panes in a split take less padding.
-    fn placed(&mut self, split: bool, _: &mut Context<Self>) -> bool {
-        self.attach();
-        self.set_split(split)
-    }
-}
 
 pub(crate) fn register(registry: &mut TabRegistry<Workspace>) {
     registry.register(

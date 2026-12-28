@@ -252,7 +252,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx/src/sidebar.rs",
             "crates/fuxx/src/tab_bar.rs",
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx/src/terminal_view/",
             "crates/fuxx-term/src/ssh_target.rs",
         ],
     },

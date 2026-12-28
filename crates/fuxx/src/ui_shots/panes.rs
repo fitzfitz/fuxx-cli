@@ -19,7 +19,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/terminal_view.rs",
+            "crates/fuxx/src/terminal_view/",
             "crates/fuxx/src/workspace.rs",
         ],
     },
