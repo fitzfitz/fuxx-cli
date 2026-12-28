@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-28):** **M11bl merged to master and pushed** (your "yes go, merge and push") as `574a61e6`, gate green on
+- **Latest (2026-12-28):** **Browser 1 (point, box and ask) planned** (note 122, 6 tasks), with the box and Ask you added.
+  Nothing built: waiting for your OK on the plan.
+- **Before (2026-12-28):** **M11bl merged to master and pushed** (your "yes go, merge and push") as `574a61e6`, gate green on
   the merged tree; not released. Your check on the Mac still open (note 121 "Your check"). Next: Browser 1, on your word.
 - **Before (2026-12-28):** **M11bl (background work you can see) built and reviewed** on branch `m11bl-background-work`: a
   quiet Claude tab really sleeps, after 10 minutes, and what still runs is seen. One review (Opus), one fix pass; gate
@@ -271,6 +273,14 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-28 — Browser 1 gains a box and Ask; planned
+
+- Scope, the Roadmap and the design now have it, on your "setuju": a click or a box, and Ask straight to the agent tab you
+  used last. Comments stay, as the second button.
+- Tried the risky parts in real WebKit before writing the plan: React 19's file and line, a picker the page can't reach, a
+  cropped screenshot while zoomed. All three work. Deleted afterwards.
+- Plan: [[Browser1 Plan - Point, Box and Ask]], 6 tasks; note 122. Nothing built, waiting for your OK.
 
 ### 2026-12-28 — Chore after M11bl: what is the agent's own
 
