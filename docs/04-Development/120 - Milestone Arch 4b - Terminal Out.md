@@ -4,7 +4,7 @@ tags: [milestone, architecture]
 
 # 120 - Milestone Arch 4b - Terminal Out
 
-**Status:** 📝 **designed 2026-12-28**, on branch `arch4b-terminal-out`; waiting for your word on the design. Nothing built.
+**Status:** 🔨 **being built** on branch `arch4b-terminal-out`; designed and approved 2026-12-28.
 Your words: "gas, split it, write the terminal design".
 
 - Design: `docs/superpowers/specs/2026-12-28-arch4b-terminal-out-design.md`; parent
@@ -35,7 +35,7 @@ The sidebar, status bar and menus use the terminal's layout rules, and the shell
 ## Checklist
 
 - [x] Design written, checked by a fresh reader
-- [ ] Your word on the design
-- [ ] Plan
+- [x] Your word on the design ("approved, write the plan and build it")
+- [x] Plan: [[Arch4b Plan - Terminal Out]] (7 tasks)
 - [ ] Built, reviewed
 - [ ] Your check on the Mac

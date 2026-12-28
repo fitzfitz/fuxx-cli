@@ -1,6 +1,6 @@
 # Arch 4b — the terminal out — design
 
-Status: **written 2026-12-28, builder-checked** ("Builder check"), waiting for your approval. Your words: "gas, split it, write the terminal design". The
+Status: **written 2026-12-28, builder-checked** ("Builder check"), **approved 2026-12-28** ("approved, write the plan and build it"). Your words: "gas, split it, write the terminal design". The
 standing rule from Arch 3a holds (scalability, performance and the best architecture first). Points that are my call are
 marked "Call:". Parent: `docs/superpowers/specs/2026-12-09-architecture-cleanup-design.md` (phase 4, "Features out").
 Before it: `docs/superpowers/specs/2026-12-27-arch4a-browser-out-design.md`, whose recipe (note 119) this follows.
