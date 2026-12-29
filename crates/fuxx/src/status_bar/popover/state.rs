@@ -2,6 +2,7 @@
 //! which workspaces have a colour, and whose row the pointer is on. Pure. Must not: draw, or read processes.
 
 use std::collections::HashSet;
+use std::time::{Duration, Instant};
 
 use fuxx_workspace::model::{TabId, WorkspaceId};
 use fuxx_workspace::status::{Spaces, assign};
@@ -111,6 +112,43 @@ impl Shades {
             false => self.pointed = was.filter(|w| *w != whose),
         }
         self.pointed != was
+    }
+}
+
+/// The cells' rise from the first to the end of the last, and a bar's glide to a new read.
+pub(super) const RISE: Duration = Duration::from_millis(1000);
+pub(super) const GLIDE: Duration = Duration::from_millis(500);
+
+/// Since when a popover's view is on the screen: what moves, moves once.
+#[derive(Debug, Default)]
+pub(crate) struct Entrance {
+    /// The popover opened (none: another view was shown since).
+    opened: Option<Instant>,
+    since: Option<Instant>,
+}
+
+impl Entrance {
+    pub fn open(&mut self, now: Instant) {
+        self.opened = Some(now);
+        self.since = Some(now);
+    }
+
+    /// The popover's other view is shown.
+    pub fn switch(&mut self, now: Instant) {
+        self.opened = None;
+        self.since = Some(now);
+    }
+
+    /// Whether the gauges' cells rise.
+    pub fn rising(&self, now: Instant) -> bool {
+        (self.opened).is_some_and(|at| now.saturating_duration_since(at) < RISE)
+    }
+
+    /// The number of the glide to the last `read`, while it lasts; none: the bars stand still.
+    pub fn gliding(&self, read: Option<Instant>, now: Instant) -> Option<u64> {
+        let (read, since) = (read?, self.since?);
+        let new = read > since && now.saturating_duration_since(read) < GLIDE;
+        new.then(|| read.duration_since(since).as_millis() as u64)
     }
 }
 

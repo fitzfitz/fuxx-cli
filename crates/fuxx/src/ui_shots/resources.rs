@@ -123,6 +123,18 @@ pub(super) fn popover_top(
     f32::from(words.center().y) - crate::status_bar::POPOVER_HEADER / 2.0
 }
 
+/// The popover opened again, as its gauge does.
+pub(super) fn reopen(
+    cx: &mut VisualTestAppContext,
+    window: AnyWindowHandle,
+    ws: &gpui::Entity<Workspace>,
+) {
+    cx.update_window(window, |_, window, cx| {
+        ws.update(cx, |ws, cx| ws.toggle_resources(window, cx));
+    })
+    .expect("the window");
+}
+
 fn a_tab_opened() {
     popover_scene(
         "resources-tab",
@@ -232,7 +244,7 @@ fn pointed_at() {
                 (Some(tab), false),
                 "{n}: it went to the tab"
             );
-            cx.update(|cx| ws.update(cx, |ws, cx| ws.toggle_resources(cx)));
+            reopen(cx, window, ws);
             let y = row(cx);
             cx.simulate_mouse_move(window, point(px(PAD + 150.0), px(y)), None, none);
             cx.run_until_parked();

@@ -49,7 +49,7 @@ impl<T> Read<T> {
 pub(super) struct History<T> {
     pub(super) reads: VecDeque<Read<T>>,
     /// The last good read: the next one counts from it (none: the next one is a base).
-    good: Option<Instant>,
+    pub(super) good: Option<Instant>,
     /// The last read or try.
     tried: Option<Instant>,
 }

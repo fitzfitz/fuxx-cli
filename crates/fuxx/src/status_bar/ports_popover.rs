@@ -7,17 +7,12 @@
 use std::time::Instant;
 
 use fuxx_term::resources::Owner;
-use fuxx_ui::components::popup;
 use fuxx_ui::icons::{Icon, picture};
 use fuxx_ui::theme::{UiColors, hsla};
 use fuxx_workspace::model::TabId;
-use gpui::{
-    AnyElement, ClickEvent, Context, MouseDownEvent, SharedString, Window, div, prelude::*, px,
-};
+use gpui::{AnyElement, ClickEvent, Context, SharedString, Window, div, prelude::*, px};
 
-use super::popover::{
-    Fold, Frame, Title, Whose, above_bar, empty, fold, frame, note, one_line, title,
-};
+use super::popover::{Frame, Spot, Title, Whose, empty, fold, note, one_line, title};
 use super::ports_rows::{PortGroup, port_groups};
 use super::ports_state::FORCE_AFTER;
 use super::ports_stop;
@@ -52,17 +47,7 @@ impl Workspace {
             list,
             foot: None,
         };
-        let panel = frame(f, ui, window_h).on_mouse_down_out(cx.listener(
-            |this, event: &MouseDownEvent, _, cx| {
-                // A press on the item is its own (it closes it), not "outside".
-                if !popup::outside(event.position, &[this.ports.chip_at.get()]) {
-                    return;
-                }
-                this.ports.set_open(false);
-                cx.notify();
-            },
-        ));
-        above_bar(panel, gpui::Anchor::BottomLeft)
+        self.popover_panel(f, self.ports.chip_at.clone(), ui, window_h, cx)
     }
 
     /// A workspace's title and its ports; folded, the title says their numbers.
@@ -73,10 +58,8 @@ impl Workspace {
         ui: UiColors,
         cx: &Context<Self>,
     ) -> AnyElement {
-        let (whose, key) = match group.workspace {
-            Some(ws) => (Whose::Space(ws), Fold::Workspace(ws)),
-            None => (Whose::Fuxx, Fold::OwnPorts),
-        };
+        let whose = group.workspace.map_or(Whose::Fuxx, Whose::Space);
+        let key = group.fold();
         let color = self.owner_color(whose, &ui);
         let folds = &self.ports.folds;
         let open = folds.is_open(key);
@@ -94,6 +77,7 @@ impl Workspace {
             open,
             turned: folds.turned(key),
             end: if open { Vec::new() } else { vec![numbers()] },
+            hot: self.hot(Spot::Fold(key)),
         };
         let toggle = cx.listener(move |this: &mut Workspace, _: &ClickEvent, _, cx| {
             this.ports.folds.toggle(key);
@@ -113,6 +97,12 @@ impl Workspace {
             .into_any_element()
     }
 
+    /// Whose the port `port` is, as last read.
+    pub(super) fn port_owner(&self, port: u16) -> Option<Owner<TabId>> {
+        let row = self.ports.rows()?.iter().find(|r| r.port == port)?;
+        Some(row.owner)
+    }
+
     /// Open `http://localhost:<port>` in a browser tab of its tab's workspace, next to that tab's
     /// pane (`browser_in`, as you asked for it); fuxx's own: the focused tab's place.
     pub(crate) fn open_port_for(
@@ -127,7 +117,7 @@ impl Workspace {
         let url = format!("http://localhost:{port}");
         let opened = place.and_then(|(ws, pane)| self.browser_in(ws, pane, &url, true, window, cx));
         match opened {
-            Some(_) => self.ports.set_open(false),
+            Some(_) => self.close_popovers(window, cx),
             None => eprintln!("[fuxx] ports: no browser tab could be opened for {url}"),
         }
         cx.notify();

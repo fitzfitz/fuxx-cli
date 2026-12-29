@@ -1,6 +1,6 @@
 //! The resources popover's Network view (M11bd, redrawn in M11bo), over `status_spaces`' made-up Mac.
 
-use super::resources::popover_top;
+use super::resources::{popover_top, reopen};
 use super::status_spaces::popover_scene;
 use super::status_traffic::{CLOSED, MOVES, read_into};
 use super::*;
@@ -45,9 +45,9 @@ pub(super) const SCENES: &[Scene] = &[
 ];
 
 /// The popover in its Network view.
-fn open_network(ws: &mut Workspace, cx: &mut Context<Workspace>) {
+fn open_network(ws: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>) {
     ws.resources.network.view = View::Network;
-    ws.toggle_resources(cx);
+    ws.toggle_resources(window, cx);
 }
 
 fn click(cx: &mut VisualTestAppContext, window: AnyWindowHandle, at: gpui::Point<Pixels>) {
@@ -119,7 +119,7 @@ fn a_tab_opened() {
             });
             assert!(went, "{n}: it went to the tab");
             assert!(!open, "{n}: the popover closed");
-            cx.update(|cx| ws.update(cx, |ws, cx| ws.toggle_resources(cx)));
+            reopen(cx, window, ws);
             pointer_away(cx, window);
         },
     );

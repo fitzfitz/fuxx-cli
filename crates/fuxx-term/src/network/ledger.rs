@@ -150,6 +150,11 @@ impl<T: Clone + Eq + Hash> Ledger<T> {
         &self.history.reads
     }
 
+    /// When the last good read was.
+    pub fn read_at(&self) -> Option<Instant> {
+        self.history.good
+    }
+
     /// What the closed owners moved.
     pub fn closed(&self) -> Traffic {
         self.closed

@@ -14,7 +14,7 @@ use gpui::{
     prelude::*, px,
 };
 
-use super::popover::{Block, Button, button, lift, one_line};
+use super::popover::{Block, Button, Hot, Spot, button, lift, one_line};
 use super::ports_rows::{PortRow, StopOffer};
 use super::ports_state::RowAction;
 use crate::workspace::Workspace;
@@ -39,6 +39,7 @@ impl Workspace {
     ) -> Block {
         let (port, owner) = (row.port, row.owner);
         let action = self.ports.action(row, now);
+        let hot = self.hot(Spot::Port(port));
         let words = div()
             .flex_1()
             .min_w_0()
@@ -76,6 +77,9 @@ impl Workspace {
             .px(px(8.0))
             .rounded(px(10.0))
             .hover(move |s| s.bg(hsla(lift(&ui, 0.04))))
+            .relative()
+            .when(hot.is_some(), |d| d.bg(hsla(lift(&ui, 0.04))))
+            .children(hot.map(Hot::mark))
             .child(socket(port, color, action == RowAction::Stopping, ui))
             .child(words)
             .child(

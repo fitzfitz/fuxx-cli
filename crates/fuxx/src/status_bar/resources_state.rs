@@ -10,7 +10,8 @@ use fuxx_term::resources::{
     Breakdown, Owner, OwnerCost, Program, Roots, Sample, breakdown, fuxx_programs, programs,
 };
 
-use super::popover::{Folds, Shades, Sort};
+use super::keyboard::PopoverKeys;
+use super::popover::{Entrance, Folds, Shades, Sort};
 use super::resources_rows::Ranks;
 
 /// The breakdown's tab key.
@@ -44,6 +45,10 @@ pub struct Resources {
     pub(crate) ranks: Ranks,
     /// The workspaces' colours, in the ports popover too.
     pub(crate) shades: Shades,
+    /// Since when the popover's view is on the screen.
+    pub(crate) seen: Entrance,
+    /// The keyboard while one of the bar's popovers is open.
+    pub(crate) keys: PopoverKeys,
     /// The agent tabs Sleep is offered for (M11ba would let them sleep now), as of the last read.
     pub sleepy: HashSet<TabKey>,
     /// Where the gauge was drawn: a press there isn't "outside" the popover.

@@ -9,6 +9,8 @@ use fuxx_term::resources::{Owner, Roots, Sample, breakdown, program_label};
 
 use fuxx_workspace::model::{Model, TabId, WorkspaceId};
 
+use super::popover::Fold;
+
 /// Whether a row offers Stop.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum StopOffer {
@@ -169,6 +171,13 @@ pub(crate) struct PortGroup {
     pub workspace: Option<WorkspaceId>,
     /// By number.
     pub rows: Vec<PortRow>,
+}
+
+impl PortGroup {
+    /// What its title folds.
+    pub fn fold(&self) -> Fold {
+        self.workspace.map_or(Fold::OwnPorts, Fold::Workspace)
+    }
 }
 
 /// `rows` under their tabs' workspaces, in the sidebar's order; fuxx's own last, with those whose tab is gone from `model`

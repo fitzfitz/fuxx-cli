@@ -14,7 +14,7 @@ use gpui::{
 };
 
 use super::frame::lift;
-use super::parts::one_line;
+use super::parts::{Hot, one_line};
 use super::state::{Fold, Folds};
 
 const TITLE: f32 = 32.0;
@@ -79,6 +79,7 @@ pub(in crate::status_bar) struct Title {
     pub turned: Option<u64>,
     /// What it says for its tabs, at its end.
     pub end: Vec<AnyElement>,
+    pub hot: Option<Hot>,
 }
 
 pub(in crate::status_bar) fn title(
@@ -103,6 +104,9 @@ pub(in crate::status_bar) fn title(
         .rounded(px(8.0))
         .cursor_pointer()
         .hover(move |s| s.bg(hsla(lift(&ui, HOVER))))
+        .relative()
+        .when(t.hot.is_some(), |d| d.bg(hsla(lift(&ui, HOVER))))
+        .children(t.hot.map(Hot::mark))
         .child(dot)
         .child(one_line(t.name).font_weight(FontWeight::SEMIBOLD))
         .child(turning_chevron(t.open, t.turned, ui.text_dim))
@@ -128,6 +132,7 @@ pub(in crate::status_bar) struct TabRow {
     pub figures: AnyElement,
     /// None: there is no tab to go to (fuxx itself).
     pub go: Option<Go>,
+    pub hot: Option<Hot>,
 }
 
 /// A tab with what it lists: `inside` it while it is `open`.
@@ -151,14 +156,15 @@ pub(in crate::status_bar) fn tab_block(
                 .text_size(px(text::META))
                 .text_color(hsla(ui.text_dim)),
         );
-    let has_go = t.go.is_some();
+    let (has_go, hot) = (t.go.is_some(), t.hot.is_some());
     let meter = t.meter.map(|m| {
         div()
             .flex_none()
             .child(m)
             .when(has_go, |d| d.group_hover(group.clone(), |s| s.invisible()))
+            .when(has_go && hot, |d| d.invisible())
     });
-    let go = t.go.map(|go| go_button(&t.id, ui, go));
+    let go = t.go.map(|go| go_button(&t.id, hot, ui, go));
     // The meter and the button share the place, so the figures don't move.
     let place = div()
         .relative()
@@ -183,6 +189,12 @@ pub(in crate::status_bar) fn tab_block(
         .rounded(px(10.0))
         .cursor_pointer()
         .when(!open, |d| d.hover(move |s| s.bg(hsla(lift(&ui, HOVER)))))
+        .relative()
+        // On an opened tab's ground it stands out from that.
+        .when(hot, |d| {
+            d.bg(hsla(lift(&ui, if open { 2.0 * HOVER } else { HOVER })))
+        })
+        .children(t.hot.map(Hot::mark))
         .child(t.tile)
         .child(words)
         .children(t.button)
@@ -202,7 +214,7 @@ pub(in crate::status_bar) fn tab_block(
     Block::new(TAB + below + BETWEEN_TABS, block)
 }
 
-fn go_button(row: &SharedString, ui: UiColors, go: Go) -> impl IntoElement + use<> {
+fn go_button(row: &SharedString, hot: bool, ui: UiColors, go: Go) -> impl IntoElement + use<> {
     div()
         .id(SharedString::from(format!("{row}-go")))
         .absolute()
@@ -212,8 +224,9 @@ fn go_button(row: &SharedString, ui: UiColors, go: Go) -> impl IntoElement + use
         .items_center()
         .justify_center()
         .rounded(px(7.0))
-        .invisible()
-        .group_hover(row.clone(), |s| s.visible())
+        .when(!hot, |d| {
+            d.invisible().group_hover(row.clone(), |s| s.visible())
+        })
         .hover(move |s| s.bg(hsla(lift(&ui, 0.10))))
         .child(icon(Icon::ArrowUpRight, px(13.0), hsla(ui.text_dim)))
         .tooltip(|_, cx| cx.new(|_| Tip("Go to tab".into())).into())
@@ -263,6 +276,7 @@ pub(in crate::status_bar) fn quiet_line(
     words: String,
     key: Fold,
     end: Option<AnyElement>,
+    hot: Option<Hot>,
     ui: UiColors,
     click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> Block {
@@ -286,6 +300,11 @@ pub(in crate::status_bar) fn quiet_line(
         .cursor_pointer()
         .text_color(hsla(ui.text_dim))
         .hover(move |s| s.bg(hsla(lift(&ui, HOVER))).text_color(hsla(ui.text)))
+        .relative()
+        .when(hot.is_some(), |d| {
+            d.bg(hsla(lift(&ui, HOVER))).text_color(hsla(ui.text))
+        })
+        .children(hot.map(Hot::mark))
         .child(words)
         .children(end)
         .on_click(click);

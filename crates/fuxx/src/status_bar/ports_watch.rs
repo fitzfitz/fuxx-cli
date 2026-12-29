@@ -1,7 +1,7 @@
 //! The ports' part of the window (M11bc): the chip's click, and the rows made from each read's
 //! listeners (`resources_watch` runs the `lsof` with the sample).
 
-use gpui::{App, Context};
+use gpui::{App, Context, Window};
 
 use super::ports_rows::port_rows;
 use crate::workspace::Workspace;
@@ -24,14 +24,13 @@ impl Workspace {
 
     /// The status bar's ports chip was clicked: the ports popover opens or closes (the resources
     /// one closes).
-    pub(crate) fn toggle_ports(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn toggle_ports(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let open = !self.ports.open();
-        self.ports.set_open(open);
+        self.close_popovers(window, cx);
         if open {
-            self.resources.set_open(false);
-            self.colour_spaces();
+            self.ports.set_open(true);
+            self.popover_opens(window, cx);
         }
-        cx.notify();
     }
 
     /// The ports' rows from `found` (one `lsof` with the sample just taken; none: it failed) over that sample.

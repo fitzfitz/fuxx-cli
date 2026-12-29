@@ -9,7 +9,7 @@ use crate::window_settings::WindowSettings;
 use fuxx_terminal_ui::layout::TerminalLayout;
 use std::time::Instant;
 
-use gpui::{App, Context};
+use gpui::{App, Context, Window};
 
 use super::network_rows::net_tree;
 use super::resources_rows::busiest;
@@ -47,14 +47,13 @@ impl Workspace {
 
     /// The status bar's gauge was clicked: the resources popover opens or closes (the ports one
     /// closes: one at a time).
-    pub(crate) fn toggle_resources(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn toggle_resources(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let open = !self.resources.open();
-        self.resources.set_open(open);
+        self.close_popovers(window, cx);
         if open {
-            self.ports.set_open(false);
-            self.colour_spaces();
+            self.resources.set_open(true);
+            self.popover_opens(window, cx);
         }
-        cx.notify();
     }
 
     /// A popover opens: the three busiest workspaces get a colour, or do at the first read.
@@ -79,6 +78,7 @@ impl Workspace {
             .groups
             .places();
         self.resources.network.places = places;
+        self.settle_cursor();
     }
 
     /// The agent tabs Sleep is offered for, on the last read's processes (M11ba's own rule).

@@ -21,9 +21,9 @@ use super::{
     agent_turn_end, agent_turn_motion, agent_updates, ask, branch, browser_pick, changes, chrome,
     chrome_parts, command, compaction_usage, file_tab, file_tab_md, file_tab_md_reader, flying,
     menus, naming, native_agents, network, new_worktree, notes, overlay_falls, overlays, palette,
-    panes, payoff, ports, remote_discord, resources, right_sidebar, settings_reload,
-    shared_commands, sidebar, sidebar_worktrees, status_bar, status_facts, storage, tab_calls,
-    tab_chats, tab_names, temp_files, terminal, welcome, window, worktrees,
+    panes, payoff, popover_motion, ports, remote_discord, resources, right_sidebar,
+    settings_reload, shared_commands, sidebar, sidebar_worktrees, status_bar, status_facts,
+    storage, tab_calls, tab_chats, tab_names, temp_files, terminal, welcome, window, worktrees,
 };
 
 /// Files that run or declare the suite but change no scene's picture: an edit to one of these
@@ -62,6 +62,7 @@ pub(super) const AREAS: &[(&str, &[Scene])] = &[
     (ports::FILE, ports::SCENES),
     (resources::FILE, resources::SCENES),
     (network::FILE, network::SCENES),
+    (popover_motion::FILE, popover_motion::SCENES),
     (terminal::FILE, terminal::SCENES),
     (command::FILE, command::SCENES),
     (agent::FILE, agent::SCENES),
@@ -356,6 +357,8 @@ pub(super) const ORDER: &[&str] = &[
     "resources-network-received",
     "resources-network-still",
     "resources-network-empty",
+    "resources-keys",
+    "resources-rest",
     "ports",
     "ports-empty",
     "ports-folded",

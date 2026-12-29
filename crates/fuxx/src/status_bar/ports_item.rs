@@ -60,9 +60,9 @@ impl Workspace {
         let ui = cx.theme().ui();
         let (open, at) = (self.ports.open(), self.ports.chip_at.clone());
         left_item("status-ports", Icon::EthernetPort, words, open, at, ui)
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                 cx.stop_propagation();
-                this.toggle_ports(cx);
+                this.toggle_ports(window, cx);
             }))
             .when(open, |d| {
                 let window_h = f32::from(window.viewport_size().height);

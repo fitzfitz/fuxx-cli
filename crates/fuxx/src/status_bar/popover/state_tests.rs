@@ -1,3 +1,5 @@
+use std::time::{Duration, Instant};
+
 use super::*;
 
 fn ws(n: u64) -> WorkspaceId {
@@ -90,4 +92,44 @@ fn only_the_last_fold_moves_and_none_after_opening_again() {
     folds.rest();
     assert_eq!(folds.turned(one), None);
     assert!(folds.is_open(one) && folds.is_open(two), "still as left");
+}
+
+const SOON: Duration = Duration::from_millis(100);
+const LATER: Duration = Duration::from_secs(5);
+
+#[test]
+fn the_cells_rise_once_an_opening() {
+    let t0 = Instant::now();
+    let mut seen = Entrance::default();
+    assert!(!seen.rising(t0), "never opened");
+    seen.open(t0);
+    assert!(seen.rising(t0 + SOON));
+    assert!(!seen.rising(t0 + LATER), "done: a read draws them still");
+    seen.open(t0);
+    seen.switch(t0 + SOON);
+    assert!(
+        !seen.rising(t0 + SOON),
+        "not on the way back from the other view"
+    );
+}
+
+#[test]
+fn bars_glide_to_a_read_that_came_while_they_were_seen() {
+    let t0 = Instant::now();
+    let mut seen = Entrance::default();
+    seen.open(t0 + SOON);
+    assert_eq!(
+        seen.gliding(Some(t0), t0 + SOON),
+        None,
+        "read before it opened"
+    );
+    let read = t0 + LATER;
+    let first = seen.gliding(Some(read), read + SOON);
+    assert!(first.is_some());
+    assert_eq!(seen.gliding(Some(read), read + LATER), None, "over");
+    let next = seen.gliding(Some(read + LATER), read + LATER);
+    assert!(next.is_some() && next != first, "each read's own");
+    seen.switch(read + SOON);
+    assert_eq!(seen.gliding(Some(read), read + SOON), None);
+    assert_eq!(seen.gliding(None, read), None);
 }

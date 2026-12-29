@@ -19,6 +19,7 @@
 
 mod groups;
 mod groups_list;
+mod keyboard;
 mod left_end;
 mod network_bars;
 mod network_gauges;
@@ -41,6 +42,7 @@ mod resources_popover;
 pub(crate) mod resources_rows;
 pub(crate) mod resources_state;
 mod resources_watch;
+mod spots;
 mod update_item;
 mod usage_item;
 mod usage_popover;
@@ -251,14 +253,21 @@ static ITEMS: LazyLock<[StatusItem<Workspace>; 4]> = LazyLock::new(|| {
 });
 
 impl Workspace {
-    /// Escape: close whichever of the items' popovers is open; whether one was.
-    pub(crate) fn close_status_popovers(&mut self) -> bool {
+    /// Escape: close whichever of the items' popovers is open, the keyboard back to the tab if it had it; whether one was.
+    pub(crate) fn close_status_popovers(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
         let mut closed = false;
         for popover in ITEMS.iter().filter_map(|i| i.popover.as_ref()) {
             if (popover.is_open)(self) {
                 (popover.close)(self);
                 closed = true;
             }
+        }
+        if closed {
+            self.close_popovers(window, cx);
         }
         closed
     }

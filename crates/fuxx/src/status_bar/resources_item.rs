@@ -93,9 +93,9 @@ impl Workspace {
         let ui = cx.theme().ui();
         let (open, at) = (self.resources.open(), self.resources.gauge_at.clone());
         left_item("status-resources", Icon::Gauge, words, open, at, ui)
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                 cx.stop_propagation();
-                this.toggle_resources(cx);
+                this.toggle_resources(window, cx);
             }))
             .when(open, |d| {
                 let window_h = f32::from(window.viewport_size().height);

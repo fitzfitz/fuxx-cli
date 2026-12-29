@@ -5,7 +5,9 @@ use alacritty_terminal::vte::ansi::Rgb;
 use fuxx_ui::components::popup::{self, Placement};
 use fuxx_ui::theme::tokens::text;
 use fuxx_ui::theme::{UiColors, hsla, mix};
-use gpui::{Anchor, AnyElement, Div, FontWeight, Stateful, div, point, prelude::*, px};
+use gpui::{
+    Anchor, AnyElement, Div, FontWeight, ScrollHandle, Stateful, div, point, prelude::*, px,
+};
 
 use crate::status_bar::TEXT;
 
@@ -25,7 +27,13 @@ pub(in crate::status_bar) struct Frame {
     pub foot: Option<AnyElement>,
 }
 
-pub(in crate::status_bar) fn frame(f: Frame, ui: UiColors, window_h: f32) -> Stateful<Div> {
+/// `scroll`: how far its list is scrolled.
+pub(in crate::status_bar) fn frame(
+    f: Frame,
+    scroll: &ScrollHandle,
+    ui: UiColors,
+    window_h: f32,
+) -> Stateful<Div> {
     let rule = hsla(lift(&ui, 0.07));
     let beside = f.beside.map(|words| {
         div()
@@ -55,6 +63,7 @@ pub(in crate::status_bar) fn frame(f: Frame, ui: UiColors, window_h: f32) -> Sta
         .border_t_1()
         .border_color(rule)
         .overflow_y_scroll()
+        .track_scroll(scroll)
         .children(f.list);
     let foot = f.foot.map(|foot| {
         div()

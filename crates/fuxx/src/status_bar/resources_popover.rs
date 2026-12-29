@@ -6,21 +6,18 @@
 use alacritty_terminal::vte::ansi::Rgb;
 use fuxx_term::resources::{Breakdown, Cost, Program, cpu_text, memory_text};
 use fuxx_term::status::Status;
-use fuxx_ui::components::popup;
 use fuxx_ui::theme::UiColors;
 use fuxx_workspace::model::TabId;
 use fuxx_workspace::status::{Gauge, row_cells};
-use gpui::{
-    AnyElement, App, ClickEvent, Context, MouseDownEvent, SharedString, Window, prelude::*,
-};
+use gpui::{AnyElement, App, ClickEvent, Context, SharedString, Window, prelude::*};
 
 use super::groups::Group;
 use super::groups_list::Look;
 use super::network_state::View;
 use super::owners::go_to;
 use super::popover::{
-    Block, Button, Figures, Fold, Frame, SmallRow, Sort, TabRow, above_bar, button, figures, fold,
-    frame, note, padded, pips, small_row, tab_block,
+    Block, Button, Figures, Fold, Frame, SmallRow, Sort, Spot, TabRow, button, figures, fold, note,
+    padded, pips, small_row, tab_block,
 };
 use super::resources_gauges::memory_gauge;
 use super::resources_rows::{Read, Standing, TabLine, Tree, tree};
@@ -109,6 +106,7 @@ impl Look<TabLine> for Costs<'_> {
             button: tab.sleepy.then(|| sleep_button(id, ui, cx)),
             figures: self.figures(format!("tab-sum-{}", id.0).into(), &tab.cost, true),
             go: Some(go_to(id, cx)),
+            hot: self.ws.hot(Spot::Fold(key)),
         };
         let folds = &self.ws.resources.folds;
         let inside = fold(key, folds, || {
@@ -151,17 +149,7 @@ impl Workspace {
                 f.foot = browsers.then(|| FOOT.into_any_element());
             }
         }
-        let panel = frame(f, ui, window_h).on_mouse_down_out(cx.listener(
-            |this, event: &MouseDownEvent, _, cx| {
-                // A press on the gauge is its own (it closes it), not "outside".
-                if !popup::outside(event.position, &[this.resources.gauge_at.get()]) {
-                    return;
-                }
-                this.resources.set_open(false);
-                cx.notify();
-            },
-        ));
-        above_bar(panel, gpui::Anchor::BottomLeft)
+        self.popover_panel(f, self.resources.gauge_at.clone(), ui, window_h, cx)
     }
 
     /// The rows as last read; none before the first read.
@@ -216,6 +204,7 @@ impl Workspace {
             button: None,
             figures: look.figures("tab-sum-fuxx".into(), &tree.fuxx.cost, true),
             go: None,
+            hot: self.hot(Spot::Fold(Fold::Fuxx)),
         };
         let programs = || look.programs("fuxx", &tree.fuxx.programs, color);
         list.push(self.own_block(own, programs, ui, cx));

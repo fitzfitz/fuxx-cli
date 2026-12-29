@@ -44,7 +44,7 @@ impl Workspace {
                 )
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                     cx.stop_propagation();
-                    this.resources.network.view = view;
+                    this.show_view(view);
                     cx.notify();
                 }))
         };

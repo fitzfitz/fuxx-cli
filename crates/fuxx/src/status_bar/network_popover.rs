@@ -17,8 +17,8 @@ use super::network_bars::{owners, row_bars, row_scale};
 use super::network_rows::{HostRow, NetLine, NetTab, NetTree, net_tree, second};
 use super::owners::go_to;
 use super::popover::{
-    Block, Figures, Fold, Frame, SmallRow, Sort, TabRow, empty, figures, fold, padded, small_bars,
-    small_row, tab_block,
+    Block, Figures, Fold, Frame, Series, SmallRow, Sort, Spot, TabRow, empty, figures, fold,
+    padded, small_bars, small_row, tab_block,
 };
 use super::resources_popover::toggle;
 use crate::workspace::Workspace;
@@ -35,6 +35,7 @@ struct Lines<'a> {
     ui: UiColors,
     /// The rows' one scale (`row_scale`).
     full: f64,
+    glide: Option<u64>,
     cx: &'a Context<'a, Workspace>,
 }
 
@@ -46,7 +47,12 @@ impl Lines<'_> {
     /// The last minute of what `of` moved.
     fn bars(&self, of: &[Owner<TabId>], color: Rgb) -> Option<AnyElement> {
         let bars = row_bars(&self.ws.resources.network, of)?;
-        Some(small_bars(&bars, self.full, color).into_any_element())
+        let bars = Series {
+            color,
+            now: bars.now,
+            before: bars.before,
+        };
+        Some(small_bars(&bars, self.full, self.glide).into_any_element())
     }
 
     fn traffic(&self, id: SharedString, traffic: Traffic, strong: bool) -> AnyElement {
@@ -102,6 +108,7 @@ impl Look<NetTab> for Lines<'_> {
             button: None,
             figures: self.figures(format!("tab-sum-{}", id.0).into(), &tab.line, true),
             go: Some(go_to(id, cx)),
+            hot: self.ws.hot(Spot::Fold(key)),
         };
         let folds = &self.ws.resources.folds;
         let inside = fold(key, folds, || self.hosts(&format!("{}", id.0), &tab.hosts));
@@ -136,6 +143,7 @@ impl Workspace {
             ws: self,
             ui,
             full: row_scale(&self.resources.network, tree),
+            glide: self.bars_glide(),
             cx,
         };
         let mut list = vec![heads(look.sort(), ui)];
@@ -153,6 +161,7 @@ impl Workspace {
             button: None,
             figures: look.figures("tab-sum-fuxx".into(), &tree.fuxx.line, true),
             go: None,
+            hot: self.hot(Spot::Fold(Fold::Fuxx)),
         };
         let hosts = || look.hosts("fuxx", &tree.fuxx.hosts);
         list.push(self.own_block(own, hosts, ui, cx));

@@ -1,15 +1,53 @@
 //! What a popover's rows are made of (M11bo): two figures, small buttons, a tab's picture on its square, words on one line.
 //! Must not: know what a row is about.
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use fuxx_ui::components::tip::Tip;
 use fuxx_ui::theme::tokens::text;
 use fuxx_ui::theme::{UiColors, hsla};
-use gpui::{AnyElement, Div, ElementId, FontWeight, SharedString, Stateful, div, prelude::*, px};
+use gpui::{
+    AnyElement, App, Bounds, Div, ElementId, FontWeight, Pixels, ScrollHandle, SharedString,
+    Stateful, Window, canvas, div, prelude::*, px,
+};
 
 use super::frame::lift;
 use super::state::Sort;
 
 const TILE: f32 = 28.0;
+
+/// The keyboard's cursor is on a row.
+#[derive(Clone)]
+pub(in crate::status_bar) struct Hot {
+    pub scroll: ScrollHandle,
+    /// The cursor has just come: the row is brought into view, once.
+    pub follow: Rc<Cell<bool>>,
+}
+
+impl Hot {
+    /// Laid over the row, it scrolls the list as far as the row needs.
+    pub fn mark(self) -> impl IntoElement {
+        let place = move |row: Bounds<Pixels>, window: &mut Window, _: &mut App| {
+            if !self.follow.take() {
+                return;
+            }
+            let (list, mut offset) = (self.scroll.bounds(), self.scroll.offset());
+            let over = (list.top() - row.top()).max(px(0.0));
+            let under = (row.bottom() - list.bottom()).max(px(0.0));
+            if over > under || under > px(0.0) {
+                offset.y += if over > px(0.0) { over } else { -under };
+                self.scroll.set_offset(offset);
+                window.request_animation_frame();
+            }
+        };
+        canvas(place, |_, _, _, _| {})
+            .absolute()
+            .top_0()
+            .left_0()
+            .size_full()
+    }
+}
 
 /// A row's two figures.
 pub(in crate::status_bar) struct Figures {

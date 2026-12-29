@@ -104,6 +104,7 @@ mod overlays;
 mod palette;
 mod panes;
 mod payoff;
+mod popover_motion;
 mod ports;
 mod processes;
 mod registry;

@@ -7,7 +7,7 @@ use fuxx_ui::theme::UiColors;
 use gpui::{AnyElement, Context, SharedString, div, prelude::*, px};
 
 use super::groups::{Group, Groups, Line};
-use super::popover::{Block, Fold, TabRow, Title, Whose, fold, quiet_line, tab_block, title};
+use super::popover::{Block, Fold, Spot, TabRow, Title, Whose, fold, quiet_line, tab_block, title};
 use super::resources_popover::toggle;
 use crate::workspace::Workspace;
 
@@ -50,7 +50,8 @@ impl Workspace {
                     Some(look.figures("quiet-sum".into(), &groups.quiet_sum(), false)),
                 ),
             };
-            list.push(quiet_line(words, key, end, ui, toggle(key, cx)));
+            let hot = self.hot(Spot::Fold(key));
+            list.push(quiet_line(words, key, end, hot, ui, toggle(key, cx)));
         }
         list
     }
@@ -85,6 +86,7 @@ impl Workspace {
             open,
             turned: folds.turned(key),
             end,
+            hot: self.hot(Spot::Fold(key)),
         };
         let head = title(head, ui, toggle(key, cx));
         let inside = fold(key, folds, || {
@@ -99,7 +101,8 @@ impl Workspace {
                     (false, 1) => "1 quiet tab".into(),
                     (false, n) => format!("{n} quiet tabs"),
                 };
-                rows.push(quiet_line(words, key, None, ui, toggle(key, cx)));
+                let hot = self.hot(Spot::Fold(key));
+                rows.push(quiet_line(words, key, None, hot, ui, toggle(key, cx)));
             }
             rows
         });

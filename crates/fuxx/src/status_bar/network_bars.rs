@@ -13,32 +13,62 @@ use super::popover::{Sort, Whose};
 /// A row's bars: its last minute.
 const ROW_READS: usize = 12;
 
+/// Bars in bytes a second, the oldest first, and as they were before the last read.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Bars {
+    pub now: Vec<f64>,
+    pub before: Vec<f64>,
+}
+
+impl Bars {
+    fn new(
+        net: &NetworkState,
+        count: usize,
+        sort: Sort,
+        of: impl Fn(&Read<TabId>) -> Traffic,
+    ) -> Self {
+        Self {
+            now: rates(net, count, 0, sort, &of),
+            before: rates(net, count, 1, sort, &of),
+        }
+    }
+
+    fn less(&mut self, part: &Bars) {
+        let mine = self.now.iter_mut().chain(&mut self.before);
+        for (left, part) in mine.zip(part.now.iter().chain(&part.before)) {
+            *left = (*left - part).max(0.0);
+        }
+    }
+
+    pub fn moved(&self) -> bool {
+        self.now.iter().any(|b| *b > 0.0)
+    }
+}
+
 /// A gauge's bars, `READS` of them in bytes a second, the oldest first: each workspace's part, fuxx's, and what no row has
 /// (none).
 pub(crate) fn gauge_bars(
     net: &NetworkState,
     tree: &NetTree,
     sort: Sort,
-) -> Vec<(Option<Whose>, Vec<f64>)> {
+) -> Vec<(Option<Whose>, Bars)> {
     let mut all: Vec<_> = (tree.groups.all())
         .map(|g| (Some(Whose::Space(g.id)), owners(g)))
         .chain([(Some(Whose::Fuxx), vec![Owner::Fuxx])])
-        .map(|(whose, of)| (whose, rates(net, READS, sort, |r| moved(r, &of))))
+        .map(|(whose, of)| (whose, Bars::new(net, READS, sort, |r| moved(r, &of))))
         .collect();
-    let mut left = rates(net, READS, sort, Read::total);
+    let mut left = Bars::new(net, READS, sort, Read::total);
     for (_, part) in &all {
-        for (left, part) in left.iter_mut().zip(part) {
-            *left = (*left - part).max(0.0);
-        }
+        left.less(part);
     }
     all.push((None, left));
     all
 }
 
 /// What `of` moved in each of the last `ROW_READS` reads, in bytes a second by what is sorted by; none when nothing did.
-pub(crate) fn row_bars(net: &NetworkState, of: &[Owner<TabId>]) -> Option<Vec<f64>> {
-    let bars = rates(net, ROW_READS, net.sort, |r| moved(r, of));
-    bars.iter().any(|b| *b > 0.0).then_some(bars)
+pub(crate) fn row_bars(net: &NetworkState, of: &[Owner<TabId>]) -> Option<Bars> {
+    let bars = Bars::new(net, ROW_READS, net.sort, |r| moved(r, of));
+    bars.moved().then_some(bars)
 }
 
 /// The rows' one scale: the fastest any workspace, or fuxx, was in their time. Folding changes nothing in it.
@@ -46,7 +76,7 @@ pub(crate) fn row_scale(net: &NetworkState, tree: &NetTree) -> f64 {
     let groups = tree.groups.all().map(owners);
     (groups.chain([vec![Owner::Fuxx]]))
         .filter_map(|of| row_bars(net, &of))
-        .flatten()
+        .flat_map(|bars| bars.now)
         .fold(0.0, f64::max)
 }
 
@@ -56,18 +86,23 @@ pub(crate) fn owners(group: &Group<NetTab>) -> Vec<Owner<TabId>> {
     tabs.map(|t| Owner::Tab(t.id)).collect()
 }
 
-/// `of` each of the last `count` reads as bytes a second, zeros where there was none.
+/// `of` each of the last `count` reads as bytes a second, but for the `back` newest; zeros where there was none.
 fn rates(
     net: &NetworkState,
     count: usize,
+    back: usize,
     sort: Sort,
-    of: impl Fn(&Read<TabId>) -> Traffic,
+    of: &impl Fn(&Read<TabId>) -> Traffic,
 ) -> Vec<f64> {
     let reads = net.ledger.reads();
-    let none = count.saturating_sub(reads.len());
-    let kept = reads.iter().skip(reads.len().saturating_sub(count));
-    std::iter::repeat_n(0.0, none)
-        .chain(kept.map(|r| r.per_sec(picked(sort, of(r)))))
+    let upto = reads.len().saturating_sub(back);
+    let rate = |r: &Read<TabId>| r.per_sec(picked(sort, of(r)));
+    let kept = reads.iter().take(upto).skip(upto.saturating_sub(count));
+    // A full history has just let its oldest go: the bar in its place stands as it is.
+    let gone = (reads.len() == READS).then(|| rate(&reads[0]));
+    let none = count.saturating_sub(upto);
+    std::iter::repeat_n(gone.unwrap_or(0.0), none)
+        .chain(kept.map(rate))
         .collect()
 }
 

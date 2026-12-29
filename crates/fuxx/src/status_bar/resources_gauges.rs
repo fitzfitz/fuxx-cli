@@ -1,6 +1,8 @@
 //! The Resources view's two gauges (M11bo): the whole Mac's CPU and memory in cells, each workspace's part in its colour,
 //! fuxx's and the other apps' after them; a click sorts the rows by one. Must not: draw rows.
 
+use std::time::Instant;
+
 use fuxx_term::resources::{Breakdown, Cost, cpu_text, memory_text};
 use fuxx_ui::theme::UiColors;
 use fuxx_workspace::model::{TabId, WorkspaceId};
@@ -8,7 +10,7 @@ use fuxx_workspace::status::{Gauge, memory_step};
 use gpui::{AnyElement, App, ClickEvent, Context, Window, div, prelude::*, px};
 
 use super::groups::Group;
-use super::popover::{Head, Part, Sort, Whose, cells, gauge_box};
+use super::popover::{Head, Part, Sort, Spot, Whose, cells, gauge_box};
 use super::resources_rows::{TabLine, Tree};
 use crate::workspace::Workspace;
 
@@ -41,6 +43,8 @@ impl Workspace {
             (parts, pointed)
         };
         let cores = b.cores();
+        let rising = self.resources.seen.rising(Instant::now());
+        let hot = |sort: Sort| self.hot(Spot::Sort(sort)).is_some();
         let cpu = Gauge {
             cells: cores as usize,
             step: 100.0,
@@ -53,8 +57,9 @@ impl Workspace {
             beside: format!("{:.1} of {cores} cores", b.total.cpu / 100.0),
             figure: cpu_text(b.total.cpu, cores),
             on: sort == Sort::First,
+            hot: hot(Sort::First),
         };
-        let meter = cells(&cpu, &parts, pointed, &ui);
+        let meter = cells(&cpu, &parts, pointed, rising, &ui);
         let cpu = gauge_box(head, meter, ui, sort_by(Sort::First, cx));
         let (parts, pointed) = part(|c| c.footprint as f64);
         let head = Head {
@@ -66,8 +71,9 @@ impl Workspace {
             }),
             figure: memory_text(b.total.footprint),
             on: sort == Sort::Second,
+            hot: hot(Sort::Second),
         };
-        let meter = cells(&memory_gauge(b), &parts, pointed, &ui);
+        let meter = cells(&memory_gauge(b), &parts, pointed, rising, &ui);
         let memory = gauge_box(head, meter, ui, sort_by(Sort::Second, cx));
         gauges(cpu, memory)
     }

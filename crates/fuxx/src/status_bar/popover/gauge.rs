@@ -1,6 +1,8 @@
 //! The two gauges at a popover's top (M11bo): a name, a figure and what it is out of over a meter, the chosen one lit; the
 //! meter that is cells filled by parts, and a row's own small cells. Must not: know what a part stands for.
 
+use std::time::Duration;
+
 use alacritty_terminal::vte::ansi::Rgb;
 use fuxx_ui::components::tip::Tip;
 use fuxx_ui::icons::{Icon, icon};
@@ -8,7 +10,8 @@ use fuxx_ui::theme::tokens::text;
 use fuxx_ui::theme::{UiColors, hsla};
 use fuxx_workspace::status::{Gauge, fill};
 use gpui::{
-    App, ClickEvent, Div, FontWeight, SharedString, Stateful, Window, div, prelude::*, px, relative,
+    Animation, AnimationExt, AnyElement, App, ClickEvent, Div, FontWeight, SharedString, Stateful,
+    Window, div, prelude::*, px, relative,
 };
 
 use super::frame::lift;
@@ -21,6 +24,9 @@ const CELL: f32 = 26.0;
 const FEW: (f32, f32) = (3.0, 4.0);
 const MANY: (f32, f32) = (2.0, 2.5);
 const MANY_FROM: usize = 15;
+/// A cell's rise, and how long after the one before it starts.
+const RISE_ONE: Duration = Duration::from_millis(500);
+const RISE_APART: Duration = Duration::from_millis(14);
 /// How strong the other parts stay while one is pointed at.
 const DIMMED: f32 = 0.3;
 /// A row's small cell, and the least of one that is still seen.
@@ -36,6 +42,8 @@ pub(in crate::status_bar) struct Head {
     pub figure: String,
     /// The rows go by it.
     pub on: bool,
+    /// The keyboard's cursor is on it.
+    pub hot: bool,
 }
 
 pub(in crate::status_bar) fn gauge_box(
@@ -70,7 +78,7 @@ pub(in crate::status_bar) fn gauge_box(
         .text_size(px(FIGURE))
         .font_weight(FontWeight::SEMIBOLD)
         .child(head.figure);
-    let on = head.on;
+    let (on, hot) = (head.on, head.hot);
     div()
         .id(head.id)
         .flex_1()
@@ -81,6 +89,7 @@ pub(in crate::status_bar) fn gauge_box(
         .rounded(px(10.0))
         .cursor_pointer()
         .when(on, |d| d.bg(hsla(lift(&ui, 0.06))))
+        .when(hot, |d| d.bg(hsla(lift(&ui, if on { 0.10 } else { 0.03 }))))
         .when(!on, |d| d.hover(move |s| s.bg(hsla(lift(&ui, 0.03)))))
         .child(line)
         .child(figure)
@@ -102,11 +111,13 @@ pub(in crate::status_bar) struct Part {
     pub name: SharedString,
 }
 
-/// `gauge`'s cells filled by `parts` from the left; the others dim while `pointed` is one of them.
+/// `gauge`'s cells filled by `parts` from the left; the others dim while `pointed` is one of them. `rising`: they come up one
+/// after another.
 pub(in crate::status_bar) fn cells(
     gauge: &Gauge,
     parts: &[Part],
     pointed: Option<usize>,
+    rising: bool,
     ui: &UiColors,
 ) -> Div {
     let (gap, corner) = if gauge.cells < MANY_FROM { FEW } else { MANY };
@@ -130,16 +141,41 @@ pub(in crate::status_bar) fn cells(
                 .when(pointed.is_some_and(|p| p != which), |d| d.opacity(DIMMED))
                 .tooltip(move |_, cx| cx.new(|_| Tip(name.clone())).into())
         });
-        div()
+        let cell = div()
             .flex_1()
             .min_w_0()
             .h_full()
             .flex()
             .rounded(px(corner))
             .bg(hsla(ui.spaces.empty))
-            .children(inside)
+            .children(inside);
+        match rising {
+            true => rise(cell, i),
+            false => cell.into_any_element(),
+        }
     });
-    div().flex().gap(px(gap)).h(px(CELL)).children(all)
+    div()
+        .flex()
+        .items_end()
+        .gap(px(gap))
+        .h(px(CELL))
+        .children(all)
+}
+
+/// `cell`, the `i`th, coming up from a quarter of its height, `RISE_APART` after the one before it.
+fn rise(cell: Div, i: usize) -> AnyElement {
+    let wait = RISE_APART * i as u32;
+    let all = wait + RISE_ONE;
+    let from = wait.as_secs_f32() / all.as_secs_f32();
+    let up = Animation::new(all).with_easing(move |t| {
+        let t = ((t - from) / (1.0 - from)).clamp(0.0, 1.0);
+        gpui::ease_out_quint()(t).clamp(0.0, 1.0)
+    });
+    cell.with_animation(("rise", i), up, |cell, t| {
+        let part = |from: f32| from + (1.0 - from) * t;
+        cell.h(px(CELL * part(0.25))).opacity(part(0.35))
+    })
+    .into_any_element()
 }
 
 /// A row's own cells, each as full as `full` says, `tall`.

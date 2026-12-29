@@ -194,7 +194,7 @@ const TALL: f32 = 900.0;
 pub(super) fn popover_scene(
     scene: &str,
     busy: f32,
-    open: fn(&mut Workspace, &mut Context<Workspace>),
+    open: fn(&mut Workspace, &mut Window, &mut Context<Workspace>),
     set: impl Fn(&mut Workspace, &Shown) + Copy + 'static,
     act: impl Fn(&mut VisualTestAppContext, AnyWindowHandle, &gpui::Entity<Workspace>) + Copy + 'static,
 ) {
@@ -210,7 +210,7 @@ pub(super) fn popover_scene(
             install_sidebar_shot(theme, cx);
             let ws = cx.new(|cx| {
                 let (mut ws, shown) = spaces_workspace(busy, window, cx);
-                open(&mut ws, cx);
+                open(&mut ws, window, cx);
                 set(&mut ws, &shown);
                 ws
             });
