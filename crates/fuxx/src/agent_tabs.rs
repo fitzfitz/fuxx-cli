@@ -23,6 +23,8 @@ pub(crate) struct AgentTabs<S = AgentSlot> {
     slots: HashMap<TabId, S>,
     /// Those on screen last frame.
     shown: HashSet<TabId>,
+    /// The restored ones to rest once their view is made (`agent_tab::opening`).
+    rest: HashSet<TabId>,
     /// The one that last had the focus in each workspace (M11ag: Ask goes there first); never saved.
     last: HashMap<WorkspaceId, TabId>,
     /// The provider of the one that last had it anywhere (the bar's name for an agent when a workspace has no agent
@@ -61,6 +63,7 @@ impl<S> Default for AgentTabs<S> {
         Self {
             slots: HashMap::new(),
             shown: HashSet::new(),
+            rest: HashSet::new(),
             last: HashMap::new(),
             last_provider: None,
             chips: HashMap::new(),
@@ -125,6 +128,21 @@ impl<S> AgentTabs<S> {
         self.shown = now;
         new
     }
+
+    /// Whether `tab` was on screen last frame.
+    pub(crate) fn is_shown(&self, tab: TabId) -> bool {
+        self.shown.contains(&tab)
+    }
+
+    /// A restore's: `tabs` rest until they are opened.
+    pub(crate) fn rest(&mut self, tabs: HashSet<TabId>) {
+        self.rest = tabs;
+    }
+
+    /// Whether `tab`, whose view is made now, rests.
+    pub(crate) fn take_rest(&mut self, tab: TabId) -> bool {
+        self.rest.remove(&tab)
+    }
 }
 
 impl<S: Numbered> AgentTabs<S> {
@@ -151,6 +169,7 @@ impl<S: Numbered> AgentTabs<S> {
         self.classics.retain(|tab, _| is_agent(tab));
         self.classics_starting.retain(&is_agent);
         self.resume_checks.retain(&is_agent);
+        self.rest.retain(&is_agent);
         self.chips.retain(|tab, _| is_agent(tab));
         self.forks.retain(|tab, _| is_agent(tab));
         self.origins.retain(|tab, _| is_agent(tab));

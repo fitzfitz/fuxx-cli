@@ -2282,6 +2282,7 @@ pub(super) fn agent_tab_close() {
                             account: None,
                             handle: None,
                             renamed: None,
+                            worked: None,
                         }
                         .boxed(),
                     )

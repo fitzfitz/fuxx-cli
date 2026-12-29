@@ -592,6 +592,7 @@ fn row_subjects_take_an_agent_tab_more_urgent_than_the_terminals() {
             account: None,
             handle: None,
             renamed: None,
+            worked: None,
         }
         .boxed()
     };

@@ -105,6 +105,7 @@ impl Workspace {
                 self.deliver(tab, cx);
             }
             AgentTabEvent::Freed => self.deliver(tab, cx),
+            AgentTabEvent::ChatIn => self.answer_reads(tab, cx),
             AgentTabEvent::CallDismissed(id) => {
                 let done = self.calls.calls.dismiss(*id);
                 self.finish_call(done, &Ending::TurnedDown);
@@ -206,6 +207,7 @@ impl Workspace {
             self.finish_call(Some(done), &Ending::Closed);
         }
         self.drop_withdrawn(gone.withdrawn, cx);
+        self.calls.reads.close(tab);
         self.calls.names.close(tab);
         self.calls.secrets.retain(|_, t| *t != tab);
         self.tell_pills(tab, cx);

@@ -78,6 +78,7 @@ mod cancel;
 pub(crate) mod idle;
 /// What a turn left running (M11bl).
 mod leftovers;
+pub(crate) mod opening;
 
 pub(crate) mod layout;
 pub(crate) mod tab_item;
@@ -281,6 +282,8 @@ pub enum AgentTabEvent {
     LogIn(Vec<Vec<String>>),
     /// "Open in classic view": the command line that resumes it in a terminal.
     OpenClassic(Vec<String>),
+    /// What there is of its chat has come in, after a start; again once all of it has.
+    ChatIn,
     /// The tab fell asleep (`true`: its process ended after 10 quiet minutes) or woke (M11ba).
     Asleep(bool),
     /// How many things it still runs now that its agent is finished, when that changed (M11bl).
@@ -1657,6 +1660,8 @@ pub struct AgentTab {
     end: ProcessEnd,
     /// The process has ended (a send starts a new one).
     exited: bool,
+    /// Whether it has started, and its chat come in (`opening`).
+    opening: opening::Opening,
     /// History is being read: messages wait for it and the process (shown as waiting, under
     /// the conversation; sent after the history).
     booting: bool,
@@ -2193,9 +2198,9 @@ impl AgentTab {
         });
     }
 
-    /// A tab for `provider` (None: no agent by that name; the tab shows one error row). Starts
-    /// reading the history and then the process on a task; emits nothing (R8). A conversation
-    /// to resume is checked first against `classic` (its classic view, from before a restart).
+    /// A tab for `provider` (None: no agent by that name; the tab shows one error row). It rests until `open`; emits
+    /// nothing (R8). A conversation to resume is checked first against `classic` (its classic view, from before a
+    /// restart).
     pub fn new(
         provider: Option<&'static dyn Provider>,
         provider_name: String,
@@ -2214,45 +2219,7 @@ impl AgentTab {
                 // Not news: what the tab shows from the start.
                 this.said.status = Some(this.shown_status());
             }
-            Some(provider) => {
-                this.booting = true;
-                this.read_branch(cx);
-                let start = this.start.clone();
-                this._boot = Some(cx.spawn(async move |this, cx| {
-                    let (path, past, holder, carry) = cx
-                        .background_executor()
-                        .spawn(async move {
-                            let path = fuxx_term::login_env::login_env().and_then(|env| {
-                                env.iter()
-                                    .find(|(k, _)| k == "PATH")
-                                    .map(|(_, v)| v.clone())
-                            });
-                            // A conversation to resume that another process holds (its classic
-                            // view, still running after a restart): the tab won't start a second
-                            // writer (R13).
-                            let holder = match &start.resume {
-                                Some(id) => crate::workspace_agent::conversation_holder(
-                                    fuxx_term::procs::ps_table().as_deref(),
-                                    provider,
-                                    id,
-                                    &[],
-                                    &classic(),
-                                ),
-                                None => Holder::Free,
-                            };
-                            // What the translator goes on with (M11bj: Claude's task list), read here, off the UI
-                            // thread, with the history.
-                            let carry = provider.resume_state(&start);
-                            (path, provider.history(&start), holder, carry)
-                        })
-                        .await;
-                    this.update(cx, |this, cx| {
-                        this.resume_carry = carry;
-                        this.booted(path, past, holder, cx)
-                    })
-                    .ok();
-                }));
-            }
+            Some(_) => this.opening = opening::Opening::Rests(classic),
         }
         this
     }
@@ -2639,6 +2606,7 @@ impl AgentTab {
             lane_times: HashMap::new(),
             end: ProcessEnd::default(),
             exited: false,
+            opening: opening::Opening::In { whole: true },
             booting: false,
             ending: false,
             paused: false,
@@ -2871,6 +2839,7 @@ impl AgentTab {
         self.conversation.paused();
         self.told_stopped(true, cx);
         self.after_change(false, cx);
+        self.settle_chat(cx);
     }
 
     /// Messages held for the process go back into the box (and their attachments onto the
@@ -2989,6 +2958,7 @@ impl AgentTab {
             let notice = crate::workspace_agent::held_notice(self.label(), &holder, None);
             self.conversation.paused_with(&notice);
             self.after_change(false, cx);
+            self.settle_chat(cx);
             // No process of its own: the probe answers the catalog.
             // (A scene tab never probes.)
             if let Some(provider) = self.provider.filter(|_| !self.no_process) {
@@ -3004,6 +2974,7 @@ impl AgentTab {
         self.after_change(false, cx);
         let resume = self.start.resume.clone();
         self.spawn_process(resume, cx);
+        self.settle_chat(cx);
         self.after_boot(cx);
     }
 
@@ -3439,6 +3410,7 @@ impl AgentTab {
                 self.conversation.failed_to_start(&why);
                 cx.emit(AgentTabEvent::Failed(why));
                 self.after_change(true, cx);
+                self.settle_chat(cx);
             }
         }
     }
@@ -3532,6 +3504,7 @@ impl AgentTab {
             }
         }
         self.after_change(true, cx);
+        self.settle_chat(cx);
     }
 
     /// Events from the agent (or a scene): applied, the changed rows laid out again, then what
@@ -3712,6 +3685,7 @@ impl AgentTab {
             self.settle_waiting(cx);
         }
         self.after_change(live, cx);
+        self.settle_chat(cx);
         if turn_ended && live {
             cx.emit(AgentTabEvent::TurnEnded);
         } else if fresh {
@@ -4095,6 +4069,7 @@ impl AgentTab {
             self.attachments = attachments;
             return;
         }
+        self.open(cx);
         // What you send answers any guess.
         self.suggestion = None;
         // The box talks to Main: your message shows there (M11ar).
@@ -5479,7 +5454,7 @@ impl AgentTab {
             self.restart_fresh(cx);
         }
         // Also when the change was dropped meanwhile (chosen back): nothing stays held.
-        let held = self.booting || self.ending || self.held_for_update(cx);
+        let held = self.starts_up() || self.ending || self.held_for_update(cx);
         if !held && self.running() && !self.queued.is_empty() {
             self.flush_queued();
             self.after_change(true, cx);
@@ -6915,10 +6890,7 @@ impl AgentTab {
                     .text_size(px(15.))
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(hsla(c.text))
-                    .child(SharedString::from(format!(
-                        "Ask {} to do something",
-                        self.label()
-                    ))),
+                    .child(self.empty_words()),
             )
             .child(
                 div()

@@ -27,6 +27,7 @@ fn an_auto_open_names_its_terminal_or_agent_tab() {
                 account: None,
                 handle: None,
                 renamed: None,
+                worked: None,
             }
             .boxed(),
         )

@@ -361,6 +361,7 @@ fn two_fresh_agent_tabs_in_one_folder_both_restore() {
             account: None,
             handle: None,
             renamed: None,
+            worked: None,
         }
         .boxed()
     };
@@ -439,6 +440,7 @@ fn an_agent_tab_keeps_its_model_and_effort() {
         account: None,
         handle: None,
         renamed: None,
+        worked: None,
     }
     .boxed();
     let mut m = Model::new();
@@ -510,4 +512,33 @@ fn facts_carry_the_handle_beside_the_title() {
     assert_eq!(named.handle.as_deref(), Some("fix-retry-logic"));
     assert_eq!(named.title.as_ref(), "can you fix the retry logic");
     assert_eq!(agent_facts(&agent, None, None, None).handle, None);
+}
+
+/// Where its agent worked is saved with the tab; one from before it was reads as not known, and saves as it did.
+#[test]
+fn where_an_agent_worked_is_saved_with_its_tab() {
+    let mut agent = AgentData::new("claude", "/r/app".into());
+    let old = serde_json::to_value(&agent).unwrap();
+    assert!(old.get("worked").is_none());
+    agent.worked = Some(vec![vec!["/r/app/.worktrees/b".into()]]);
+    let saved = serde_json::to_value(&agent).unwrap();
+    let back: AgentData = serde_json::from_value(saved).unwrap();
+    assert_eq!(back.worked, agent.worked);
+    let old: AgentData = serde_json::from_value(old).unwrap();
+    assert_eq!(old.worked, None);
+}
+
+#[test]
+fn another_conversation_has_worked_nowhere_yet() {
+    let worked = || Some(vec![vec![PathBuf::from("/r/app")]]);
+    let mut agent = AgentData {
+        worked: worked(),
+        ..AgentData::new("claude", "/r/app".into())
+    };
+    agent.now_in("one");
+    assert_eq!(agent.worked, worked(), "its first");
+    agent.now_in("one");
+    assert_eq!(agent.worked, worked(), "the same");
+    agent.now_in("two");
+    assert_eq!(agent.worked, Some(Vec::new()), "cleared");
 }

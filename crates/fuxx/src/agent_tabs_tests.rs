@@ -101,3 +101,13 @@ fn ending_everything_tells_no_closed_ids() {
     assert!(!tabs.classic_starting(GOES) && !tabs.resume_checking(GOES));
     assert!(tabs.take_closed().is_empty() && tabs.take_ended().is_empty());
 }
+
+#[test]
+fn a_restored_tab_rests_once() {
+    let mut tabs = Tabs::default();
+    tabs.rest([STAYS, GOES].into());
+    tabs.keep(|tab| *tab == STAYS);
+    assert!(tabs.take_rest(STAYS));
+    assert!(!tabs.take_rest(STAYS), "its view is made");
+    assert!(!tabs.take_rest(GOES), "closed before it was made");
+}

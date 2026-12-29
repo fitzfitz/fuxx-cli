@@ -29,6 +29,7 @@ mod seats;
 pub(crate) mod shots;
 mod steps;
 mod view;
+mod worked;
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};

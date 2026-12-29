@@ -110,10 +110,11 @@ impl AgentTab {
         let Some(provider) = self.provider else {
             return;
         };
+        self.open(cx);
         self.apply_held(cx);
         let state = FreshState {
             paused: self.paused,
-            booting: self.booting,
+            booting: self.starts_up(),
             ending: self.ending,
             restart_waits: self.restart_waits(cx),
             queued: !self.queued.is_empty(),
@@ -139,7 +140,7 @@ impl AgentTab {
     /// Whether a message sent now waits in the tab (the process isn't there, a restart or a fresh start is coming).
     pub(super) fn holds(&self, cx: &App) -> bool {
         holds_sends(
-            self.booting,
+            self.starts_up(),
             self.ending,
             self.restart_waits(cx),
             self.fresh == FreshWait::Turn,
@@ -188,6 +189,7 @@ impl AgentTab {
     pub(super) fn restart_fresh(&mut self, cx: &mut Context<Self>) {
         self.fresh = FreshWait::None;
         self.start.resume = None;
+        self.no_chat_comes(cx);
         self.on_events(vec![Event::Cleared], cx);
         // What was picked and held starts with it (the chore after M11ba).
         self.start_with_waiting(false, cx);
@@ -198,6 +200,7 @@ impl AgentTab {
 
     /// `action` for `which` to the running agent, or held in its place behind the messages waiting for the process.
     fn request(&mut self, which: Shared, action: Action, cx: &mut Context<Self>) {
+        self.open(cx);
         self.apply_held(cx);
         let held = !self.queued.is_empty() || self.holds(cx) || self.wake_first(cx);
         if held {
@@ -220,10 +223,11 @@ impl AgentTab {
         cx.notify();
     }
 
-    /// Send what waited for the process (booting, or the last one ending). A held `/new`, `/clear` or `/compact` goes
+    /// Send what waited for the process (booting, or the last one ending), and for the chat the agent tells first. A held `/new`, `/clear` or `/compact` goes
     /// as the agent's own request in its place; after a fresh session asked for, the rest waits for it.
     pub(super) fn flush_queued(&mut self) {
-        if self.start_is_held() || (self.fresh == FreshWait::Session && self.process.is_some()) {
+        let fresh = self.fresh == FreshWait::Session && self.process.is_some();
+        if self.start_is_held() || self.chat_due() || fresh {
             return;
         }
         let mut queued = std::mem::take(&mut self.queued).into_iter();

@@ -121,7 +121,7 @@ impl AgentTab {
             ended,
             start.is_some(),
             !self.queued.is_empty(),
-            self.booting,
+            self.starts_up(),
         );
         self.update_hold.checking = next == GoOn::Wake;
         match next {

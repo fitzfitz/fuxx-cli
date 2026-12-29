@@ -141,6 +141,7 @@ fn an_agent_tab_lists_its_agent_and_folder_only_when_recorded() {
             account: None,
             handle: None,
             renamed: None,
+            worked: None,
         }
         .boxed()
     };

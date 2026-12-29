@@ -13,6 +13,7 @@ use fuxx_workspace::model::TabId;
 use gpui::{App, Entity, SharedString, WindowHandle};
 
 use super::steps::{Turn, turns};
+use super::worked::turns_or_kept;
 use crate::right_sidebar::Follow;
 use crate::tab_facts::TabFacts;
 use crate::workspace::Workspace;
@@ -138,14 +139,24 @@ impl Workspace {
         }
     }
 
-    /// Where the steps of agent tab `tab` worked; none for a terminal, and for a chat that isn't loaded.
+    /// Where the steps of agent tab `tab` worked, by its chat, or as kept with it (`worked`); none for a terminal.
     fn agent_turns(&self, tab: TabId, home: Option<&Path>, cx: &App) -> Vec<Turn> {
-        let Some(slot) = self.agents.slot(tab) else {
-            return Vec::new();
-        };
-        let view = slot.view.read(cx);
+        let (turns, whole) = self.chat_turns(tab, home, cx).unwrap_or_default();
+        let data = (self.model).data_of::<crate::agent_tab::tab_item::AgentData>(tab);
+        turns_or_kept(turns, whole, data.and_then(|a| a.worked.as_deref()))
+    }
+
+    /// The same by its chat as it is now, and whether that is all of it; none without an agent's view.
+    pub(super) fn chat_turns(
+        &self,
+        tab: TabId,
+        home: Option<&Path>,
+        cx: &App,
+    ) -> Option<(Vec<Turn>, bool)> {
+        let view = self.agents.slot(tab)?.view.read(cx);
         let chat = &view.conversation;
-        turns(chat.items(), chat.live_from(), view.folder(), home)
+        let turns = turns(chat.items(), chat.live_from(), view.folder(), home);
+        Some((turns, view.chat_whole()))
     }
 
     fn agent_who(&self, tab: TabId, cx: &App) -> Who {

@@ -188,6 +188,7 @@ fn from_claude(
             account: None,
             handle: None,
             renamed: None,
+            worked: None,
         };
         let pane = ws.model.focused_pane().expect("a pane");
         let opened = ws.model.add_tab(pane, claude.boxed()).expect("added");

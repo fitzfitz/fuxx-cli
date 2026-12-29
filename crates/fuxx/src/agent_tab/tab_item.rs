@@ -50,6 +50,10 @@ pub struct AgentData {
     pub handle: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub renamed: Option<String>,
+    /// The worktrees its agent worked in, turn by turn, the latest first (`worktrees_panel::worked`): where it is until
+    /// its chat is in. None: not known (an older fuxx saved it).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub worked: Option<Vec<Vec<PathBuf>>>,
 }
 
 fn unwritten_account(account: &Option<AccountId>) -> bool {
@@ -73,7 +77,16 @@ impl AgentData {
             account: None,
             handle: None,
             renamed: None,
+            worked: None,
         }
+    }
+
+    /// Its conversation is `id` now; where an agent worked in another one says nothing of this one.
+    pub(crate) fn now_in(&mut self, id: &str) {
+        if self.conversation.as_deref().is_some_and(|was| was != id) {
+            self.worked = Some(Vec::new());
+        }
+        self.conversation = Some(id.to_string());
     }
 
     /// The layout's data for an agent tab with this.

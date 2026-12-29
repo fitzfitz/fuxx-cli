@@ -470,6 +470,7 @@ impl Workspace {
     /// each view's queue to the background service time to go out (GPUI waits up to its
     /// shutdown timeout).
     pub(crate) fn flush_on_quit(&mut self, cx: &mut Context<Self>) -> gpui::Task<()> {
+        self.keep_worked_at_quit(cx);
         let queues: Vec<PumpQueue> = self
             .sessions
             .items()

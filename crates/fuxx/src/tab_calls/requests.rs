@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use fuxx_calls::transcript::{self, Much};
+use fuxx_calls::transcript::Much;
 use fuxx_calls::words::MAX_CHARS;
 use fuxx_wire::scripting::{ApiError, Request};
 use fuxx_workspace::model::TabId;
@@ -33,7 +33,7 @@ pub(crate) fn longest_wait(request: &Request) -> Option<Duration> {
 }
 
 impl Workspace {
-    /// Answer `request` (one of `TAB_METHODS`); none: a call, answered when it ends.
+    /// Answer `request` (one of `TAB_METHODS`); none: answered later, a call when it ends, a chat once it is in.
     pub(crate) fn tab_request(
         &mut self,
         request: &Request,
@@ -61,10 +61,7 @@ impl Workspace {
                 (_, Some(n)) => Much::Turns(u32::try_from(n).unwrap_or(u32::MAX).max(1)),
                 _ => Much::default(),
             };
-            let slot = (self.agents.slot(tab))
-                .ok_or_else(|| ApiError::unavailable("that tab isn't ready yet"))?;
-            let text = transcript::read(slot.view.read(cx).chat_lines(), much);
-            return Ok(Some(json!({ "text": text })));
+            return self.read_tab(tab, much, request.id, conn, cx);
         }
         self.ask_tab(own, tab, request, conn, cx)?;
         Ok(None)

@@ -99,6 +99,7 @@ impl AgentTab {
     /// A call's message (`words::mark`), as if sent from the box, which stays as it is. Asleep, or paused for its classic
     /// view, the same check as your message's comes first.
     pub(crate) fn take_call(&mut self, text: String, cx: &mut Context<Self>) {
+        self.open(cx);
         self.called.stopped = false;
         self.suggestion = None;
         if self.paused || self.asleep() {

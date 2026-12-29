@@ -101,7 +101,7 @@ impl AgentTab {
     /// Main's process can take a message now (the lanes chore: a relay goes at once).
     pub(crate) fn lane_ready(&self, cx: &App) -> bool {
         (self.process.is_some() || self.no_process)
-            && !self.booting
+            && !self.starts_up()
             && !self.ending
             && !self.paused
             && !self.restart_waits(cx)
@@ -202,6 +202,7 @@ impl AgentTab {
     /// Send `text` for subagent `to` (a relay, or about it): through Main, as a message of
     /// yours (held like one while the process isn't there).
     fn send_for_lane(&mut self, text: String, to: Target, cx: &mut Context<Self>) {
+        self.open(cx);
         let attachments = std::mem::take(&mut self.attachments);
         self.suggestion = None;
         let folder = self.history_folder();
@@ -212,7 +213,7 @@ impl AgentTab {
         self.retargeted_at = None;
         self.bar_open = None;
         self.apply_held(cx);
-        let waits = self.booting || self.ending || self.restart_waits(cx);
+        let waits = self.starts_up() || self.ending || self.restart_waits(cx);
         if waits || self.held_for_update(cx) || self.wake_first(cx) {
             self.queued
                 .push((text, attachments, super::shared::HeldTo::Lane(to)));

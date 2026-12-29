@@ -826,6 +826,7 @@ impl Workspace {
     /// Take `model` (a restore's): every session it doesn't show (never, by how it is built)
     /// gets a workspace of its own, so none runs unseen.
     pub(crate) fn set_model(&mut self, model: Model) {
+        self.agents.rest(crate::agent_tab::opening::resting(&model));
         self.model = model;
         // Its tab ids start again at 0: a view kept under one of the old layout's would show in another tab.
         self.tab_views.clear();

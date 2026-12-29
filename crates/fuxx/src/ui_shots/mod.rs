@@ -65,6 +65,7 @@ mod agent_long;
 mod agent_news;
 mod agent_notice;
 mod agent_permission;
+mod agent_rest;
 mod agent_rewind;
 mod agent_sessions;
 mod agent_sessions_reach;

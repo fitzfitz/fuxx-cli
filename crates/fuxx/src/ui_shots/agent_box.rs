@@ -4515,6 +4515,7 @@ pub(super) fn agent_box_branch_opens_switcher() {
                             account: None,
                             handle: None,
                             renamed: None,
+                            worked: None,
                         }
                         .boxed(),
                     )

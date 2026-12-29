@@ -18,6 +18,7 @@ impl AgentTab {
         if self.provider.is_none() {
             return;
         }
+        self.open(cx);
         // What you send answers any guess.
         self.suggestion = None;
         let attachments: Vec<_> = attachments

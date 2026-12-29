@@ -1,12 +1,13 @@
 //! Agent tabs calling each other (M11bf), as the window keeps it: each tab's handle, the calls going on with the
 //! connection each one is answered on, and the secret that says which tab a tool's request comes from. The rules
 //! themselves are `fuxx-calls`'s. `naming` keeps the handles, `open_tabs` lists
-//! the tabs for the box, `requests` answers the tools, `deliver` moves the calls on as tabs tell what happened;
+//! the tabs for the box, `requests` answers the tools (`reads` once a chat is in), `deliver` moves the calls on as tabs tell what happened;
 //! nothing is ever polled. Must not: read a chat or send a message itself.
 
 mod deliver;
 mod naming;
 pub(crate) mod open_tabs;
+mod reads;
 mod requests;
 
 pub(crate) use requests::longest_wait;
@@ -31,6 +32,8 @@ pub(crate) struct TabCalls {
     secrets: HashMap<String, TabId>,
     /// The callers still waiting.
     waiters: HashMap<AskId, Waiter>,
+    /// The chats asked for that are still coming in.
+    reads: reads::Reads,
 }
 
 /// A caller's tool, waiting for its answer.

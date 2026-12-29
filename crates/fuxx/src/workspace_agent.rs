@@ -86,10 +86,13 @@ pub(crate) struct AgentSlot {
     pub question: Option<String>,
     /// Its status changes, for the Activity panel while it is focused.
     pub activity: ActivityLog,
-    /// Its agent's process ended after 10 quiet minutes (M11ba): its words read Idle.
+    /// Its agent's process ended after 10 quiet minutes (M11ba), or it was restored and not opened yet: its words read
+    /// Idle.
     pub asleep: bool,
     /// How many things it still runs now that its agent is finished, as the tab last told it (M11bl).
     pub running: usize,
+    /// The folders its agent worked in, being worked out to keep (`worktrees_panel::worked`).
+    pub keeping: Option<gpui::Task<()>>,
 }
 
 impl AgentSlot {
@@ -543,13 +546,24 @@ impl Workspace {
                 fuxx_agent::agent_process::started_pids(),
             )
         });
+        let rests = provider.is_some() && self.agents.take_rest(tab);
         let view = cx.new(|cx| match provider {
             // The scenes never start an agent: the tab is fed decoded events (R12).
             #[cfg(feature = "ui-shots")]
-            Some(provider) if offline => AgentTab::for_shots(provider, start, window, cx),
+            Some(provider) if offline => {
+                let mut view = AgentTab::for_shots(provider, start, window, cx);
+                if rests {
+                    view.shot_rest(classic);
+                }
+                view
+            }
             _ => {
                 let _ = offline;
-                AgentTab::new(provider, name.clone(), start, classic, window, cx)
+                let mut view = AgentTab::new(provider, name.clone(), start, classic, window, cx);
+                if !rests {
+                    view.open(cx);
+                }
+                view
             }
         });
         // Its status mark turns with every other mark on screen.
@@ -586,8 +600,9 @@ impl Workspace {
                 standing: Standing::new(Status::Idle),
                 question: None,
                 activity: ActivityLog::default(),
-                asleep: false,
+                asleep: rests,
                 running: 0,
+                keeping: None,
             },
         );
         if self.model.focused_tab() == Some(tab) {
@@ -750,6 +765,7 @@ impl Workspace {
             account: None,
             handle: None,
             renamed: None,
+            worked: None,
             ..source_agent
         };
         let tip = crate::agent_tab::fork_tip(&name, &seed.text);
@@ -1035,7 +1051,7 @@ impl Workspace {
                     .slot(tab)
                     .and_then(|slot| slot.view.read(cx).mode().map(str::to_string));
                 if let Some(agent) = self.model.data_of_mut::<AgentData>(tab) {
-                    agent.conversation = Some(id.clone());
+                    agent.now_in(id);
                     if running.is_some() {
                         agent.mode = running;
                     }
@@ -1102,6 +1118,7 @@ impl Workspace {
             | AgentTabEvent::CallEnded(_)
             | AgentTabEvent::Freed
             | AgentTabEvent::CallDismissed(_)
+            | AgentTabEvent::ChatIn
             | AgentTabEvent::AtOpened => {}
             AgentTabEvent::ResumeAsked(text) => {
                 self.check_holder_then_resume(tab, text.clone(), window, cx)
@@ -1211,6 +1228,7 @@ impl Workspace {
         }
         self.flying_after(tab, event, cx);
         self.calls_after(tab, event, cx);
+        self.worked_after(tab, event, cx);
     }
 
     /// Files the agent's reason for an edit that finished OK (M11ag): each path is read off the
@@ -1435,6 +1453,7 @@ impl Workspace {
             if let Some(slot) = self.agents.slot(tab) {
                 slot.view.update(cx, |t, cx| t.shown(cx));
             }
+            self.open_if_it_stays(tab, cx);
         }
     }
 
@@ -1538,6 +1557,11 @@ impl Workspace {
             .data_of::<AgentData>(tab)
             .is_none_or(|a| a.conversation.is_none())
         {
+            return;
+        }
+        // Not opened yet: once its chat is in, it asks again.
+        let view = self.agents.slot(tab).map(|slot| slot.view.clone());
+        if view.is_some_and(|view| view.update(cx, |view, cx| view.open_for_classic(cx))) {
             return;
         }
         // Its classic view is opening: never a second one. A send's check runs: it may

@@ -34,6 +34,7 @@ pub fn agent(conversation: Option<&str>, title: Option<&str>) -> Box<dyn TabData
         account: None,
         handle: None,
         renamed: None,
+        worked: None,
     }
     .boxed()
 }

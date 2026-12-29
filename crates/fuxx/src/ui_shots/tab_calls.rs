@@ -7,7 +7,7 @@ use std::rc::Rc;
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
-use gpui::{AnyWindowHandle, Entity, VisualTestAppContext, px, size};
+use gpui::{AnyWindowHandle, Context, Entity, VisualTestAppContext, Window, px, size};
 use serde_json::{Value, json};
 
 use super::agent::agent_workspace;
@@ -56,7 +56,7 @@ pub(super) const SCENES: &[Scene] = &[
 
 /// A request sent as a tab's tools would, its reply still to come.
 pub(super) struct Asked {
-    replies: Receiver<Value>,
+    pub(super) replies: Receiver<Value>,
     _conn: UnixStream,
 }
 
@@ -110,7 +110,7 @@ impl Stage<'_> {
     }
 
     /// Runs what is due until `done` (5 s at most): the socket's threads are real ones.
-    fn until(&mut self, what: &str, mut done: impl FnMut(&mut Self) -> bool) {
+    pub(super) fn until(&mut self, what: &str, mut done: impl FnMut(&mut Self) -> bool) {
         let end = Instant::now() + Duration::from_secs(5);
         loop {
             self.cx.run_until_parked();
@@ -199,6 +199,22 @@ pub(super) fn stage(
     on: bool,
     act: impl Fn(&mut Stage) + 'static,
 ) {
+    let fill = move |ws: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>| {
+        let pane = ws.model.focused_pane().expect("a pane");
+        for agent in agents {
+            ws.new_agent_tab(pane, agent, window, cx);
+        }
+    };
+    stage_with(name, fill, on, act);
+}
+
+/// The same with the tabs `fill` adds beside a shell.
+pub(super) fn stage_with(
+    name: &str,
+    fill: impl Fn(&mut Workspace, &mut Window, &mut Context<Workspace>) + 'static,
+    on: bool,
+    act: impl Fn(&mut Stage) + 'static,
+) {
     let theme = shot_theme("Catppuccin Mocha");
     let slot: Rc<RefCell<Option<Entity<Workspace>>>> = Rc::default();
     let dir = fuxx_base::test_temp::dir(name);
@@ -210,10 +226,7 @@ pub(super) fn stage(
         ws.serve_shots((path, requests), on, window, cx);
         let web = std::path::Path::new("/Users/me/code/web");
         ws.open_shot_session("web", web, super::SHELL_TEXT, None, window, cx);
-        let pane = ws.model.focused_pane().expect("a pane");
-        for agent in agents {
-            ws.new_agent_tab(pane, agent, window, cx);
-        }
+        fill(ws, window, cx);
     });
     let dims = size(px(900.0), px(640.0));
     shoot_with(name, "mocha", &theme, dims, build, |cx, window| {

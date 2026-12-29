@@ -3317,6 +3317,7 @@ fn new_tab_like_last_scene() {
             account: None,
             handle: None,
             renamed: None,
+            worked: None,
         }
         .boxed()
     };
@@ -3341,6 +3342,7 @@ fn new_tab_like_last_scene() {
                 account: None,
                 handle: None,
                 renamed: None,
+                worked: None,
             }
             .boxed(),
         )
