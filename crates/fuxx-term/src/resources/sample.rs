@@ -4,7 +4,7 @@
 use std::collections::{HashMap, HashSet};
 use std::time::Instant;
 
-use super::rusage::{process_clock, read_usage};
+use super::rusage::{Untold, ask_usage, process_clock, read_usage};
 use super::{MacRead, Usage, read_mac};
 use crate::procs::{Proc, descendants, ps_table};
 
@@ -19,6 +19,8 @@ pub struct Sample {
     pub usage: HashMap<u32, Usage>,
     /// Processes of the sample before that are out of fuxx's tree now but still run.
     pub elsewhere: HashSet<u32>,
+    /// Processes in the tree that run but that macOS won't tell the usage of (another user's: `top`, `sudo` and what it runs).
+    pub refused: HashSet<u32>,
     /// The Mac's own counters; none when the kernel didn't say.
     pub mac: Option<MacRead>,
 }
@@ -32,6 +34,7 @@ impl Sample {
             procs,
             usage,
             elsewhere: HashSet::new(),
+            refused: HashSet::new(),
             mac: None,
         }
     }
@@ -55,10 +58,16 @@ pub fn sample(app: u32, service: Option<u32>, known: &HashMap<u32, u64>) -> Opti
         .into_iter()
         .filter(|p| ours.contains(&p.pid))
         .collect();
-    let usage: HashMap<u32, Usage> = procs
-        .iter()
-        .filter_map(|p| Some((p.pid, read_usage(p.pid)?)))
-        .collect();
+    let mut usage = HashMap::new();
+    let mut refused = HashSet::new();
+    for p in &procs {
+        match ask_usage(p.pid) {
+            Ok(u) => drop(usage.insert(p.pid, u)),
+            Err(Untold::Refused) => drop(refused.insert(p.pid)),
+            // The `ps` of `ps_table` itself, for one.
+            Err(Untold::Gone) => {}
+        }
+    }
     let elsewhere = (known.iter())
         .filter(|(pid, _)| !usage.contains_key(pid))
         .filter(|(pid, started)| read_usage(**pid).is_some_and(|u| u.started == **started))
@@ -66,6 +75,7 @@ pub fn sample(app: u32, service: Option<u32>, known: &HashMap<u32, u64>) -> Opti
         .collect();
     Some(Sample {
         elsewhere,
+        refused,
         mac: read_mac(),
         ..Sample::new(Instant::now(), mark, procs, usage)
     })

@@ -51,19 +51,38 @@ pub(super) fn process_clock() -> u64 {
 
 /// Process `pid`'s footprint and CPU time; none when it's gone or not ours to read.
 pub fn read_usage(pid: u32) -> Option<Usage> {
-    let pid = c_int::try_from(pid).ok()?;
+    ask_usage(pid).ok()
+}
+
+/// Why there is no usage of a process.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Untold {
+    Gone,
+    /// It runs, but as another user (root: `top`, `sudo`).
+    Refused,
+}
+
+/// `EPERM` (`<sys/errno.h>`).
+const EPERM: i32 = 1;
+
+/// `read_usage`, with why there is none.
+pub(super) fn ask_usage(pid: u32) -> Result<Usage, Untold> {
+    let pid = c_int::try_from(pid).map_err(|_| Untold::Gone)?;
     let mut info = std::mem::MaybeUninit::<RusageInfoV2>::zeroed();
     // SAFETY: the buffer is a zeroed `rusage_info_v2` (layout checked in the tests); the
     // kernel writes at most that struct for this flavor.
     let failed = unsafe { proc_pid_rusage(pid, RUSAGE_INFO_V2, info.as_mut_ptr().cast()) };
     if failed != 0 {
-        return None;
+        return match std::io::Error::last_os_error().raw_os_error() {
+            Some(EPERM) => Err(Untold::Refused),
+            _ => Err(Untold::Gone),
+        };
     }
     // SAFETY: zeroed, then filled by the kernel: every field is plain data.
     let info = unsafe { info.assume_init() };
     let ticks = info.user_time.saturating_add(info.system_time);
     let children = (info.child_user_time).saturating_add(info.child_system_time);
-    Some(Usage {
+    Ok(Usage {
         footprint: info.phys_footprint,
         cpu_ns: to_nanos(ticks),
         children_ns: to_nanos(children),

@@ -127,6 +127,29 @@ fn one_that_moved_away_takes_nothing_back() {
     assert_eq!(secs(&now, &before), [(1, 0, 5)]);
 }
 
+/// `top` and `sudo` run as root: macOS says nothing of them while they run, then gives their parent all their time at once.
+#[test]
+fn a_refused_one_that_ends_is_no_spike() {
+    let read = |mark: u64, all: &[P], refused: &[u32]| {
+        let mut s = sample(mark, all, &[]);
+        s.refused = refused.iter().copied().collect();
+        s.usage.retain(|pid, _| !s.refused.contains(pid));
+        s
+    };
+    let shell = |own, children| P(1, 0, own, children, 10);
+    let before = read(100, &[shell(3, 5), P(2, 1, 0, 0, 0)], &[2]);
+    let running = read(200, &[shell(3, 6), P(2, 1, 0, 0, 0)], &[2]);
+    assert_eq!(secs(&running, &before), [(1, 0, 1)], "while it runs");
+    let ended = read(300, &[shell(4, 606)], &[]);
+    assert_eq!(
+        secs(&ended, &running),
+        [(1, 1, 0)],
+        "its 600 s aren't this read's"
+    );
+    let later = read(400, &[shell(4, 608)], &[]);
+    assert_eq!(secs(&later, &ended), [(1, 0, 2)], "from then on it counts");
+}
+
 #[test]
 fn a_reused_pid_is_another_process() {
     let before = sample(100, &[P(1, 0, 0, 0, 10), P(2, 1, 9, 0, 50)], &[]);

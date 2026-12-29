@@ -45,6 +45,13 @@ pub(crate) struct Places {
     quiet: Option<HashSet<TabId>>,
 }
 
+impl Places {
+    /// Whether `tab` was folded away; nothing read before: it was.
+    pub fn was_quiet(&self, tab: TabId) -> bool {
+        self.quiet.as_ref().is_none_or(|q| q.contains(&tab))
+    }
+}
+
 /// How a view weighs its rows.
 pub(crate) struct Rule<'a, L: Line> {
     pub weight: &'a dyn Fn(&L::Sum) -> f64,
@@ -58,7 +65,6 @@ impl<L: Line> Groups<L> {
     /// `model`'s workspaces with a row for each of their tabs, in `places` where they are close.
     pub fn new(model: &Model, places: &Places, rule: &Rule<L>, line: impl Fn(TabId) -> L) -> Self {
         let weigh = |l: &L| (rule.weight)(&l.sum());
-        let was = |id: &TabId| places.quiet.as_ref().is_none_or(|q| q.contains(id));
         let mut spaces: Vec<Group<L>> = (model.workspaces().iter())
             .filter_map(|w| {
                 let mut tabs: Vec<L> = counted_tabs(model, w.id).into_iter().map(&line).collect();
@@ -69,7 +75,7 @@ impl<L: Line> Groups<L> {
                 let sum = total(tabs.iter().map(L::sum), L::add);
                 let (quiet, tabs) = tabs
                     .into_iter()
-                    .partition(|l| (rule.quiet_tab)(l, was(&l.id())));
+                    .partition(|l| (rule.quiet_tab)(l, places.was_quiet(l.id())));
                 Some(Group {
                     id: w.id,
                     sum,

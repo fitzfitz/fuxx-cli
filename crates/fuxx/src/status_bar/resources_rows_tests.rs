@@ -246,6 +246,18 @@ fn rows_hold_their_place_until_one_is_clearly_bigger() {
     assert_eq!(spaces(&mac.read().groups.spaces), [one, two]);
 }
 
+/// Idle agents sit around 0.5% of the Mac: on 10 cores, 4% and 6% of one.
+#[test]
+fn idle_rows_dont_swap() {
+    let mut mac = Mac::default();
+    let (one, _) = mac.space(&[&[("claude", 4.0, 420)]]);
+    let (two, b) = mac.space(&[&[("claude", 5.0, 400)]]);
+    for cpu in [5.0, 6.0, 4.0, 6.0, 3.0, 9.0] {
+        mac.runs(b[0], &[("claude", cpu, 400)]);
+        assert_eq!(spaces(&mac.read().groups.spaces), [one, two], "at {cpu}");
+    }
+}
+
 #[test]
 fn quiet_tabs_step_back_but_not_one_that_could_sleep() {
     let mut mac = Mac::default();

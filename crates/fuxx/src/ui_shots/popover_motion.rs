@@ -114,7 +114,20 @@ fn by_keyboard() {
             let focused = cx.read(|cx| ws.read(cx).model.focused_tab());
             assert_eq!(focused, Some(tab), "{n}: cmd-enter goes to the tab");
             assert!(!shown(cx), "{n}: and closes it");
+            // Over a rename box: it ends, and doesn't send the keyboard to the tab behind.
+            cx.update_window(window, |_, window, cx| {
+                ws.update(cx, |ws, cx| ws.start_rename(space, window, cx));
+            })
+            .expect("the window");
+            let _ = frame_fresh(cx, window);
             toggle(cx);
+            cx.run_until_parked();
+            // (Off screen the window is never active, so the box hears of no lost focus here.)
+            let boxed = cx.read(|cx| ws.read(cx).overlay.is_open());
+            assert!(!boxed, "{n}: the box is closed first");
+            assert!(shown(cx) && !tab_has_it(cx), "{n}: opened over a box");
+            let covered = cx.read(|cx| ws.read(cx).overlays(cx).open);
+            assert!(covered, "{n}: a web page would hide for it");
             press(cx, "down down down down");
         },
     );

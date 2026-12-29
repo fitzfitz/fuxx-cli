@@ -374,3 +374,69 @@ fn one_out_of_the_tree_but_running_is_elsewhere() {
     assert_eq!(now.elsewhere, HashSet::from([me]));
     assert!(now.mark > started && now.mac.is_some());
 }
+
+/// `top` is root's: refused.
+#[test]
+fn one_macos_wont_tell_of_is_refused() {
+    let mut top = std::process::Command::new("/usr/bin/top")
+        .args(["-l", "0", "-s", "5"])
+        .stdout(std::process::Stdio::null())
+        .spawn()
+        .expect("top");
+    let end = Instant::now() + Duration::from_secs(20);
+    let now = loop {
+        let now = sample(std::process::id(), None, &HashMap::new()).expect("a sample");
+        if now.refused.contains(&top.id()) || Instant::now() > end {
+            break now;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    };
+    top.kill().expect("ended");
+    top.wait().expect("collected");
+    // (Other tests' `ps` may run just now.)
+    assert!(now.refused.contains(&top.id()));
+    assert!(!now.refused.contains(&std::process::id()));
+    assert!(!now.usage.contains_key(&top.id()));
+}
+
+/// Whatever a read gets wrong, 100% stays the whole Mac, and each owner keeps its share.
+#[test]
+fn no_read_is_more_than_the_mac() {
+    let at = Instant::now();
+    let read = |at: Instant, secs: [u64; 2]| {
+        let mut s = sample_of(vec![proc(100, 1, "fuxx"), proc(200, 100, "zsh")], at);
+        for (pid, secs) in [100, 200].into_iter().zip(secs) {
+            s.usage.get_mut(&pid).expect("its usage").cpu_ns = secs * 1_000_000_000;
+        }
+        s.mac = Some(MacRead {
+            cores: 4,
+            ticks: [0; 4],
+            memory_used: 0,
+            memory_total: 0,
+        });
+        s
+    };
+    let roots = Roots {
+        app: 100,
+        service: None,
+        tabs: vec![(200, 'A')],
+    };
+    let before = read(at, [0, 0]);
+    let cpus = |secs| {
+        let now = read(at + Duration::from_secs(5), secs);
+        let b = breakdown(&now, Some(&before), &roots);
+        let of = |owner| {
+            b.owners
+                .iter()
+                .find(|o| o.owner == owner)
+                .map(|o| o.cost.cpu.round())
+        };
+        (b.total.cpu.round(), of(Owner::Fuxx), of(Owner::Tab('A')))
+    };
+    assert_eq!(
+        cpus([5, 15]),
+        (400.0, Some(100.0), Some(300.0)),
+        "4 cores full"
+    );
+    assert_eq!(cpus([50, 150]), (400.0, Some(100.0), Some(300.0)));
+}

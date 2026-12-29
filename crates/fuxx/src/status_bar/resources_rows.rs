@@ -205,10 +205,11 @@ fn part(b: &Breakdown<TabId>, cost: &Cost) -> f64 {
     f64::from(cost.cpu) / f64::from(b.cores().max(1))
 }
 
-/// How busy `cost` is: its CPU in whole %, and between those with the same its share of fuxx's memory.
+/// How busy `cost` is: its CPU, under 1% all the same (idle ones would swap places at every read), and between those the
+/// larger in memory.
 fn busy(b: &Breakdown<TabId>, cost: &Cost) -> f64 {
     let share = cost.footprint as f64 / (b.total.footprint + 1) as f64;
-    part(b, cost).round() + share
+    part(b, cost).max(1.0) + share * 0.1
 }
 
 /// Whether a tab row still goes somewhere (a tab closed since the last read doesn't).

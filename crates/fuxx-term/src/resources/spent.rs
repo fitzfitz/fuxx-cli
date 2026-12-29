@@ -3,7 +3,11 @@
 //!
 //! An ended process was partly counted while it ran: what it had at the sample before comes off its nearest running
 //! ancestor's children time. A process that is only new to fuxx (it started before the last sample) is a base, and one
-//! that left fuxx's tree but runs on (`Sample::elsewhere`) takes nothing back. Must not: read processes.
+//! that left fuxx's tree but runs on (`Sample::elsewhere`) takes nothing back.
+//!
+//! What macOS won't tell of (`Sample::refused`: `top`, `sudo`) is in no one's numbers while it runs. When it ends, all its time
+//! comes to its parent at once, however long ago it was used: that read's children time is only a base. Must not: read
+//! processes.
 
 use std::collections::HashMap;
 
@@ -72,6 +76,12 @@ pub(super) fn spent(now: &Sample, before: &Sample) -> HashMap<u32, Spent> {
         }
         if let Some(up) = above(pid) {
             all.entry(up).or_default().2 += b.cpu_ns + b.children_ns;
+        }
+    }
+    for pid in &before.refused {
+        let still = now.procs.iter().any(|p| p.pid == *pid);
+        if let Some(up) = above(*pid).filter(|_| !still) {
+            all.entry(up).or_default().1 = 0;
         }
     }
     (all.into_iter())

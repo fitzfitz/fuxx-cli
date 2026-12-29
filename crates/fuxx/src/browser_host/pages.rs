@@ -97,7 +97,7 @@ impl Workspace {
     /// Which of fuxx's overlays are open: the one signal every page's hide rule reads.
     pub(crate) fn overlays(&self, cx: &App) -> Overlays {
         Overlays {
-            open: self.overlay.is_open(),
+            open: self.overlay.is_open() || self.resources.open() || self.ports.open(),
             new_menu: self.sidebar.new_menu,
             suggestions: self
                 .browser_views()

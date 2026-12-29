@@ -9,6 +9,7 @@ use fuxx_term::resources::Owner;
 use fuxx_workspace::model::{Model, TabId};
 
 use super::groups::{Group, Groups, Line, Rule};
+use super::network_bars::stirred;
 use super::network_state::NetworkState;
 use super::popover::Sort;
 
@@ -108,10 +109,14 @@ pub(crate) fn net_tree(net: &NetworkState, model: &Model) -> NetTree {
             hosts: hosts(net, &owner),
         }
     };
+    // Shown, and moved something in the last minute: it stays, or short connections would make it hop.
+    let stays = |tab: &NetTab| !net.places.was_quiet(tab.id) && stirred(net, &Owner::Tab(tab.id));
     let rule = Rule {
         weight: &|line: &NetLine| picked(net.sort, line.traffic) as f64,
-        quiet_tab: &|tab: &NetTab, _| tab.line.quiet(QUIET_TAB),
-        quiet_space: &|space: &Group<NetTab>| space.sum.quiet(QUIET_SPACE),
+        quiet_tab: &|tab: &NetTab, _| tab.line.quiet(QUIET_TAB) && !stays(tab),
+        quiet_space: &|space: &Group<NetTab>| {
+            space.sum.quiet(QUIET_SPACE) && !space.tabs.iter().any(stays)
+        },
     };
     let groups = Groups::new(model, &net.places, &rule, tab);
     let fuxx = NetOwn {

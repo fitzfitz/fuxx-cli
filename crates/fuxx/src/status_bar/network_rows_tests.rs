@@ -203,6 +203,36 @@ fn quiet_workspaces_step_back() {
     );
 }
 
+/// A little traffic on connections that open and close between reads: once shown, a tab stays for a minute after it moved
+/// anything, and its workspace with it.
+#[test]
+fn a_little_now_and_then_doesnt_hop() {
+    let mut net = Net::new(&[2, 1, 1]);
+    let busy = (Some(0), 1, PLAIN, 5 * MB, 0);
+    let place = |net: &mut Net| {
+        let groups = net.tree().groups;
+        net.state.places = groups.places();
+        let shown: Vec<_> = groups.spaces.iter().flat_map(|s| ids(&s.tabs)).collect();
+        [1, 2, 3].map(|i| shown.contains(&net.tabs[i]))
+    };
+    net.read(&[busy]);
+    assert_eq!(place(&mut net), [false; 3]);
+    let a_little =
+        |port: u16| [1, 2, 3].map(|i: usize| (Some(i), port * 10 + i as u16, PLAIN, 9 * KB, 0));
+    for port in 1..4 {
+        let [a, b, c] = a_little(port);
+        net.read(&[busy, a, b, c]);
+        assert_eq!(place(&mut net), [true; 3], "connected");
+        net.read(&[busy]);
+        assert_eq!(place(&mut net), [true; 3], "just now");
+    }
+    for _ in 0..12 {
+        net.read(&[busy]);
+        place(&mut net);
+    }
+    assert_eq!(place(&mut net), [false; 3], "a minute later");
+}
+
 /// Whatever is closed, folded or quiet, the rows are the gauges' totals.
 #[test]
 fn the_rows_add_up_to_the_gauges() {

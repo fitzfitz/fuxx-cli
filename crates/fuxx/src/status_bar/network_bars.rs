@@ -106,6 +106,15 @@ fn rates(
         .collect()
 }
 
+/// Whether `of` moved anything in a row's bars' time.
+pub(crate) fn stirred(net: &NetworkState, of: &Owner<TabId>) -> bool {
+    let reads = net.ledger.reads();
+    let lately = reads.iter().rev().take(ROW_READS);
+    lately
+        .filter_map(|r| r.moved.get(of))
+        .any(|t| t.sent + t.received > 0)
+}
+
 fn moved(read: &Read<TabId>, of: &[Owner<TabId>]) -> Traffic {
     let mine = of.iter().filter_map(|o| read.moved.get(o));
     mine.fold(Traffic::default(), |all, one| all.plus(*one))

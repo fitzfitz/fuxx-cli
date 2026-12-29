@@ -24,9 +24,18 @@ pub fn breakdown<T: Clone + Eq + Hash>(
     let wall = before.map_or(0.0, |b| {
         now.at.saturating_duration_since(b.at).as_secs_f64()
     });
-    // CPU time as % of one core over the time between the samples.
-    let percent = |ns: u64| match wall > 0.0 {
-        true => (ns as f64 / 1e9 / wall * 100.0) as f32,
+    // The time counted: that between the samples, but never so little that it comes to more than all cores (a read can
+    // still be wrong about a process that ended while it was made).
+    let all: f64 = used.values().map(|s| (s.own + s.ended) as f64 / 1e9).sum();
+    let cores = now.mac.map_or(f64::INFINITY, |m| f64::from(m.cores.max(1)));
+    let over = if wall > 0.0 {
+        wall.max(all / cores)
+    } else {
+        0.0
+    };
+    // CPU time as % of one core over it.
+    let percent = |ns: u64| match over > 0.0 {
+        true => (ns as f64 / 1e9 / over * 100.0) as f32,
         false => 0.0,
     };
     let by_pid: HashMap<u32, &Proc> = now.procs.iter().map(|p| (p.pid, p)).collect();

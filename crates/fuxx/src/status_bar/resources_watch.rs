@@ -51,6 +51,7 @@ impl Workspace {
         let open = !self.resources.open();
         self.close_popovers(window, cx);
         if open {
+            self.close_overlay();
             self.resources.set_open(true);
             self.popover_opens(window, cx);
         }
@@ -71,13 +72,13 @@ impl Workspace {
             let ranked = busiest(b, &self.model);
             self.resources.shades.read(&ranked);
         }
-        if let Some(tree) = self.resources_tree() {
-            self.resources.ranks = tree.ranks();
+        if self.resources.open() {
+            if let Some(tree) = self.resources_tree() {
+                self.resources.ranks = tree.ranks();
+            }
+            let net = net_tree(&self.resources.network, &self.model);
+            self.resources.network.places = net.groups.places();
         }
-        let places = net_tree(&self.resources.network, &self.model)
-            .groups
-            .places();
-        self.resources.network.places = places;
         self.settle_cursor();
     }
 

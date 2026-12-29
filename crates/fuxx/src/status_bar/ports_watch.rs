@@ -28,6 +28,7 @@ impl Workspace {
         let open = !self.ports.open();
         self.close_popovers(window, cx);
         if open {
+            self.close_overlay();
             self.ports.set_open(true);
             self.popover_opens(window, cx);
         }
