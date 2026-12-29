@@ -73,28 +73,41 @@ pub struct Sources<'a> {
     pub history: &'a [(String, String)],
     /// The workspace is on this Mac: its files can be searched.
     pub files: bool,
+    pub order: Order,
+}
+
+/// Whose headings come in what order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Order {
+    /// The + menu: an address or the web search first.
+    Menu,
+    /// The New Tab page: only an address comes first, the web search near the end, so `co` and Enter is codex.
+    Page,
 }
 
 /// The rows for `query` (not blank), under their headings, in this order: Open URL (the address,
-/// or a web search for the words), Agents, New, Tabs (at most 5), History (at most 5), Files.
+/// or a web search for the words), Agents, New, Tabs (at most 5), History (at most 5), Files. On the page a web search
+/// comes after History instead (`Order`).
 pub fn results(query: &str, s: &Sources) -> Vec<Line> {
     let q = query.trim();
-    let mut lines = Vec::new();
-    let mut section = |heading: &'static str, rows: Vec<Row>| {
-        if !rows.is_empty() {
-            lines.push(Line::Heading(heading));
-            lines.extend(rows.into_iter().map(Line::Row));
-        }
-    };
+    let mut sections: Vec<(&'static str, Vec<Row>)> = Vec::new();
+    let mut section = |heading, rows| sections.push((heading, rows));
+    let address = history::looks_like_address(q);
     let url = history::enter_target(q).ok().map(|url| {
-        let label = if history::looks_like_address(q) {
+        let label = if address {
             format!("Open {q}")
         } else {
             history::search_label(q)
         };
         plain(Item::Url(url), Icon::Globe, label)
     });
-    section("Open URL", url.into_iter().collect());
+    let url: Vec<Row> = url.into_iter().collect();
+    // On the page only an address is first: a web search for `co` would take Enter from codex.
+    let (first, web) = match s.order {
+        Order::Page if !address => (Vec::new(), url),
+        _ => (url, Vec::new()),
+    };
+    section("Open URL", first);
     let agents = best(q, s.agents, |a| &a.name, usize::MAX)
         .into_iter()
         .flat_map(|(a, positions)| {
@@ -154,6 +167,7 @@ pub fn results(query: &str, s: &Sources) -> Vec<Line> {
         })
         .collect();
     section("History", history);
+    section("Web", web);
     let files = s.files.then(|| {
         plain(
             Item::Files,
@@ -162,7 +176,12 @@ pub fn results(query: &str, s: &Sources) -> Vec<Line> {
         )
     });
     section("Files", files.into_iter().collect());
-    lines
+    let filled = sections.into_iter().filter(|(_, rows)| !rows.is_empty());
+    filled
+        .flat_map(|(heading, rows)| {
+            std::iter::once(Line::Heading(heading)).chain(rows.into_iter().map(Line::Row))
+        })
+        .collect()
 }
 
 /// A row with no matched letters and no meta.

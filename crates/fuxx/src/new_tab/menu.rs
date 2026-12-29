@@ -16,10 +16,9 @@ use gpui::{
 
 use super::agents::{agent_logo, preset_commands};
 use super::choosing::Choosing;
-#[cfg(feature = "ui-shots")]
-use super::model::MenuModel;
-use super::model::{AgentRow, Choice, Lit, NewKind, NewTabPlan};
-use super::results::{Line, Row, RowIcon, TabEntry};
+use super::model::{AgentRow, Choice, Lit, MenuModel, NewKind, NewTabPlan};
+use super::results::{Line, Order, Row, TabEntry};
+use super::rows::{self, RowLook};
 use crate::agent_detect::Found;
 use crate::workspace::Workspace;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
@@ -45,9 +44,18 @@ const BUTTON: f32 = 28.0;
 const BUTTON_ICON: f32 = 14.0;
 const AGENT_ROW: f32 = 28.0;
 const LOGO: f32 = 16.0;
-const RESULT_ROW: f32 = 26.0;
-const RESULT_ICON: f32 = 14.0;
-const HEADING: f32 = 22.0;
+/// Its typed results' rows.
+const RESULTS: RowLook = RowLook {
+    row: 26.0,
+    heading: 22.0,
+    icon: 14.0,
+    gap: 8.0,
+    pad: 8.0,
+    radius: 5.0,
+    text: text::MENU,
+    meta: text::MENU_META,
+    meta_max: 120.0,
+};
 /// At most this many agent rows show; more scroll.
 pub const MAX_AGENT_ROWS: usize = 8;
 /// Its tooltip.
@@ -116,7 +124,14 @@ impl NewTabMenu {
             }
         });
         Self {
-            choosing: Choosing::new(input, agents, commands, plan, tabs, files),
+            choosing: Choosing::new(
+                input,
+                MenuModel::new(agents, plan),
+                Order::Menu,
+                commands,
+                tabs,
+                files,
+            ),
             icons: ScrollHandle::new(),
             agent_scroll: ScrollHandle::new(),
             results_scroll: ScrollHandle::new(),
@@ -353,16 +368,7 @@ impl NewTabMenu {
     /// The typed results under their headings, or one line when nothing matches.
     fn results_list(&self, ui: &UiColors, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         if self.choosing.model.lines.is_empty() {
-            return div()
-                .px(px(8.0))
-                .py(px(4.0))
-                .text_size(px(text::MENU))
-                .text_color(hsla(ui.text_dim))
-                .child(format!(
-                    "No matches for \u{2018}{}\u{2019}",
-                    self.choosing.model.query.trim()
-                ))
-                .into_any_element();
+            return rows::no_matches(&self.choosing.model.query, &RESULTS, ui).into_any_element();
         }
         let lines: Vec<AnyElement> = self
             .choosing
@@ -371,16 +377,7 @@ impl NewTabMenu {
             .iter()
             .enumerate()
             .map(|(at, line)| match line {
-                Line::Heading(h) => div()
-                    .flex_none()
-                    .flex()
-                    .items_center()
-                    .h(px(HEADING))
-                    .px(px(8.0))
-                    .text_size(px(text::MENU_META))
-                    .text_color(hsla(ui.text_dim))
-                    .child(*h)
-                    .into_any_element(),
+                Line::Heading(h) => rows::heading(h, &RESULTS, ui).into_any_element(),
                 Line::Row(row) => self.result_row(at, row, ui, cx),
             })
             .collect();
@@ -406,49 +403,8 @@ impl NewTabMenu {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let lit = row.enabled && self.choosing.model.lit == Some(Lit::Line(at));
-        let icon = match row.icon {
-            RowIcon::Icon(icon) => {
-                fuxx_ui::icons::icon(icon, px(RESULT_ICON), hsla(ui.text_dim)).into_any_element()
-            }
-            RowIcon::Agent(p) => match self.choosing.model.agents.iter().find(|a| a.preset == p) {
-                Some(a) => agent_logo(a, RESULT_ICON, cx),
-                None => div().size(px(RESULT_ICON)).into_any_element(),
-            },
-            RowIcon::Tab(icon) => crate::tab_bar::tile(icon, ui, cx).into_any_element(),
-        };
-        let ink = if row.enabled { ui.text } else { ui.text_faint };
-        div()
+        rows::row(row, lit, &self.choosing.model.agents, &RESULTS, ui, cx)
             .id(("new-tab-menu-row", at))
-            .flex_none()
-            .flex()
-            .items_center()
-            .gap(px(8.0))
-            .h(px(RESULT_ROW))
-            .px(px(8.0))
-            .rounded(px(5.0))
-            .text_size(px(text::MENU))
-            .when(lit, |r| r.bg(hsla(ui.panel_hover)))
-            .child(icon)
-            .child(
-                div()
-                    .flex_1()
-                    .min_w(px(0.0))
-                    .truncate()
-                    .text_color(hsla(ink))
-                    .child(fuxx_ui::components::pick_rows::highlighted(
-                        &row.label,
-                        &row.positions,
-                    )),
-            )
-            .children(row.meta.clone().map(|meta| {
-                div()
-                    .flex_none()
-                    .max_w(px(120.0))
-                    .truncate()
-                    .text_size(px(text::MENU_META))
-                    .text_color(hsla(ui.text_faint))
-                    .child(meta)
-            }))
             .when(row.enabled, |r| {
                 r.cursor_pointer()
                     .on_mouse_move(cx.listener(move |this, _: &MouseMoveEvent, _, cx| {

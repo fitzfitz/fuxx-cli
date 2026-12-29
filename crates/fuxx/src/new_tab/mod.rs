@@ -7,6 +7,7 @@ mod model;
 mod open;
 pub(crate) mod page;
 mod results;
+mod rows;
 
 pub(crate) use agents::MenuAgents;
 pub(crate) use menu::{IconNext, IconPrev, OpenNewTabMenu, SelectNext, SelectPrev};
@@ -16,6 +17,6 @@ pub(crate) use open::PresetTab;
 #[cfg(feature = "ui-shots")]
 pub(crate) use menu::NewTabMenu;
 #[cfg(feature = "ui-shots")]
-pub(crate) use model::{Lit, MenuModel, NOT_INSTALLED, NewKind};
+pub(crate) use model::{Lit, MenuModel, NOT_INSTALLED, NewKind, NewTabPlan};
 #[cfg(feature = "ui-shots")]
 pub(crate) use results::{Item, Line};

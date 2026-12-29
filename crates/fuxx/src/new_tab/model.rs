@@ -116,6 +116,8 @@ impl AgentRow {
 pub enum Lit {
     Icon(NewKind),
     Agent(usize),
+    /// Something you did last, by its place in the row.
+    Last(usize),
     Line(usize),
 }
 
@@ -145,6 +147,10 @@ pub struct MenuModel {
     pub lit: Option<Lit>,
     /// The icon row's button ↑↓ come back to.
     icon_last: NewKind,
+    /// The New Tab page's: ⌘T's agent not being installed lights Terminal, where the menu lights nothing.
+    page: bool,
+    /// What is lit with nothing typed.
+    home: Option<Lit>,
 }
 
 impl MenuModel {
@@ -157,12 +163,29 @@ impl MenuModel {
             lines: Vec::new(),
             lit: None,
             icon_last: NewKind::Terminal,
+            page: false,
+            home: None,
         };
         m.like = m.like_for(plan);
+        m.home = m.like.clone();
         m.lit = m.like.clone();
         if let Some(Lit::Icon(k)) = m.lit {
             m.icon_last = k;
         }
+        m
+    }
+
+    /// The New Tab page's.
+    pub fn on_page(agents: Vec<AgentRow>, plan: &NewTabPlan) -> Self {
+        let mut m = Self::new(agents, plan);
+        // Its agent has a row, so it isn't installed: a terminal. With no row, nothing is lit and Enter still makes it.
+        if let (None, NewTabPlan::Agent { provider, .. }) = (&m.like, plan)
+            && m.agents.iter().any(|a| a.provider == Some(*provider))
+        {
+            m.lit = Some(Lit::Icon(NewKind::Terminal));
+        }
+        m.page = true;
+        m.home = m.lit.clone();
         m
     }
 
@@ -184,10 +207,11 @@ impl MenuModel {
     }
 
     /// Whether `lit` can be lit and chosen.
-    fn can_light(&self, lit: &Lit) -> bool {
+    pub fn can_light(&self, lit: &Lit) -> bool {
         match lit {
             Lit::Icon(_) => self.query.is_empty(),
             Lit::Agent(p) => self.query.is_empty() && self.agent(*p).is_some_and(AgentRow::enabled),
+            Lit::Last(_) => false,
             Lit::Line(i) => matches!(self.lines.get(*i), Some(Line::Row(r)) if r.enabled),
         }
     }
@@ -205,10 +229,11 @@ impl MenuModel {
             && !self.agent(*p).is_some_and(AgentRow::enabled)
         {
             self.like = None;
+            self.home = self.page.then_some(Lit::Icon(NewKind::Terminal));
         }
         if self.lit.as_ref().is_some_and(|l| !self.can_light(l)) {
             self.lit = if self.query.is_empty() {
-                self.like.clone()
+                self.home.clone()
             } else {
                 self.first_row()
             };
@@ -225,10 +250,29 @@ impl MenuModel {
         };
         self.lines = lines;
         self.lit = if self.query.is_empty() {
-            self.like.clone()
+            self.home.clone()
         } else {
             self.first_row()
         };
+    }
+
+    /// Its lines again for the same query (the history came, or a tab closed): what was chosen stays chosen, wherever it
+    /// is now; gone, the first.
+    pub fn set_late_results(&mut self, lines: Vec<Line>) {
+        let item = |lines: &[Line], at: usize| match lines.get(at) {
+            Some(Line::Row(row)) => Some(row.item.clone()),
+            _ => None,
+        };
+        let was = match self.lit {
+            Some(Lit::Line(at)) => item(&self.lines, at),
+            _ => None,
+        };
+        self.lines = lines;
+        let at = was.and_then(|was| {
+            (0..self.lines.len()).find(|&at| item(&self.lines, at).as_ref() == Some(&was))
+        });
+        let same = at.map(Lit::Line).filter(|lit| self.can_light(lit));
+        self.lit = same.or_else(|| self.first_row());
     }
 
     fn first_row(&self) -> Option<Lit> {
@@ -323,7 +367,7 @@ impl MenuModel {
                     .agent(*p)
                     .filter(|a| a.enabled())
                     .map(|_| Choice::Agent(*p)),
-                Lit::Line(_) => None,
+                Lit::Last(_) | Lit::Line(_) => None,
             };
         }
         let Some(Lit::Line(i)) = self.lit else {

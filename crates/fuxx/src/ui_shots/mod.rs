@@ -98,6 +98,7 @@ mod menus;
 mod naming;
 mod native_agents;
 mod network;
+mod new_tab_page;
 mod new_worktree;
 mod notes;
 mod overlay_falls;

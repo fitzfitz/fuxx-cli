@@ -1,23 +1,27 @@
 //! The New Tab page (chore 2026-12-29): what ⌘T opens, a search box over every kind of tab, the one ⌘T makes already
 //! chosen. Must not: open a tab itself (`open.rs`), or be the + menu (`menu.rs`: they share `Choosing`).
 
+mod draw;
+pub mod layout;
 pub mod place;
 mod shell;
 pub mod tab_item;
+pub mod words;
 
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
-use fuxx_ui::components::overlay_panel;
 use fuxx_ui::theme::{ActiveTheme, hsla};
 use gpui::{
-    AnyElement, App, Context, EventEmitter, FocusHandle, Focusable, Render, Subscription, Window,
-    div, prelude::*, px,
+    App, Context, EventEmitter, FocusHandle, Focusable, MouseButton, Render, ScrollHandle,
+    Subscription, Window, container_query, div, prelude::*,
 };
 
 use super::choosing::Choosing;
-use super::menu::{IconNext, IconPrev, PLACEHOLDER, SelectNext, SelectPrev};
-use super::model::{AgentRow, Choice, Lit, MenuModel, NewKind};
-use super::results::{Line, TabEntry};
+use super::menu::{IconNext, IconPrev, SelectNext, SelectPrev};
+use super::model::{AgentRow, Choice, Lit, MenuModel};
+use super::results::{Order, TabEntry};
 use crate::agent_detect::Found;
+use draw::Glide;
+use layout::{PageLayout, Step, step};
 use tab_item::Origin;
 
 pub enum NewTabPageEvent {
@@ -32,6 +36,10 @@ pub enum NewTabPageEvent {
 pub struct NewTabPage {
     choosing: Choosing,
     origin: Origin,
+    /// Where everything was last drawn: the arrow keys go by it.
+    shown: PageLayout,
+    glide: Glide,
+    results_scroll: ScrollHandle,
     _subscriptions: [Subscription; 3],
 }
 
@@ -52,7 +60,11 @@ impl NewTabPage {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let input = cx.new(|cx| NameInput::new(String::new(), window, cx));
+        let input = cx.new(|cx| {
+            let mut input = NameInput::new(String::new(), window, cx);
+            input.bare();
+            input
+        });
         let events = cx.subscribe_in(&input, window, |this, input, event, window, cx| {
             match event {
                 NameInputEvent::Confirm(_) => this.confirm(cx),
@@ -69,14 +81,25 @@ impl NewTabPage {
         });
         let changes = cx.observe(&input, |this, _, cx| {
             if this.choosing.query_changed(cx) {
+                this.results_scroll.scroll_to_item(0);
                 cx.notify();
             }
         });
         let focus = input.focus_handle(cx);
         let looked = cx.on_focus(&focus, window, |_, _, cx| cx.emit(NewTabPageEvent::Looked));
         Self {
-            choosing: Choosing::new(input, agents, commands, &origin.plan, tabs, origin.local),
+            choosing: Choosing::new(
+                input,
+                MenuModel::on_page(agents, &origin.plan),
+                Order::Page,
+                commands,
+                tabs,
+                origin.local,
+            ),
             origin,
+            shown: PageLayout::default(),
+            glide: Glide::default(),
+            results_scroll: ScrollHandle::new(),
             _subscriptions: [events, changes, looked],
         }
     }
@@ -92,7 +115,7 @@ impl NewTabPage {
     pub fn retarget(&mut self, origin: Origin, cx: &mut Context<Self>) {
         self.clear(cx);
         let agents = std::mem::take(&mut self.choosing.model.agents);
-        self.choosing.model = MenuModel::new(agents, &origin.plan);
+        self.choosing.model = MenuModel::on_page(agents, &origin.plan);
         self.origin = origin;
         cx.notify();
     }
@@ -127,64 +150,70 @@ impl NewTabPage {
         }
     }
 
-    fn step(&mut self, delta: i32, cx: &mut Context<Self>) {
-        self.choosing.model.step(delta);
-        cx.notify();
-    }
-
-    fn side(&mut self, delta: i32, cx: &mut Context<Self>) {
-        if self.choosing.model.side(delta) {
-            cx.notify();
+    /// An arrow key: with nothing typed over the page, typed over the results' rows (↑↓; ←→ are the caret's).
+    fn go(&mut self, way: Step, cx: &mut Context<Self>) {
+        let model = &mut self.choosing.model;
+        if model.query.is_empty() {
+            let next = step(
+                &self.shown.spots,
+                model.lit.as_ref(),
+                |l| model.can_light(l),
+                way,
+            );
+            if !next.is_some_and(|lit| model.hover(lit)) {
+                return;
+            }
+        } else {
+            model.step(if way == Step::Up { -1 } else { 1 });
+            if let Some(Lit::Line(at)) = model.lit {
+                self.results_scroll.scroll_to_item(at);
+            }
         }
+        cx.notify();
     }
 }
 
 impl Render for NewTabPage {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let ui = cx.theme().ui();
-        let model = &self.choosing.model;
-        let ink = |lit: Lit| {
-            let lit = model.lit == Some(lit);
-            hsla(if lit { ui.text } else { ui.text_dim })
-        };
-        let rows: Vec<AnyElement> = if model.query.is_empty() {
-            let kinds = NewKind::ALL.map(|k| (k.name().to_string(), Lit::Icon(k)));
-            let agents = model.agents.iter();
-            let agents = agents.map(|a| (a.name.clone(), Lit::Agent(a.preset)));
-            let all = kinds.into_iter().chain(agents);
-            all.map(|(name, lit)| div().text_color(ink(lit)).child(name).into_any_element())
-                .collect()
-        } else {
-            let lines = model.lines.iter().enumerate();
-            lines
-                .map(|(at, line)| match line {
-                    Line::Heading(h) => div().child(*h).into_any_element(),
-                    Line::Row(r) => div()
-                        .text_color(ink(Lit::Line(at)))
-                        .child(r.label.clone())
-                        .into_any_element(),
-                })
-                .collect()
-        };
-        let empty = self.choosing.input.read(cx).text().is_empty();
+        let blank = self.choosing.model.query.is_empty();
+        let page = cx.entity();
         div()
             .size_full()
-            .p(px(20.0))
-            .key_context(if model.query.is_empty() {
+            .overflow_hidden()
+            .bg(hsla(cx.theme().ui().card))
+            .key_context(if blank {
                 "NewTabPage icons"
             } else {
                 "NewTabPage"
             })
-            .on_action(cx.listener(|this, _: &SelectPrev, _, cx| this.step(-1, cx)))
-            .on_action(cx.listener(|this, _: &SelectNext, _, cx| this.step(1, cx)))
-            .on_action(cx.listener(|this, _: &IconPrev, _, cx| this.side(-1, cx)))
-            .on_action(cx.listener(|this, _: &IconNext, _, cx| this.side(1, cx)))
-            .child(overlay_panel::filter_box(
-                &ui,
-                &self.choosing.input,
-                empty,
-                PLACEHOLDER,
-            ))
-            .children(rows)
+            .on_action(cx.listener(|this, _: &SelectPrev, _, cx| this.go(Step::Up, cx)))
+            .on_action(cx.listener(|this, _: &SelectNext, _, cx| this.go(Step::Down, cx)))
+            .on_action(cx.listener(|this, _: &IconPrev, _, cx| this.go(Step::Left, cx)))
+            .on_action(cx.listener(|this, _: &IconNext, _, cx| this.go(Step::Right, cx)))
+            // A press beside everything: the box has the keyboard again.
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, _, window, cx| {
+                    let focus = this.choosing.input.focus_handle(cx);
+                    focus.focus(window, cx);
+                }),
+            )
+            // Its pane's size, never the window's, and known before anything is drawn.
+            .child(container_query(move |pane, _, cx| {
+                let (width, height) = (f32::from(pane.width), f32::from(pane.height));
+                page.update(cx, |page, cx| page.draw(width, height, cx))
+            }))
+    }
+}
+
+/// The UI screenshots' look inside.
+#[cfg(feature = "ui-shots")]
+impl NewTabPage {
+    pub fn model(&self) -> &MenuModel {
+        &self.choosing.model
+    }
+
+    pub fn shown(&self) -> &PageLayout {
+        &self.shown
     }
 }

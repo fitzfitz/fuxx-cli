@@ -2832,7 +2832,7 @@ fn tabs_minimal_scenes() {
 
 /// A workspace for the + menu's scenes: api's terminal (the built-in presets, the app's keys).
 /// `more`: whatever else the scene sets up.
-fn new_tab_menu_build(
+pub(super) fn new_tab_menu_build(
     theme: fuxx_ui::theme::Theme,
     keep: Slot,
     more: impl FnOnce(&mut Workspace, &mut Window, &mut Context<Workspace>) + 'static,

@@ -225,3 +225,80 @@ fn found_answers_grey_out_rows_and_move_the_light_off_them() {
     m.set_found(&[Found::Yes]);
     assert_eq!(m.agents[1].found, Found::No);
 }
+
+/// Claude is what ⌘T makes.
+fn like_claude() -> NewTabPlan {
+    plan_like(Some(agent("claude").as_ref()), true)
+}
+
+#[test]
+fn late_answers_leave_the_light() {
+    let mut m = MenuModel::on_page(four(), &like_claude());
+    m.hover(Lit::Icon(NewKind::Browser));
+    m.set_found(&[Found::Yes; 4]);
+    assert_eq!(m.lit, Some(Lit::Icon(NewKind::Browser)));
+    // The one chosen isn't installed after all: ⌘T's.
+    m.hover(Lit::Agent(1));
+    m.set_found(&[Found::Yes, Found::No, Found::Yes, Found::Yes]);
+    assert_eq!(m.lit, m.like);
+    assert!(m.like.is_some());
+    // Typed, the history arrives after you went down: the same thing stays chosen, wherever it is now.
+    let line = |item: Item| {
+        Line::Row(crate::new_tab::results::Row {
+            item,
+            icon: crate::new_tab::results::RowIcon::Icon(Icon::Globe),
+            label: "a".into(),
+            positions: Vec::new(),
+            meta: None,
+            enabled: true,
+        })
+    };
+    let (terminal, files) = (Item::New(NewKind::Terminal), Item::Files);
+    m.set_results("a", vec![line(terminal.clone()), line(files.clone())]);
+    m.step(1);
+    assert_eq!(m.lit, Some(Lit::Line(1)));
+    let url = Item::Url("https://a.dev".into());
+    let more = vec![line(terminal.clone()), line(url), line(files)];
+    m.set_late_results(more);
+    assert_eq!(m.lit, Some(Lit::Line(2)));
+    m.set_late_results(vec![line(terminal)]);
+    assert_eq!(m.lit, Some(Lit::Line(0)), "gone: the first");
+}
+
+#[test]
+fn a_missing_agent_lights_terminal() {
+    let missing = || {
+        let mut agents = four();
+        agents[0].found = Found::No;
+        agents
+    };
+    let m = MenuModel::on_page(missing(), &like_claude());
+    let terminal = Some(Lit::Icon(NewKind::Terminal));
+    assert_eq!(
+        (m.lit.clone(), m.chosen()),
+        (terminal.clone(), Some(Choice::New(NewKind::Terminal)))
+    );
+    // Told while the page is open, too, and after typing and clearing.
+    let mut m = MenuModel::on_page(four(), &like_claude());
+    m.set_found(&[Found::No, Found::Yes, Found::Yes, Found::Yes]);
+    assert_eq!(m.lit, terminal);
+    m.set_results("x", Vec::new());
+    m.set_results("", Vec::new());
+    assert_eq!(m.lit, terminal);
+    // The + menu as it was: nothing lit.
+    assert_eq!(MenuModel::new(missing(), &like_claude()).lit, None);
+}
+
+#[test]
+fn an_agent_without_a_preset_still_opens() {
+    let m = MenuModel::on_page(Vec::new(), &like_claude());
+    assert_eq!((m.lit.clone(), m.chosen()), (None, Some(Choice::Like)));
+}
+
+#[test]
+fn blanks_are_not_a_query() {
+    let mut m = MenuModel::on_page(four(), &like_claude());
+    m.set_results("   ", Vec::new());
+    assert_eq!(m.query, "");
+    assert_eq!(m.chosen(), Some(Choice::Like));
+}
