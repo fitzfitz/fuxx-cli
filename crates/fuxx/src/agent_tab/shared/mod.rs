@@ -148,6 +148,15 @@ impl AgentTab {
         ) || self.held_for_update(cx)
     }
 
+    /// Something is to go to the agent: an ended or failed one starts again on its conversation first. True: it waits.
+    pub(super) fn waits_to_go(&mut self, cx: &mut Context<Self>) -> bool {
+        if !self.holds(cx) && self.process.is_none() && !self.no_process {
+            let resume = self.conversation_id();
+            self.spawn_process(resume, cx);
+        }
+        self.holds(cx)
+    }
+
     /// `event` came: true when it ends the wait for the fresh session a `/new` asked for (`ends_fresh_wait`; what
     /// waited for it goes).
     pub(super) fn fresh_arrived(&mut self, event: &Event) -> bool {
@@ -202,7 +211,10 @@ impl AgentTab {
     fn request(&mut self, which: Shared, action: Action, cx: &mut Context<Self>) {
         self.open(cx);
         self.apply_held(cx);
-        let held = !self.queued.is_empty() || self.holds(cx) || self.wake_first(cx);
+        let held = !self.queued.is_empty()
+            || self.holds(cx)
+            || self.wake_first(cx)
+            || self.waits_to_go(cx);
         if held {
             self.queued.push((
                 format!("/{}", which.name()),
@@ -210,11 +222,6 @@ impl AgentTab {
                 HeldTo::Shared(which),
             ));
         } else {
-            // An ended or failed agent starts again on its conversation first, as for a message.
-            if self.process.is_none() && !self.no_process {
-                let resume = self.conversation_id();
-                self.spawn_process(resume, cx);
-            }
             if action == Action::NewConversation {
                 self.fresh = FreshWait::Session;
             }

@@ -2842,6 +2842,14 @@ impl AgentTab {
         self.settle_chat(cx);
     }
 
+    /// It couldn't start. What waited for this run goes back into the box: you send it again; a call that did fails with
+    /// it, told once (a second word would end the next call).
+    fn failed(&mut self, why: String, cx: &mut Context<Self>) {
+        cx.emit(AgentTabEvent::Failed(why));
+        self.queued.retain(|(_, _, to)| *to != shared::HeldTo::Call);
+        self.unqueue(cx);
+    }
+
     /// Messages held for the process go back into the box (and their attachments onto the
     /// next message), so none is sent later behind your back; you send them again yourself.
     fn unqueue(&mut self, cx: &mut Context<Self>) {
@@ -3083,6 +3091,7 @@ impl AgentTab {
         };
         self.end = ProcessEnd::default();
         self.exited = false;
+        self.chat_may_come();
         // A guess from the last process is about what it said: gone with it.
         self.suggestion = None;
         let Some(provider) = self.provider else {
@@ -3408,7 +3417,7 @@ impl AgentTab {
                     .and_then(|p| p.spawn_failure(&message, &self.start))
                     .unwrap_or_else(|| format!("Couldn't start {label}: {message}"));
                 self.conversation.failed_to_start(&why);
-                cx.emit(AgentTabEvent::Failed(why));
+                self.failed(why, cx);
                 self.after_change(true, cx);
                 self.settle_chat(cx);
             }
@@ -3468,9 +3477,7 @@ impl AgentTab {
             let label = self.label().to_string();
             let why = format!("Couldn't start {label}: {last_words}");
             self.conversation.failed_to_start(&why);
-            cx.emit(AgentTabEvent::Failed(why));
-            // What waited for this run goes back into the box: you send it again.
-            self.unqueue(cx);
+            self.failed(why, cx);
         } else if failed_resume {
             let sends = std::mem::take(&mut self.run.sends);
             // The "restored" notice said there was a conversation; there isn't.
@@ -4115,17 +4122,13 @@ impl AgentTab {
         to: shared::HeldTo,
         cx: &mut Context<Self>,
     ) {
-        if self.holds(cx) {
+        if self.waits_to_go(cx) {
             // Held, shown as waiting under the conversation, until the process is there (or,
             // with a restart waiting for the turn, until it is done: it would lose what was
             // written to the process before it). A live change holds nothing back (R5).
             self.queued.push((text, attachments, to));
             cx.notify();
             return;
-        }
-        if self.process.is_none() && !self.no_process {
-            let resume = self.conversation_id();
-            self.spawn_process(resume, cx);
         }
         self.flush_queued();
         self.say(text, attachments);

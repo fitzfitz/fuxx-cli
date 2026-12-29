@@ -4,6 +4,7 @@
 
 use gpui::Context;
 
+use super::shared::HeldTo;
 use super::{AgentTab, AgentTabEvent};
 use fuxx_agent::agent_conversation::Item;
 
@@ -54,7 +55,12 @@ impl AgentTab {
                     .map_or(0, |ix| ix + 1),
             ),
         };
-        if let Some(cut) = cut {
+        if let Some(mut cut) = cut {
+            // The same error, said as the session failed to open: the message had waited for that.
+            let needs = |i: &Item| matches!(i, Item::Error(e) if self.login_needed(e));
+            while cut > self.run.first_item && needs(&items[cut - 1]) {
+                cut -= 1;
+            }
             self.conversation.keep_first(cut);
         }
         let resume = if self.run.started {
@@ -64,7 +70,10 @@ impl AgentTab {
         };
         self.spawn_process(resume, cx);
         if let Some((text, attachments)) = resend {
-            self.say(text, attachments);
+            match self.chat_due() {
+                true => (self.queued).insert(0, (text, attachments, HeldTo::Main)),
+                false => self.say(text, attachments),
+            }
         }
         self.after_change(true, cx);
         true

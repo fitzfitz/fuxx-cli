@@ -1,7 +1,7 @@
 # A restored agent tab starts when you open it
 
 **Status:** approved 2026-12-30 ("setuju, commit lalu langsung kerjain sebagai chore"). Changes one line of [the idle tabs' design](2026-12-07-idle-agent-tabs-design.md) ("What a restored
-tab does: unchanged, it starts"). Built as a chore.
+tab does: unchanged, it starts"). Built as a chore; what changed on the way is under "As built".
 
 ## Why
 
@@ -69,6 +69,17 @@ asks first.
 - Tests first: which tabs start for a layout, the 0.3 s, a call, `read_tab`, the saved folders in `place`, Clean up… with an unknown tab. The
   scenes: a rested tab in the sidebar, and one just opened.
 - Then in a hidden test copy with real Claude tabs: processes and memory after a start, before and after; the wait when a tab is first opened.
+
+## As built
+
+- **A tab saved by an older fuxx starts at once, one time**, instead of the special rule for Clean up… and Delete…: its folders are then known and
+  kept, and it rests from the next start on. One start costs what every start costs today.
+- **What you or an agent sends waits until the chat is in**, not only until the agent is there: an agent that tells the chat itself would leave it
+  out if a message was shown first. Until then an empty tab says "Opening the chat…".
+- **"Open in classic view" on a resting tab** opens it first, then its classic view, so the tab is never left without its chat.
+- **An agent that can't start** gives your message back to the box, and a call that waited is told why. One that isn't logged in says so; after
+  Log in the chat comes, then your message goes.
+- **`read_tab` waits 60 s** at most.
 
 ## Your check
 

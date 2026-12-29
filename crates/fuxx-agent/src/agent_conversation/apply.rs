@@ -247,13 +247,16 @@ impl Conversation {
     /// The conversation so far, read on resuming: only into a chat that shows nothing of it yet
     /// (a respawn's replay is already on screen, I1).
     fn history(&mut self, past: Vec<Past>) {
-        let shown = self
-            .items
-            .iter()
-            .any(|i| matches!(i, Item::You { .. } | Item::Agent { .. } | Item::Tool { .. }));
-        if !shown {
+        if !self.shows_chat() {
             self.past(past);
         }
+    }
+
+    /// Something of the conversation is on screen: a history that comes now stays out.
+    pub fn shows_chat(&self) -> bool {
+        let said =
+            |i: &Item| matches!(i, Item::You { .. } | Item::Agent { .. } | Item::Tool { .. });
+        self.items.iter().any(said)
     }
 
     /// A tool call ends: its row settles with its result and output (capped). A question's own

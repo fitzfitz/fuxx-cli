@@ -165,6 +165,14 @@ impl AgentTab {
         self.settle_waiting(cx);
     }
 
+    /// Its agent starts again, before any of its chat was seen: the chat it tells now is waited for, as at a first start.
+    pub(super) fn chat_may_come(&mut self) {
+        let unseen = matches!(self.opening, Opening::In { whole: false });
+        if unseen && !self.conversation.shows_chat() {
+            self.opening = Opening::Coming { classic: false };
+        }
+    }
+
     /// It starts on a new conversation instead: the old one's chat isn't waited for.
     pub(super) fn no_chat_comes(&mut self, cx: &mut Context<Self>) {
         if !self.chat_whole() {

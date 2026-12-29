@@ -170,3 +170,52 @@ current tabnya jadi nanti tinggal di enter". Design: `docs/superpowers/specs/202
 - [x] Built, on branch `new-tab-page`
 - [ ] Your word to merge and push
 - [ ] Your check on the real Mac
+
+## Chores (2026-12-30): a restored agent tab starts when you open it
+
+You asked whether the agent tabs are active or asleep when fuxx starts. They all started at once, in every workspace. Design:
+`docs/superpowers/specs/2026-12-30-restored-tabs-start-when-shown-design.md`.
+
+- **Only the agent tabs on screen start.** Every other one rests: it reads Idle and has no process.
+- **It starts when you open it** (0.3 s on screen, so stepping past starts nothing), or when another agent calls it or reads its chat. Its chat
+  comes in then.
+- **What you write at once waits for the chat**, then goes. The empty tab says "Opening the chat…" meanwhile.
+- **Worktrees:** each tab keeps the folders its agent worked in, so a resting tab's worktree stays under **In use** and Clean up… leaves it alone.
+- **Measured** with four real Claude tabs in a test copy, after a restart:
+
+| | Before | Now |
+|---|---|---|
+| Processes | 41 | 11 |
+| Memory | 4.26 GB | 1.07 GB |
+| An opened tab's chat is there after | (it started with fuxx) | 0.66 to 0.98 s |
+
+### The review, and what was fixed
+
+One review of the whole branch: nothing critical, three findings that mattered and a small one. All four are fixed; the scenes `agent-rest-failed`
+and `agent-rest-later` failed first.
+
+1. An agent that couldn't start kept your message waiting for ever, and every later call behind it. Your message is back in the box now, and the
+   call is told why.
+2. A tab could fall asleep while its chat was still coming, and then never sent what waited.
+3. When a start failed, the next call in line was ended with the first one.
+4. After its classic view or a Log in, a tab whose chat had never come in lost its history when you wrote. The message waits for the chat then too.
+
+### What I decided on the way, and what it costs
+
+| Decided | If it is wrong |
+|---|---|
+| Tabs saved by an older fuxx all start once, at the first start after the update | that one start is as heavy as today's |
+| A message waits for the chat, not only for the agent | about a second before it goes |
+| A resting tab opens before its classic view does | the same second |
+| `read_tab` waits 60 s at most, then says the tab is still starting | the agent asks again |
+
+### Your check
+
+1. Quit and open fuxx twice (the first start after the update still starts them all): only what you see starts. Resources shows it.
+2. Open a resting tab: is the wait for its chat fine?
+3. Write at once in a tab you just opened: the message goes, and the chat above it is there.
+4. Worktrees right after a start: the worktree of a resting tab's agent is under **In use**.
+
+- [x] Built and reviewed, on branch `restored-tabs-start-when-shown`
+- [ ] Your word to merge and push
+- [ ] Your check on the real Mac

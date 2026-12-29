@@ -156,6 +156,7 @@ with a check that failed first:
 - Waking a never-messaged Native tab resumes its empty session, which costs a handshake (no prompt). Cost: a small
   call on wake.
 - Sleep isn't saved across fuxx restarts: a restored tab starts as today and sleeps again after 5 quiet minutes.
+  Since 2026-12-30 it starts when you open it (note 126 "Chores (2026-12-30)").
   Cost: up to 5 minutes of a quiet process after a restart.
 
 **Deferred minors:**

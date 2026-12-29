@@ -630,6 +630,8 @@ pub(super) const ORDER: &[&str] = &[
     "agent-rest-called",
     "agent-rest-classic",
     "agent-rest-refused",
+    "agent-rest-failed",
+    "agent-rest-later",
     "tab-calls-answer",
     "tab-calls-queue",
     "tab-calls-ends",

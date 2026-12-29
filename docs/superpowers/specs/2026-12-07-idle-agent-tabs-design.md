@@ -128,7 +128,8 @@ message), so scripts (`session.status`, `session.wait`), the switcher's order, t
 
 ### What a restored tab does
 
-Unchanged: it starts and shows its history as today, then follows the same 5-minute rule.
+It starts and shows its history as today, then follows the same rule. Since 2026-12-30 it starts when you open it, not when fuxx does:
+[the design](2026-12-30-restored-tabs-start-when-shown-design.md).
 
 ## Task 0 (facts first, no prompts sent)
 

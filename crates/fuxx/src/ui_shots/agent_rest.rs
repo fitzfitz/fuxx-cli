@@ -17,6 +17,8 @@ use super::{Kind, Scene, Themes, shoot_with, shot_theme, shot_themes};
 use crate::agent_tab::opening::resting;
 use crate::agent_tab::tab_item::AgentData;
 use crate::workspace::Workspace;
+use crate::workspace_agent::Holder;
+use fuxx_agent::agent_process::ProcessEvent;
 use fuxx_agent::providers::{Event, Past};
 use fuxx_term::status::Status;
 
@@ -54,6 +56,8 @@ pub(super) const SCENES: &[Scene] = &[
     state("agent-rest-called", agent_rest_called),
     state("agent-rest-classic", agent_rest_classic),
     state("agent-rest-refused", agent_rest_refused),
+    state("agent-rest-failed", agent_rest_failed),
+    state("agent-rest-later", agent_rest_later),
 ];
 
 const WEB: &str = "/Users/me/code/web";
@@ -222,6 +226,95 @@ fn agent_rest_refused() {
         let heard = s.hears(&read);
         assert!(!heard.contains("still starting"), "{heard}");
         println!("ui-shots: agent-rest-refused: nothing waits for a chat that won't come");
+    });
+}
+
+/// Its agent can't start: a call that waited for the chat fails, once, the next one gets its turn, and what you wrote is
+/// back in the box.
+fn agent_rest_failed() {
+    let crashes: [fn() -> ProcessEvent; 2] = [
+        || ProcessEvent::SpawnFailed("no such file".into()),
+        || ProcessEvent::Exited {
+            code: Some(1),
+            stderr_tail: "no such file".into(),
+        },
+    ];
+    for crash in crashes {
+        stage_with("agent-rest-failed", restored, true, move |s| {
+            s.pass(STAYED);
+            s.comes(2, "release notes", "Written.");
+            let (name, view) = (s.handle(0), s.view(0));
+            let call = |message: &str| json!({ "tab": name, "message": message, "wait": 600 });
+            let first = s.tool(2, "tab.ask", call("is it fixed?"));
+            s.until("opened", |s| !s.rest()[0]);
+            let second = s.tool(1, "tab.ask", call("is it out?"));
+            s.until("in line", |s| s.waiting(0) == ["is it out?"]);
+            feed(s.cx, &view, |t, cx| t.shot_booted(cx));
+            feed(s.cx, &view, |t, cx| t.send("and the logout".into(), cx));
+            feed(s.cx, &view, |t, cx| t.shot_process(crash(), cx));
+            let heard = s.hears(&first);
+            assert!(heard.contains("no such file"), "{heard}");
+            let boxed = |s: &Stage| {
+                s.cx.read(|cx| view.read(cx).shot_composer().read(cx).text().to_string())
+            };
+            assert_eq!(boxed(s), "and the logout", "yours is back");
+            s.until("its turn", |s| {
+                let last = said(s.cx, &view).pop().unwrap_or_default();
+                last.ends_with("is it out?")
+            });
+            assert!(second.replies.try_recv().is_err(), "it goes on");
+            s.answers(0, "Yes, it is.");
+            let heard = s.hears(&second);
+            assert!(heard.contains("Yes, it is."), "{heard}");
+        });
+    }
+    println!("ui-shots: agent-rest-failed: one call fails, the next has its turn");
+}
+
+/// The chat that didn't come at the first start (its classic view had it, or nobody was logged in) comes at a later
+/// one, and what is sent waits for it then too. Until it is there the tab stays awake.
+fn agent_rest_later() {
+    stage_with("agent-rest-later", restored, true, |s| {
+        let starting = |s: &Stage, i: usize| {
+            let view = s.view(i);
+            s.cx.read(|cx| view.read(cx).busy().starting)
+        };
+        s.pass(STAYED);
+        let shown = s.view(2);
+        feed(s.cx, &shown, |t, cx| t.shot_booted(cx));
+        assert!(starting(s, 2), "no sleep before the chat");
+        s.events(2, chat("release notes", "Written."));
+        assert!(!starting(s, 2), "its chat is in");
+
+        s.show(0);
+        s.pass(STAYED);
+        let view = s.view(0);
+        feed(s.cx, &view, |t, cx| {
+            t.shot_history_held(Vec::new(), Holder::Held, cx);
+            let text = Some("and the logout".into());
+            t.resume_after_classic(text, Holder::Free, None, cx);
+        });
+        assert!(said(s.cx, &view).is_empty(), "held");
+        s.events(0, chat("fix the login", "Fixed."));
+        assert_eq!(said(s.cx, &view), ["fix the login", "and the logout"]);
+
+        s.show(1);
+        s.pass(STAYED);
+        let view = s.view(1);
+        feed(s.cx, &view, |t, cx| {
+            t.shot_booted(cx);
+            t.send("and a legend".into(), cx);
+        });
+        let hint = fuxx_agent::providers::acp::login_hint("claude").expect("its words");
+        s.events(1, vec![Event::Error(hint.into())]);
+        assert_eq!(said(s.cx, &view), ["and a legend"]);
+        s.events(1, vec![Event::Error(hint.into())]);
+        feed(s.cx, &view, |t, cx| t.retry_after_login(cx));
+        let left = s.cx.read(|cx| view.read(cx).shot_items().len());
+        assert_eq!(left, 0, "sent again after the chat, both errors gone");
+        s.events(1, chat("chart colours", "Blue."));
+        assert_eq!(said(s.cx, &view), ["chart colours", "and a legend"]);
+        println!("ui-shots: agent-rest-later: a later start brings the chat too");
     });
 }
 
