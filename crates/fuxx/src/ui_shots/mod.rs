@@ -81,6 +81,7 @@ mod agent_updates;
 mod args;
 mod ask;
 mod branch;
+mod browser_driven;
 mod browser_pick;
 mod changed;
 mod changes;

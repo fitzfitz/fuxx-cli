@@ -178,7 +178,9 @@ workspaces live in `~/Library/Application Support/fuxx/sessions.json` if you wan
 - **Point at a part of the page and ask your agent about it** (⇧⌘C): click an element or drag a box, press Ask, and it sits
   in your agent's box with its picture, component, file and line.
 - **Leave comments on a page** and send them together. They stay on it as numbered markers until you do.
-- Agents can drive the browser too (`fuxx browser open|click|fill|snapshot…`, or the MCP tools).
+- **Your agents can use the page as you would:** sign in, fill a form, answer what it asks, read its console. Every agent tab
+  has the tools, and a terminal has `fuxx browser`. You see the agent's cursor and why it does each step, and **Take over** gives
+  you the page at any moment.
 
 ### 🔌 SSH, done properly
 - **⇧⌘S** picks a host from your `~/.ssh/config`. It runs your own `ssh`, so keys, jump hosts and 2FA just work.
@@ -237,6 +239,7 @@ cursor-fun = sparks
 session-restore = agents        # off | layout | agents
 persistent-sessions = on        # keep sessions running after quit
 open-links-in = split           # split | tab | browser
+browser-tools = on              # agents in tabs may use fuxx's browser
 agent-suggestions = on          # Claude's next-message guess in the box
 shell-cards = on                # chat-style shell tabs
 sound-enter = /System/Library/Sounds/Tink.aiff

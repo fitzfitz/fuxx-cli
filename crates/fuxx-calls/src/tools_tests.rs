@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 
 #[test]
 fn three_tools_kept_short() {
-    let tools = list();
+    let tools = list(false);
     let all = tools.as_array().unwrap();
     let names: Vec<_> = all.iter().map(|t| t["name"].as_str().unwrap()).collect();
     assert_eq!(names, NAMES);
@@ -18,6 +18,28 @@ fn three_tools_kept_short() {
         tools.to_string().len()
     );
     insta::assert_snapshot!(serde_json::to_string_pretty(&tools).unwrap());
+}
+
+#[test]
+fn the_browser_tools_come_beside_them() {
+    let names = |browser| -> Vec<String> {
+        let tools = list(browser);
+        let all = tools.as_array().unwrap().iter();
+        all.map(|t| t["name"].as_str().unwrap().into()).collect()
+    };
+    assert_eq!(names(false), NAMES);
+    assert_eq!(
+        names(true),
+        [NAMES.as_slice(), &["browser_look", "browser_do"]].concat()
+    );
+    assert!(has("browser_do", true) && has("ask_tab", false) && !has("browser_do", false));
+    assert!(instructions(true).contains("browser_look"));
+    assert!(!instructions(false).contains("browser"));
+    let r = request("browser_do", &json!({"act": "click", "ref": "e3"})).unwrap();
+    assert_eq!(
+        (r.method.as_str(), r.params),
+        ("browser.click", json!({"ref": "e3"}))
+    );
 }
 
 #[test]
@@ -94,7 +116,23 @@ fn a_call_reads_as_a_step() {
         step("list_tabs", json!({})),
         got("List tabs", "", "List tabs")
     );
+    assert_eq!(
+        step(
+            "browser_do",
+            json!({"act": "click", "ref": "e3", "why": "sign in"})
+        ),
+        got(
+            "Browser",
+            "click e3 · sign in",
+            "Browser click e3 · sign in"
+        )
+    );
+    assert!(is_step("Browser"));
     // Announced before its arguments are written.
+    assert_eq!(
+        step("browser_do", json!(null)),
+        got("Browser", "", "Browser")
+    );
     assert_eq!(step("ask_tab", json!(null)), got("Ask tab", "", "Ask tab"));
     assert_eq!(step("close_tab", json!({"tab": "codex-1"})), None);
 }

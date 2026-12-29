@@ -10,9 +10,9 @@ fn strs(v: &[&str]) -> Vec<String> {
 }
 
 #[test]
-fn thirty_seven_entries_and_the_first_is_ls() {
+fn forty_one_entries_and_the_first_is_ls() {
     let r = parsed();
-    assert_eq!(r.entries.len(), 37);
+    assert_eq!(r.entries.len(), 42);
     assert_eq!(r.entries[0].usage, strs(&["ls"]));
     assert_eq!(
         r.entries[0].description,
@@ -38,6 +38,24 @@ fn new_has_two_usage_lines_and_a_joined_description() {
     assert_eq!(
         e.description,
         "open a session in a workspace of its own (--split: a pane beside TARGET's, --tab: a tab in it); prints its id"
+    );
+}
+
+/// What an agent does to a page is one entry, on three lines.
+#[test]
+fn a_page_s_acts_are_one_entry() {
+    let r = parsed();
+    let mut acts = r
+        .entries
+        .iter()
+        .filter(|e| e.usage[0].starts_with("browser click"));
+    let e = acts.next().unwrap();
+    assert_eq!(e.usage.len(), 3);
+    assert_eq!(e.usage[2], "scroll [REF] [--by PAGES]");
+    assert!(
+        e.description.starts_with("act on the page (refs from"),
+        "{}",
+        e.description
     );
 }
 
@@ -100,6 +118,7 @@ fn footer_is_the_closing_lines() {
         parsed().footer,
         strs(&[
             "Every browser command takes --session TARGET (default: your session).",
+            "Every one that acts takes --expect-url PART: nothing is done when the page is elsewhere.",
             "Every command but daemon takes --json. TARGET is s4, #2 or a session name.",
             "status, question, answer and wait also take an agent tab: a2 (see ls).",
             "Exit codes: 0 ok, 1 refused or nothing to show, 2 bad arguments, 3 fuxx not reachable, 124 wait timed out."
@@ -189,7 +208,7 @@ fn mcp_entry_quotes_a_path_with_spaces() {
 fn matching_ignores_case_and_looks_at_group() {
     let r = parsed();
     let browser: Vec<_> = r.entries.iter().filter(|e| e.group == "Browser").collect();
-    assert_eq!(browser.len(), 10);
+    assert_eq!(browser.len(), 15);
     assert!(browser.iter().all(|e| entry_matches(e, "browser")));
     let snap: Vec<_> = r
         .entries

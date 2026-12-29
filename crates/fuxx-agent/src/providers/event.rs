@@ -2,6 +2,7 @@
 //! questions, plans, pictures and todos inside it, and what fuxx asks an agent to do (`Action`).
 
 use super::*;
+pub use fuxx_base::text::base64;
 use std::time::Instant;
 
 /// What the host can do to one subagent, and how its agent tells of it, as the agent says when
@@ -474,26 +475,6 @@ impl ImageLimit {
 /// `bytes` in MB (MiB), as few digits as it needs: `5`, `3.75`.
 fn megabytes(bytes: usize) -> String {
     format!("{}", bytes as f64 / (1024.0 * 1024.0))
-}
-
-/// `bytes` as standard base64 (RFC 4648, padded).
-pub fn base64(bytes: &[u8]) -> String {
-    const DIGITS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
-    for chunk in bytes.chunks(3) {
-        let n = chunk
-            .iter()
-            .enumerate()
-            .fold(0u32, |n, (i, b)| n | u32::from(*b) << (16 - 8 * i));
-        for i in 0..4 {
-            if i <= chunk.len() {
-                out.push(DIGITS[(n >> (18 - 6 * i) & 63) as usize] as char);
-            } else {
-                out.push('=');
-            }
-        }
-    }
-    out
 }
 
 /// A plan the agent asks you to approve (the 2026-11-25 chores): its title (`plan_title`), its

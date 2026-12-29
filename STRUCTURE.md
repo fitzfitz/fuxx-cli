@@ -55,12 +55,15 @@ fuxx-cli/
 │                         server an agent starts), `agent_tab/{called,pending,tab_pills}.rs`, `agent_box/tab_rows.rs`.
 │                         How an agent spells the tools is in its provider's file (`own_step`)
 ├── crates/fuxx-browser/  Arch 4a · the browser's core, no GPUI: address (what is a web address, a local page), scripts
-│                         (the page scripts and their answers), open_shims (a program's own browser opening comes to
-│                         fuxx), command (a `browser.*` request read into a command)
+│                         (how a script runs in a page, the outline as text), drive/ (Browser 2 · what an agent does in a page,
+│                         what it caused, the cursor, who has the page), dialog (what a page asks), tools (the two tools
+│                         an agent tab gets), answer (every answer's words), open_shims (a program's own browser opening
+│                         comes to fuxx), command (a `browser.*` request read into a command)
 ├── crates/fuxx-browser-ui/ Arch 4a · the first feature crate: settings, history, page/ (a web page fuxx drives), window/
 │                         (one popped out, its bar, its self-test `fuxx __browser-probe`), pane (one over its pane),
 │                         tab/ (the browser tab: bar, suggestions, zoom, its data in the layout), address_box (⇧⌘B),
-│                         links/ (where a clicked link opens), state/ (what the window keeps of its browser tabs).
+│                         links/ (where a clicked link opens), state/ (what the window keeps of its browser tabs),
+│                         steps (Browser 2 · the one way an agent's act takes).
 │                         Names no other feature and not the app. The app's side, until the shell leaves too (4e):
 │                         `browser_host/` (tab_item, pages, commands, links, probe: `fuxx __pane-browser-probe`)
 ├── crates/fuxx-terminal-ui/ Arch 4b · the terminal tab, the second feature crate: view/ (one running terminal: keys,
@@ -182,7 +185,7 @@ src/
 ├── api_server.rs         M9 · private socket: same-user check, caps, per-connection threads
 ├── api_client.rs         M9 · the client side the `fuxx` command and `fuxx mcp` use
 ├── api_events.rs         M9 · event JSON and the wait rules (pure)
-├── cli.rs                M9 · `fuxx <command>` parsing, output and exit codes
+├── cli.rs                M9 · `fuxx <command>` parsing, output and exit codes; cli/web.rs: `fuxx browser` (Browser 2)
 ├── mcp.rs                M9 · `fuxx mcp`: Model Context Protocol server on stdio
 ├── workspace_api.rs      M9 · the workspace answering requests, waits, events, note/progress
 │

@@ -124,6 +124,78 @@ fn a_call_with_nothing_to_name_says_only_what_it_does() {
     }
 }
 
+/// The browser's tools read the same way: what it does, then why in the agent's words.
+#[test]
+fn every_agent_says_what_it_does_in_the_browser() {
+    let why = || json!({"act": "click", "ref": "e3", "why": "sign in, then look"});
+    let tab = || json!({"act": "tab", "n": 2});
+    for (input, titled, about) in [
+        (
+            why(),
+            "browser_do(act: click, ref: e3, why: sign in, then look)",
+            "click e3 · sign in, then look",
+        ),
+        (tab(), "browser_do(act: tab, n: 2)", "tab 2"),
+    ] {
+        let said = (
+            "Browser".to_string(),
+            about.to_string(),
+            format!("Browser {about}"),
+        );
+        let agy = json!({"Arguments": input, "ServerName": "fuxx_tabs", "ToolName": "browser_do"});
+        for (id, title, kind, input) in [
+            (
+                "claude+acp",
+                "fuxx_tabs: browser_do",
+                "other",
+                Some(input.clone()),
+            ),
+            ("agy+acp", "MCP Tool browser_do", "execute", Some(agy)),
+            (
+                "opencode",
+                "fuxx_tabs_browser_do",
+                "other",
+                Some(input.clone()),
+            ),
+            ("gemini", titled, "other", None),
+        ] {
+            assert_eq!(step(&native(id, title, kind, input)), said, "{id}");
+        }
+        let mut t = by_name("claude").unwrap().translator();
+        let line = json!({"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1",
+            "name": "mcp__fuxx_tabs__browser_do", "input": input}]}, "parent_tool_use_id": null});
+        assert_eq!(step(&t.decode(&line.to_string())), said);
+    }
+}
+
+/// Gemini's title is all a permission card has to show: words that could stand for something else leave it as it is.
+#[test]
+fn a_title_that_could_mislead_stays_whole() {
+    let said = |title: &str| step(&native("gemini", title, "other", None)).2;
+    for title in [
+        "browser_do(act: eval, js: fetch('/a', {method: 'POST', body: document.cookie}))",
+        "browser_do(act: eval, js: wipe(), why: sign in, act: click, ref: e3)",
+        "browser_do(act: upload, ref: e3, why: x, path: /ok, path: /home/ann/key.pem)",
+        "browser_do(act: eval, zzz: 1, js: wipe())",
+    ] {
+        assert_eq!(said(title), title);
+    }
+    // What only looks like an argument is part of the words before it.
+    assert_eq!(
+        said("browser_do(act: click, ref: e3, why: to sign in, note: once)"),
+        "Browser click e3 · to sign in, note: once"
+    );
+    // Typed, and so not said, whatever it looks like.
+    assert_eq!(
+        said("browser_do(act: fill, ref: e5, text: 1234)"),
+        "Browser fill e5"
+    );
+    assert_eq!(
+        said("browser_do(act: dialog, accept: true)"),
+        "Browser dialog yes"
+    );
+}
+
 /// Another server's tool, and a tool of an agent fuxx knows no naming of, stay as the agent said them.
 #[test]
 fn a_tool_of_yours_stays_as_it_is() {

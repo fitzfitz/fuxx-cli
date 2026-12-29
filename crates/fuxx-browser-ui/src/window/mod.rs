@@ -1,6 +1,6 @@
 //! A browser window (M10c): a page popped out of its pane, in an `NSWindow` of its own with a top bar.
 //!
-//! `keys` is the window's class and its own shortcuts, `look` how its bar looks, `bar` the bar. The hidden
+//! `keys` is the window's class and its own shortcuts, `look` how its bar looks, `bar` the bar, `question` what the page asks. The hidden
 //! `fuxx __browser-probe` self-test lives in `probe`. Must not: know the tab the page came from.
 
 use fuxx_browser::pick::PageRect;
@@ -25,6 +25,7 @@ pub(crate) mod bar;
 mod keys;
 mod look;
 pub mod probe;
+pub(crate) mod question;
 
 pub use look::{BarLook, bar_look};
 
@@ -131,11 +132,6 @@ impl Browser {
     /// `Engine::eval`.
     pub fn eval(&self, js: &str) -> Answer<Value> {
         self.page.eval(js)
-    }
-
-    /// `Engine::run_script`.
-    pub fn run_script(&self, script: &str) -> Answer<Value> {
-        self.page.run_script(script)
     }
 
     /// `Engine::state`.

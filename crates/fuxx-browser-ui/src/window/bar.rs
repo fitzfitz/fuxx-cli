@@ -305,6 +305,11 @@ impl TopBar {
         bar
     }
 
+    /// The window its page is in.
+    pub(crate) fn page_window(&self) -> Option<Retained<NSWindow>> {
+        self.ivars().view.load()?.window()
+    }
+
     /// The loading line, for the window's content view to hold over the page.
     pub(super) fn line(&self) -> &NSView {
         &self.ivars().line

@@ -20,11 +20,11 @@ const PAGE_TWO: &str = r#"<!doctype html>
 <body><h1>Page two</h1></body></html>"#;
 
 /// A page that replaces `JSON.stringify` with one that throws; its button counts clicks in the
-/// title (and carries a ref already, as no snapshot can be answered there).
+/// title.
 const PATCHED_PAGE: &str = r#"<!doctype html>
 <html><head><meta charset="utf-8"><title>clicks 0</title>
 <script>window.clicks = 0; JSON.stringify = () => { throw new Error('patched'); };</script></head>
-<body><button data-fuxx-ref="e1" onclick="document.title = 'clicks ' + (++window.clicks)">Count</button></body></html>"#;
+<body><button onclick="document.title = 'clicks ' + (++window.clicks)">Count</button></body></html>"#;
 
 /// A page whose Content-Security-Policy allows no script at all (as strict sites do).
 const LOCKED_PAGE: &str = r#"<!doctype html>
@@ -33,6 +33,9 @@ const LOCKED_PAGE: &str = r#"<!doctype html>
 
 /// A page with parts to pick, and listeners that count what they hear.
 const PICK_PAGE: &str = include_str!("pick.html");
+
+/// A page with everything an agent does to one, whose scripts have replaced some of JavaScript's own.
+const DRIVE_PAGE: &str = include_str!("drive.html");
 
 /// The script its Save button says it is made in, as a dev server serves one: the map inline, and its line 5 written on
 /// line 8.
@@ -53,8 +56,11 @@ pub fn serve_probe_pages() -> Result<u16, String> {
     Ok(port)
 }
 
-/// Answer one request: `/`, `/two`, `/locked` (with a no-script CSP), `/pick` (its own scripts and styles only), the script it
-/// names, or 404.
+/// How long `/slow` takes to answer.
+const SLOW: std::time::Duration = std::time::Duration::from_millis(600);
+
+/// Answer one request: `/`, `/two`, `/slow` (the same, later), `/drive`, `/locked` (with a no-script CSP), `/pick` (its own scripts and styles only), the
+/// script it names, or 404.
 fn serve_one(stream: TcpStream) -> std::io::Result<()> {
     let mut reader = BufReader::new(&stream);
     let mut request = String::new();
@@ -70,6 +76,10 @@ fn serve_one(stream: TcpStream) -> std::io::Result<()> {
     let (status, extra, body) = match path {
         "/" => ("200 OK", "", PROBE_PAGE),
         "/two" => ("200 OK", "", PAGE_TWO),
+        "/slow" => {
+            std::thread::sleep(SLOW);
+            ("200 OK", "", PAGE_TWO)
+        }
         "/patched" => ("200 OK", "", PATCHED_PAGE),
         "/locked" => (
             "200 OK",
@@ -82,6 +92,7 @@ fn serve_one(stream: TcpStream) -> std::io::Result<()> {
              style-src 'nonce-fuxx'; style-src-attr 'unsafe-inline'\r\n",
             PICK_PAGE,
         ),
+        "/drive" => ("200 OK", "", DRIVE_PAGE),
         "/src/Card.tsx" => ("200 OK", "", CARD),
         _ => ("404 Not Found", "", ""),
     };
@@ -95,7 +106,7 @@ fn serve_one(stream: TcpStream) -> std::io::Result<()> {
 }
 
 /// A local port nothing listens on (just freed).
-pub(super) fn unused_port() -> Result<u16, String> {
+pub fn unused_port() -> Result<u16, String> {
     let listener = TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
     Ok(listener.local_addr().map_err(|e| e.to_string())?.port())
 }

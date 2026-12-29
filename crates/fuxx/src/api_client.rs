@@ -81,14 +81,17 @@ pub fn call_within(path: &Path, request: &Request, limit: Duration) -> Result<Va
     read_reply(BufReader::new(stream))
 }
 
-/// `call`, for a reply that may take long: `tick` is called each time `every` passes without one.
+/// `call`, for a reply that may take long: `tick` is called each time `every` passes without one. `opened` is told the
+/// connection; shut, there is no reply.
 pub fn call_ticking(
     path: &Path,
     request: &Request,
     every: Duration,
     tick: &dyn Fn(),
+    opened: &dyn Fn(&UnixStream),
 ) -> Result<Value, ClientError> {
     let mut reader = open(path, request)?;
+    opened(reader.get_ref());
     reader
         .get_ref()
         .set_read_timeout(Some(every))

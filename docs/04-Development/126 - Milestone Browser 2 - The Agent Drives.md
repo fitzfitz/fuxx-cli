@@ -4,8 +4,9 @@ tags: [milestone, browser]
 
 # 126 - Milestone Browser 2 - The Agent Drives
 
-**Status:** 🟨 **being built** on branch `browser2-agent-drives`. Planned 2026-12-29 (your "oke, lanjut Browser 2"); the plan, the mockup and the two
-changes to the design approved the same day (your "setuju, commit dan push, lanjut bangun Browser 2"). Design approved 2026-12-10 ("all good! Approved").
+**Status:** 🟨 **built and reviewed 2026-12-29** on branch `browser2-agent-drives`, not merged, not pushed: waiting for your word. Planned the same
+day (your "oke, lanjut Browser 2"); the plan, the mockup and the two changes to the design approved (your "setuju, commit dan push, lanjut bangun
+Browser 2"). Design approved 2026-12-10 ("all good! Approved").
 
 - Design: `docs/superpowers/specs/2026-12-10-agentic-browser-design.md` (§3, §4, §5, §7, with its "Changed 2026-12-29")
 - Plan: [[Browser2 Plan - The Agent Drives]] (6 tasks); mockup `mockups/browser2-agent-drives.html`
@@ -16,11 +17,107 @@ changes to the design approved the same day (your "setuju, commit dan push, lanj
 Any agent, in a tab or a terminal, works a page as a person would and hears what each step caused. You see its cursor and who it is, and
 **Take over** gives you the page at any moment. A page's own questions (`confirm`, `alert`), which fuxx drops today, are shown.
 
+## Built
+
+- **Two tools in every agent tab**, `browser_look` (changes nothing) and `browser_do`: Claude, Codex, opencode, agy and Gemini, through the tool
+  server a tab already had. **Preferences → Browser → Browser tools in agent tabs** turns them off for tabs opened after that. `fuxx mcp` has the
+  same two in place of its 14.
+- **In a terminal**, `fuxx browser` keeps every command and gains `hover`, `scroll`, `select`, `check`, `uncheck`, `upload`, `drag`, `dialog`,
+  `find`, `console`, `network`, `tabs`, `tab`, `new-tab` and `highlight` ([[52 - Milestone 10c - Agent Browser]]).
+- **Each act says what it caused:** the lines of the page that changed, where it is now, new errors in the console, or what the page asks.
+- **A ref (`e12`) lasts as long as its element**, and the page can neither make nor copy one.
+- **A page's questions are shown** in a strip over the page, for you too; in a popped-out window as a sheet. Before, fuxx dropped them, so
+  `confirm()` was always No.
+- **You see it:** the agent's cursor, why it does a step, and "Claude is using this page" with **Take over**. The page is then yours until
+  **Give back**; the agent waits up to 5 minutes. It also waits while you type in the page.
+- **In the chat** a step reads "Browser click e2 · sign in with the test account": what it does, then why.
+
+### Seen with real agents
+
+A hidden test copy with its own home, and a small local site: sign in, answer the page's question, find the error in the console. **The window
+stayed hidden: the cursor, the strip and the sheet were not looked at there;** the pictures come from the scenes.
+
+| Agent | Seen |
+|---|---|
+| Claude (Haiku), agent tab | right, 19 s |
+| Codex, agent tab | right, 30 s |
+| opencode, agent tab | right, 27 s |
+| agy, its own chat | right, but **it asks before every call**, after "always" too; not looked into |
+| agy in Terminal Agentic mode | has no browser tools: it takes no tool server for one session. It said so |
+| Gemini | **not tested:** `gemini -p 'say hi'` hangs on this Mac outside fuxx too |
+| Claude in a terminal, `fuxx browser` | right |
+| Take over and Give back in the middle (Claude) | the strip said each step, the agent waited, then finished right |
+
+**Cost.** The two tools are about 940 tokens in a Claude chat, about 70 with its tool search on (the default). A click answers in 0.17 s, a look
+at the page in 2 ms. With a page open and no agent, fuxx uses what master does: 0.37 against 0.36 s of CPU in 30 s, and 0.39 against 0.39.
+
+**Checks.** The gate is green (8 of 8), the suite 4963/4963, the screenshots 567/567 with none that looks different, and both self-tests
+(`__browser-probe`, `__pane-browser-probe`) pass, all on the final code. In the test copy, after the review's fixes: a second agent hears its own
+console lines; a yes to another question is refused; an `open` held by Take over loads in the tab it waited for; a click `fuxx mcp`'s agent gave
+up is never done.
+
+### Review and fixes
+
+One whole-branch review (Opus): 0 Critical, 5 Important, 9 Minor. Fixed: all Important and six Minor, and half of a seventh.
+
+- **Take over didn't stop a step already on its way:** you saw the cursor go to a button, took the page, and it was clicked. Now fuxx looks once
+  more right before the act; Stop and typing count too.
+- **`fuxx mcp`: a step its agent had given up was still done** once you gave the page back. Now a cancelled one is dropped.
+- **Tokens in a page's address** were hidden after a click, but not when the page was opened or read.
+- **Gemini's permission card could show something else** than what is run, since all it sends is a title. A script, or an argument named twice,
+  shows the whole title.
+- **"New in the console" was one count for all agents:** the second one heard "nothing new".
+- An agent's yes could land on another question than the one it was told; `open` could load over a tab you had moved to; a taken page could stay
+  locked without a strip; a menu opened by the agent's mouse stayed open after Take over; `fill` wrote into disabled fields; a page that ticks all
+  the time could push what a click did out of the answer.
+
+**Left as they are** (minor, your call):
+
+- Typing inside a frame of the page (an embedded editor, a payment field) doesn't make an agent wait.
+- A 10 MB upload is prepared on the UI thread; the stall wasn't measured.
+- An `eval`'s error and the option names of a list come without the line that says they are the page's words.
+
+### What I decided on the way, and what it costs
+
+| Decided | If it is wrong |
+|---|---|
+| A step stopped on its way is refused, not held: by Give back the page may be another | the agent tries again |
+| Going on typing for 20 s refuses the step; the 20 s start again at Give back | the agent tries again |
+| A taken page stays yours however long a terminal's agent thinks | it is held until Give back |
+| While the page asks something, an agent's `open` and `back` are refused; yours answer No first | none seen |
+| Popping a page out answers its open question No | you answer again |
+| An agent answers a question only once it was told that very one | a script that answers unasked has to look first |
+| An agent's `new-tab` opens beside, and what you see stays | you click it to see it |
+| An agent's hover stays open while it clicks inside, and ends at a key, a scroll or Take over | a menu open longer than expected |
+| An act waits for the requests it started, 1 s at most | an answer up to 1 s later |
+| What an agent types is never in the chat's row | you don't see it there; the page shows it |
+| A row and a permission card say the act first, then why; an `eval` its script, an upload its file | longer rows |
+| `fuxx browser open` and `read` start with the line that says the words are the page's; `--json` and `eval` don't | a script that reads the text gets one line more |
+| A browser call ends within the agent's own time limit; 50 s for `fuxx mcp` and agents fuxx doesn't know | "no answer yet, try again" before Give back |
+| A screenshot over 3.6 MB is only named | the agent reads the file |
+| A terminal without an agent shows as "Terminal s1" | your own scripts show the strip too |
+
+The rest is only where code sits: every agent's act takes the one path in `fuxx_browser_ui::steps`; the words of an answer are in
+`fuxx_browser::answer`, the tools in `fuxx_browser::tools`; `base64` moved to `fuxx-base`; the live checks are in the self-test
+`__pane-browser-probe`.
+
+### Your check
+
+On the real Mac, with a build of the branch or of master, and a dev server of yours:
+
+1. Ask Claude in an agent tab to try something on your page. Does the cursor glide well, are its words beside it readable, light and dark?
+2. **Take over** in the middle: does it stop at once? Click around, then **Give back**: it goes on.
+3. Type in a field of the page while it works: it waits, and your letters are all there.
+4. A page with a `confirm()`: click the button yourself. The question is in the strip; try OK, Cancel, ↩ and Esc.
+5. The same in a popped-out window: a sheet comes down. **I have only tested this one in code.**
+6. Two agents on one page: the strip names the one that acts.
+7. Codex, opencode, agy and Gemini, those you use: one small task each.
+
 ## Checklist
 
 - [x] Design (2026-12-10)
 - [x] Plan
 - [x] Your OK on the plan
-- [ ] Build, review, one fix wave
+- [x] Build, review, one fix wave
 - [ ] Your word to merge and push
 - [ ] Your check on the real Mac

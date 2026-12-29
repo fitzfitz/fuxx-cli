@@ -1,5 +1,5 @@
 //! Text helpers shared by the app and the cores: `plain_text` (no control characters), `cut` (at most
-//! so many characters, an ellipsis last), `one_line`, `fence_for` (what a block of code goes in).
+//! so many characters, an ellipsis last), `one_line`, `fence_for` (what a block of code goes in), `base64`.
 
 /// `text` without terminal control sequences, for printing page-derived text: every control
 /// character goes (C0 including ESC, DEL, and C1 such as U+009B) except `\n` and `\t`, so a page
@@ -38,6 +38,26 @@ pub fn fence_for(body: &str) -> String {
         longest = longest.max(run);
     }
     "`".repeat((longest + 1).max(3))
+}
+
+/// `bytes` as standard base64 (RFC 4648, padded).
+pub fn base64(bytes: &[u8]) -> String {
+    const DIGITS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let n = chunk
+            .iter()
+            .enumerate()
+            .fold(0u32, |n, (i, b)| n | u32::from(*b) << (16 - 8 * i));
+        for i in 0..4 {
+            if i <= chunk.len() {
+                out.push(DIGITS[(n >> (18 - 6 * i) & 63) as usize] as char);
+            } else {
+                out.push('=');
+            }
+        }
+    }
+    out
 }
 
 #[cfg(test)]

@@ -12,6 +12,7 @@ fuxx-base = { workspace = true }
 fuxx-wire = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
+similar = { workspace = true }
 
 [dev-dependencies]
 insta = { workspace = true }

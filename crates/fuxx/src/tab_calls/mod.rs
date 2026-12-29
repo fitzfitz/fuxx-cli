@@ -9,6 +9,8 @@ mod naming;
 pub(crate) mod open_tabs;
 mod requests;
 
+pub(crate) use requests::longest_wait;
+
 use std::collections::HashMap;
 
 use fuxx_calls::calls::{AskId, Calls};

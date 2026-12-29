@@ -146,6 +146,11 @@ Browser: The browser tabs inside your panes.
       palette: Some("Keep history and data") ["browser-keep-data"]
       on: ["on"]
       off: []
+  Agents
+    Browser tools in agent tabs | Agents can open pages here and use them while you watch. Applies to agent tabs opened after the change.
+      palette: Some("Browser tools in agent tabs") ["browser-tools", "agent", "mcp", "tool"]
+      on: []
+      off: ["off"]
 Sound: A sound file or web link for each moment; leave it empty for silence.
   Keys
     Enter | When you press Enter in a terminal.

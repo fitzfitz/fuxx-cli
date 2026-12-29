@@ -332,6 +332,40 @@ impl Workspace {
         Some(tab)
     }
 
+    /// One more browser tab for an agent in `pane` of `ws`, going to `url` (none: blank), beside the one it uses (else as
+    /// `browser_in` places one); the person's focus stays where it was, and so does what each pane shows. Its tab.
+    pub(crate) fn another_browser_tab(
+        &mut self,
+        ws: WorkspaceId,
+        pane: PaneId,
+        url: Option<&str>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<TabId> {
+        let place = browser_place(&self.model, ws, pane, |t| self.browser_used(t, cx));
+        let BrowserPlace::Reuse(beside) = place else {
+            return self.browser_in(ws, pane, url.unwrap_or("about:blank"), false, window, cx);
+        };
+        let (_, pane) = self.model.locate(beside)?;
+        let before = self.model.focused_tab();
+        let shown = self.model.pane(pane)?.active;
+        let ws_focus = self.model.workspace(ws).map(|w| w.focused);
+        let opened = self.model.add_tab(pane, BrowserData::default().boxed())?;
+        self.model.select_tab(shown);
+        if let Some(p) = ws_focus {
+            self.model.focus_pane(p);
+        }
+        if let Some(before) = before {
+            self.model.select_tab(before);
+        }
+        self.sync();
+        self.load_new_browser_tab(opened.tab, url.unwrap_or("about:blank"), false, window, cx);
+        self.save();
+        self.use_browser_tab(opened.tab, cx);
+        cx.notify();
+        Some(opened.tab)
+    }
+
     /// The settings changed: the popped-out windows' top bars follow the theme and
     /// `browser-address-bar` at once, and saved data is deleted if `browser-keep-data` just went
     /// off (`wipe_saved_data_if_due`); pages already open keep the store they were made with.

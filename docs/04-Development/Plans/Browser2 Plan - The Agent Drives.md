@@ -117,24 +117,24 @@ pub enum Scroll { To(Ref), By { on: Option<Ref>, pages: f64 } }
 pub struct Upload { pub name: String, pub mime: String, pub base64: String }
 pub struct Ref(String);                           // "e12"; anything else is refused when parsed
 pub fn recorder_js() -> &'static str;             // at document start, in the page's world
-pub fn recorded(after: u64) -> &'static str;      // World::Page: {last, console: [..], requests: [..]} after that number
+pub fn recorded(after: u64) -> Script;            // World::Page: {last, console: [..], requests: [..]} after that number
 ```
 
 A ref is kept in a map in fuxx's world, not written on the page's elements. An element keeps its ref for as long as it is in the
 page, through any number of outlines; a new page has none. The recorder calls what it stands in for with the same arguments and gives back
 the same value.
 
-- [ ] **Step 1: Failing probe steps** (`probe/drive.rs`, a local page): `refs_last` (an outline, a click that adds a row, an
+- [x] **Step 1: Failing probe steps** (`probe/drive.rs`, a local page): `refs_last` (an outline, a click that adds a row, an
   outline: the old button's ref is the same, the row has a new one); `a_page_cannot_name_a_ref` (an element with a made-up
   `data-fuxx-ref` and a replaced `Array.prototype.find` change nothing); `react_hears_a_fill`; `hover_shows_a_css_menu`;
   `scroll_and_drag`; `an_upload_arrives`; `check_and_select`; `the_console_from_the_first_line`; `requests_with_their_status` (a
-  `fetch`, an XHR, one refused). Run `env -i HOME="$HOME" target/debug/fuxx __browser-probe` → FAIL.
-- [ ] **Step 2: Failing tests** (`drive/drive_tests.rs`): a ref that isn't `e` and digits is refused; text reaches a script only as an
+  `fetch`, an XHR, one refused). Run `env -i HOME="$HOME" target/debug/fuxx __pane-browser-probe` → FAIL.
+- [x] **Step 2: Failing tests** (`drive/drive_tests.rs`): a ref that isn't `e` and digits is refused; text reaches a script only as an
   argument; the 200-line and 500-character limits.
-- [ ] **Step 3: Move**, then the new acts. `hover` marks the element and its parents and adds the page's own `:hover` rules for that
+- [x] **Step 3: Move**, then the new acts. `hover` marks the element and its parents and adds the page's own `:hover` rules for that
   mark in a sheet of fuxx's, until the next act; a sheet from another site can't be read and is left out.
-- [ ] **Step 4: Run** the probe → every step ok; the 14 commands answer as before (`commands_tests.rs` unchanged but for refs).
-- [ ] **Step 5: Gate, commit** `feat: an agent's page scripts run in fuxx's own world, with more to do (Browser 2)`
+- [x] **Step 4: Run** the probe → every step ok; the 14 commands answer as before (`commands_tests.rs` unchanged but for refs).
+- [x] **Step 5: Gate, commit** `feat: an agent's page scripts run in fuxx's own world, with more to do (Browser 2)`
 
 ### Task 2: What each step caused
 
@@ -168,14 +168,14 @@ An action that changed nothing says `nothing on the page changed`. New commands:
 `drag`, `find`, `console`, `network`, `tabs`, `tab N`, `new-tab [URL]`, `highlight`; `--expect-url` on every action (refused, with the
 page's address, when that isn't part of it) and `--why TEXT`.
 
-- [ ] **Step 1: Failing tests** (`caused_tests.rs`, snapshots): the text above; nothing changed; a new page (its outline isn't
+- [x] **Step 1: Failing tests** (`caused_tests.rs`, snapshots): the text above; nothing changed; a new page (its outline isn't
   compared line by line: the first 40 lines); 41 lines → `… 1 more`; `a_pages_words_stay_in_their_lines` (a heading
   whose text holds `\nconsole error:`). `cli_tests.rs`: every new command and what it refuses.
-- [ ] **Step 2: Implement** the one path: what is there, the act, quiet (a `MutationObserver` in fuxx's world), what is there now.
+- [x] **Step 2: Implement** the one path: what is there, the act, quiet (a `MutationObserver` in fuxx's world), what is there now.
   Comparing is off the UI thread.
-- [ ] **Step 3: Failing, then passing probe steps:** `a_click_says_what_changed`, `a_click_that_leaves_waits_for_the_page`,
+- [x] **Step 3: Failing, then passing probe steps:** `a_click_says_what_changed`, `a_click_that_leaves_waits_for_the_page`,
   `a_restless_page_answers_in_time` (a clock every 50 ms: an answer within 1.3 s).
-- [ ] **Step 4: Gate, commit** `feat: a browser step says what it caused (Browser 2)`
+- [x] **Step 4: Gate, commit** `feat: a browser step says what it caused (Browser 2)`
 
 ### Task 3: A page that asks
 
@@ -194,15 +194,15 @@ fn reply(&self, reply: Reply);                     // nothing asked: nothing hap
 // EngineEvent::Asked
 ```
 
-- [ ] **Step 1: Failing probe steps:** `a_page_that_asks` (a click whose page asks answers within 1 s with `the page asks: confirm
+- [x] **Step 1: Failing probe steps:** `a_page_that_asks` (a click whose page asks answers within 1 s with `the page asks: confirm
   "Delete it?" (answer it with dialog)`; any other command says the same at once; `dialog accept` → the page got `true`);
   `a_prompt_gets_words`; `a_page_that_goes_while_asking` (reload, close and pop out while it asks: no crash, the block is called once).
-- [ ] **Step 2: Implement.** WebKit's block sits in a guard that answers No when dropped. A popped-out window asks with macOS's own box.
-- [ ] **Step 3: The strip**, as mockup 4: `⟨host⟩ asks:` and the words on at most 3 lines, a box for a prompt, `Cancel` and `OK` (an
+- [x] **Step 2: Implement.** WebKit's block sits in a guard that answers No when dropped. A popped-out window asks with macOS's own box.
+- [x] **Step 3: The strip**, as mockup 4: `⟨host⟩ asks:` and the words on at most 3 lines, a box for a prompt, `Cancel` and `OK` (an
   alert: `⟨host⟩ says:` and `OK`). Return and Esc answer while it has the keyboard; it takes it only if the page had it. A page that asks again
   within 1 s of an answer, 3 times over, gets a third button, `Stop asking`, that says No to that page until it loads again.
-- [ ] **Step 4: Scenes** `browser-asks`, `browser-asks-prompt`, `browser-says` in both themes; looked at.
-- [ ] **Step 5: Gate, commit** `feat: a page's questions are shown, and an agent can answer them (Browser 2)`
+- [x] **Step 4: Scenes** `browser-asks`, `browser-asks-prompt`, `browser-says` in both themes; looked at.
+- [x] **Step 5: Gate, commit** `feat: a page's questions are shown, and an agent can answer them (Browser 2)`
 
 ### Task 4: Seeing it, and taking over
 
@@ -223,15 +223,15 @@ pub enum Shows<'a> { Using(&'a Who), Yours(&'a Who), Typing(&'a Who) }
 Someone drives from its first action until its turn ends, or **30 s** after its last one (a terminal's agent). Looking doesn't count
 and never waits.
 
-- [ ] **Step 1: Failing tests** (`driver_tests.rs`): every row of the limits above; `take_over_holds_everyone`; `every_wait_ends`; given back
+- [x] **Step 1: Failing tests** (`driver_tests.rs`): every row of the limits above; `take_over_holds_everyone`; `every_wait_ends`; given back
   → the waiting step goes on; a new page keeps who drives it.
-- [ ] **Step 2: Implement the driver and the strip** (mockup 1, 2, 3). A page's question goes before it.
-- [ ] **Step 3: The cursor.** In a closed root of its own, `pointer-events: none`; it glides **180 ms** to the element, outlines it for
+- [x] **Step 2: Implement the driver and the strip** (mockup 1, 2, 3). A page's question goes before it.
+- [x] **Step 3: The cursor.** In a closed root of its own, `pointer-events: none`; it glides **180 ms** to the element, outlines it for
   **1 s**, and shows `why` (cut to 80 characters) beside it. Reduce Motion: it is just there. A page not on screen: no glide, no wait. Gone 30 s
   after the last step and at Take over. Not in any picture an agent takes.
-- [ ] **Step 4: Probe steps:** `the_cursor_takes_no_click`, `typing_holds_the_agent`, `no_cursor_in_a_screenshot`.
-- [ ] **Step 5: Scenes** `browser-driven`, `browser-taken`, `browser-typing`, `browser-driven-narrow` (300 px) in both themes; looked at.
-- [ ] **Step 6: Gate, commit** `feat: see an agent use a page, and take it over (Browser 2)`
+- [x] **Step 4: Probe steps:** `the_cursor_takes_no_click`, `typing_holds_the_agent`, `no_cursor_in_a_screenshot`.
+- [x] **Step 5: Scenes** `browser-driven`, `browser-taken`, `browser-typing`, `browser-driven-narrow` (300 px) in both themes; looked at.
+- [x] **Step 6: Gate, commit** `feat: see an agent use a page, and take it over (Browser 2)`
 
 ### Task 5: Every agent tab gets it
 
@@ -252,22 +252,23 @@ pub fn step(tool: &str, args: &Value) -> Option<Step>;           // "Browser" ·
 `browser_look` with `screenshot` gives the picture itself, not only its path. An agent tab's browser is the one in its workspace, else a new
 split beside it (`browser_place`, as a terminal's).
 
-- [ ] **Step 1: Failing tests** (`tools_tests.rs`): `the_two_tools_are_small` (≤ 2,800 bytes); each `what` and `act` gives its request; a
+- [x] **Step 1: Failing tests** (`tools_tests.rs`): `the_two_tools_are_small` (≤ 2,800 bytes); each `what` and `act` gives its request; a
   missing or unknown one says which there are; only `browser_look` is read-only and it makes no request that acts. `tab_calls`: a
   `browser.*` request without a tab's secret goes the shell's way, with one it is that tab's; it works with scripting off.
-- [ ] **Step 2: Implement**, with the switch **Browser tools in agent tabs** (`browser-tools`, on; for agent tabs started after).
-- [ ] **Step 3: The steps in the chat**: one row per call in every provider, as the tab tools have. Scene `agent-browser-steps`; looked at.
-- [ ] **Step 4: Gate, commit** `feat: every agent tab can use the browser (Browser 2)`
+- [x] **Step 2: Implement**, with the switch **Browser tools in agent tabs** (`browser-tools`, on; for agent tabs started after).
+- [x] **Step 3: The steps in the chat**: one row per call in every provider, as the tab tools have. Scene `agent-browser-steps`; looked at.
+- [x] **Step 4: Gate, commit** `feat: every agent tab can use the browser (Browser 2)`
 
 ### Task 6: Real agents, and closing
 
-- [ ] **Step 1: Real agents** in a hidden test copy with its own home, a small local site: Claude, Codex, agy, opencode and Gemini each sign in,
+- [x] **Step 1: Real agents** in a hidden test copy with its own home, a small local site: Claude, Codex, agy, opencode and Gemini each sign in,
   find an error in the console and answer a question of the page. Then Take over and Give back in the middle, and a second Claude in a terminal
   through `fuxx browser`. What each could and couldn't do goes in the note.
-- [ ] **Step 2: Measure:** the two tools' tokens in a real Claude chat; the time a click adds before its answer; fuxx's CPU with a browser tab and no
+- [x] **Step 2: Measure:** the two tools' tokens in a real Claude chat; the time a click adds before its answer; fuxx's CPU with a browser tab and no
   agent for 2 minutes, against master.
-- [ ] **Step 3:** the full `scripts/ui-shots.sh`; one whole-branch review on the most capable model; one fix pass; the full run again.
-- [ ] **Step 4: Docs:** note 126 (built, seen, review, my calls, your check), Progress Log, tracker, roadmap, Scope, the design's status, the
+- [x] **Step 3:** the full `scripts/ui-shots.sh`; one whole-branch review on the most capable model; one fix pass; the full run again. *(Run once, on the final code: the
+  scenes a task touched were drawn and looked at in that task.)*
+- [x] **Step 4: Docs:** note 126 (built, seen, review, my calls, your check), Progress Log, tracker, roadmap, Scope, the design's status, the
   scripting note's command list. Delete the test copy, its chats, pictures and scripts.
 
 ## My calls, and what they cost

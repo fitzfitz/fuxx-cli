@@ -3,7 +3,6 @@
 //! Must not: ask git or the disk, or decide what a click does (`actions`).
 
 use alacritty_terminal::vte::ansi::Rgb;
-use fuxx_agent::providers;
 use fuxx_git::status::Mark;
 use fuxx_term::status::{Status, age_label};
 use fuxx_ui::components::figures::tabular;
@@ -14,8 +13,8 @@ use fuxx_ui::marks::badge;
 use fuxx_ui::theme::tokens::TEXT_MIN;
 use fuxx_ui::theme::{Theme, UiColors, hsla, readable};
 use gpui::{
-    AnyElement, AnyView, App, ClickEvent, Context, Div, FontWeight, SharedString, Stateful, Window,
-    div, prelude::*, px,
+    AnyView, App, ClickEvent, Context, Div, FontWeight, SharedString, Stateful, Window, div,
+    prelude::*, px,
 };
 
 use super::detail::{Detail, draw};
@@ -144,7 +143,10 @@ pub(super) fn worktree_row(
 fn tile(row: &Row, open: Option<Rgb>, ui: &UiColors, cx: &App) -> Div {
     let line = |icon| glyph_sized(icon, ui.text_dim, LOGO).into_any_element();
     let (inside, status) = match row.tile {
-        Tile::Agent(name, status) => (agent_logo(name, cx), Some(status)),
+        Tile::Agent(name, status) => (
+            crate::workspace_agent::agent_mark(name, LOGO, cx),
+            Some(status),
+        ),
         Tile::Terminal(_) => (line(Icon::Terminal), None),
         Tile::Outside => (line(Icon::Terminal), None),
         Tile::Free => (line(Icon::Branch), None),
@@ -166,17 +168,6 @@ fn tile(row: &Row, open: Option<Rgb>, ui: &UiColors, cx: &App) -> Div {
         .when(!free, |t| t.bg(hsla(ui.text).opacity(0.08)))
         .child(inside)
         .children(badge)
-}
-
-fn agent_logo(name: &str, cx: &App) -> AnyElement {
-    let logo = providers::by_name(name).and_then(|p| p.info().logo);
-    match logo.and_then(|logo| crate::logos::image(logo, LOGO, cx)) {
-        Some(image) => gpui::img(image).size(px(LOGO)).into_any_element(),
-        None => {
-            let (_, badge, rgb) = crate::workspace_agent::provider_look(name);
-            crate::workspace_agent::agent_badge(badge, rgb, LOGO).into_any_element()
-        }
-    }
 }
 
 /// The branch and its lines added and removed; under them its state and what it holds. Under the pointer the numbers give

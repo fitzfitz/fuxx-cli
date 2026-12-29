@@ -86,3 +86,10 @@ fn browser_keep_data_setting_defaults_off_and_warns_on_junk() {
         (false, vec![])
     );
 }
+
+#[test]
+fn agent_tabs_get_the_browser_tools_unless_switched_off() {
+    let tools = |entries: &[Entry]| BrowserSettings::from_entries(entries).0.agent_tools;
+    assert!(tools(&[]));
+    assert!(!tools(&[entry("browser-tools", "off")]));
+}

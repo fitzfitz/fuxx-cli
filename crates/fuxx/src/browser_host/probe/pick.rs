@@ -10,6 +10,7 @@ use objc2_app_kit::{NSEvent, NSEventModifierFlags, NSEventType, NSView, NSWindow
 use objc2_foundation::NSPoint;
 use serde_json::{Value, json};
 
+use fuxx_browser::dialog::Dialog;
 use fuxx_browser::message;
 use fuxx_browser::pick::{self, Colors, Look, PageRect, Picked, Said, Target};
 use fuxx_browser_ui::engine::{Engine, EngineEvent, World};
@@ -43,19 +44,7 @@ pub(super) async fn steps(
     mtm: objc2::MainThreadMarker,
     ex: &BackgroundExecutor,
 ) -> Result<Value, String> {
-    let web = PaneWebView::new(false, mtm);
-    web.attach(content, gpui);
-    web.route_events_to(gpui);
-    let (events, said) = mpsc::unbounded();
-    web.listen(events);
-    web.view().setFrame(rect(100.0, 100.0, 400.0, 300.0));
-    web.view().setHidden(false);
-    let mut p = Picker {
-        window,
-        web: Rc::new(web),
-        said,
-        ex,
-    };
+    let mut p = Picker::over(window, content, gpui, mtm, ex);
     p.open(&format!("{home}pick")).await?;
     p.start().await?;
     let mut seen = serde_json::Map::new();
@@ -210,8 +199,31 @@ pub(super) async fn steps(
     Ok(Value::Object(seen))
 }
 
-impl Picker<'_> {
-    async fn open(&mut self, url: &str) -> Result<(), String> {
+impl<'a> Picker<'a> {
+    /// A page of its own over part of `window`.
+    pub(super) fn over(
+        window: &'a NSWindow,
+        content: &NSView,
+        gpui: &NSView,
+        mtm: objc2::MainThreadMarker,
+        ex: &'a BackgroundExecutor,
+    ) -> Self {
+        let web = PaneWebView::new(false, mtm);
+        web.attach(content, gpui);
+        web.route_events_to(gpui);
+        let (events, said) = mpsc::unbounded();
+        web.listen(events);
+        web.view().setFrame(rect(100.0, 100.0, 400.0, 300.0));
+        web.view().setHidden(false);
+        Picker {
+            window,
+            web: Rc::new(web),
+            said,
+            ex,
+        }
+    }
+
+    pub(super) async fn open(&mut self, url: &str) -> Result<(), String> {
         self.web.page().load(url);
         let deadline = Instant::now() + SETTLE_LIMIT;
         loop {
@@ -224,6 +236,18 @@ impl Picker<'_> {
                 "the page never loaded",
                 &state.url,
             )?;
+            self.ex.timer(LOAD_POLL).await;
+        }
+    }
+
+    /// What the page asks, once it does.
+    pub(super) async fn asks(&self, step: &str) -> Result<Dialog, String> {
+        let deadline = Instant::now() + SAYS;
+        loop {
+            if let Some(dialog) = self.web.page().dialog() {
+                return Ok(dialog);
+            }
+            check(Instant::now() < deadline, step, &"nothing asked")?;
             self.ex.timer(LOAD_POLL).await;
         }
     }

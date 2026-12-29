@@ -1912,23 +1912,6 @@ fn send_and_interrupt_encode() {
 }
 
 #[test]
-fn base64_vectors() {
-    // RFC 4648's test vectors, and the empty input.
-    for (plain, coded) in [
-        ("", ""),
-        ("f", "Zg=="),
-        ("fo", "Zm8="),
-        ("foo", "Zm9v"),
-        ("foob", "Zm9vYg=="),
-        ("fooba", "Zm9vYmE="),
-        ("foobar", "Zm9vYmFy"),
-    ] {
-        assert_eq!(base64(plain.as_bytes()), coded, "{plain:?}");
-    }
-    assert_eq!(base64(&[0xfb, 0xff, 0xfe]), "+//+", "the + and / digits");
-}
-
-#[test]
 fn claudes_image_limit_is_5_mb_after_base64() {
     // Anthropic's vision docs: the per-image 5 MB limit is on the base64-encoded image.
     assert_eq!(

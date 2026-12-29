@@ -62,7 +62,8 @@ passes. Not yet run on screen: you will check M10b, M10c and M11 together (see b
 
 ### What agents can do
 
-All through `fuxx browser <command>` and the same tools in `fuxx mcp`, for the session's own browser:
+All through `fuxx browser <command>`, for the session's own browser. Agents' tools are two since Browser 2, `browser_look` and `browser_do`, in
+every agent tab and in `fuxx mcp` ([[126 - Milestone Browser 2 - The Agent Drives]]):
 
 | Command | Does |
 |---|---|
@@ -78,7 +79,22 @@ All through `fuxx browser <command>` and the same tools in `fuxx mcp`, for the s
 | `url` | The current address and title. |
 | `back` / `reload` / `close` | As named. |
 
-- Refs come from the latest `snapshot` and are good until the page changes.
+Since Browser 1 and 2 also:
+
+| Command | Does |
+|---|---|
+| `hover REF` / `scroll [REF] [--by N]` | The mouse over it, until the next act; the element into view, or so many screens. |
+| `select REF OPTION` / `check REF` / `uncheck REF` | An option of a list; a box, switch or radio button. |
+| `upload REF FILE` / `drag REF REF` | A file of at most 10 MB into its field; one element onto another. |
+| `dialog accept [TEXT]` / `dialog dismiss` | Answer what the page asks. |
+| `find` | By role (and name), text, label or test id. |
+| `console` / `network` | What is new since you last asked. |
+| `tabs` / `tab N` / `new-tab [URL]` | The workspace's browser tabs; go on in another; open one more. |
+| `highlight REF` | Show the person where it is. |
+| `comments` | What the person left on the page (Browser 1). |
+
+- Every act says what it caused. `--expect-url PART` does nothing on another page; `--why TEXT` is shown beside the cursor.
+- A ref is good as long as its element is in the page.
 - Every command fails clearly when there's no browser, the ref is unknown, or the page didn't answer in time.
 
 ### With other milestones

@@ -108,7 +108,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Reply {
-        if let Some(refused) = self.scripting.refuses(&request.method) {
+        if let Some(refused) = self.scripting.refuses(request) {
             return Reply::Now(Err(refused));
         }
         match self.screens_pending(request, cx) {

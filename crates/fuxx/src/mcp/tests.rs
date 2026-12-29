@@ -5,8 +5,8 @@ use std::cell::RefCell;
 /// `server::handle` over tools whose requests go to `call`.
 fn handle(msg: &Value, call: &mut dyn FnMut(Request) -> Result<Value, ApiError>) -> Option<Value> {
     let call = RefCell::new(call);
-    let tools = SessionTools(|request| (call.borrow_mut())(request));
-    server::handle(msg, &tools, &|| ())
+    let tools = SessionTools(|request, _: &server::Call<'_>| (call.borrow_mut())(request));
+    server::handle(msg, &tools, &server::Call::ALONE)
 }
 
 fn rpc(id: u64, method: &str, params: serde_json::Value) -> serde_json::Value {
@@ -33,7 +33,7 @@ fn initialize_and_list_tools() {
         .iter()
         .map(|t| t["name"].as_str().unwrap().to_string())
         .collect();
-    assert_eq!(names.len(), 28);
+    assert_eq!(names.len(), 16);
     assert!(names.contains(&"answer".to_string()) && names.contains(&"wait".to_string()));
 }
 
@@ -235,159 +235,57 @@ fn every_tool_maps_to_its_method() {
 }
 
 #[test]
-fn mcp_browser_tools_map() {
-    let mut never = |_: Request| -> Result<serde_json::Value, ApiError> { panic!("no call") };
-    let tools = handle(&rpc(1, "tools/list", serde_json::json!({})), &mut never).unwrap();
-    let listed: Vec<String> = tools["result"]["tools"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|t| t["name"].as_str().unwrap().to_string())
-        .collect();
+fn the_browser_is_two_tools_for_any_session() {
     let call = |name: &str, args: serde_json::Value, reply: serde_json::Value| {
         let mut seen = None;
         let mut fake = |req: Request| -> Result<serde_json::Value, ApiError> {
             seen = Some(req);
             Ok(reply.clone())
         };
-        let r = handle(
-            &rpc(
-                1,
-                "tools/call",
-                serde_json::json!({ "name": name, "arguments": args }),
-            ),
-            &mut fake,
-        )
-        .unwrap();
+        let params = serde_json::json!({ "name": name, "arguments": args });
+        let r = handle(&rpc(1, "tools/call", params), &mut fake).unwrap();
         (seen, r["result"].clone())
     };
-    let page = serde_json::json!({"url": "http://localhost:3000/", "title": "App"});
-    let cases = [
-        (
-            "browser_open",
-            serde_json::json!({"url": "localhost:3000", "target": "s2"}),
-            "browser.open",
-        ),
-        (
-            "browser_snapshot",
-            serde_json::json!({}),
-            "browser.snapshot",
-        ),
-        (
-            "browser_click",
-            serde_json::json!({"ref": "e3"}),
-            "browser.click",
-        ),
-        (
-            "browser_fill",
-            serde_json::json!({"ref": "e5", "text": "hi"}),
-            "browser.fill",
-        ),
-        (
-            "browser_press",
-            serde_json::json!({"key": "Enter"}),
-            "browser.press",
-        ),
-        ("browser_read", serde_json::json!({}), "browser.read"),
-        (
-            "browser_eval",
-            serde_json::json!({"js": "1 + 1"}),
-            "browser.eval",
-        ),
-        (
-            "browser_wait",
-            serde_json::json!({"text": "Hi", "selector": "#go"}),
-            "browser.wait",
-        ),
-        (
-            "browser_screenshot",
-            serde_json::json!({"path": "/tmp/s.png"}),
-            "browser.screenshot",
-        ),
-        ("browser_url", serde_json::json!({}), "browser.url"),
-        ("browser_back", serde_json::json!({}), "browser.back"),
-        ("browser_reload", serde_json::json!({}), "browser.reload"),
-        ("browser_close", serde_json::json!({}), "browser.close"),
-        (
-            "browser_comments",
-            serde_json::json!({"resolve": 3}),
-            "browser.comments",
-        ),
-    ];
-    assert_eq!(cases.len(), 14);
-    for (name, args, method) in cases {
-        assert!(listed.contains(&name.to_string()), "{name} isn't listed");
-        let tool = schema(name);
-        let description = tool["description"].as_str().unwrap();
-        assert!(
-            !description.is_empty() && !description.contains('\n'),
-            "{name}"
-        );
-        let (seen, result) = call(name, args.clone(), serde_json::json!({}));
-        let seen = seen.unwrap_or_else(|| panic!("{name} sent nothing"));
-        assert_eq!(seen.method, method, "{name}");
-        assert_eq!(seen.params, args, "{name}");
-        assert_eq!(result["isError"], false, "{name}");
-        // Every browser tool can name the session whose browser it drives.
-        assert_eq!(
-            tool["inputSchema"]["properties"]["target"]["type"], "string",
-            "{name}"
-        );
+    let mut never = |_: Request| -> Result<serde_json::Value, ApiError> { panic!("no call") };
+    let tools = handle(&rpc(1, "tools/list", serde_json::json!({})), &mut never).unwrap();
+    let pages: Vec<_> = (tools["result"]["tools"].as_array().unwrap().iter())
+        .filter(|t| t["name"].as_str().unwrap().starts_with("browser"))
+        .collect();
+    let names: Vec<_> = pages.iter().map(|t| t["name"].as_str().unwrap()).collect();
+    assert_eq!(names, ["browser_look", "browser_do"]);
+    for tool in pages {
+        let target = &tool["inputSchema"]["properties"]["target"];
+        assert_eq!(target["type"], "string", "{tool}");
     }
-    let required = |name: &str| schema(name)["inputSchema"]["required"].clone();
-    assert_eq!(required("browser_open"), serde_json::json!(["url"]));
-    assert_eq!(required("browser_fill"), serde_json::json!(["ref", "text"]));
-    assert_eq!(required("browser_eval"), serde_json::json!(["js"]));
-    // Refs go stale: the tools that use them say so.
-    for name in ["browser_snapshot", "browser_click", "browser_fill"] {
-        let d = schema(name)["description"].as_str().unwrap().to_string();
-        assert!(
-            d.contains("take a new snapshot after the page changes"),
-            "{name}: {d}"
-        );
-    }
-    // wait's timeout is in seconds, like the session wait's; absent leaves fuxx's 30 s.
-    let (seen, _) = call(
-        "browser_wait",
-        serde_json::json!({"text": "Hi", "timeout": 2.5}),
+    // The session's browser is named; what isn't fuxx's to know isn't passed on.
+    let (seen, clicked) = call(
+        "browser_do",
+        serde_json::json!({"act": "click", "ref": "e3", "target": "s2", "secret": "x"}),
         serde_json::json!({}),
     );
+    let seen = seen.unwrap();
+    assert_eq!(seen.method, "browser.click");
     assert_eq!(
-        seen.unwrap().params,
-        serde_json::json!({"text": "Hi", "timeout_ms": 2500})
+        seen.params,
+        serde_json::json!({"ref": "e3", "target": "s2", "wait": 50})
     );
-    let (seen, bad) = call(
-        "browser_wait",
-        serde_json::json!({"text": "Hi", "timeout": "soon"}),
-        serde_json::json!({}),
-    );
-    assert!(seen.is_none());
-    assert_eq!(bad["isError"], true);
+    assert_eq!(clicked["content"][0]["text"], "nothing on the page changed");
     // Replies read as the CLI prints them.
-    let (_, opened) = call(
-        "browser_open",
-        serde_json::json!({"url": "x"}),
-        page.clone(),
+    let snapshot = serde_json::json!({"url": "u", "title": "t", "nodes": [{"role": "button", "name": "Go", "ref": "e1"}]});
+    let (_, outline) = call(
+        "browser_look",
+        serde_json::json!({"what": "page"}),
+        snapshot,
     );
-    assert_eq!(
-        opened["content"][0]["text"],
-        "url: http://localhost:3000/\ntitle: App"
-    );
-    let (_, clicked) = call(
-        "browser_click",
-        serde_json::json!({"ref": "e1"}),
+    let outline = outline["content"][0]["text"].as_str().unwrap();
+    assert!(outline.contains("[e1] button \"Go\""), "{outline}");
+    // What is wrong with a call is said without asking fuxx.
+    let (seen, bad) = call(
+        "browser_do",
+        serde_json::json!({"act": "tap"}),
         serde_json::json!({}),
     );
-    assert_eq!(clicked["content"][0]["text"], "ok");
-    let snapshot = serde_json::json!({"url": "u", "title": "t", "nodes": [{"role": "button", "name": "Go", "ref": "e1"}]});
-    let (_, outline) = call("browser_snapshot", serde_json::json!({}), snapshot);
-    assert!(
-        outline["content"][0]["text"]
-            .as_str()
-            .unwrap()
-            .contains("[e1] button \"Go\""),
-        "{outline}"
-    );
+    assert!(seen.is_none() && bad["isError"] == true, "{bad}");
 }
 
 #[test]
@@ -550,7 +448,7 @@ type Lines = std::sync::Arc<std::sync::Mutex<Vec<serde_json::Value>>>;
 fn blocking_server() -> (Server, std::sync::mpsc::Sender<()>, Lines) {
     let (release, blocked) = std::sync::mpsc::channel::<()>();
     let blocked = std::sync::Mutex::new(blocked);
-    let tools = SessionTools(move |req: Request| {
+    let tools = SessionTools(move |req: Request, _: &server::Call<'_>| {
         if req.method == "session.wait" {
             let _ = blocked.lock().unwrap().recv();
         }

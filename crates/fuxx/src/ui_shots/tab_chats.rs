@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use super::agent_activity::{click, part};
 use super::agent_box::{feed, said};
 use super::chrome::settle_frames;
-use super::tab_calls::stage;
+use super::tab_calls::{Stage, stage};
 use super::{Kind, Scene, Themes};
 
 pub(super) const FILE: &str = file!();
@@ -99,70 +99,72 @@ fn call_received() {
     });
 }
 
-/// The caller's side: "Ask tab" and the tab as a step, what it answered, the reply that uses it. Read from what
-/// Claude Code sends, so the scene breaks when the step's words do.
+/// A step as Claude Code sends it: the tool, its arguments and its answer.
+pub(super) type Call = (&'static str, Value, &'static str);
+
+/// Tab 0's Claude takes `calls`, then says `words`; the turn unfolded, for its steps to be seen: what each says. Read from
+/// what Claude Code sends, so the scene breaks when a step's words do.
+pub(super) fn steps(s: &mut Stage, scene: &str, calls: &[Call], words: &str) -> Vec<String> {
+    let view = s.view(0);
+    let mut claude = by_name("claude").expect("Claude").translator();
+    let mut say = |line: Value| claude.decode(&line.to_string());
+    let mut events = Vec::new();
+    for (n, (tool, input, answer)) in calls.iter().enumerate() {
+        let id = format!("t{n}");
+        events.extend(say(
+            json!({ "type": "assistant", "parent_tool_use_id": null, "message": { "content": [
+                { "type": "tool_use", "id": id, "name": format!("mcp__fuxx_tabs__{tool}"), "input": input }] } }),
+        ));
+        events.extend(say(
+            json!({ "type": "user", "parent_tool_use_id": null, "message": { "content": [
+                { "type": "tool_result", "tool_use_id": id, "content": answer }] } }),
+        ));
+    }
+    events.push(Event::MessageDone {
+        message: "m1".into(),
+        text: words.into(),
+        parent: None,
+    });
+    s.events(0, events);
+    s.focus(0);
+    let fold = part(s.cx, &view, scene, "turn-folded");
+    click(s.cx, s.window, fold);
+    settle_frames(s.cx, s.window);
+    s.cx.read(|cx| {
+        let items = view.read(cx).shot_items();
+        items
+            .iter()
+            .filter_map(|item| match item {
+                Item::Tool { name, summary, .. } => Some(format!("{name}|{summary}")),
+                _ => None,
+            })
+            .collect()
+    })
+}
+
+/// The caller's side: "Ask tab" and the tab as a step, what it answered, the reply that uses it.
 fn call_asked() {
     stage("call-asked", &["claude", "codex"], true, |s| {
         let caller = s.view(0);
         feed(s.cx, &caller, |t, cx| {
             t.send("fix the retry logic".into(), cx)
         });
-        let mut claude = by_name("claude").expect("Claude").translator();
-        let mut say = |line: Value| claude.decode(&line.to_string());
         let calls = [
+            ("list_tabs", json!({}), "codex-1 (Codex, idle) ~/code/web"),
             (
-                "t1",
-                "list_tabs",
-                json!({}),
-                "codex-1 (Codex, idle) ~/code/web",
-            ),
-            (
-                "t2",
                 "ask_tab",
                 json!({ "tab": "codex-1", "message": "Where is the retry delay set?" }),
                 "In src/net/retry.rs: BASE_DELAY, 200 ms.",
             ),
             (
-                "t3",
                 "read_tab",
                 json!({ "tab": "@tab:codex-1" }),
                 "You: hi\nAgent: Hello.",
             ),
         ];
-        let mut events = Vec::new();
-        for (id, tool, input, answer) in calls {
-            events.extend(say(
-                json!({ "type": "assistant", "parent_tool_use_id": null, "message": { "content": [
-                    { "type": "tool_use", "id": id, "name": format!("mcp__fuxx_tabs__{tool}"), "input": input }] } }),
-            ));
-            events.extend(say(
-                json!({ "type": "user", "parent_tool_use_id": null, "message": { "content": [
-                    { "type": "tool_result", "tool_use_id": id, "content": answer }] } }),
-            ));
-        }
-        events.push(Event::MessageDone {
-            message: "m1".into(),
-            text: "The delay is `BASE_DELAY` in `src/net/retry.rs`. I'll cap it there.".into(),
-            parent: None,
-        });
-        s.events(0, events);
-        s.focus(0);
-        // The turn unfolded, for its steps to be seen.
-        let fold = part(s.cx, &caller, "call-asked", "turn-folded");
-        click(s.cx, s.window, fold);
-        settle_frames(s.cx, s.window);
-        let steps: Vec<_> = s.cx.read(|cx| {
-            let items = caller.read(cx).shot_items();
-            items
-                .iter()
-                .filter_map(|item| match item {
-                    Item::Tool { name, summary, .. } => Some(format!("{name}|{summary}")),
-                    _ => None,
-                })
-                .collect()
-        });
+        let words = "The delay is `BASE_DELAY` in `src/net/retry.rs`. I'll cap it there.";
         assert_eq!(
-            steps,
+            steps(s, "call-asked", &calls, words),
             ["List tabs|List tabs", "Ask tab|codex-1", "Read tab|codex-1"]
         );
     });

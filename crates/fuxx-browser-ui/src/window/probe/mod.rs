@@ -17,10 +17,10 @@ use serde_json::{Value, json};
 
 use crate::webkit::page::answers::EVAL_REFUSED_HINT;
 use crate::window::{BarLook, Browser, WINDOW_SIZE};
-use fuxx_browser::scripts::{self};
+use fuxx_browser::drive::{self, Act, Ref, Script};
+use fuxx_browser::scripts;
 
 use bar::*;
-use server::*;
 use steps::*;
 
 mod bar;
@@ -28,7 +28,7 @@ mod engine;
 mod server;
 mod steps;
 
-pub use server::serve_probe_pages;
+pub use server::{serve_probe_pages, unused_port};
 
 /// The bar the probe's other browsers have (the bar's own checks make theirs from themes).
 const PROBE_LOOK: BarLook = BarLook {
@@ -167,7 +167,7 @@ async fn probe(mtm: MainThreadMarker, cx: &mut AsyncApp) -> Result<String, Strin
     )?;
     // A page the page itself asks for (a link click) clears that failure.
     let link = find_ref(&take_snapshot(&b, &ex).await?, "link", "page two")?;
-    run(&b, &ex, &scripts::click_js(&link)).await?;
+    run(&b, &ex, &click(&link)).await?;
     let followed_link = settle(&b, &ex, |s| !s.loading && s.url == two).await?;
     check(
         followed_link.error.is_none(),
@@ -240,9 +240,9 @@ async fn probe(mtm: MainThreadMarker, cx: &mut AsyncApp) -> Result<String, Strin
     let outline_lines = scripts::render_outline(&snapshot).lines().count();
     let field = find_ref(&snapshot, "textbox", "your name")?;
     let go = find_ref(&snapshot, "button", "Go")?;
-    let filled = run(&b, &ex, &scripts::fill_js(&field, "probe")).await?;
+    let filled = run(&b, &ex, &drive::act(&Act::Fill(field, "probe".into()))).await?;
     check(filled == json!({"ok": true}), "fill", &filled)?;
-    let clicked = run(&b, &ex, &scripts::click_js(&go)).await?;
+    let clicked = run(&b, &ex, &click(&go)).await?;
     check(clicked == json!({"ok": true}), "click", &clicked)?;
     let heading = ask(&b, &ex, "document.getElementById('heading').textContent").await?;
     check(
@@ -250,31 +250,26 @@ async fn probe(mtm: MainThreadMarker, cx: &mut AsyncApp) -> Result<String, Strin
         "heading after click",
         &heading,
     )?;
-    let unknown = run(&b, &ex, &scripts::click_js("e999")).await?;
+    let unknown = run(&b, &ex, &click(&"e999".parse()?)).await?;
     check(
         unknown == json!({"error": "unknown ref e999"}),
         "unknown ref",
         &unknown,
     )?;
-    let read = run(&b, &ex, scripts::read_js()).await?;
+    let read = run(&b, &ex, &drive::read()).await?;
     check(
         read.as_str().is_some_and(|t| t.contains("Hi, probe")),
         "read",
         &read,
     )?;
-    let wait_hit = run(
-        &b,
-        &ex,
-        &scripts::wait_check_js(Some("Hi, probe"), Some("#go")),
-    )
-    .await?;
-    let wait_miss = run(&b, &ex, &scripts::wait_check_js(Some("nowhere"), None)).await?;
+    let wait_hit = run(&b, &ex, &drive::shows(Some("Hi, probe"), Some("#go"))).await?;
+    let wait_miss = run(&b, &ex, &drive::shows(Some("nowhere"), None)).await?;
     check(
         wait_hit == json!(true) && wait_miss == json!(false),
         "wait",
         &(&wait_hit, &wait_miss),
     )?;
-    let not_a_key = run(&b, &ex, &scripts::press_js("constructor")).await?;
+    let not_a_key = run(&b, &ex, &drive::act(&Act::Press("constructor".into()))).await?;
     check(
         not_a_key["error"]
             .as_str()
@@ -301,7 +296,7 @@ async fn probe(mtm: MainThreadMarker, cx: &mut AsyncApp) -> Result<String, Strin
         "link",
         "page two in a new window",
     )?;
-    let followed = run(&b, &ex, &scripts::click_js(&blank_link)).await?;
+    let followed = run(&b, &ex, &click(&blank_link)).await?;
     check(
         followed == json!({"ok": true}),
         "click target=_blank",
@@ -348,23 +343,19 @@ async fn probe(mtm: MainThreadMarker, cx: &mut AsyncApp) -> Result<String, Strin
         path.display()
     );
 
-    // A page that breaks `JSON.stringify`: the answer fails after the click ran, and the click
-    // never runs again (through `run_script` or `eval`).
+    // A page that breaks `JSON.stringify`: fuxx's own world has its own, so a click there runs once and is answered. In the
+    // page's world the answer fails after the script ran, and it never runs again.
     b.load(&format!("{base}/patched"));
     settle(&b, &ex, |s| !s.loading && s.title == "clicks 0").await?;
-    let patched_run = within(
-        b.run_script(&scripts::click_js("e1")),
-        PROBE_ANSWER_LIMIT,
-        &ex,
-    )
-    .await;
+    let count = find_ref(&take_snapshot(&b, &ex).await?, "button", "Count")?;
+    let patched_run = run(&b, &ex, &click(&count)).await?;
     let after_run = settled_title(&b, &ex, "clicks 0").await?;
-    let patched_eval = within(b.eval(&scripts::click_js("e1")), PROBE_ANSWER_LIMIT, &ex).await;
+    let by_page = b.eval("document.querySelector('button').click()");
+    let patched_eval = within(by_page, PROBE_ANSWER_LIMIT, &ex).await;
     let after_eval = settled_title(&b, &ex, &after_run).await?;
     check(
-        [&patched_run, &patched_eval]
-            .iter()
-            .all(|r| r.as_ref().is_err_and(|e| e.contains("patched")))
+        patched_run == json!({"ok": true})
+            && patched_eval.as_ref().is_err_and(|e| e.contains("patched"))
             && after_run == "clicks 1"
             && after_eval == "clicks 2",
         "each click runs once on a patched page",
@@ -382,7 +373,7 @@ async fn probe(mtm: MainThreadMarker, cx: &mut AsyncApp) -> Result<String, Strin
     )?;
     let locked_snapshot = take_snapshot(&b, &ex).await?;
     let press = find_ref(&locked_snapshot, "button", "Press")?;
-    let locked_click = run(&b, &ex, &scripts::click_js(&press)).await?;
+    let locked_click = run(&b, &ex, &click(&press)).await?;
     check(
         locked_click == json!({"ok": true}),
         "click under CSP",
@@ -519,7 +510,7 @@ async fn probe(mtm: MainThreadMarker, cx: &mut AsyncApp) -> Result<String, Strin
         "engine": engine,
         "screenshot": { "bytes": png.len(), "size": size, "scale": scale },
         "patched_json": {
-            "run_script": patched_run.unwrap_err(),
+            "click": patched_run,
             "eval": patched_eval.unwrap_err(),
             "titles": [after_run, after_eval],
         },
@@ -539,6 +530,10 @@ async fn probe(mtm: MainThreadMarker, cx: &mut AsyncApp) -> Result<String, Strin
         "ms": started.elapsed().as_millis() as u64,
     })
     .to_string())
+}
+
+fn click(r: &Ref) -> Script {
+    drive::act(&Act::Click(r.clone()))
 }
 
 /// Chore 35: a page on disk (`file://`) with a stylesheet beside it and an image in a folder

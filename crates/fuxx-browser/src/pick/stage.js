@@ -1,4 +1,4 @@
-  // What fuxx draws over a page and hears for it (after names.js and context.js; once per page): one closed shadow root
+  // What fuxx draws over a page and hears for it (after names.js, root.js and context.js; once per page): one closed shadow root
   // that holds the picker (overlay.js), the comments' markers (markers.js) and their card (card.js), and is there only
   // while one of them is. guard.js hands it what a person does; it says what came of it.
   const guard = globalThis.fuxxGuard;
@@ -13,15 +13,6 @@
   const say = (kind, more) => webkit.messageHandlers.fuxx.postMessage(
     JSON.stringify({ kind, ...more }, (_, v) => typeof v === 'string' ? wellFormed(v) : v));
 
-  // Not a name of its own: a page can define any element with one, and would be handed this root with it.
-  const host = document.createElement('div');
-  host.setAttribute('data-fuxx-layer', '');
-  // Set on the element itself and important: no style of the page's gets past them.
-  for (const [name, value] of Object.entries({ all: 'initial', position: 'fixed', inset: '0', width: '100%',
-    height: '100%', display: 'block', overflow: 'visible', 'pointer-events': 'none', 'z-index': '2147483647' })) {
-    host.style.setProperty(name, value, 'important');
-  }
-  const root = host.attachShadow({ mode: 'closed' });
   const CSS_TEXT = `
     .all { position: absolute; inset: 0; pointer-events: none; font: 500 12px/1 -apple-system, system-ui, sans-serif;
       -webkit-user-select: none; user-select: none; cursor: default; }
@@ -70,14 +61,7 @@
     .list .button.on { color: rgb(var(--accent)); }
     .says { line-height: 15px; }
     .delete { margin-right: auto; color: rgb(var(--dim)); }`;
-  // A sheet of the script's own isn't the page's inline style, which its Content-Security-Policy may forbid.
-  try {
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync(CSS_TEXT);
-    root.adoptedStyleSheets = [sheet];
-  } catch (_) {
-    root.append(Object.assign(document.createElement('style'), { textContent: CSS_TEXT }));
-  }
+  const { host, root } = closedRoot('data-fuxx-layer', CSS_TEXT);
   const make = (name, parent, kind = 'div') => {
     const e = document.createElement(kind);
     e.className = name;
@@ -132,11 +116,7 @@
     const to = home();
     if (host.parentNode === to) return;
     to.append(host);
-    // Above whatever the page has in the top layer.
-    if (typeof host.showPopover === 'function') {
-      host.setAttribute('popover', 'manual');
-      try { host.showPopover(); } catch (_) {}
-    }
+    onTop(host);
   };
 
   const put = (e, r) => {

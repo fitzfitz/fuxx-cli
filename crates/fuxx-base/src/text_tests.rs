@@ -28,3 +28,20 @@ fn a_fence_is_longer_than_any_inside_it() {
         assert_eq!(fence_for(body), fence, "{body}");
     }
 }
+
+#[test]
+fn base64_vectors() {
+    // RFC 4648's test vectors, and the empty input.
+    for (plain, coded) in [
+        ("", ""),
+        ("f", "Zg=="),
+        ("fo", "Zm8="),
+        ("foo", "Zm9v"),
+        ("foob", "Zm9vYg=="),
+        ("fooba", "Zm9vYmE="),
+        ("foobar", "Zm9vYmFy"),
+    ] {
+        assert_eq!(base64(plain.as_bytes()), coded, "{plain:?}");
+    }
+    assert_eq!(base64(&[0xfb, 0xff, 0xfe]), "+//+", "the + and / digits");
+}

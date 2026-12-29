@@ -6,10 +6,10 @@ use std::collections::{HashMap, HashSet};
 use serde_json::{Map, Value, json};
 
 use fuxx_base::text::plain_text;
-use fuxx_browser::comments::render_list;
-use fuxx_browser::scripts::render_outline;
 use fuxx_term::keys::key_bytes;
 use fuxx_wire::scripting::Request;
+
+mod web;
 
 /// What the command line asks for.
 #[derive(Debug)]
@@ -84,17 +84,28 @@ usage: fuxx [command]   (no command opens the app)
   presets                              list agent presets
   browser open URL                     open the session's browser tab at URL (waits for the page)
   browser snapshot                     the page's outline; its controls get refs like e12
-  browser click REF | fill REF TEXT | press KEY
-                                       act on the page (refs from the latest snapshot)
+  browser click REF | fill REF TEXT | press KEY | hover REF | select REF TEXT
+      upload REF PATH | drag REF TO | check REF | uncheck REF
+      scroll [REF] [--by PAGES]        act on the page (refs from the latest snapshot or find); prints
+                                       what it changed. --why TEXT: what it is for
+  browser dialog accept [TEXT] | dismiss
+                                       answer what the page asks
+  browser find (--role R [--name N] | --text T | --label L | --testid ID)
+                                       the elements like that, with refs
+  browser highlight REF [--why TEXT]   point it out on the page, to whoever looks
   browser read | url                   the page's visible text | its address and title
+  browser console | network            what the page's console said, or its scripts asked for, since
+                                       the last look
   browser eval JS                      run JavaScript in the page; prints the result as JSON
   browser wait (--text T | --selector S) [--timeout SECS]
                                        until the page shows it (default 30 s, max 300)
   browser screenshot [PATH]            save a PNG of the page (default: a temp file); prints the path
   browser back | reload | close        go back, reload, or close the browser tab
+  browser tabs | tab N | new-tab [URL] the workspace's browser tabs; use the Nth; open another
   browser comments [--resolve N]       the comments you left on the page and haven't sent; --resolve
                                        takes comment N away (it is done)
        Every browser command takes --session TARGET (default: your session).
+       Every one that acts takes --expect-url PART: nothing is done when the page is elsewhere.
   link open URL                        open URL as a clicked link in your terminal or agent tab
                                        would (\"Open links in\"); returns at once. The open,
                                        xdg-open and $BROWSER shims fuxx puts in its terminals
@@ -137,31 +148,10 @@ pub(crate) const COMMANDS: &[(&str, &str)] = &[
     ("version", "system.version"),
 ];
 
-/// `fuxx browser <word>` → (command, protocol method). The command (with its `browser `) is
-/// what `render` and the flags go by.
-const BROWSER_COMMANDS: &[(&str, &str)] = &[
-    ("browser open", "browser.open"),
-    ("browser snapshot", "browser.snapshot"),
-    ("browser click", "browser.click"),
-    ("browser fill", "browser.fill"),
-    ("browser press", "browser.press"),
-    ("browser read", "browser.read"),
-    ("browser eval", "browser.eval"),
-    ("browser wait", "browser.wait"),
-    ("browser screenshot", "browser.screenshot"),
-    ("browser url", "browser.url"),
-    ("browser back", "browser.back"),
-    ("browser reload", "browser.reload"),
-    ("browser close", "browser.close"),
-    ("browser comments", "browser.comments"),
-];
-
 /// The flags a command accepts: (takes a value, switches).
 fn flag_spec(cmd: &str) -> (&'static [&'static str], &'static [&'static str]) {
     match cmd {
-        "browser wait" => (&["session", "text", "selector", "timeout"], &[]),
-        "browser comments" => (&["session", "resolve"], &[]),
-        browser if browser.starts_with("browser ") => (&["session"], &[]),
+        browser if browser.starts_with("browser ") => (web::flags(browser), &[]),
         "new" => (
             &["folder", "preset", "run", "name", "split", "of", "ssh"],
             &["background", "tmux", "tab"],
@@ -266,97 +256,6 @@ fn timeout_ms(cmd: &str, secs: &str) -> Result<u64, String> {
     Ok((secs * 1000.0).round() as u64)
 }
 
-/// `fuxx browser <command> [ARGS] [--session TARGET] [--json]` (`args` after `browser`; a
-/// `--json` given before `browser` is in it too).
-fn parse_browser(args: &[String], caller: Option<u64>) -> Result<Cli, String> {
-    let Some(word) = args.iter().position(|a| a != "--json") else {
-        return Err(usage_err(
-            "browser",
-            "needs a command: open, snapshot, click, fill, press, read, eval, wait, \
-             screenshot, url, back, reload, close or comments",
-        ));
-    };
-    let Some(&(cmd, method)) = BROWSER_COMMANDS
-        .iter()
-        .find(|(c, _)| c.strip_prefix("browser ") == Some(args[word].as_str()))
-    else {
-        return Err(format!(
-            "fuxx browser: unknown command: {} (see `fuxx help`)",
-            args[word]
-        ));
-    };
-    let mut tail = args[..word].to_vec();
-    tail.extend_from_slice(&args[word + 1..]);
-    let a = Args::split(cmd, &tail)?;
-    let pos = &a.pos;
-    let mut params = Map::new();
-    // The positionals `names` stand for, in order: exactly that many.
-    let mut take = |names: &[&str], keys: &[&str]| -> Result<(), String> {
-        if pos.len() != names.len() {
-            return Err(usage_err(
-                cmd,
-                &if names.is_empty() {
-                    "takes no arguments".to_string()
-                } else {
-                    format!("expects {}", names.join(" "))
-                },
-            ));
-        }
-        for (key, value) in keys.iter().zip(pos) {
-            params.insert(key.to_string(), json!(value));
-        }
-        Ok(())
-    };
-    match cmd {
-        "browser open" => take(&["URL"], &["url"])?,
-        "browser click" => take(&["REF"], &["ref"])?,
-        "browser fill" => take(&["REF", "TEXT"], &["ref", "text"])?,
-        "browser press" => take(&["KEY"], &["key"])?,
-        "browser eval" => take(&["JS"], &["js"])?,
-        "browser screenshot" if pos.len() <= 1 => take(&vec!["PATH"; pos.len()], &["path"])?,
-        "browser screenshot" => return Err(usage_err(cmd, "expects at most a PATH")),
-        "browser wait" => {
-            take(&[], &[])?;
-            if a.val("text").is_none() && a.val("selector").is_none() {
-                return Err(usage_err(cmd, "needs --text or --selector"));
-            }
-            for key in ["text", "selector"] {
-                if let Some(v) = a.val(key) {
-                    params.insert(key.into(), json!(v));
-                }
-            }
-            if let Some(t) = a.val("timeout") {
-                params.insert("timeout_ms".into(), json!(timeout_ms(cmd, t)?));
-            }
-        }
-        "browser comments" => {
-            take(&[], &[])?;
-            if let Some(n) = a.val("resolve") {
-                let number: u32 = (n.parse())
-                    .map_err(|_| usage_err(cmd, "--resolve needs a comment's number"))?;
-                params.insert("resolve".into(), json!(number));
-            }
-        }
-        _ => take(&[], &[])?,
-    }
-    if let Some(target) = a.val("session") {
-        params.insert("target".into(), json!(target));
-    }
-    if let Some(c) = caller {
-        params.insert("caller".into(), json!(c));
-    }
-    Ok(Cli::Call {
-        command: cmd,
-        request: Request {
-            id: None,
-            method: method.to_string(),
-            params: Value::Object(params),
-        },
-        json: a.on("json"),
-        stream: false,
-    })
-}
-
 /// `fuxx link open URL [--json]` (`args` after `link`; a `--json` given before `link` is in it
 /// too): the URL as a clicked link in the calling terminal (`caller`) or agent tab
 /// (`with_agent`) would open. Answered at once, never after the page loads.
@@ -450,7 +349,7 @@ pub fn parse(args: &[String], caller: Option<u64>) -> Result<Cli, String> {
         "mcp" => return Ok(Cli::Mcp),
         crate::tab_tools::COMMAND => return Ok(Cli::TabTools),
         "daemon" => return parse_daemon(&rest[1..], leading_json > 0).map(Cli::Daemon),
-        "browser" => return parse_browser(&[&args[..leading_json], &rest[1..]].concat(), caller),
+        "browser" => return web::parse(&[&args[..leading_json], &rest[1..]].concat(), caller),
         "link" => return parse_link(&[&args[..leading_json], &rest[1..]].concat(), caller),
         // M10c self-test: hidden, not in USAGE.
         "__browser-probe" => {
@@ -761,43 +660,15 @@ fn event_line(e: &Value) -> String {
     line
 }
 
-/// A browser's page as `url: …` and `title: …` lines (no title line while it has none), and a
-/// last `loading` line while it is still loading.
-fn page_lines(page: &Value) -> String {
-    let mut lines = vec![format!(
-        "url: {}",
-        plain_text(page["url"].as_str().unwrap_or_default())
-    )];
-    if let Some(title) = str_of(page, "title") {
-        lines.push(format!("title: {}", plain_text(title)));
-    }
-    if page["loading"].as_bool() == Some(true) {
-        lines.push("loading".to_string());
-    }
-    lines.join("\n")
-}
-
 /// What to print for a successful reply (no trailing newline; empty means print nothing).
 pub fn render(command: &str, result: &Value, json: bool) -> String {
     if json {
         return result.to_string();
     }
+    if let Some(method) = web::method(command) {
+        return plain_text(&fuxx_browser::answer::text(method, result));
+    }
     match command {
-        "browser open" | "browser back" | "browser reload" | "browser url" => page_lines(result),
-        "browser snapshot" => match serde_json::from_value(result.clone()) {
-            Ok(snapshot) => plain_text(&render_outline(&snapshot)),
-            Err(_) => result.to_string(),
-        },
-        "browser read" => plain_text(str_of(result, "text").unwrap_or_default()),
-        "browser eval" => plain_text(
-            &serde_json::to_string_pretty(&result["value"])
-                .expect("a JSON value always serializes"),
-        ),
-        "browser comments" => match serde_json::from_value(result["comments"].clone()) {
-            Ok::<Vec<_>, _>(comments) => plain_text(&render_list(&comments)),
-            Err(_) => result.to_string(),
-        },
-        "browser screenshot" => str_of(result, "path").unwrap_or_default().to_string(),
         "ls" => {
             let list = result.get("sessions").unwrap_or(result);
             list.as_array()

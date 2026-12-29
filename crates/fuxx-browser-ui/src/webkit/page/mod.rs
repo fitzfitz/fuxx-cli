@@ -6,7 +6,7 @@
 //! from a GPUI task, so nothing ever blocks the run loop waiting for a page.
 //!
 //! `answers` is what WebKit's answers mean, `data` where pages keep cookies and logins, `delegate` what WebKit tells,
-//! `shot` a picture of one.
+//! `dialog` what a page asks, `shot` a picture of one.
 //! Must not: know who asked for the page (a tab, a window, an agent).
 
 use std::cell::{Cell, RefCell};
@@ -29,6 +29,8 @@ use objc2_web_kit::{
 };
 use serde_json::{Map, Value};
 
+use fuxx_browser::dialog::{Dialog, Reply};
+use fuxx_browser::drive;
 use fuxx_browser::pick::{self, PageRect};
 use fuxx_browser::scripts;
 use fuxx_ui::platform::web_answer::CLOSED;
@@ -42,6 +44,7 @@ use delegate::{BrowserDelegate, navigate};
 pub(crate) mod answers;
 mod data;
 pub(crate) mod delegate;
+pub(crate) mod dialog;
 mod shot;
 
 pub use data::forget_saved_data;
@@ -62,7 +65,7 @@ pub struct Page {
 
 impl Page {
     /// What a page's web view is made with: the data store `keep_data` picks (see `data_store`)
-    /// a `window.open` that loads in the same view, and the picker's guard.
+    /// a `window.open` that loads in the same view, what keeps the page's console and requests, and the picker's guard.
     pub fn configuration(
         keep_data: bool,
         mtm: MainThreadMarker,
@@ -71,21 +74,21 @@ impl Page {
         unsafe {
             let config = WKWebViewConfiguration::new(mtm);
             config.setWebsiteDataStore(&data_store(keep_data, mtm));
-            let shim = WKUserScript::initWithSource_injectionTime_forMainFrameOnly(
-                mtm.alloc(),
-                &NSString::from_str(scripts::window_open_shim()),
-                WKUserScriptInjectionTime::AtDocumentStart,
-                true,
-            );
-            config.userContentController().addUserScript(&shim);
-            let guard = WKUserScript::initWithSource_injectionTime_forMainFrameOnly_inContentWorld(
-                mtm.alloc(),
-                &NSString::from_str(pick::guard_js()),
-                WKUserScriptInjectionTime::AtDocumentStart,
-                true,
-                &content_world(World::Fuxx, mtm),
-            );
-            config.userContentController().addUserScript(&guard);
+            for (world, source) in [
+                (World::Page, scripts::window_open_shim()),
+                (World::Page, drive::recorder_js()),
+                (World::Fuxx, pick::guard_js()),
+            ] {
+                let script =
+                    WKUserScript::initWithSource_injectionTime_forMainFrameOnly_inContentWorld(
+                        mtm.alloc(),
+                        &NSString::from_str(source),
+                        WKUserScriptInjectionTime::AtDocumentStart,
+                        true,
+                        &content_world(world, mtm),
+                    );
+                config.userContentController().addUserScript(&script);
+            }
             config
         }
     }
@@ -138,6 +141,12 @@ impl Page {
         self.delegate.ivars().events.replace(events);
     }
 
+    /// It is about to go somewhere else, by a button or an agent.
+    fn leaves(&self) {
+        self.delegate.ivars().failure.take();
+        self.delegate.stop_asking(false);
+    }
+
     /// Keep `tx` where both its completion block and `drop` can answer it, first come first
     /// served.
     fn pend<T: 'static>(&self, tx: oneshot::Sender<Result<T, String>>) -> Slot<T> {
@@ -174,20 +183,23 @@ impl Engine for Page {
                 (result, error) => answer_script(&slot, result, error),
             }
         });
+        let tries = NSString::from_str(&scripts::eval_tries_js());
         let script = NSString::from_str(&scripts::eval_expression_js(js));
-        // SAFETY: main thread; WebKit copies the block and calls it once, on the main thread.
+        // SAFETY: main thread; WebKit copies the block and calls it once, on the main thread. Scripts run in order.
         unsafe {
+            self.view.evaluateJavaScript_completionHandler(&tries, None);
             self.view
                 .evaluateJavaScript_completionHandler(&script, Some(&block))
         };
         rx
     }
 
-    fn run_script(&self, script: &str) -> Answer<Value> {
-        let (tx, rx) = oneshot::channel();
-        let script = scripts::eval_expression_js(script);
-        evaluate(&self.view, &script, self.pend(tx));
-        rx
+    fn dialog(&self) -> Option<Dialog> {
+        self.delegate.dialog()
+    }
+
+    fn reply(&self, reply: Reply) {
+        self.delegate.reply(&reply);
     }
 
     fn state(&self) -> PageState {
@@ -254,24 +266,25 @@ impl Engine for Page {
     }
 
     fn back(&self) {
-        self.delegate.ivars().failure.take();
+        self.leaves();
         // SAFETY: main thread.
         unsafe { self.view.goBack() };
     }
 
     fn forward(&self) {
-        self.delegate.ivars().failure.take();
+        self.leaves();
         // SAFETY: main thread.
         unsafe { self.view.goForward() };
     }
 
     fn reload(&self) {
-        self.delegate.ivars().failure.take();
+        self.leaves();
         // SAFETY: main thread.
         unsafe { self.view.reload() };
     }
 
     fn stop(&self) {
+        self.delegate.stop_asking(false);
         // SAFETY: main thread.
         unsafe { self.view.stopLoading() };
     }
@@ -299,6 +312,7 @@ impl Drop for Page {
             }
         }
         self.delegate.ivars().events.take();
+        self.delegate.stop_asking(false);
         for key in WATCHED {
             let key = NSString::from_str(key);
             // SAFETY: main thread; the observation `new` added.

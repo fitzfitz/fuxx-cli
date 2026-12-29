@@ -987,11 +987,11 @@ fn run_command(
         }
         request.params["text"] = json!(text);
     }
-    // The app doesn't know this shell's folder, so a relative `--folder` (or screenshot path)
+    // The app doesn't know this shell's folder, so a relative `--folder` (or a browser command's path)
     // is resolved here.
     let path_key = match command {
         "new" => Some("folder"),
-        "browser screenshot" => Some("path"),
+        "browser screenshot" | "browser upload" => Some("path"),
         _ => None,
     };
     if let Some(key) = path_key

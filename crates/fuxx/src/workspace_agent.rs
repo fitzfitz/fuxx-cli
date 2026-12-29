@@ -25,7 +25,8 @@ use std::sync::Arc;
 use std::time::{Instant, UNIX_EPOCH};
 
 use gpui::{
-    App, Context, Div, Entity, FontWeight, PromptLevel, SharedString, Window, div, prelude::*, px,
+    AnyElement, App, Context, Div, Entity, FontWeight, PromptLevel, SharedString, Window, div,
+    prelude::*, px,
 };
 
 use crate::activity::ActivityLog;
@@ -62,7 +63,7 @@ pub const CHECKING_NOTICE: &str = "Checking the conversation — try again in a 
 
 /// An unknown provider's badge and its colour (a restored tab whose agent fuxx no longer has).
 const UNKNOWN_BADGE: &str = "?";
-const UNKNOWN_RGB: u32 = 0x6b6b6b;
+pub(crate) const UNKNOWN_RGB: u32 = 0x6b6b6b;
 
 /// The Workspace's mirror of one agent tab (R1): the view, and what the chrome shows of it.
 /// Chrome code reads this (and the model), never the view.
@@ -436,6 +437,18 @@ pub(crate) fn agent_badge(badge: &'static str, rgb: u32, size: f32) -> Div {
         .font_weight(FontWeight::SEMIBOLD)
         .text_color(gpui::white())
         .child(badge)
+}
+
+/// A provider's logo, `size` square, by its name; its badge when it has none.
+pub(crate) fn agent_mark(name: &str, size: f32, cx: &App) -> AnyElement {
+    let logo = providers::by_name(name).and_then(|p| p.info().logo);
+    match logo.and_then(|logo| crate::logos::image(logo, size, cx)) {
+        Some(image) => gpui::img(image).size(px(size)).into_any_element(),
+        None => {
+            let (_, badge, rgb) = provider_look(name);
+            agent_badge(badge, rgb, size).into_any_element()
+        }
+    }
 }
 
 /// A provider's label, badge and colour by its name (an unknown one: its name, "?", grey).

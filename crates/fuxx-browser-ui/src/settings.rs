@@ -55,13 +55,19 @@ pub struct BrowserSettings {
     pub keep_data: bool,
     /// `open-links-in`: where a clicked link opens (batch 3, chore 6; a browser split by default).
     pub open_links_in: OpenLinksIn,
+    /// `browser-tools`: agent tabs started from now on get the browser tools (default on).
+    pub agent_tools: bool,
 }
 
 impl Global for BrowserSettings {}
 
 impl Setting for BrowserSettings {
-    const KEYS: &'static [&'static str] =
-        &["browser-address-bar", "browser-keep-data", "open-links-in"];
+    const KEYS: &'static [&'static str] = &[
+        "browser-address-bar",
+        "browser-keep-data",
+        "open-links-in",
+        "browser-tools",
+    ];
 
     fn from_entries(entries: &[Entry]) -> (Self, Vec<String>) {
         let (address_bar, mut warnings) = switch_from_entries(entries, "browser-address-bar", true);
@@ -75,10 +81,13 @@ impl Setting for BrowserSettings {
             OpenLinksIn::value,
         );
         warnings.extend(w);
+        let (agent_tools, w) = switch_from_entries(entries, "browser-tools", true);
+        warnings.extend(w);
         let read = Self {
             address_bar,
             keep_data,
             open_links_in,
+            agent_tools,
         };
         (read, warnings)
     }
@@ -112,6 +121,14 @@ pub const KEEP_DATA: SettingRow = SettingRow::switch(
     |cx| BrowserSettings::get(cx).keep_data,
 )
 .off_by_default();
+
+pub const AGENT_TOOLS: SettingRow = SettingRow::switch(
+    "browser-tools",
+    "Browser tools in agent tabs",
+    "Agents can open pages here and use them while you watch. Applies to agent tabs opened after the change.",
+    |cx| BrowserSettings::get(cx).agent_tools,
+)
+.found_by(&["agent", "mcp", "tool"]);
 
 #[cfg(test)]
 #[path = "settings_tests.rs"]

@@ -41,6 +41,18 @@ pub const BROWSER_METHODS: &[&str] = &[
     "browser.click",
     "browser.fill",
     "browser.press",
+    "browser.hover",
+    "browser.scroll",
+    "browser.select",
+    "browser.check",
+    "browser.uncheck",
+    "browser.upload",
+    "browser.drag",
+    "browser.dialog",
+    "browser.find",
+    "browser.highlight",
+    "browser.console",
+    "browser.network",
     "browser.read",
     "browser.eval",
     "browser.wait",
@@ -49,12 +61,21 @@ pub const BROWSER_METHODS: &[&str] = &[
     "browser.back",
     "browser.reload",
     "browser.close",
+    "browser.tabs",
+    "browser.tab",
+    "browser.new_tab",
     "browser.comments",
 ];
 
 /// An agent tab's own tools (M11bf): each request carries the tab's secret, and they are answered with scripting off too.
 /// Not for scripts, so `system.version` doesn't list them.
 pub const TAB_METHODS: &[&str] = &["tab.list", "tab.ask", "tab.read"];
+
+/// Whether `request` says it is an agent tab's own tool's, by the tab's secret: a `browser.*` one is then for that tab's
+/// browser, not a terminal's.
+pub fn of_a_tab(request: &Request) -> bool {
+    !request.params["secret"].is_null()
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Request {

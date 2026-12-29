@@ -1,26 +1,26 @@
-//! M10c: the JavaScript fuxx runs inside a browser page, and the page outline it reads back.
-//! No GPUI, no WebKit: plain strings, a parser and a renderer.
-//!
-//! Every script is one expression, ready for `evaluateJavaScript`, whose value is plain JSON
-//! data (the caller turns it into text with `JSON.stringify`). Text from the agent goes in only
-//! as JSON literals, as the arguments of a fixed function, never pasted into the code itself.
-//! Refs live on the elements as `data-fuxx-ref="eN"`: each snapshot clears and renumbers them,
-//! and a new page has none, so a stale ref is "unknown" rather than some other element.
+//! M10c: how JavaScript is run in a browser page so that it always answers (an agent's own `eval`, and the bodies fuxx
+//! runs), and the page outline as an agent reads it. What an agent does in a page is `crate::drive`'s.
+//! No GPUI, no WebKit: plain strings and a renderer.
 
 use fuxx_base::text::{cut, one_line};
 use serde::{Deserialize, Serialize};
 
-/// The outline shows at most this many nodes (the snapshot script stops there too).
+use crate::pick::redact;
+
+/// The outline shows at most this many nodes (its script stops there too).
 const MAX_NODES: usize = 1000;
 /// A name, text block or value is cut to this many characters.
 const MAX_TEXT: usize = 200;
 
 /// Functions a script of fuxx's can start with: what an element's role, name, text and value are to a person. `SKIP`,
 /// `CONTROLS`, `LANDMARKS`, `styleOf`, `clip`, `gone`, `shown`, `isBlock`, `isField`, `textOf`, `roleOf`, `nameOf` and so
-/// on, for the snapshot and for the picker (`crate::pick`).
+/// on, for the outline (`crate::drive`) and for the picker (`crate::pick`).
 pub(crate) const NAMES_JS: &str = include_str!("names.js");
 
-/// What `snapshot_js` answers with.
+/// And the ones that put something of fuxx's over a page: `closedRoot` and `onTop`.
+pub(crate) const ROOT_JS: &str = include_str!("root.js");
+
+/// What `drive::outline` answers with.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Snapshot {
     pub url: String,
@@ -43,63 +43,20 @@ pub struct Node {
     pub level: Option<u8>,
 }
 
-/// Number the page's visible controls and describe the page; answers a `Snapshot`.
-///
-/// Walks the DOM in document order, skipping `display:none` and `aria-hidden="true"` subtrees
-/// and `<script>`, `<style>`, `<noscript>`, `<template>`, `<svg>`. An element is listed only
-/// when it is visible (not `visibility:hidden`, not zero-sized). Controls are links, buttons,
-/// fields, `select`s, elements with a control `role`, `[onclick]` and `[contenteditable]`; each
-/// gets the next ref. Names: `aria-label`, `aria-labelledby`, a `<label>`, a placeholder, `alt`,
-/// the element's text, `title` (80 characters; a heading's 200). Field values come along (a password as `•••`,
-/// a checkbox as `checked`/`unchecked`). Text blocks are block-level elements outside controls
-/// and headings, with the text of their inline content (200 characters). Same-origin frames
-/// and shadow roots are not entered.
-pub fn snapshot_js() -> &'static str {
-    SNAPSHOT_JS
-}
-
-/// Click the element with ref `r` (scrolled into view; pointer and mouse down/up first, so
-/// menus that open on press work, then `click()`). Answers `{ok: true}` or
-/// `{error: "unknown ref <r>"}`.
-pub fn click_js(r: &str) -> String {
-    call(CLICK_FN, &[literal(r)])
-}
-
-/// Put `text` into the field with ref `r`: a text field's value goes through the native setter
-/// (so React and friends notice), then `input` and `change` fire; a `select` picks the option
-/// whose value or label is `text`; a contenteditable gets it as its text. Answers `{ok: true}`,
-/// `{error: "unknown ref <r>"}` or another `{error}` (not a text field, no such option).
-pub fn fill_js(r: &str, text: &str) -> String {
-    call(FILL_FN, &[literal(r), literal(text)])
-}
-
-/// Press `key` (`Enter`, `Tab`, `Escape`, `Backspace`, `ArrowUp`/`Down`/`Left`/`Right` or one
-/// character) in the focused element: keydown, keypress (characters and Enter), keyup. Unless
-/// the page prevents it, a character or Backspace edits a text field, Tab moves the focus, and
-/// Enter submits the form of a focused `input` (through its submit button when it has one),
-/// adds a line to a textarea or clicks a focused link or button. Answers `{ok: true}` or
-/// `{error}` for a key it doesn't know.
-pub fn press_js(key: &str) -> String {
-    call(PRESS_FN, &[literal(key)])
-}
-
-/// The page's visible text (`document.body.innerText`), at most 100,000 characters.
-pub fn read_js() -> &'static str {
-    READ_JS
-}
-
-/// `true` once the page shows `text` (in its visible text) and has an element matching
-/// `selector`; a missing condition holds. An invalid selector throws, so the caller gets the
-/// page's error at once instead of waiting out the time limit.
-pub fn wait_check_js(text: Option<&str>, selector: Option<&str>) -> String {
-    call(WAIT_FN, &[literal(&text), literal(&selector)])
-}
-
 /// The document-start user script that makes `window.open(url)` load `url` in the same window
 /// (only `http`/`https`; `window.open()` and `about:blank` stay put and hand back the window).
 pub fn window_open_shim() -> &'static str {
     WINDOW_OPEN_SHIM
 }
+
+/// To run in the page's world before an agent's code is tried as an expression: that it doesn't parse is told the page as a
+/// mistake of its own, which the page's recorder then leaves out (`drive/recorder.js`) until some of the code has run.
+pub fn eval_tries_js() -> String {
+    format!("({RECORDER} || {{}}).trying = true")
+}
+
+const RECORDER: &str = "window[Symbol.for('fuxx.recorder')]";
+const TRIED: &str = "(window[Symbol.for('fuxx.recorder')] || {}).trying = false";
 
 /// Run `code` as one JavaScript expression and answer with the text `{"ok": <its value>}`
 /// (`undefined` as `null`) or `{"error": "<what it threw>"}`, so a thrown exception is an
@@ -109,14 +66,14 @@ pub fn window_open_shim() -> &'static str {
 /// script fails and the caller tries `eval_statements_js`.
 pub fn eval_expression_js(code: &str) -> String {
     let code = code.trim_end_matches(|c: char| c == ';' || c.is_whitespace());
-    format!("({ANSWER_FN})(() => (\n{code}\n))")
+    format!("({TRIED}, {ANSWER_FN})(() => (\n{code}\n))")
 }
 
 /// `eval_expression_js` for statements (as typed into a console; the value is the last
 /// statement's): the code goes in as a JSON literal and runs through an indirect `eval`, which
 /// a page may forbid.
 pub fn eval_statements_js(code: &str) -> String {
-    call(ANSWER_FN, &[format!("() => (0, eval)({})", literal(code))])
+    format!("({TRIED}, {ANSWER_FN})(() => (0, eval)({}))", literal(code))
 }
 
 /// The body of an async function that takes one argument, `fuxxArgs` (a JSON object as text), and runs `body` with
@@ -138,37 +95,45 @@ pub fn call_js<'a>(body: &str, names: impl IntoIterator<Item = &'a str>) -> Stri
 pub fn render_outline(s: &Snapshot) -> String {
     let mut lines = vec![
         format!("title: {}", clipped(&s.title)),
-        format!("url: {}", one_line(&s.url)),
+        format!("url: {}", redact::address(&one_line(&s.url))),
     ];
     let mut depth = 0;
     for node in s.nodes.iter().take(MAX_NODES) {
-        let role = clipped(&node.role);
-        let mut line = String::new();
-        let level = (role == "heading").then(|| node.level.unwrap_or(2).clamp(1, 6) as usize);
+        let level = heading_level(node);
         if let Some(level) = level {
             depth = level;
         }
         let indent = level.map_or(depth, |l| l - 1);
-        line.push_str(&"  ".repeat(indent));
-        if let Some(r) = &node.r#ref {
-            line.push_str(&format!("[{}] ", clipped(r)));
-        }
-        line.push_str(&role);
-        if !node.name.is_empty() {
-            line.push_str(&format!(" {}", quoted(&node.name)));
-        }
-        if let Some(level) = level {
-            line.push_str(&format!(" [level={level}]"));
-        }
-        if let Some(value) = &node.value {
-            line.push_str(&format!(" = {}", quoted(value)));
-        }
-        lines.push(line);
+        lines.push("  ".repeat(indent) + &node_line(node));
     }
     if s.nodes.len() > MAX_NODES {
         lines.push(format!("… {} more not shown", s.nodes.len() - MAX_NODES));
     }
     lines.join("\n")
+}
+
+/// A heading's level.
+fn heading_level(node: &Node) -> Option<usize> {
+    (clipped(&node.role) == "heading").then(|| node.level.unwrap_or(2).clamp(1, 6) as usize)
+}
+
+/// One node as `render_outline` has it, without its indent.
+pub fn node_line(node: &Node) -> String {
+    let mut line = String::new();
+    if let Some(r) = &node.r#ref {
+        line.push_str(&format!("[{}] ", clipped(r)));
+    }
+    line.push_str(&clipped(&node.role));
+    if !node.name.is_empty() {
+        line.push_str(&format!(" {}", quoted(&node.name)));
+    }
+    if let Some(level) = heading_level(node) {
+        line.push_str(&format!(" [level={level}]"));
+    }
+    if let Some(value) = &node.value {
+        line.push_str(&format!(" = {}", quoted(value)));
+    }
+    line
 }
 
 /// `text` on one line, cut to `MAX_TEXT` characters (the last one an ellipsis).
@@ -190,223 +155,6 @@ fn literal<T: Serialize + ?Sized>(value: &T) -> String {
         .replace('\u{2028}', "\\u2028")
         .replace('\u{2029}', "\\u2029")
 }
-
-/// `(function)(arg, …)`: a fixed function applied to JSON-literal arguments.
-fn call(function: &str, args: &[String]) -> String {
-    format!("({function})({})", args.join(", "))
-}
-
-const SNAPSHOT_JS: &str = concat!(
-    "(() => {\n",
-    include_str!("names.js"),
-    r#"
-  const MAX_NODES = 1000;
-  for (const el of document.querySelectorAll('[data-fuxx-ref]')) el.removeAttribute('data-fuxx-ref');
-  const nodes = [];
-  let next = 1;
-  const add = (node) => { if (nodes.length < MAX_NODES) nodes.push(node); };
-  // `quiet`: inside a control or a heading, whose text is already its name.
-  const visit = (el, quiet) => {
-    if (nodes.length >= MAX_NODES || gone(el)) return;
-    let role = roleOf(el);
-    const editable = isEditableRoot(el);
-    if (CONTROLS.has(role) || editable || el.hasAttribute('onclick')) {
-      if (!CONTROLS.has(role)) role = editable ? 'textbox' : 'clickable';
-      if (shown(el)) {
-        const ref = 'e' + next++;
-        el.setAttribute('data-fuxx-ref', ref);
-        const node = { role, name: nameOf(el, 80), ref };
-        const value = valueOf(el, role);
-        if (value) node.value = value;
-        add(node);
-      }
-      quiet = true;
-    } else if (role === 'heading') {
-      if (shown(el)) {
-        const m = /^h([1-6])$/.exec(el.localName);
-        const level = m ? Number(m[1]) : parseInt(el.getAttribute('aria-level'), 10) || 2;
-        add({ role, name: nameOf(el, 200), level: Math.min(Math.max(level, 1), 6) });
-      }
-      quiet = true;
-    } else if (LANDMARKS.has(role)) {
-      if (shown(el)) add({ role, name: labelled(el, 80) });
-    } else if (role === 'img') {
-      if (!quiet && shown(el)) add({ role, name: nameOf(el, 200) });
-      return;
-    } else if (!quiet && isBlock(el) && shown(el)) {
-      const text = clip(ownText(el), 200);
-      if (text) add({ role: 'text', name: text });
-    }
-    for (const child of el.children) visit(child, quiet);
-  };
-  if (document.body) visit(document.body, false);
-  return { url: location.href, title: clip(document.title, 200), nodes };
-})()"#
-);
-
-const CLICK_FN: &str = r#"(r) => {
-  let el = null;
-  for (const e of document.querySelectorAll('[data-fuxx-ref]')) {
-    if (e.getAttribute('data-fuxx-ref') === r) { el = e; break; }
-  }
-  if (!el) return { error: 'unknown ref ' + r };
-  el.scrollIntoView({ block: 'center', inline: 'center' });
-  const box = el.getBoundingClientRect();
-  const at = { bubbles: true, cancelable: true, composed: true, view: window, button: 0,
-    clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 };
-  const pointer = { ...at, pointerId: 1, pointerType: 'mouse', isPrimary: true };
-  const P = typeof PointerEvent === 'function' ? PointerEvent : MouseEvent;
-  el.dispatchEvent(new P('pointerdown', { ...pointer, buttons: 1 }));
-  const focus = el.dispatchEvent(new MouseEvent('mousedown', { ...at, buttons: 1, detail: 1 }));
-  if (focus && typeof el.focus === 'function') el.focus({ preventScroll: true });
-  el.dispatchEvent(new P('pointerup', pointer));
-  el.dispatchEvent(new MouseEvent('mouseup', { ...at, detail: 1 }));
-  if (typeof el.click === 'function') el.click();
-  else el.dispatchEvent(new MouseEvent('click', { ...at, detail: 1 }));
-  return { ok: true };
-}"#;
-
-const FILL_FN: &str = r#"(r, text) => {
-  let el = null;
-  for (const e of document.querySelectorAll('[data-fuxx-ref]')) {
-    if (e.getAttribute('data-fuxx-ref') === r) { el = e; break; }
-  }
-  if (!el) return { error: 'unknown ref ' + r };
-  el.scrollIntoView({ block: 'center', inline: 'center' });
-  if (typeof el.focus === 'function') el.focus({ preventScroll: true });
-  const changed = () => {
-    el.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true,
-      inputType: 'insertText', data: text }));
-    el.dispatchEvent(new Event('change', { bubbles: true }));
-  };
-  const setValue = (proto, value) =>
-    Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, value);
-  const tag = el.localName;
-  if (tag === 'select') {
-    const want = text.trim();
-    const option = Array.from(el.options).find((o) =>
-      o.value === text || o.label.trim() === want || o.text.trim() === want);
-    if (!option) return { error: 'no option ' + JSON.stringify(text) + ' in ' + r };
-    setValue(HTMLSelectElement.prototype, option.value);
-    changed();
-    return { ok: true };
-  }
-  if (tag === 'textarea' || (tag === 'input' && !['checkbox', 'radio', 'button', 'submit',
-      'reset', 'image', 'file', 'hidden', 'range', 'color'].includes(el.type))) {
-    setValue(tag === 'input' ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype, text);
-    changed();
-    return { ok: true };
-  }
-  if (el.isContentEditable) {
-    el.textContent = text;
-    el.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true,
-      inputType: 'insertText', data: text }));
-    return { ok: true };
-  }
-  return { error: r + ' is not a text field' };
-}"#;
-
-const PRESS_FN: &str = r#"(key) => {
-  const NAMED = { Enter: 13, Tab: 9, Escape: 27, Backspace: 8, ArrowLeft: 37, ArrowUp: 38,
-    ArrowRight: 39, ArrowDown: 40 };
-  const isChar = Array.from(key).length === 1;
-  // Own keys only: `constructor` or `toString` is not a key.
-  const named = Object.prototype.hasOwnProperty.call(NAMED, key);
-  if (!named && !isChar) {
-    return { error: 'unknown key ' + JSON.stringify(key) +
-      ' (use Enter, Tab, Escape, Backspace, an arrow key or one character)' };
-  }
-  let code = key;
-  let keyCode = NAMED[key];
-  if (isChar) {
-    const upper = key.toUpperCase();
-    keyCode = key.length === 1 ? upper.charCodeAt(0) : 0;
-    code = /^[A-Z]$/.test(upper) ? 'Key' + upper : /^[0-9]$/.test(key) ? 'Digit' + key
-      : key === ' ' ? 'Space' : '';
-  }
-  const active = document.activeElement;
-  const target = active && active !== document.documentElement ? active : document.body;
-  if (!target) return { ok: true };
-  const send = (type, legacy) => {
-    const ev = new KeyboardEvent(type, { key, code, bubbles: true, cancelable: true,
-      composed: true, view: window });
-    // Older handlers read keyCode/which/charCode, which the constructor leaves at 0.
-    for (const [name, value] of Object.entries(legacy)) {
-      Object.defineProperty(ev, name, { get: () => value });
-    }
-    return target.dispatchEvent(ev);
-  };
-  const legacy = { keyCode, which: keyCode, charCode: 0 };
-  let go = send('keydown', legacy);
-  if (go && (isChar || key === 'Enter')) {
-    const charCode = isChar ? key.charCodeAt(0) : 13;
-    go = send('keypress', { keyCode: charCode, which: charCode, charCode });
-  }
-  if (go) {
-    const tag = target.localName;
-    const typed = tag === 'textarea' || (tag === 'input' && !['checkbox', 'radio', 'button',
-      'submit', 'reset', 'image', 'file', 'hidden', 'range', 'color'].includes(target.type));
-    // Insert `text` at the caret, or (with null) delete the character before it.
-    const edit = (text) => {
-      if (typed) {
-        const proto = tag === 'input' ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
-        const v = target.value;
-        let start = null;
-        let end = null;
-        try { start = target.selectionStart; end = target.selectionEnd; } catch (_) {}
-        if (start === null || end === null) { start = v.length; end = v.length; }
-        if (text === null && start === end && start > 0) start -= 1;
-        const insert = text === null ? '' : text;
-        Object.getOwnPropertyDescriptor(proto, 'value').set.call(target,
-          v.slice(0, start) + insert + v.slice(end));
-        try { target.setSelectionRange(start + insert.length, start + insert.length); } catch (_) {}
-        target.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true,
-          inputType: text === null ? 'deleteContentBackward' : 'insertText', data: text }));
-      } else if (target.isContentEditable) {
-        if (text === null) document.execCommand('delete', false);
-        else document.execCommand('insertText', false, text);
-      }
-    };
-    if (isChar) edit(key);
-    else if (key === 'Backspace') edit(null);
-    else if (key === 'Tab') {
-      const order = (e) => (e.tabIndex > 0 ? e.tabIndex : Infinity);
-      const stops = Array.from(document.querySelectorAll('a[href], area[href], button, input, ' +
-          'select, textarea, summary, iframe, [tabindex], [contenteditable]'))
-        .filter((e) => !e.disabled && e.tabIndex >= 0 && e.type !== 'hidden' &&
-          e.getClientRects().length > 0)
-        .sort((a, b) => order(a) - order(b));
-      if (stops.length) stops[(stops.indexOf(target) + 1) % stops.length].focus();
-    } else if (key === 'Enter') {
-      if (tag === 'input' && target.form) {
-        const form = target.form;
-        const submit = Array.from(form.elements).find((e) => e.type === 'submit' ||
-          (e.localName === 'input' && e.type === 'image'));
-        if (submit) { if (!submit.disabled) submit.click(); }
-        else if (typeof form.requestSubmit === 'function') form.requestSubmit();
-        else form.submit();
-      } else if (tag === 'textarea' || target.isContentEditable) edit('\n');
-      else if (tag === 'a' || tag === 'button' || tag === 'summary' ||
-        target.getAttribute('role') === 'button' || target.getAttribute('role') === 'link') {
-        target.click();
-      }
-    }
-  }
-  send('keyup', legacy);
-  return { ok: true };
-}"#;
-
-const READ_JS: &str = r#"(() => {
-  let text = document.body ? document.body.innerText : '';
-  if (text.length > 100000) text = text.slice(0, 100000);
-  return typeof text.toWellFormed === 'function' ? text.toWellFormed() : text;
-})()"#;
-
-const WAIT_FN: &str = r#"(text, selector) => {
-  if (selector !== null && document.querySelector(selector) === null) return false;
-  if (text !== null && !(document.body && document.body.innerText.includes(text))) return false;
-  return true;
-}"#;
 
 /// Answers for the eval scripts: `run`'s value or what it threw, as JSON text that always parses
 /// (a lone surrogate, which `JSON.stringify` writes as a `\udXXX` escape JSON parsers refuse,
