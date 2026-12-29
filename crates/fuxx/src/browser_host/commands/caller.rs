@@ -14,7 +14,7 @@ pub(crate) enum Caller {
 }
 
 impl Caller {
-    fn tab(self, model: &Model) -> Option<TabId> {
+    pub(super) fn tab(self, model: &Model) -> Option<TabId> {
         match self {
             Self::Terminal(session) => model.terminal_tab(session),
         }

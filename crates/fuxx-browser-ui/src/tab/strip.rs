@@ -238,7 +238,7 @@ impl BrowserTab {
 }
 
 /// A strip's row, for what is put in it.
-fn strip_row(ui: UiColors) -> Div {
+pub(super) fn strip_row(ui: UiColors) -> Div {
     div()
         .flex()
         .flex_none()
@@ -257,7 +257,12 @@ fn strip_row(ui: UiColors) -> Div {
 }
 
 /// A strip's button; `main` is the one `Return` presses.
-fn choice(id: &'static str, label: &'static str, main: bool, ui: UiColors) -> Stateful<Div> {
+pub(super) fn choice(
+    id: &'static str,
+    label: &'static str,
+    main: bool,
+    ui: UiColors,
+) -> Stateful<Div> {
     let (ink, fill, edge, hover) = if main {
         (ui.on_accent, ui.accent, ui.accent, ui.accent)
     } else {

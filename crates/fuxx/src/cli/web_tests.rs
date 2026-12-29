@@ -90,6 +90,7 @@ fn browser_commands_parse() {
         "drag REF TO",
         "scroll [REF] [--by PAGES]",
         "browser find (--role R [--name N] | --text T | --label L | --testid ID)",
+        "browser highlight REF [--why TEXT]",
         "browser console | network",
         "browser tabs | tab N | new-tab [URL]",
         "browser dialog accept [TEXT] | dismiss",
@@ -179,6 +180,11 @@ fn browser_requests_map_to_methods() {
             vec!["hover", "e3"],
             "browser.hover",
             json!({"ref": "e3", "caller": 3}),
+        ),
+        (
+            vec!["highlight", "e3", "--why", "Look here"],
+            "browser.highlight",
+            json!({"ref": "e3", "why": "Look here", "caller": 3}),
         ),
         (vec!["scroll"], "browser.scroll", json!({"caller": 3})),
         (

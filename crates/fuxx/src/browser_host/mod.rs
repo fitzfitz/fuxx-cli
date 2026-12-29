@@ -10,3 +10,6 @@ mod links;
 mod pages;
 pub(crate) mod probe;
 pub(crate) mod tab_item;
+
+#[cfg(feature = "ui-shots")]
+pub(crate) use commands::provider_agent;

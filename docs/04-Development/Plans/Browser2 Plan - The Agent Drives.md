@@ -223,15 +223,15 @@ pub enum Shows<'a> { Using(&'a Who), Yours(&'a Who), Typing(&'a Who) }
 Someone drives from its first action until its turn ends, or **30 s** after its last one (a terminal's agent). Looking doesn't count
 and never waits.
 
-- [ ] **Step 1: Failing tests** (`driver_tests.rs`): every row of the limits above; `take_over_holds_everyone`; `every_wait_ends`; given back
+- [x] **Step 1: Failing tests** (`driver_tests.rs`): every row of the limits above; `take_over_holds_everyone`; `every_wait_ends`; given back
   → the waiting step goes on; a new page keeps who drives it.
-- [ ] **Step 2: Implement the driver and the strip** (mockup 1, 2, 3). A page's question goes before it.
-- [ ] **Step 3: The cursor.** In a closed root of its own, `pointer-events: none`; it glides **180 ms** to the element, outlines it for
+- [x] **Step 2: Implement the driver and the strip** (mockup 1, 2, 3). A page's question goes before it.
+- [x] **Step 3: The cursor.** In a closed root of its own, `pointer-events: none`; it glides **180 ms** to the element, outlines it for
   **1 s**, and shows `why` (cut to 80 characters) beside it. Reduce Motion: it is just there. A page not on screen: no glide, no wait. Gone 30 s
   after the last step and at Take over. Not in any picture an agent takes.
-- [ ] **Step 4: Probe steps:** `the_cursor_takes_no_click`, `typing_holds_the_agent`, `no_cursor_in_a_screenshot`.
-- [ ] **Step 5: Scenes** `browser-driven`, `browser-taken`, `browser-typing`, `browser-driven-narrow` (300 px) in both themes; looked at.
-- [ ] **Step 6: Gate, commit** `feat: see an agent use a page, and take it over (Browser 2)`
+- [x] **Step 4: Probe steps:** `the_cursor_takes_no_click`, `typing_holds_the_agent`, `no_cursor_in_a_screenshot`.
+- [x] **Step 5: Scenes** `browser-driven`, `browser-taken`, `browser-typing`, `browser-driven-narrow` (300 px) in both themes; looked at.
+- [x] **Step 6: Gate, commit** `feat: see an agent use a page, and take it over (Browser 2)`
 
 ### Task 5: Every agent tab gets it
 

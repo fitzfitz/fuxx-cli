@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
-use crate::scripts::NAMES_JS;
+use crate::scripts::{NAMES_JS, ROOT_JS};
 use fuxx_base::text::{cut, one_line};
 
 mod card;
@@ -29,6 +29,7 @@ fn layer_js() -> String {
     [
         "if (!globalThis.fuxxLayer) {",
         NAMES_JS,
+        ROOT_JS,
         include_str!("context.js"),
         include_str!("stage.js"),
         include_str!("overlay.js"),
@@ -78,9 +79,12 @@ pub fn says_js() -> &'static str {
     "if (globalThis.fuxxLayer) globalThis.fuxxLayer.says(card, why);"
 }
 
-/// Before a picture of the page (`true`), and after it: nothing of fuxx's is in one. One expression.
+/// Before a picture of the page (`true`), and after it: nothing of fuxx's is in one, an agent's cursor neither
+/// (`crate::drive::Cursor`). A whole script.
 pub fn hide_js(hides: bool) -> String {
-    format!("globalThis.fuxxLayer && globalThis.fuxxLayer.hide({hides})")
+    format!(
+        "for (const over of [globalThis.fuxxLayer, globalThis.fuxxCursor]) if (over) over.hide({hides})"
+    )
 }
 
 /// How the picker looks in the page.

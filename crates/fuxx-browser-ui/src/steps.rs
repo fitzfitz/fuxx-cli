@@ -1,6 +1,8 @@
 //! An agent's step on a page (Browser 2): how the page is, the act, until the page is quiet, and what that caused. Every
-//! act takes this one path. Must not: hold a thread for a page, parse a command, or know whose page it is.
+//! act takes this one path, and waits first while the person has the page (`Steps::turn`). Must not: hold a thread for a
+//! page, parse a command, or know whose page it is.
 
+use std::pin::pin;
 use std::time::{Duration, Instant};
 
 use futures::future::{self, Either};
@@ -9,7 +11,9 @@ use serde_json::Value;
 
 use fuxx_browser::command::action_answer;
 use fuxx_browser::dialog::{Dialog, Reply};
-use fuxx_browser::drive::{self, Act, Caused, Line, Recorded, Request, Script, Seen};
+use fuxx_browser::drive::{
+    self, Act, Caused, Cursor, Driver, Line, May, Recorded, Ref, Request, Script, Seen, Who,
+};
 use fuxx_ui::platform::web_answer::within;
 use fuxx_wire::scripting::ApiError;
 
@@ -25,6 +29,9 @@ const SETTLE_LIMIT: Duration = Duration::from_secs(1);
 const LEAVE_LIMIT: Duration = Duration::from_secs(10);
 const ACT_POLL: Duration = Duration::from_millis(50);
 
+/// How long the page may take to say when it was last typed in.
+const TYPED_LIMIT: Duration = Duration::from_secs(1);
+
 /// The way to a page that may be gone by the next look.
 pub trait Reach {
     /// `f` of the page, or that it is gone.
@@ -32,6 +39,12 @@ pub trait Reach {
     /// How the page was before the act whose question it now asks (`Steps::reply` compares with it).
     fn keep(&self, before: Option<Seen>);
     fn kept(&self) -> Option<Seen>;
+    /// `f` of who uses the page.
+    fn driver<R>(&self, f: impl FnOnce(&mut Driver) -> R) -> Result<R, ApiError>;
+    /// Whether nobody waits any more for what is asked of the page.
+    fn given_up(&self) -> bool {
+        false
+    }
 }
 
 /// Why a step went no further.
@@ -90,7 +103,7 @@ impl<P: Reach> Steps<'_, P> {
     }
 
     async fn waited<T>(&self, answer: Answer<T>) -> Result<T, Stop> {
-        let mut answer = std::pin::pin!(within(answer, SCRIPT_LIMIT, self.executor));
+        let mut answer = pin!(within(answer, SCRIPT_LIMIT, self.executor));
         loop {
             match future::select(answer.as_mut(), self.executor.timer(ACT_POLL)).await {
                 Either::Left((answer, _)) => return Ok(answer.map_err(page_error)?),
@@ -144,8 +157,56 @@ impl<P: Reach> Steps<'_, P> {
         Ok(seen.await.map_err(ApiError::refused)?)
     }
 
-    /// Do `act`, and once the page is quiet again say what it caused, or what the page asks.
-    pub async fn act(&self, act: Act) -> Result<Caused, ApiError> {
+    /// Until `who` may use the page: at once, or after the person has given it back or stopped typing in it. Refused when
+    /// that takes too long.
+    pub async fn turn(&self, who: &Who) -> Result<(), ApiError> {
+        let asked = Instant::now();
+        loop {
+            let typed = self.typed().await;
+            let may = |d: &mut Driver| d.may(who, asked, typed, Instant::now());
+            match self.page.driver(may)? {
+                May::Go => return Ok(()),
+                May::No(why) => return Err(ApiError::refused(why)),
+                May::Wait(wait) => self.executor.timer(wait).await,
+            }
+            if self.page.given_up() {
+                return Err(ApiError::refused("nobody waits for this any more"));
+            }
+        }
+    }
+
+    /// When the person last typed in the page. One that stands still, or doesn't answer soon, has nobody typing in it.
+    async fn typed(&self) -> Option<Instant> {
+        let answer = pin!(self.script(drive::typed()));
+        let Either::Left((Ok(ago), _)) =
+            future::select(answer, self.executor.timer(TYPED_LIMIT)).await
+        else {
+            return None;
+        };
+        Instant::now().checked_sub(Duration::from_millis(ago.as_u64()?))
+    }
+
+    /// The agent's cursor goes to `at` (`Cursor::to`), and is there after this.
+    pub async fn point(
+        &self,
+        cursor: &Cursor,
+        at: Option<&Ref>,
+        stays: bool,
+    ) -> Result<(), ApiError> {
+        let answer = self.script(cursor.to(at, stays)).await?;
+        action_answer(&answer).map_err(ApiError::refused)?;
+        if Cursor::glides(&answer) {
+            self.executor.timer(drive::GLIDE).await;
+        }
+        Ok(())
+    }
+
+    /// Do `act`, `cursor` going there first, and once the page is quiet again say what it caused, or what the page asks.
+    pub async fn act(&self, act: Act, cursor: &Cursor) -> Result<Caused, ApiError> {
+        for at in act.touches() {
+            // What stops the cursor stops the act too, which says so; else it is done unseen.
+            let _ = self.point(cursor, at, false).await;
+        }
         let last = self.heard(u64::MAX).await.last;
         let before = self.seen(last).await?;
         let was = self.page.page(|p| p.state())?;

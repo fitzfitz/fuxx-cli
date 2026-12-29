@@ -68,6 +68,8 @@ pub enum BrowserCommand {
         path: PathBuf,
     },
     Find(Find),
+    /// Shown to the person, and nothing done to it.
+    Highlight(Ref),
     Read,
     Eval {
         js: String,
@@ -131,6 +133,7 @@ impl BrowserCommand {
                 to: on("to")?,
             }),
             "browser.find" => Self::Find(find_params(p)?),
+            "browser.highlight" => Self::Highlight(on("ref")?),
             "browser.console" => Self::Console,
             "browser.network" => Self::Network,
             "browser.tabs" => Self::Tabs,
@@ -172,6 +175,12 @@ impl BrowserCommand {
                 | Self::Close
                 | Self::Comments { .. }
         )
+    }
+
+    /// Whether it uses the page, and so waits while the person has it: what acts on it, takes it elsewhere, or moves the
+    /// agent's cursor.
+    pub fn uses(&self) -> bool {
+        self.acts() || matches!(self, Self::Open { .. } | Self::Highlight(_))
     }
 
     /// Whether it does something to a page that is there, and not only looks.

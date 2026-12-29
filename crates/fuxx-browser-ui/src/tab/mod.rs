@@ -12,7 +12,7 @@
 //! its zoom (`zoomed`, kept by the web view for the run). Everywhere else they stay fuxx's.
 //!
 //! `bar` draws the bar, `suggest` the rows under the field, `pick` points at parts of the page and `source` finds them
-//! in your code, `comments` keeps what you write on them, `strip` asks what the page asks, `zoom` is the page's zoom steps, `data` what the layout
+//! in your code, `comments` keeps what you write on them, `strip` asks what the page asks, `driven` says which agent uses it, `zoom` is the page's zoom steps, `data` what the layout
 //! keeps of the tab. Must not: know the workspace; it is told by `BrowserTabEvent`.
 
 use fuxx_ui::theme::ActiveTheme;
@@ -53,6 +53,7 @@ pub use comments::{PageSend, SendTo};
 #[cfg(any(test, feature = "test-support"))]
 pub use data::saved;
 pub use data::{BROWSER_TITLE, BrowserData, browser_of, follow_page, is_browser};
+pub use driven::{Agent, MARK};
 pub use pick::Asks;
 pub use source::find as find_source;
 pub use suggest::Suggestion;
@@ -173,6 +174,8 @@ pub struct BrowserTab {
     /// The comments on its pages.
     notes: comments::Notes,
     heard: driven::Heard,
+    /// Who uses the page.
+    driven: driven::Driven,
     /// What its page asks.
     strip: strip::Strip,
     /// The page's address last recorded as a visit.
@@ -223,6 +226,7 @@ impl BrowserTab {
             picking: pick::Picking::default(),
             notes: comments::Notes::default(),
             heard: driven::Heard::default(),
+            driven: driven::Driven::default(),
             strip: strip::Strip::new(cx.focus_handle()),
             recorded: None,
             events,
@@ -471,6 +475,7 @@ impl BrowserTab {
         self.stop_picking(cx);
         // Nobody hears a card or a marker in a window of the page's own.
         self.tell_picker(fuxx_browser::pick::end_js(), &serde_json::Map::new());
+        self.cursor_goes();
         // What it asked was asked here.
         while let Some(page) = self.page().filter(|p| p.dialog().is_some()) {
             page.reply(fuxx_browser::dialog::Reply::Dismiss);
@@ -589,7 +594,8 @@ impl Render for BrowserTab {
         let ui = theme.ui();
         let bar = self.bar(ui, cx);
         let popover = self.popover(ui, cx);
-        let strip = self.strip(ui, window, cx);
+        // What the page asks comes before who uses it.
+        let strip = (self.strip(ui, window, cx)).or_else(|| self.driven_strip(ui, cx));
         let web = self.web.clone();
         let showing = self.showing.clone();
         let wants = self.wants_keyboard.clone();

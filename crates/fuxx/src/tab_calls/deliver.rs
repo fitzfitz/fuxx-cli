@@ -80,6 +80,7 @@ impl Workspace {
             }
             AgentTabEvent::Stopped { over } => {
                 self.withdraw_calls(tab, cx);
+                self.browser_turn_ended(tab, cx);
                 if *over {
                     self.call_turn_ended(tab, cx);
                     self.deliver(tab, cx);
@@ -89,6 +90,7 @@ impl Workspace {
                 self.withdraw_calls(tab, cx);
                 let done = self.calls.calls.gave_up(tab);
                 self.finish_call(done, &Ending::Failed(why.clone()));
+                self.browser_turn_ended(tab, cx);
                 self.deliver(tab, cx);
             }
             AgentTabEvent::CallEnded(ending) => {
@@ -146,6 +148,7 @@ impl Workspace {
 
     /// `tab`'s turn ended: the call it ran, if it ran one, is answered.
     fn call_turn_ended(&mut self, tab: TabId, cx: &mut Context<Self>) {
+        self.browser_turn_ended(tab, cx);
         let Some(done) = self.calls.calls.ended(tab) else {
             return;
         };
@@ -191,6 +194,7 @@ impl Workspace {
 
     /// Agent tab `tab` closed, however it did: its callers hear it, its own calls go, its handle is free.
     fn calls_tab_closed(&mut self, tab: TabId, cx: &mut Context<Self>) {
+        self.browser_turn_ended(tab, cx);
         let gone = self.calls.calls.close(tab);
         for done in gone.asked {
             self.finish_call(Some(done), &Ending::Closed);

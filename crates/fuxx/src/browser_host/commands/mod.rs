@@ -5,18 +5,27 @@
 //! reach popped-out windows. `caller` is who asks and where its browser goes, `run` a command on its page.
 //! Must not: parse a command (`fuxx_browser::command`) or place a tab (`pages`).
 
+use std::rc::Rc;
+use std::time::Instant;
+
 use fuxx_browser::address::normalize_url;
 use fuxx_browser::command::{BrowserCommand, Step};
+use fuxx_browser::drive::Who;
 use fuxx_browser_ui::engine::Engine;
 use fuxx_browser_ui::state::BrowserPlace;
+use fuxx_browser_ui::tab::{Agent, MARK};
+use fuxx_term::term_colors::hex;
+use fuxx_ui::icons::{Icon, glyph_sized};
 use fuxx_ui::platform::web_answer::CLOSED;
+use fuxx_ui::theme::ActiveTheme;
 use fuxx_wire::scripting::{self as api, ApiError, Request};
 use fuxx_workspace::model::TabId;
-use gpui::{App, Context, Task, Window};
+use gpui::{App, Context, IntoElement, Task, Window};
 use serde_json::{Value, json};
 
 use crate::api_server::Conn;
 use crate::workspace::Workspace;
+use crate::workspace_agent::{UNKNOWN_RGB, agent_mark, provider_look};
 
 mod caller;
 mod run;
@@ -32,6 +41,21 @@ fn no_comment(number: u32) -> ApiError {
 /// The workspace has no `n`th browser tab.
 fn no_tab(n: usize) -> ApiError {
     ApiError::not_found(format!("no browser tab {n} (see tabs)"))
+}
+
+/// An agent of `provider` in tab `id`, as a browser tab draws it.
+pub(crate) fn provider_agent(id: u64, provider: &str, turns: bool) -> Agent {
+    let (label, _, rgb) = provider_look(provider);
+    let provider = provider.to_string();
+    Agent {
+        who: Who {
+            id,
+            name: label.to_string(),
+            turns,
+        },
+        color: hex(rgb),
+        mark: Rc::new(move |cx| agent_mark(&provider, MARK, cx)),
+    }
 }
 
 /// A command's answer: now, or once the page has loaded or answered.
@@ -53,7 +77,7 @@ impl Workspace {
         let step = Step::parse(&request.method, &request.params)?;
         let index = self.target_index(&request.params, "target")?;
         let caller = Caller::Terminal(self.sessions.items()[index].id);
-        match self.browser_step(caller, step, window, cx)? {
+        match self.browser_step(caller, step, conn, window, cx)? {
             Answered::Now(value) => Ok(Some(value)),
             Answered::Later(answer) => {
                 let (conn, id) = (conn.clone(), request.id);
@@ -64,17 +88,80 @@ impl Workspace {
         }
     }
 
-    /// `step` on the browser tab of `caller`'s workspace (`caller::place`). A workspace with no browser tab is answered now,
-    /// as are `url`, `tabs`, `close` and `comments`.
+    /// `step` on the browser tab of `caller`'s workspace (`caller::place`), as asked by `conn`. One that uses the page waits
+    /// first while the person has it (`fuxx_browser_ui::steps::Steps::turn`).
     pub(crate) fn browser_step(
         &mut self,
         caller: Caller,
         step: Step,
+        conn: &Conn,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Result<Answered, ApiError> {
+        let place = caller.place(&self.model, |t| self.browser_used(t, cx));
+        let Some(BrowserPlace::Reuse(tab)) = place.filter(|_| step.command.uses()) else {
+            return self.browser_step_now(caller, step, place, window, cx);
+        };
+        let (Some(agent), Some(view)) = (self.browser_agent(caller), self.browser_tab(tab)) else {
+            return self.browser_step_now(caller, step, place, window, cx);
+        };
+        let who = agent.who.clone();
+        view.clone().update(cx, |view, _| view.meet_agent(agent));
+        let page = TabPage::new(tab, caller, cx).asked_by(conn);
+        Ok(Answered::Later(cx.spawn_in(
+            window,
+            async move |this, cx| {
+                page.turn(&who).await?;
+                let answered = this.update_in(cx, |this, window, cx| {
+                    this.browser_step_now(caller, step, place, window, cx)
+                });
+                match answered.map_err(|_| ApiError::refused(CLOSED))?? {
+                    Answered::Now(value) => Ok(value),
+                    Answered::Later(answer) => answer.await,
+                }
+            },
+        )))
+    }
+
+    /// `caller` as its browser tab draws it: its agent, else the terminal it runs in.
+    fn browser_agent(&self, caller: Caller) -> Option<Agent> {
+        let id = caller.tab(&self.model)?.0;
+        let Caller::Terminal(session) = caller;
+        let Some(provider) = self.programs.agent(session).map(str::to_string) else {
+            let who = Who {
+                id,
+                name: format!("Terminal {}", caller.name()),
+                turns: false,
+            };
+            return Some(Agent {
+                who,
+                color: hex(UNKNOWN_RGB),
+                mark: Rc::new(|cx| {
+                    glyph_sized(Icon::Terminal, cx.theme().ui().text_dim, MARK).into_any_element()
+                }),
+            });
+        };
+        Some(provider_agent(id, &provider, false))
+    }
+
+    /// The turn of the agent in `tab` is over, or the tab is gone: it uses no page any more.
+    pub(crate) fn browser_turn_ended(&mut self, tab: TabId, cx: &mut Context<Self>) {
+        let views: Vec<_> = self.browser_views().map(|(_, v)| v.clone()).collect();
+        for view in views {
+            view.update(cx, |view, cx| view.agent_ended(tab.0, cx));
+        }
+    }
+
+    /// `step` at `place`. A workspace with no browser tab is answered now, as are `url`, `tabs`, `close` and `comments`.
+    fn browser_step_now(
+        &mut self,
+        caller: Caller,
+        step: Step,
+        place: Option<BrowserPlace>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Result<Answered, ApiError> {
         let none = || caller.no_browser();
-        let place = caller.place(&self.model, |t| self.browser_used(t, cx));
         if let Some(BrowserPlace::Reuse(tab)) = place
             && !step.command.goes_on_while_asked()
             && let Some(asked) = self.tab_page(tab, cx).and_then(|p| p.dialog())
@@ -110,20 +197,28 @@ impl Workspace {
             _ => return Err(none()),
         };
         self.use_browser_tab(tab, cx);
-        let page = || {
-            let page = self.tab_page(tab, cx);
-            page.map(|p| p.state())
-                .ok_or_else(|| ApiError::refused(CLOSED))
-        };
+        let page = self.tab_page(tab, cx).map(|p| p.state());
+        let page = page.ok_or_else(|| ApiError::refused(CLOSED));
         if step.expect_url.is_some() {
-            step.expects(&page()?.url).map_err(ApiError::refused)?;
+            let url = &page.as_ref().map_err(Clone::clone)?.url;
+            step.expects(url).map_err(ApiError::refused)?;
+        }
+        if step.command.uses()
+            && let (Some(agent), Some(view)) =
+                (self.browser_agent(caller), self.browser_tab(tab).cloned())
+        {
+            view.update(cx, |view, cx| {
+                let who = agent.who.clone();
+                view.meet_agent(agent);
+                view.driver(|d| d.step(who, Instant::now()), cx);
+            });
         }
         match &step.command {
             BrowserCommand::Url
             | BrowserCommand::Tab { .. }
             | BrowserCommand::NewTab { url: None } => {
                 // A tab just made, or not shown since the start, may have no page yet.
-                let state = match (page(), &step.command) {
+                let state = match (page, &step.command) {
                     (Err(e), BrowserCommand::Url) => return Err(e),
                     (state, _) => state.ok(),
                 };
@@ -144,9 +239,13 @@ impl Workspace {
             _ => {}
         }
         let page = TabPage::new(tab, caller, cx);
-        Ok(Answered::Later(
-            cx.spawn(async move |_, _| page.run(step.command).await),
-        ))
+        let cursor = self.browser_tab(tab).zip(caller.tab(&self.model));
+        let cursor =
+            cursor.map(|(view, agent)| view.read(cx).agent_cursor(agent.0, step.why.clone(), cx));
+        let cursor = cursor.unwrap_or_default();
+        Ok(Answered::Later(cx.spawn(async move |_, _| {
+            page.run(step.command, &cursor).await
+        })))
     }
 
     /// The browser tabs of `caller`'s workspace, in reading order; `used` is the one its commands go to.

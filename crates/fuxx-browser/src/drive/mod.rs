@@ -1,6 +1,6 @@
 //! An agent's hands in a page (Browser 2): the outline it reads, the parts it looks for, what it does to one, and what the
-//! page has said and asked for since. `page.js` and `acts.js` run in fuxx's own world in the page, where nothing of the
-//! page's reaches: a ref is known only there. `recorder.js` runs in the page's world from its first line; `recorded` reads
+//! page has said and asked for since. `page.js`, `acts.js` and `cursor.js` run in fuxx's own world in the page, where
+//! nothing of the page's reaches: a ref is known only there. `recorder.js` runs in the page's world from its first line; `recorded` reads
 //! back what it kept, which is the page's word.
 //! Must not: reach a page (whoever has one runs a `Script`), or decide who may act.
 
@@ -10,13 +10,17 @@ use std::str::FromStr;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
-use crate::scripts::NAMES_JS;
+use crate::scripts::{NAMES_JS, ROOT_JS};
 
 mod caused;
+mod cursor;
+mod driver;
 mod recorded;
 mod upload;
 
 pub use caused::{Caused, PAGES_WORDS, Seen, caused};
+pub use cursor::{Cursor, GLIDE, cursor_gone_js, typed};
+pub use driver::{Driver, May, Shows, Who};
 pub use recorded::{Line, Recorded, Request};
 pub use upload::Upload;
 
@@ -198,9 +202,11 @@ fn script(run: &str, args: Value) -> Script {
     let body = [
         "if (!globalThis.fuxxDrive) {",
         NAMES_JS,
+        ROOT_JS,
         include_str!("page.js"),
         include_str!("acts.js"),
-        "globalThis.fuxxDrive = { outline, find, act, see, still };",
+        include_str!("cursor.js"),
+        "globalThis.fuxxDrive = { outline, find, act, see, still, point };",
         "}",
         run,
     ]

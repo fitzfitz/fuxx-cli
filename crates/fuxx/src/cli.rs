@@ -92,6 +92,7 @@ usage: fuxx [command]   (no command opens the app)
                                        answer what the page asks
   browser find (--role R [--name N] | --text T | --label L | --testid ID)
                                        the elements like that, with refs
+  browser highlight REF [--why TEXT]   point it out on the page, to whoever looks
   browser read | url                   the page's visible text | its address and title
   browser console | network            what the page's console said, or its scripts asked for, since
                                        the last look

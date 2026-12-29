@@ -44,6 +44,7 @@ use view::*;
 
 mod asks;
 mod comments;
+mod cursor;
 mod drive;
 mod events;
 mod pick;

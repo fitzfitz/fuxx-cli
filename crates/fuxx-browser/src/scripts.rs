@@ -15,6 +15,9 @@ const MAX_TEXT: usize = 200;
 /// on, for the outline (`crate::drive`) and for the picker (`crate::pick`).
 pub(crate) const NAMES_JS: &str = include_str!("names.js");
 
+/// And the ones that put something of fuxx's over a page: `closedRoot` and `onTop`.
+pub(crate) const ROOT_JS: &str = include_str!("root.js");
+
 /// What `drive::outline` answers with.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Snapshot {

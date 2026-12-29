@@ -35,7 +35,7 @@ pub fn text(method: &str, result: &Value) -> String {
         ),
         "browser.network" => listed(&result["requests"], "no new requests", Request::to_string),
         "browser.tabs" => listed(&result["tabs"], "no browser tabs", tab_line),
-        "browser.close" | "browser.wait" => Some(String::new()),
+        "browser.close" | "browser.wait" | "browser.highlight" => Some(String::new()),
         _ => read(result).map(|c: Caused| c.text()),
     };
     words.unwrap_or_else(|| result.to_string())

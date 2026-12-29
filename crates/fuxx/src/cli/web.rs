@@ -24,6 +24,7 @@ pub(super) const COMMANDS: &[(&str, &str)] = &[
     ("browser drag", "browser.drag"),
     ("browser dialog", "browser.dialog"),
     ("browser find", "browser.find"),
+    ("browser highlight", "browser.highlight"),
     ("browser console", "browser.console"),
     ("browser network", "browser.network"),
     ("browser read", "browser.read"),
@@ -55,6 +56,7 @@ pub(super) fn flags(cmd: &str) -> &'static [&'static str] {
         "browser comments" => &["session", "resolve"],
         "browser find" => &["session", "role", "name", "text", "label", "testid"],
         "browser scroll" => &["session", "expect-url", "why", "by"],
+        "browser highlight" => &["session", "why"],
         "browser click" | "browser fill" | "browser press" | "browser hover" | "browser select"
         | "browser check" | "browser uncheck" | "browser upload" | "browser drag"
         | "browser dialog" | "browser eval" | "browser back" | "browser reload"
@@ -144,9 +146,8 @@ pub(super) fn parse(args: &[String], caller: Option<u64>) -> Result<Cli, String>
 fn takes(cmd: &str) -> (&'static [&'static str], &'static [&'static str], usize) {
     match cmd {
         "browser open" => (&["URL"], &["url"], 0),
-        "browser click" | "browser hover" | "browser check" | "browser uncheck" => {
-            (&["REF"], &["ref"], 0)
-        }
+        "browser click" | "browser hover" | "browser check" | "browser uncheck"
+        | "browser highlight" => (&["REF"], &["ref"], 0),
         "browser fill" | "browser select" => (&["REF", "TEXT"], &["ref", "text"], 0),
         "browser press" => (&["KEY"], &["key"], 0),
         "browser scroll" => (&["REF"], &["ref"], 1),

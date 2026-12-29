@@ -6,7 +6,9 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
-use fuxx_browser::drive::{self, Act, Caused, Find, Recorded, Ref, Script, Scroll, Seen, Upload};
+use fuxx_browser::drive::{
+    self, Act, Caused, Cursor, Driver, Find, Recorded, Ref, Script, Scroll, Seen, Upload,
+};
 use fuxx_browser::scripts::{Node, Snapshot};
 use fuxx_browser_ui::engine::{Engine, World};
 use fuxx_browser_ui::steps::{Reach, Steps};
@@ -54,12 +56,13 @@ pub(super) async fn steps(p: &mut Picker<'_>, home: &str) -> Result<Value, Strin
 pub(super) struct Driven<'a> {
     web: &'a PaneWebView,
     kept: RefCell<Option<Seen>>,
+    pub(super) driver: RefCell<Driver>,
 }
 
 impl<'a> Driven<'a> {
     pub(super) fn new(web: &'a PaneWebView) -> Self {
-        let kept = RefCell::default();
-        Self { web, kept }
+        let (kept, driver) = Default::default();
+        Self { web, kept, driver }
     }
 }
 
@@ -75,6 +78,10 @@ impl Reach for Driven<'_> {
     fn kept(&self) -> Option<Seen> {
         self.kept.take()
     }
+
+    fn driver<R>(&self, f: impl FnOnce(&mut Driver) -> R) -> Result<R, ApiError> {
+        Ok(f(&mut self.driver.borrow_mut()))
+    }
 }
 
 /// What `act` causes, by the path every agent's act takes.
@@ -83,7 +90,8 @@ async fn caused(p: &Picker<'_>, act: Act) -> Result<Caused, String> {
         page: &Driven::new(&p.web),
         executor: p.ex,
     };
-    steps.act(act).await.map_err(|e| e.message)
+    let unseen = Cursor::default();
+    steps.act(act, &unseen).await.map_err(|e| e.message)
 }
 
 async fn a_click_says_what_changed(p: &Picker<'_>) -> Result<(), String> {

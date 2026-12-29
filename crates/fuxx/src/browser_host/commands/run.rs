@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use fuxx_browser::command::{BrowserCommand, screenshot_file};
-use fuxx_browser::drive::{self, Act, Script, Seen, Upload};
+use fuxx_browser::drive::{self, Act, Cursor, Driver, Script, Seen, Upload, Who};
 use fuxx_browser::scripts::Snapshot;
 use fuxx_browser_ui::engine::{Engine, settled};
 use fuxx_browser_ui::steps::{Reach, Steps};
@@ -17,6 +17,7 @@ use gpui::{AsyncApp, BackgroundExecutor, Context, Entity, WeakEntity};
 use serde_json::{Value, json};
 
 use super::Caller;
+use crate::api_server::Conn;
 use crate::workspace::Workspace;
 
 /// How often `open`, `back` and `reload` look at the page.
@@ -29,6 +30,8 @@ pub(super) struct TabPage {
     workspace: WeakEntity<Workspace>,
     tab: TabId,
     caller: Caller,
+    /// Who waits for the answer.
+    conn: Option<Conn>,
     cx: AsyncApp,
     executor: BackgroundExecutor,
 }
@@ -47,6 +50,22 @@ impl Reach for TabPage {
     fn kept(&self) -> Option<Seen> {
         self.view(|v| v.heard().before.take()).ok().flatten()
     }
+
+    fn driver<R>(&self, f: impl FnOnce(&mut Driver) -> R) -> Result<R, ApiError> {
+        let mut cx = self.cx.clone();
+        self.workspace
+            .update(&mut cx, |this, cx| {
+                let view = this.browser_tab(self.tab)?.clone();
+                Some(view.update(cx, |view, cx| view.driver(f, cx)))
+            })
+            .ok()
+            .flatten()
+            .ok_or_else(|| ApiError::refused(CLOSED))
+    }
+
+    fn given_up(&self) -> bool {
+        self.conn.as_ref().is_some_and(Conn::peer_gone)
+    }
 }
 
 impl TabPage {
@@ -55,13 +74,29 @@ impl TabPage {
             workspace: cx.weak_entity(),
             tab,
             caller,
+            conn: None,
             cx: cx.to_async(),
             executor: cx.background_executor().clone(),
         }
     }
 
+    pub(super) fn asked_by(mut self, conn: &Conn) -> Self {
+        self.conn = Some(conn.clone());
+        self
+    }
+
+    /// Until `who` may use the page.
+    pub(super) async fn turn(&self, who: &Who) -> Result<(), ApiError> {
+        self.steps().turn(who).await
+    }
+
     /// `command`'s reply; what needs no waiting has been answered in `browser_step`.
-    pub(super) async fn run(&self, command: BrowserCommand) -> Result<Value, ApiError> {
+    /// `cursor` shows what it acts on.
+    pub(super) async fn run(
+        &self,
+        command: BrowserCommand,
+        cursor: &Cursor,
+    ) -> Result<Value, ApiError> {
         match command {
             // `browser_step` has started the load.
             BrowserCommand::Open { .. } | BrowserCommand::NewTab { .. } => self.loaded().await,
@@ -80,18 +115,23 @@ impl TabPage {
                 })?;
                 Ok(json!(snapshot))
             }
-            BrowserCommand::Act(act) => Ok(json!(self.steps().act(act).await?)),
+            BrowserCommand::Act(act) => Ok(json!(self.steps().act(act, cursor).await?)),
             BrowserCommand::Upload { r#ref, path } => {
                 let file = self
                     .executor
                     .spawn(async move { Upload::read(&path) })
                     .await
                     .map_err(ApiError::refused)?;
-                Ok(json!(self.steps().act(Act::Upload(r#ref, file)).await?))
+                let act = Act::Upload(r#ref, file);
+                Ok(json!(self.steps().act(act, cursor).await?))
             }
             BrowserCommand::Find(by) => {
                 let found = self.steps().script(drive::find(&by)).await?;
                 Ok(json!({ "found": found }))
+            }
+            BrowserCommand::Highlight(on) => {
+                self.steps().point(cursor, Some(&on), true).await?;
+                Ok(json!({}))
             }
             BrowserCommand::Console => {
                 let seen = self.view(|v| v.heard().console.get())?;

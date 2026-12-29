@@ -50,6 +50,7 @@ pub const BROWSER_METHODS: &[&str] = &[
     "browser.drag",
     "browser.dialog",
     "browser.find",
+    "browser.highlight",
     "browser.console",
     "browser.network",
     "browser.read",

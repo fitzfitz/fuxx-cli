@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use serde_json::json;
 
 use fuxx_browser::dialog::{Asks, Reply};
-use fuxx_browser::drive::{self, Act};
+use fuxx_browser::drive::{self, Act, Cursor};
 use fuxx_browser_ui::engine::Engine;
 use fuxx_browser_ui::steps::Steps;
 
@@ -30,14 +30,14 @@ pub(super) async fn steps(p: &mut Picker<'_>, home: &str) -> Result<(), String> 
 
 async fn a_page_that_asks(p: &Picker<'_>) -> Result<(), String> {
     const STEP: &str = "a_page_that_asks";
-    let page = Driven::new(&p.web);
+    let (page, unseen) = (Driven::new(&p.web), Cursor::default());
     let agent = Steps {
         page: &page,
         executor: p.ex,
     };
     let delete = named(&outline(p).await?, "button", "Delete")?;
     let start = Instant::now();
-    let click = agent.act(Act::Click(delete.clone())).await;
+    let click = agent.act(Act::Click(delete.clone()), &unseen).await;
     let asked = click.map_err(|e| e.message)?;
     let text = "the page asks: confirm \"Delete it?\" (answer it with dialog)";
     check(
@@ -47,7 +47,7 @@ async fn a_page_that_asks(p: &Picker<'_>) -> Result<(), String> {
     )?;
     // Anything else says the same at once, and isn't done later.
     let start = Instant::now();
-    let again = agent.act(Act::Click(delete)).await;
+    let again = agent.act(Act::Click(delete), &unseen).await;
     let read = agent.script(drive::read()).await;
     check(
         start.elapsed() < Duration::from_millis(200)
@@ -69,7 +69,7 @@ async fn a_page_that_asks(p: &Picker<'_>) -> Result<(), String> {
 
 async fn a_prompt_gets_words(p: &Picker<'_>) -> Result<(), String> {
     const STEP: &str = "a_prompt_gets_words";
-    let page = Driven::new(&p.web);
+    let (page, unseen) = (Driven::new(&p.web), Cursor::default());
     let agent = Steps {
         page: &page,
         executor: p.ex,
@@ -84,7 +84,7 @@ async fn a_prompt_gets_words(p: &Picker<'_>) -> Result<(), String> {
         p.eval("document.getElementById('placed').textContent = ''")
             .await?;
         let asked = agent
-            .act(Act::Click(call.clone()))
+            .act(Act::Click(call.clone()), &unseen)
             .await
             .map_err(|e| e.message)?;
         let text = "Ada".to_string();

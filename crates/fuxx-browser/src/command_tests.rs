@@ -278,6 +278,39 @@ fn find_looks_for_one_thing() {
     }
 }
 
+/// While the person has the page, only what leaves it alone goes on.
+#[test]
+fn what_uses_the_page_waits_for_it() {
+    let uses = |word: &str, p| parse(&format!("browser.{word}"), p).unwrap().uses();
+    let on = || json!({"ref": "e2"});
+    for (word, p) in [
+        ("click", on()),
+        ("highlight", on()),
+        ("scroll", json!({})),
+        ("open", json!({"url": "localhost:3000"})),
+        ("eval", json!({"js": "1"})),
+        ("dialog", json!({"accept": true})),
+        ("back", json!({})),
+        ("reload", json!({})),
+        ("close", json!({})),
+    ] {
+        assert!(uses(word, p), "{word}");
+    }
+    for (word, p) in [
+        ("snapshot", json!({})),
+        ("read", json!({})),
+        ("find", json!({"text": "x"})),
+        ("screenshot", json!({})),
+        ("console", json!({})),
+        ("wait", json!({"text": "x"})),
+        ("tabs", json!({})),
+        ("new_tab", json!({})),
+        ("comments", json!({})),
+    ] {
+        assert!(!uses(word, p), "{word}");
+    }
+}
+
 #[test]
 fn a_step_can_expect_its_page_and_say_why() {
     let step = |method: &str, p| Step::parse(method, &p);
