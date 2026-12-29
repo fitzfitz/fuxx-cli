@@ -38,6 +38,7 @@ pub struct Resources {
     pub(crate) programs: HashMap<Owner<TabKey>, Vec<Program>>,
     /// What is folded and opened, in both views.
     pub(crate) folds: Folds,
+    /// CPU or memory (the Network view has its own).
     pub(crate) sort: Sort,
     /// Where the rows stood when last read (`resources_rows::tree`).
     pub(crate) ranks: Ranks,
@@ -75,6 +76,7 @@ impl Resources {
         self.open = open;
         if open {
             self.ranks = Ranks::default();
+            self.network.places = Default::default();
             self.folds.rest();
             self.group();
         }

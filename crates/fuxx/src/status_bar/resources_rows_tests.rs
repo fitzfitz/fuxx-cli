@@ -189,7 +189,7 @@ fn ids(tabs: &[TabLine]) -> Vec<TabId> {
     tabs.iter().map(|t| t.id).collect()
 }
 
-fn spaces(all: &[Space]) -> Vec<WorkspaceId> {
+fn spaces(all: &[Group<TabLine>]) -> Vec<WorkspaceId> {
     all.iter().map(|s| s.id).collect()
 }
 
@@ -202,14 +202,18 @@ fn largest_first_by_what_you_sort_by() {
     let (heavy, tabs) = mac.space(&[&[("next start", 20.0, 900)], &[("tsc", 50.0, 200)]]);
     let (busy, _) = mac.space(&[BUSY]);
     let tree = mac.tree();
-    assert_eq!(spaces(&tree.spaces), [busy, heavy]);
-    assert_eq!(ids(&tree.spaces[1].tabs), [tabs[1], tabs[0]]);
-    assert_eq!(tree.spaces[1].cost.footprint, 1100 * MB, "its tabs' sum");
-    assert_eq!(tree.spaces[1].cost.cpu, 70.0);
+    assert_eq!(spaces(&tree.groups.spaces), [busy, heavy]);
+    assert_eq!(ids(&tree.groups.spaces[1].tabs), [tabs[1], tabs[0]]);
+    assert_eq!(
+        tree.groups.spaces[1].sum.footprint,
+        1100 * MB,
+        "its tabs' sum"
+    );
+    assert_eq!(tree.groups.spaces[1].sum.cpu, 70.0);
     mac.sort = Sort::Second;
     let tree = mac.tree();
-    assert_eq!(spaces(&tree.spaces), [heavy, busy]);
-    assert_eq!(ids(&tree.spaces[0].tabs), tabs);
+    assert_eq!(spaces(&tree.groups.spaces), [heavy, busy]);
+    assert_eq!(ids(&tree.groups.spaces[0].tabs), tabs);
 }
 
 #[test]
@@ -217,7 +221,7 @@ fn the_same_cpu_goes_by_memory() {
     let mut mac = Mac::default();
     let (small, _) = mac.space(&[&[("claude", 1.0, 200)]]);
     let (large, _) = mac.space(&[&[("claude", 0.5, 900)]]);
-    assert_eq!(spaces(&mac.tree().spaces), [large, small]);
+    assert_eq!(spaces(&mac.tree().groups.spaces), [large, small]);
     assert_eq!(busiest(&mac.breakdown(), &mac.model), [large, small]);
 }
 
@@ -226,16 +230,20 @@ fn rows_hold_their_place_until_one_is_clearly_bigger() {
     let mut mac = Mac::default();
     let (one, a) = mac.space(&[&[("vite", 100.0, 200)]]);
     let (two, b) = mac.space(&[&[("tsc", 98.0, 200)]]);
-    assert_eq!(spaces(&mac.read().spaces), [one, two]);
+    assert_eq!(spaces(&mac.read().groups.spaces), [one, two]);
     mac.runs(b[0], &[("tsc", 105.0, 200)]);
-    assert_eq!(spaces(&mac.read().spaces), [one, two], "not 10% bigger");
+    assert_eq!(
+        spaces(&mac.read().groups.spaces),
+        [one, two],
+        "not 10% bigger"
+    );
     mac.runs(b[0], &[("tsc", 130.0, 200)]);
-    assert_eq!(spaces(&mac.read().spaces), [two, one]);
+    assert_eq!(spaces(&mac.read().groups.spaces), [two, one]);
     // Another sorting starts from the largest.
     mac.runs(a[0], &[("vite", 100.0, 205)]);
     mac.sort = Sort::Second;
     mac.ranks = Ranks::default();
-    assert_eq!(spaces(&mac.read().spaces), [one, two]);
+    assert_eq!(spaces(&mac.read().groups.spaces), [one, two]);
 }
 
 #[test]
@@ -244,7 +252,7 @@ fn quiet_tabs_step_back_but_not_one_that_could_sleep() {
     let (_, tabs) = mac.space(&[BUSY, STILL, STILL, STILL]);
     mac.standing.insert(tabs[2], Standing::Sleepy);
     mac.standing.insert(tabs[3], Standing::Asleep);
-    let space = &mac.tree().spaces[0];
+    let space = &mac.tree().groups.spaces[0];
     assert_eq!(ids(&space.tabs), [tabs[0], tabs[2]]);
     assert_eq!(ids(&space.quiet), [tabs[1], tabs[3]]);
 }
@@ -253,13 +261,17 @@ fn quiet_tabs_step_back_but_not_one_that_could_sleep() {
 fn a_tab_around_the_limit_doesnt_hop() {
     let mut mac = Mac::default();
     let (_, tabs) = mac.space(&[BUSY, &[("zsh", 0.0, 99)]]);
-    assert_eq!(mac.read().spaces[0].quiet.len(), 1);
+    assert_eq!(mac.read().groups.spaces[0].quiet.len(), 1);
     mac.runs(tabs[1], &[("zsh", 0.0, 101)]);
-    assert_eq!(mac.read().spaces[0].quiet.len(), 0);
+    assert_eq!(mac.read().groups.spaces[0].quiet.len(), 0);
     mac.runs(tabs[1], &[("zsh", 0.0, 95)]);
-    assert_eq!(mac.read().spaces[0].quiet.len(), 0, "10% under it first");
+    assert_eq!(
+        mac.read().groups.spaces[0].quiet.len(),
+        0,
+        "10% under it first"
+    );
     mac.runs(tabs[1], &[("zsh", 0.0, 80)]);
-    assert_eq!(mac.read().spaces[0].quiet.len(), 1);
+    assert_eq!(mac.read().groups.spaces[0].quiet.len(), 1);
 }
 
 #[test]
@@ -268,16 +280,16 @@ fn one_quiet_workspace_keeps_its_title_and_two_are_a_line() {
     let (busy, _) = mac.space(&[BUSY]);
     let (still, tabs) = mac.space(&[STILL, STILL]);
     let tree = mac.tree();
-    assert_eq!(spaces(&tree.spaces), [busy, still]);
-    assert_eq!(ids(&tree.spaces[1].quiet), tabs, "its tabs fold");
+    assert_eq!(spaces(&tree.groups.spaces), [busy, still]);
+    assert_eq!(ids(&tree.groups.spaces[1].quiet), tabs, "its tabs fold");
     let (other, _) = mac.space(&[&[("zsh", 0.0, 12)]]);
     let tree = mac.tree();
-    assert_eq!(spaces(&tree.spaces), [busy]);
-    assert_eq!(spaces(&tree.quiet), [still, other]);
-    let first = &tree.quiet[0];
+    assert_eq!(spaces(&tree.groups.spaces), [busy]);
+    assert_eq!(spaces(&tree.groups.quiet), [still, other]);
+    let first = &tree.groups.quiet[0];
     assert_eq!(ids(&first.tabs), tabs, "opened, they show their tabs");
     assert!(first.quiet.is_empty());
-    assert_eq!(tree.quiet_cost().footprint, 28 * MB);
+    assert_eq!(tree.groups.quiet_sum().footprint, 28 * MB);
 }
 
 #[test]
@@ -290,7 +302,10 @@ fn a_tab_says_what_it_is_busy_with() {
     ]);
     let second = |mac: &Mac, tab: usize| {
         let tree = mac.tree();
-        let all = tree.spaces[0].tabs.iter().chain(&tree.spaces[0].quiet);
+        let all = tree.groups.spaces[0]
+            .tabs
+            .iter()
+            .chain(&tree.groups.spaces[0].quiet);
         let line = all.into_iter().find(|t| t.id == tabs[tab]);
         line.expect("the tab's row").second.clone()
     };
@@ -334,12 +349,12 @@ fn an_agent_tab_and_a_terminal_are_listed_and_a_browser_isnt() {
     };
     let tree = tree(&read, &Ranks::default());
     let (a, b, c) = f.tabs;
-    let one = &tree.spaces[0];
+    let one = &tree.groups.spaces[0];
     assert_eq!(
         (one.id, ids(&one.tabs), ids(&one.quiet)),
         (f.ws.0, vec![b], vec![a])
     );
-    assert_eq!(ids(&tree.spaces[1].quiet), [c]);
+    assert_eq!(ids(&tree.groups.spaces[1].quiet), [c]);
 }
 
 #[test]

@@ -117,6 +117,7 @@ mod sidebar_worktrees;
 mod status_bar;
 mod status_facts;
 mod status_spaces;
+mod status_traffic;
 mod storage;
 mod tab_calls;
 mod tab_chats;

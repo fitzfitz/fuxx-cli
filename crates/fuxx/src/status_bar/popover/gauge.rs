@@ -15,6 +15,8 @@ use super::frame::lift;
 
 /// A gauge's figure, and its cells: their height, and the gap and corners of a few and of many.
 const FIGURE: f32 = 24.0;
+/// Every meter's place, bars being the tallest: a gauge is one size in all the views.
+const METER: f32 = 34.0;
 const CELL: f32 = 26.0;
 const FEW: (f32, f32) = (3.0, 4.0);
 const MANY: (f32, f32) = (2.0, 2.5);
@@ -63,7 +65,6 @@ pub(in crate::status_bar) fn gauge_box(
         .child(head.beside);
     let figure = div()
         .h(px(30.0))
-        .mb(px(8.0))
         .flex()
         .items_center()
         .text_size(px(FIGURE))
@@ -83,7 +84,14 @@ pub(in crate::status_bar) fn gauge_box(
         .when(!on, |d| d.hover(move |s| s.bg(hsla(lift(&ui, 0.03)))))
         .child(line)
         .child(figure)
-        .child(meter)
+        .child(
+            div()
+                .h(px(METER))
+                .flex()
+                .flex_col()
+                .justify_end()
+                .child(meter),
+        )
         .on_click(click)
 }
 

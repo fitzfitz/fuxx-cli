@@ -197,7 +197,7 @@ fn pointed_at() {
             let (first, tab) = cx.read(|cx| {
                 let ws = ws.read(cx);
                 let tree = ws.resources_tree().expect("the rows");
-                (tree.spaces[0].id, tree.spaces[0].tabs[0].id)
+                (tree.groups.spaces[0].id, tree.groups.spaces[0].tabs[0].id)
             });
             let at = point(px(PAD + 150.0), px(row(cx)));
             cx.simulate_mouse_move(window, at, None, none);

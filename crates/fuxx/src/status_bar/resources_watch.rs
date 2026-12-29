@@ -11,6 +11,7 @@ use std::time::Instant;
 
 use gpui::{App, Context};
 
+use super::network_rows::net_tree;
 use super::resources_rows::busiest;
 use super::resources_state::TabKey;
 use crate::workspace::Workspace;
@@ -74,6 +75,10 @@ impl Workspace {
         if let Some(tree) = self.resources_tree() {
             self.resources.ranks = tree.ranks();
         }
+        let places = net_tree(&self.resources.network, &self.model)
+            .groups
+            .places();
+        self.resources.network.places = places;
     }
 
     /// The agent tabs Sleep is offered for, on the last read's processes (M11ba's own rule).
@@ -195,9 +200,9 @@ impl Workspace {
                     let ports_before = this.ports.count();
                     this.resources.take(sample, &roots, Instant::now());
                     this.note_sleepy(cx);
-                    this.note_rows();
                     this.note_ports(found, cx);
                     this.note_network(flows, cx);
+                    this.note_rows();
                     // Drawn again only when the bar's words change or a popover shows the rows.
                     let words =
                         said(&this.resources) != before || this.ports.count() != ports_before;

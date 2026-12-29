@@ -36,8 +36,14 @@ fn owner_of(pid: u32) -> Option<Owner<u32>> {
 
 /// A ledger past its first read (which only sets where each connection stands).
 fn primed() -> Ledger<u32> {
+    primed_at(Instant::now())
+}
+
+const READ: Duration = Duration::from_secs(5);
+
+fn primed_at(at: Instant) -> Ledger<u32> {
     let mut l = Ledger::default();
-    l.note(&[], owner_of, Instant::now());
+    l.note(&[], owner_of, at);
     l
 }
 
@@ -151,15 +157,22 @@ fn a_pid_with_no_owner_is_not_counted() {
     assert_eq!(l.owner(&Owner::Fuxx), (Traffic::default(), 0));
 }
 
+/// A closed tab's hosts go, but what it moved stays in the total.
 #[test]
-fn retain_drops_a_gone_owner() {
-    let mut l = primed();
-    let read = [flow(10, 50000, A, 100, 10), flow(20, 50001, B, 5, 5)];
-    l.note(&read, owner_of, Instant::now());
-    l.retain(|o| *o != Owner::Tab(2));
+fn a_closed_tab_stays_in_the_total() {
+    let t0 = Instant::now();
+    let mut l = primed_at(t0);
+    let read = [flow(10, 50000, A, 100, 10), flow(20, 50001, B, 5, 7)];
+    l.note(&read, owner_of, t0 + READ);
+    l.close(|o| *o != Owner::Tab(2));
     assert_eq!(l.owner(&Owner::Tab(2)), (Traffic::default(), 0));
     assert!(l.hosts(&Owner::Tab(2)).is_empty());
     assert_eq!(l.addresses(), [ip(A)]);
+    assert_eq!(l.closed(), traffic(5, 7));
+    assert_eq!(l.total(), traffic(105, 17));
+    assert_eq!(l.reads()[0].closed, traffic(5, 7), "its part of the bars");
+    assert!(!l.reads()[0].moved.contains_key(&Owner::Tab(2)));
+    assert_eq!(l.open(), 1);
 }
 
 /// The first read only sets where each connection stands: what it carried before fuxx was
@@ -212,4 +225,28 @@ fn a_shared_socket_is_counted_once() {
     let both = |pid| matches!(pid, 10 | 11).then_some(Owner::Tab(1));
     l.note(&[shared(10, 100), shared(11, 100)], both, t0);
     assert_eq!(l.owner(&Owner::Tab(1)).0.sent, 100);
+}
+
+proptest::proptest! {
+    /// Whatever the reads say and whichever tabs close, a total never goes down, and the rows add up to it.
+    #[test]
+    fn a_total_never_goes_down(steps in proptest::collection::vec((0u32..3, 0u16..4, 0u64..1000, 0u64..1000, 0u8..5), 1..60)) {
+        let t0 = Instant::now();
+        let mut l = primed_at(t0);
+        let mut last = Traffic::default();
+        for (i, (who, port, sent, received, act)) in steps.into_iter().enumerate() {
+            let now = t0 + READ * (i as u32 + 1);
+            let pid = [1, 10, 20][who as usize];
+            match act {
+                0 => l.missed(now),
+                1 => l.close(|o| *o != Owner::Tab(2)),
+                _ => l.note(&[flow(pid, 50000 + port, A, sent, received)], owner_of, now),
+            }
+            let total = l.total();
+            proptest::prop_assert!(total.sent >= last.sent && total.received >= last.received);
+            let owners = [Owner::Fuxx, Owner::Tab(1), Owner::Tab(2)].map(|o| l.owner(&o).0.sent);
+            proptest::prop_assert_eq!(owners.iter().sum::<u64>() + l.closed().sent, total.sent);
+            last = total;
+        }
+    }
 }

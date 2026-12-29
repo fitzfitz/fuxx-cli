@@ -161,7 +161,7 @@ const FEATURES: &[Feature] = &[
             "fuxx/src/right_sidebar/follow.rs",
             "fuxx/src/settings_file.rs",
             "fuxx/src/sidebar.rs",
-            "fuxx/src/status_bar/resources_rows.rs",
+            "fuxx/src/status_bar/groups.rs",
             "fuxx/src/status_bar/resources_watch.rs",
             "fuxx/src/status_change/mod.rs",
             "fuxx/src/tab_menu.rs",

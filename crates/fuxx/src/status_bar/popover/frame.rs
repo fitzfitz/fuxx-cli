@@ -9,7 +9,7 @@ use gpui::{Anchor, AnyElement, Div, FontWeight, Stateful, div, point, prelude::*
 
 use crate::status_bar::TEXT;
 
-pub(crate) const WIDTH: f32 = 440.0;
+const WIDTH: f32 = 440.0;
 pub(crate) const HEADER: f32 = 38.0;
 const RADIUS: f32 = 14.0;
 /// The most of the window's height it takes.
@@ -119,7 +119,7 @@ pub(in crate::status_bar) fn empty(
     let line = line.map(|line| {
         div()
             .mt(px(3.0))
-            .max_w(px(250.0))
+            .max_w(px(280.0))
             .text_center()
             .text_color(hsla(ui.text_dim))
             .child(line)

@@ -17,12 +17,14 @@
 //! `status_word` and `word_text` are pure and tested here, with each item's forms; the drawing is
 //! checked by the `status-bar` ui-shots.
 
+mod groups;
+mod groups_list;
 mod left_end;
-mod network_lines;
+mod network_bars;
+mod network_gauges;
 mod network_popover;
 pub(crate) mod network_rows;
 pub(crate) mod network_state;
-mod network_walk;
 mod network_watch;
 mod owners;
 pub(crate) mod popover;
@@ -43,10 +45,11 @@ mod update_item;
 mod usage_item;
 mod usage_popover;
 mod usage_state;
+mod view_switch;
 
 /// The popover's sizes, for the screenshots' clicks and pixel checks.
 #[cfg(feature = "ui-shots")]
-pub(crate) use popover::{HEADER as POPOVER_HEADER, WIDTH as POPOVER_WIDTH};
+pub(crate) use popover::HEADER as POPOVER_HEADER;
 pub(crate) use ports_state::Ports;
 pub(crate) use resources_state::Resources;
 pub(crate) use usage_state::UsageItem;

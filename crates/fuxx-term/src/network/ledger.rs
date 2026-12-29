@@ -6,13 +6,14 @@
 //! read it isn't counted). Every connection's counts are kept, owned or not, so one whose pid
 //! has no owner for a read isn't counted again from zero when it has one. A host is listed while
 //! it has a connection, and for `RECENT` after it last moved; its bytes stay in its owner's
-//! totals after.
+//! totals after. A closed owner's totals go to `closed`, so the total never goes down (M11bo).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::hash::Hash;
 use std::net::{IpAddr, SocketAddr};
 use std::time::{Duration, Instant};
 
+use super::history::{History, Read};
 use super::{Flow, Traffic};
 use crate::resources::Owner;
 
@@ -50,6 +51,9 @@ pub struct Ledger<T> {
     conns: HashMap<Conn, Traffic>,
     owners: HashMap<Owner<T>, Traffic>,
     hosts: HashMap<(Owner<T>, IpAddr), Seen>,
+    /// What the owners that have closed moved.
+    closed: Traffic,
+    history: History<T>,
 }
 
 impl<T> Default for Ledger<T> {
@@ -59,6 +63,8 @@ impl<T> Default for Ledger<T> {
             conns: HashMap::new(),
             owners: HashMap::new(),
             hosts: HashMap::new(),
+            closed: Traffic::default(),
+            history: History::default(),
         }
     }
 }
@@ -76,6 +82,7 @@ impl<T: Clone + Eq + Hash> Ledger<T> {
             seen.active = false;
         }
         let mut conns = HashMap::new();
+        let mut moved: HashMap<Owner<T>, Traffic> = HashMap::new();
         for f in flows {
             let counts = Traffic {
                 sent: f.sent,
@@ -100,6 +107,9 @@ impl<T: Clone + Eq + Hash> Ledger<T> {
                 _ => counts,
             };
             add(self.owners.entry(owner.clone()).or_default(), growth);
+            if growth != Traffic::default() {
+                add(moved.entry(owner.clone()).or_default(), growth);
+            }
             let seen = self.hosts.entry((owner, f.remote.ip())).or_insert(Seen {
                 traffic: Traffic::default(),
                 now: 0,
@@ -115,14 +125,44 @@ impl<T: Clone + Eq + Hash> Ledger<T> {
         }
         self.conns = conns;
         self.primed = true;
+        self.history.note(moved, now);
         self.hosts
             .retain(|_, s| s.now > 0 || now.saturating_duration_since(s.moved) < RECENT);
     }
 
-    /// Keep only the owners `keep` says (a closed tab's go, its hosts too).
-    pub fn retain(&mut self, keep: impl Fn(&Owner<T>) -> bool) {
-        self.owners.retain(|o, _| keep(o));
+    /// A read at `now` that failed: the totals and the bars stay as they are.
+    pub fn missed(&mut self, now: Instant) {
+        self.history.missed(now);
+    }
+
+    /// The owners `keep` doesn't keep have closed: what they moved goes to `closed`, and their
+    /// hosts are forgotten.
+    pub fn close(&mut self, keep: impl Fn(&Owner<T>) -> bool) {
+        for (_, traffic) in self.owners.extract_if(|owner, _| !keep(owner)) {
+            add(&mut self.closed, traffic);
+        }
         self.hosts.retain(|(o, _), _| keep(o));
+        self.history.close(keep);
+    }
+
+    /// The last reads, the oldest first.
+    pub fn reads(&self) -> &VecDeque<Read<T>> {
+        &self.history.reads
+    }
+
+    /// What the closed owners moved.
+    pub fn closed(&self) -> Traffic {
+        self.closed
+    }
+
+    /// What every owner moved, the closed ones too.
+    pub fn total(&self) -> Traffic {
+        (self.owners.values()).fold(self.closed, |all, one| all.plus(*one))
+    }
+
+    /// The connections open at the last read, every owner's.
+    pub fn open(&self) -> u32 {
+        self.hosts.values().map(|s| s.now).sum()
     }
 
     /// `owner`'s totals and its connections open now.
@@ -160,8 +200,7 @@ impl<T: Clone + Eq + Hash> Ledger<T> {
 
 /// `to += by`, saturating.
 fn add(to: &mut Traffic, by: Traffic) {
-    to.sent = to.sent.saturating_add(by.sent);
-    to.received = to.received.saturating_add(by.received);
+    *to = to.plus(by);
 }
 
 #[cfg(test)]

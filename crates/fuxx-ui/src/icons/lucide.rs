@@ -104,6 +104,8 @@ icon_set! {
     EthernetPort => "lucide/ethernet-port.svg",
     /// A cable out of its socket, 176 × 60: no port is listening (M11bo). Drawn with `picture`.
     UnpluggedCable => "shapes/unplugged-cable.svg",
+    /// A Mac, a globe and nothing between them, 176 × 56: nothing sent or received (M11bo). Drawn with `picture`.
+    MacAndGlobe => "shapes/mac-and-globe.svg",
     /// The agent box's cost and context (the 2026-11-24 chores).
     Clock => "lucide/clock.svg",
     /// The agent box's plan tab (the 2026-11-24 chores).

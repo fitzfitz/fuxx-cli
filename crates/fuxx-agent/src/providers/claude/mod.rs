@@ -8,6 +8,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 mod activity;
+pub(super) mod addresses;
 mod history;
 mod tools;
 mod translate;

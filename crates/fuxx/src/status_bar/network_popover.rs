@@ -1,191 +1,223 @@
-//! The resources popover's Network view (M11bd): the header's `Resources   Network` switch, the
-//! columns (`Now`, `Sent`, `Received`), and the rows (`network_rows::net_rows`) drawn like the
-//! Resources view's (the same chevrons, the same opened rows, a tab's name going to it); a host
-//! that moved in the last read in the text colour, a quiet one dim, its address on hover; the
-//! foot line, its hover naming what isn't counted.
+//! The resources popover's Network view (M11bo): how many connections are open, and the rows, drawn like the Resources view's with the last minute's bars for cells and hosts for programs; the foot
+//! line, its hover naming what isn't counted. Must not: work out what a row says (`network_rows`).
 
-use gpui::{AnyElement, ClickEvent, Context, FontWeight, SharedString, div, prelude::*, px};
-
-use super::network_lines::{
-    CHEVRON, cell, chevron, row_base, row_name, tab_link, tab_opener, toggle_row,
-};
-use super::network_rows::{NetLine, NetRow, net_rows};
-use super::network_state::View;
-use super::popover::{Fold, lift, note};
-use crate::workspace::Workspace;
-use fuxx_term::network::bytes_text;
-use fuxx_term::resources::Breakdown;
+use alacritty_terminal::vte::ansi::Rgb;
+use fuxx_term::network::{Traffic, bytes_text};
+use fuxx_term::resources::Owner;
 use fuxx_ui::components::tip::Tip;
-use fuxx_ui::theme::UiColors;
-use fuxx_ui::theme::hsla;
+use fuxx_ui::icons::{Icon, picture};
+use fuxx_ui::theme::tokens::text;
+use fuxx_ui::theme::{UiColors, hsla};
 use fuxx_workspace::model::TabId;
+use gpui::{AnyElement, Context, SharedString, div, prelude::*, px};
 
-/// The Network view's columns' widths.
-const INDENT: f32 = 16.0;
-const NOW_W: f32 = 40.0;
-const SENT_W: f32 = 64.0;
-const RECEIVED_W: f32 = 64.0;
-/// The foot line, and what its hover adds (the spec's words).
-const NET_FOOT: &str =
-    "Counted every 5 s while fuxx's window is shown: a connection shorter than that can be missed.";
-const NET_FOOT_HOVER: &str =
-    "Connections to this Mac itself (localhost, a local proxy) aren't counted.";
+use super::groups::Group;
+use super::groups_list::Look;
+use super::network_bars::{owners, row_bars, row_scale};
+use super::network_rows::{HostRow, NetLine, NetTab, NetTree, net_tree, second};
+use super::owners::go_to;
+use super::popover::{
+    Block, Figures, Fold, Frame, SmallRow, Sort, TabRow, empty, figures, fold, padded, small_bars,
+    small_row, tab_block,
+};
+use super::resources_popover::toggle;
+use crate::workspace::Workspace;
 
-impl Workspace {
-    /// The header's two words: the view shown in the text colour; a click shows the other.
-    pub(super) fn view_switch(&self, ui: UiColors, cx: &mut Context<Self>) -> gpui::Div {
-        let shown = self.resources.network.view;
-        let word = |view: View, text: &'static str, ix: usize| {
-            let at = self.resources.network.switch_at.clone();
-            let chosen = shown == view;
-            div()
-                .id(("resources-view", ix))
-                .relative()
-                .cursor_pointer()
-                .font_weight(match chosen {
-                    true => FontWeight::SEMIBOLD,
-                    false => FontWeight::NORMAL,
-                })
-                .text_color(hsla(if chosen { ui.text } else { ui.text_dim }))
-                .hover(move |s| s.text_color(hsla(ui.text)))
-                .child(text)
-                // Where it is (the screenshots click it).
-                .child(
-                    gpui::canvas(
-                        move |b, _, _| {
-                            let mut all = at.get();
-                            all[ix] = Some(b);
-                            at.set(all);
-                        },
-                        |_, _, _, _| {},
-                    )
-                    // Pinned to its corner: in a box that isn't flex, an absolute child with no
-                    // insets is laid out after the text, a line lower.
-                    .absolute()
-                    .top_0()
-                    .left_0()
-                    .size_full(),
-                )
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    cx.stop_propagation();
-                    this.resources.network.view = view;
-                    cx.notify();
-                }))
-        };
-        let resources = word(View::Resources, "Resources", 0);
-        let network = word(View::Network, "Network", 1);
-        div()
-            .flex()
-            .items_center()
-            .gap(px(14.))
-            .child(resources)
-            .child(network)
+/// Sent's and Received's columns.
+const WIDTHS: [f32; 2] = [62.0, 62.0];
+/// The foot line, and what its hover adds.
+const FOOT: &str = "Counted since fuxx opened, without web pages in browser tabs.";
+const FOOT_HOVER: &str = "A connection shorter than 5 seconds can be missed, and connections to this Mac itself aren't counted.";
+
+/// What the Network view draws every row with.
+struct Lines<'a> {
+    ws: &'a Workspace,
+    ui: UiColors,
+    /// The rows' one scale (`row_scale`).
+    full: f64,
+    cx: &'a Context<'a, Workspace>,
+}
+
+impl Lines<'_> {
+    fn sort(&self) -> Sort {
+        self.ws.resources.network.sort
     }
 
-    /// The Network view's rows over breakdown `b`'s tree.
-    pub(super) fn network_rows(
-        &self,
-        b: &Breakdown<TabId>,
-        browsers: bool,
-        ui: UiColors,
-        cx: &mut Context<Self>,
-    ) -> Vec<AnyElement> {
-        let rows = net_rows(
-            b,
-            &self.model,
-            |w| self.workspace_label(w),
-            |t| self.bar_tab_name(t),
-            &self.resources,
-            browsers,
-        );
-        (rows.into_iter().enumerate())
-            .map(|(ix, row)| network_row(ix, row, ui, lift(&ui, 0.04), cx))
-            .collect()
+    /// The last minute of what `of` moved.
+    fn bars(&self, of: &[Owner<TabId>], color: Rgb) -> Option<AnyElement> {
+        let bars = row_bars(&self.ws.resources.network, of)?;
+        Some(small_bars(&bars, self.full, color).into_any_element())
+    }
+
+    fn traffic(&self, id: SharedString, traffic: Traffic, strong: bool) -> AnyElement {
+        let f = Figures {
+            id: id.into(),
+            text: [bytes_text(traffic.sent), bytes_text(traffic.received)],
+            widths: WIDTHS,
+            sort: self.sort(),
+            strong,
+            tip: None,
+        };
+        figures(f, self.ui)
+    }
+
+    /// An opened tab's hosts, `of` whom.
+    fn hosts(&self, of: &str, hosts: &[HostRow]) -> Vec<Block> {
+        let row = |(i, h): (usize, &HostRow)| {
+            let still = h.line.now == 0;
+            let id = format!("host-sum-{of}-{i}").into();
+            let r = SmallRow {
+                id: SharedString::from(format!("host-{of}-{i}")).into(),
+                name: h.name.clone().into(),
+                beside: Some(h.standing().into()),
+                meter: None,
+                figures: self.traffic(id, h.line.traffic, !still),
+                still,
+                tip: addresses(h).into(),
+            };
+            small_row(r, self.ui)
+        };
+        padded(hosts.iter().enumerate().map(row).collect())
     }
 }
 
-/// One row of the Network view.
-fn network_row(
-    ix: usize,
-    row: NetRow,
-    ui: UiColors,
-    hover: alacritty_terminal::vte::ansi::Rgb,
-    cx: &Context<Workspace>,
-) -> AnyElement {
-    let base = row_base(("network-row", ix), hover);
-    let numbers = |d: gpui::Stateful<gpui::Div>, line: &NetLine, dim: bool| {
-        let color = if dim { ui.text_dim } else { ui.text };
-        d.child(
-            div()
-                .flex()
-                .text_color(hsla(color))
-                .child(cell(line.now.to_string(), NOW_W))
-                .child(cell(bytes_text(line.traffic.sent), SENT_W))
-                .child(cell(bytes_text(line.traffic.received), RECEIVED_W)),
-        )
-        .into_any_element()
-    };
-    let parent = |d: gpui::Stateful<gpui::Div>, label: SharedString, open: bool, key| {
-        d.cursor_pointer()
-            .gap(px(6.))
-            .child(chevron(open, ui))
-            .child(row_name(label, ui.text).font_weight(FontWeight::MEDIUM))
-            .on_click(toggle_row(key, cx))
-    };
-    match row {
-        NetRow::Fuxx { line, open } => {
-            numbers(parent(base, "fuxx".into(), open, Fold::Fuxx), &line, false)
-        }
-        NetRow::Workspace {
-            id,
-            name,
-            line,
-            open,
-        } => numbers(parent(base, name, open, Fold::Workspace(id)), &line, false),
-        NetRow::Tab {
-            id,
-            name,
-            agent,
-            line,
-            open,
-        } => {
-            let d = base
-                .pl(px(8. + INDENT))
-                .gap(px(6.))
-                .child(tab_opener(("network-open", ix), id, open, ui, cx))
-                .child(tab_link(("network-tab", ix), id, agent, name, ui, cx));
-            numbers(d, &line, false)
-        }
-        NetRow::Host {
-            label,
-            ip,
-            line,
-            active,
-        } => {
-            let address = ip.to_string();
-            let tip: SharedString = match label == address {
-                true => address.into(),
-                false => format!("{address} \u{b7} {label}").into(),
-            };
-            let color = if active { ui.text } else { ui.text_dim };
-            let d = base
-                .pl(px(8. + 2. * INDENT + CHEVRON + 6.))
-                .child(row_name(label.into(), color))
-                .tooltip(move |_, cx| cx.new(|_| Tip(tip.clone())).into());
-            numbers(d, &line, !active)
-        }
-        NetRow::Foot => div()
-            .id("network-foot")
-            .px(px(8.))
-            .py(px(6.))
-            .text_size(px(fuxx_ui::theme::tokens::text::META))
-            .text_color(hsla(ui.text_dim))
-            .child(NET_FOOT)
-            .tooltip(|_, cx| cx.new(|_| Tip(NET_FOOT_HOVER.into())).into())
-            .into_any_element(),
-        NetRow::Web => note(
-            "Web pages run in macOS's own processes and aren't counted.",
-            ui,
-        ),
+impl Look<NetTab> for Lines<'_> {
+    fn figures(&self, id: SharedString, line: &NetLine, strong: bool) -> AnyElement {
+        self.traffic(id, line.traffic, strong)
     }
+
+    fn meter(&self, group: &Group<NetTab>, color: Rgb) -> Option<AnyElement> {
+        self.bars(&owners(group), color)
+    }
+
+    fn tab(&self, tab: &NetTab, color: Rgb) -> Block {
+        let (id, ui, cx) = (tab.id, self.ui, self.cx);
+        let key = Fold::Tab(id);
+        let row = TabRow {
+            id: format!("tab-{}", id.0).into(),
+            tile: self.ws.bar_tile(Some(id), ui, cx),
+            name: self.ws.bar_tab_name(id),
+            second: second(&tab.hosts).into(),
+            meter: self.bars(&[Owner::Tab(id)], color),
+            button: None,
+            figures: self.figures(format!("tab-sum-{}", id.0).into(), &tab.line, true),
+            go: Some(go_to(id, cx)),
+        };
+        let folds = &self.ws.resources.folds;
+        let inside = fold(key, folds, || self.hosts(&format!("{}", id.0), &tab.hosts));
+        tab_block(row, folds.is_open(key), inside, ui, toggle(key, cx))
+    }
+}
+
+impl Workspace {
+    /// The Network view: `f`'s gauges, rows and foot.
+    pub(super) fn network_view(&self, f: &mut Frame, ui: UiColors, cx: &Context<Self>) {
+        let net = &self.resources.network;
+        let tree = net_tree(net, &self.model);
+        f.beside = Some(match net.ledger.open() {
+            1 => "1 connection".into(),
+            n => format!("{n} connections"),
+        });
+        f.gauges = Some(self.network_gauges(&tree, ui, cx));
+        if net.nothing_yet() {
+            f.list = vec![nothing(ui)];
+            return;
+        }
+        f.list = self.network_list(&tree, ui, cx);
+        let foot = div()
+            .id("network-foot")
+            .child(FOOT)
+            .tooltip(|_, cx| cx.new(|_| Tip(FOOT_HOVER.into())).into());
+        f.foot = Some(foot.into_any_element());
+    }
+
+    fn network_list(&self, tree: &NetTree, ui: UiColors, cx: &Context<Self>) -> Vec<AnyElement> {
+        let look = Lines {
+            ws: self,
+            ui,
+            full: row_scale(&self.resources.network, tree),
+            cx,
+        };
+        let mut list = vec![heads(look.sort(), ui)];
+        list.extend(self.group_blocks(&tree.groups, &look, ui, cx));
+        if tree.closed != Traffic::default() {
+            let end = look.traffic("closed-sum".into(), tree.closed, false);
+            list.push(closed_line(end, ui));
+        }
+        let own = TabRow {
+            id: "tab-fuxx".into(),
+            tile: self.bar_tile(None, ui, cx),
+            name: "fuxx".into(),
+            second: second(&tree.fuxx.hosts).into(),
+            meter: look.bars(&[Owner::Fuxx], ui.spaces.fuxx),
+            button: None,
+            figures: look.figures("tab-sum-fuxx".into(), &tree.fuxx.line, true),
+            go: None,
+        };
+        let hosts = || look.hosts("fuxx", &tree.fuxx.hosts);
+        list.push(self.own_block(own, hosts, ui, cx));
+        list.into_iter().map(|b| b.element).collect()
+    }
+}
+
+/// The columns' heads; the one the rows go by stands out.
+fn heads(sort: Sort, ui: UiColors) -> Block {
+    const TALL: f32 = 18.0;
+    let head = |(words, of): (&'static str, Sort)| {
+        let ink = if of == sort { ui.text } else { ui.text_dim };
+        div()
+            .flex_none()
+            .w(px(WIDTHS[0]))
+            .flex()
+            .justify_end()
+            .text_color(hsla(ink))
+            .child(words)
+    };
+    let row = div()
+        .flex_none()
+        .flex()
+        .items_end()
+        .justify_end()
+        .h(px(TALL))
+        .pr(px(10.0))
+        .text_size(px(text::META))
+        .children([("Sent", Sort::First), ("Received", Sort::Second)].map(head));
+    Block::new(TALL, row)
+}
+
+/// What closed tabs moved, in one line.
+fn closed_line(end: AnyElement, ui: UiColors) -> Block {
+    const TALL: f32 = 32.0;
+    let row = div()
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_between()
+        .h(px(TALL))
+        .pl(px(26.0))
+        .pr(px(10.0))
+        .text_color(hsla(ui.text_dim))
+        .child("Closed tabs")
+        .child(end);
+    Block::new(TALL, row)
+}
+
+/// A host's addresses, a line each.
+fn addresses(host: &HostRow) -> String {
+    let lines: Vec<String> = host.addresses.iter().map(|ip| ip.to_string()).collect();
+    lines.join("\n")
+}
+
+fn nothing(ui: UiColors) -> AnyElement {
+    let size = (px(176.0), px(56.0));
+    let art = picture(Icon::MacAndGlobe, size, hsla(ui.text_dim));
+    empty(
+        art.into_any_element(),
+        "Nothing sent or received yet",
+        Some(
+            "When an agent or a program in a tab goes online, you see here where to and how much.",
+        ),
+        ui,
+    )
+    .into_any_element()
 }

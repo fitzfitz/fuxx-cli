@@ -7,8 +7,9 @@ use fuxx_workspace::model::{TabId, WorkspaceId};
 use fuxx_workspace::status::{Gauge, memory_step};
 use gpui::{AnyElement, App, ClickEvent, Context, Window, div, prelude::*, px};
 
+use super::groups::Group;
 use super::popover::{Head, Part, Sort, Whose, cells, gauge_box};
-use super::resources_rows::{Space, Tree};
+use super::resources_rows::{TabLine, Tree};
 use crate::workspace::Workspace;
 
 impl Workspace {
@@ -74,15 +75,17 @@ impl Workspace {
     /// Whose the gauges' parts are, in an order no read and no sorting changes: those with a colour, the rest as in the
     /// sidebar, then fuxx.
     fn gauge_owners(&self, tree: &Tree) -> Vec<(Whose, Cost)> {
-        let place = |ws: WorkspaceId| {
-            let color = self.resources.shades.of(ws).unwrap_or(usize::MAX);
-            let all = self.model.workspaces();
-            (color, all.iter().position(|w| w.id == ws))
-        };
-        let mut spaces: Vec<&Space> = tree.spaces.iter().chain(&tree.quiet).collect();
-        spaces.sort_by_key(|s| place(s.id));
-        let spaces = spaces.into_iter().map(|s| (Whose::Space(s.id), s.cost));
+        let mut spaces: Vec<&Group<TabLine>> = tree.groups.all().collect();
+        spaces.sort_by_key(|s| self.gauge_place(s.id));
+        let spaces = spaces.into_iter().map(|s| (Whose::Space(s.id), s.sum));
         spaces.chain([(Whose::Fuxx, tree.fuxx.cost)]).collect()
+    }
+
+    /// Where `ws`'s part stands in a gauge.
+    pub(super) fn gauge_place(&self, ws: WorkspaceId) -> (usize, Option<usize>) {
+        let color = self.resources.shades.of(ws).unwrap_or(usize::MAX);
+        let all = self.model.workspaces();
+        (color, all.iter().position(|w| w.id == ws))
     }
 }
 
