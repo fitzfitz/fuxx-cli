@@ -163,7 +163,7 @@ impl Workspace {
             self.quit_after_flush(conns, None, window, cx);
             return;
         }
-        self.activate(window, cx);
+        self.activate_after_close(window, cx);
     }
 }
 

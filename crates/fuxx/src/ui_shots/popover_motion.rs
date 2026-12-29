@@ -200,5 +200,31 @@ fn at_rest() {
     view(cx, View::Network);
     read(cx);
     assert!(!moves(cx), "{n}: animations off, a read");
+    // A tab that ends under it (its program did, a script closed it) takes neither the popover nor the keyboard away.
+    view(cx, View::Resources);
+    let on = Spot::Fold(Fold::Tab(shown.tabs[0][1]));
+    for _ in 0..30 {
+        if cx.read(|cx| ws.read(cx).resources.keys.cursor()) != Some(on) {
+            cx.simulate_keystrokes(window, "down");
+        }
+    }
+    cx.update_window(window, |_, window, cx| {
+        ws.update(cx, |ws, cx| ws.close_item_tab(shown.tabs[0][1], window, cx));
+    })
+    .expect("the window");
+    cx.run_until_parked();
+    draw(cx, window);
+    let (open, cursor) = cx.read(|cx| {
+        let resources = &ws.read(cx).resources;
+        (resources.open(), resources.keys.cursor())
+    });
+    assert!(open, "{n}: a tab closed, the popover stays");
+    assert!(
+        cursor.is_some_and(|c| c != on),
+        "{n}: on the next row: {cursor:?}"
+    );
+    cx.simulate_keystrokes(window, "down");
+    let moved = cx.read(|cx| ws.read(cx).resources.keys.cursor());
+    assert_ne!(moved, cursor, "{n}: and still has the keyboard");
     println!("ui-shots: {n}: at rest");
 }

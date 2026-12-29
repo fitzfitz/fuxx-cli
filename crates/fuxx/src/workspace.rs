@@ -2191,7 +2191,7 @@ impl Workspace {
         // An open box may keep the keyboard (a script closed this terminal under it): focused
         // again before the frame, it never sees itself lose the focus.
         let keeps = self.overlay.keeps_keyboard(Refocus::TabClosed, window, cx);
-        self.activate(window, cx);
+        self.activate_after_close(window, cx);
         if let Some(keeps) = keeps {
             keeps.focus(window, cx);
         }

@@ -90,6 +90,20 @@ impl Workspace {
         cx.notify();
     }
 
+    /// A tab closed: the one in front now is the active one, as `activate` makes it, but a popover that has the keyboard
+    /// keeps it and stays open (a program that ends takes nothing from under your hands).
+    pub(crate) fn activate_after_close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let focus = self.resources.keys.focus.as_ref();
+        if !focus.is_some_and(|f| f.is_focused(window)) {
+            self.activate(window, cx);
+            return;
+        }
+        self.seen_focused_tab();
+        self.note_active(cx);
+        self.settle_cursor();
+        cx.notify();
+    }
+
     /// The keyboard goes elsewhere (a tab, a box, a menu): the popover that had it closes.
     pub(crate) fn drop_popovers(&mut self) {
         self.resources.set_open(false);
