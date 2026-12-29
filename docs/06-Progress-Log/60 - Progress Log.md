@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-29):** **Browser 2 (the agent drives) built and reviewed** on branch `browser2-agent-drives`: any agent works
+- **Latest (2026-12-29):** **Browser 2 merged to master and pushed** (your "yes, merge dan push") as `ae310ee9`; the merged code
+  is the one the gate passed on, suite 4963/4963; not released. Your check on the Mac still open (note 126 "Your check").
+- **Before (2026-12-29):** **Browser 2 (the agent drives) built and reviewed** on branch `browser2-agent-drives`: any agent works
   a page as a person would and hears what each step caused; you see its cursor and can take the page over. One review (Opus),
   one fix pass; gate green, suite 4963/4963, screenshots 567/567. Not merged, not pushed: waiting for your word (note 126
   "Your check").
@@ -317,6 +319,11 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-29 — Browser 2 merged to master and pushed
+
+- Merged as `ae310ee9` on your word. Master had not moved, and only docs changed after the gate, so the merged code is exactly what it passed on.
+- Not released. Next: your checks on the real Mac (notes 109–126); Browser 3 on your word.
 
 ### 2026-12-29 — Browser 2 built and reviewed: the agent drives
 

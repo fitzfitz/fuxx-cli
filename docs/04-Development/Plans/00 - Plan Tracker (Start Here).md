@@ -19,9 +19,9 @@ below. Every task carries a status indicator, and every step is a checkbox.
 
 | | |
 |---|---|
-| **Current milestone** | **Browser 2 — the agent drives**, built and reviewed 2026-12-29 on `browser2-agent-drives`, not merged; waiting for your word. [[126 - Milestone Browser 2 - The Agent Drives]] |
-| **Status** | **v0.18.0 released 2026-12-29** (Arch 3c, M11bk, Arch 3d, M11bf, Arch 4a, Arch 4b, M11bl, Browser 1, M11bm, M11bn). Merged and pushed since, not released: M11bo. Before it: v0.17.0, 2026-12-26 (M11bi, M11bb–M11be, Arch 3a, Arch 3b). Details per day: [[60 - Progress Log]]. |
-| **▶ Next action** | Yours: the word to merge and push Browser 2, and the "Your check" lists of notes 109–126. Then Browser 3. |
+| **Current milestone** | **Browser 2 — the agent drives**, merged to master and pushed 2026-12-29, not released; waiting for your check on the Mac. [[126 - Milestone Browser 2 - The Agent Drives]] |
+| **Status** | **v0.18.0 released 2026-12-29** (Arch 3c, M11bk, Arch 3d, M11bf, Arch 4a, Arch 4b, M11bl, Browser 1, M11bm, M11bn). Merged and pushed since, not released: M11bo, Browser 2. Before it: v0.17.0, 2026-12-26 (M11bi, M11bb–M11be, Arch 3a, Arch 3b). Details per day: [[60 - Progress Log]]. |
+| **▶ Next action** | Browser 3, on your word. Yours: the "Your check" lists of notes 109–126. |
 | **Blocked on** | Nothing. |
 | **Last updated** | 2026-12-29 |
 

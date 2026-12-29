@@ -4,8 +4,8 @@ tags: [milestone, browser]
 
 # 126 - Milestone Browser 2 - The Agent Drives
 
-**Status:** 🟨 **built and reviewed 2026-12-29** on branch `browser2-agent-drives`, not merged, not pushed: waiting for your word. Planned the same
-day (your "oke, lanjut Browser 2"); the plan, the mockup and the two changes to the design approved (your "setuju, commit dan push, lanjut bangun
+**Status:** 🟨 **built, reviewed, merged to master and pushed 2026-12-29** (`ae310ee9`, your "yes, merge dan push"). Not released. Waiting for your check
+(below). Planned the same day (your "oke, lanjut Browser 2"); the plan, the mockup and the two changes to the design approved (your "setuju, commit dan push, lanjut bangun
 Browser 2"). Design approved 2026-12-10 ("all good! Approved").
 
 - Design: `docs/superpowers/specs/2026-12-10-agentic-browser-design.md` (§3, §4, §5, §7, with its "Changed 2026-12-29")
@@ -119,5 +119,5 @@ On the real Mac, with a build of the branch or of master, and a dev server of yo
 - [x] Plan
 - [x] Your OK on the plan
 - [x] Build, review, one fix wave
-- [ ] Your word to merge and push
+- [x] Your word to merge and push
 - [ ] Your check on the real Mac
