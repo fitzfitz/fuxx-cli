@@ -12,6 +12,7 @@ use std::time::Instant;
 use gpui::{App, Context};
 
 use super::ports_rows::chip_text;
+use super::resources_rows::busiest;
 use super::resources_state::TabKey;
 use crate::workspace::Workspace;
 use fuxx_term::resources::{self, Roots};
@@ -51,8 +52,29 @@ impl Workspace {
         self.resources.set_open(open);
         if open {
             self.ports.set_open(false);
+            self.colour_spaces();
         }
         cx.notify();
+    }
+
+    /// A popover opens: the three busiest workspaces get a colour, or do at the first read.
+    pub(crate) fn colour_spaces(&mut self) {
+        let ranked = (self.resources.shown()).map(|b| busiest(b, &self.model));
+        self.resources.shades.open(ranked.as_deref());
+    }
+
+    /// A read with a popover open: the rows stay where they stood (`Ranks`), the colours as they were given.
+    fn note_rows(&mut self) {
+        if !self.resources.open() && !self.ports.open() {
+            return;
+        }
+        if let Some(b) = self.resources.shown() {
+            let ranked = busiest(b, &self.model);
+            self.resources.shades.read(&ranked);
+        }
+        if let Some(tree) = self.resources_tree() {
+            self.resources.ranks = tree.ranks();
+        }
     }
 
     /// The agent tabs Sleep is offered for, on the last read's processes (M11ba's own rule).
@@ -173,12 +195,8 @@ impl Workspace {
                     let before = said(&this.resources);
                     let chip_before = chip_text(this.ports.rows(), this.ports.open());
                     this.resources.take(sample, &roots, Instant::now());
-                    if let Some(b) = this.resources.shown() {
-                        let prev = &this.resources.ws_order;
-                        let order = super::resources_rows::workspace_order(b, &this.model, prev);
-                        this.resources.ws_order = order;
-                    }
                     this.note_sleepy(cx);
+                    this.note_rows();
                     this.note_ports(found, cx);
                     this.note_network(flows, cx);
                     // Drawn again only when the bar's words change or a popover shows the rows.

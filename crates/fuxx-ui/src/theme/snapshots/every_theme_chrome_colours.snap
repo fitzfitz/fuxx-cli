@@ -113,6 +113,45 @@ Catppuccin Mocha: UiColors {
         g: 0,
         b: 0,
     },
+    spaces: SpaceColors {
+        three: [
+            Rgb {
+                r: 91,
+                g: 141,
+                b: 239,
+            },
+            Rgb {
+                r: 201,
+                g: 135,
+                b: 31,
+            },
+            Rgb {
+                r: 31,
+                g: 160,
+                b: 143,
+            },
+        ],
+        fuxx: Rgb {
+            r: 163,
+            g: 113,
+            b: 247,
+        },
+        grey: Rgb {
+            r: 120,
+            g: 124,
+            b: 146,
+        },
+        other: Rgb {
+            r: 85,
+            g: 88,
+            b: 107,
+        },
+        empty: Rgb {
+            r: 51,
+            g: 52,
+            b: 68,
+        },
+    },
     selection: Rgb {
         r: 63,
         g: 99,
@@ -661,6 +700,45 @@ Catppuccin Latte: UiColors {
         r: 38,
         g: 40,
         b: 53,
+    },
+    spaces: SpaceColors {
+        three: [
+            Rgb {
+                r: 26,
+                g: 86,
+                b: 201,
+            },
+            Rgb {
+                r: 184,
+                g: 114,
+                b: 10,
+            },
+            Rgb {
+                r: 0,
+                g: 140,
+                b: 120,
+            },
+        ],
+        fuxx: Rgb {
+            r: 136,
+            g: 57,
+            b: 239,
+        },
+        grey: Rgb {
+            r: 142,
+            g: 142,
+            b: 155,
+        },
+        other: Rgb {
+            r: 182,
+            g: 183,
+            b: 194,
+        },
+        empty: Rgb {
+            r: 226,
+            g: 226,
+            b: 231,
+        },
     },
     selection: Rgb {
         r: 170,
@@ -1211,6 +1289,45 @@ Dracula: UiColors {
         g: 0,
         b: 0,
     },
+    spaces: SpaceColors {
+        three: [
+            Rgb {
+                r: 91,
+                g: 141,
+                b: 239,
+            },
+            Rgb {
+                r: 201,
+                g: 135,
+                b: 31,
+            },
+            Rgb {
+                r: 31,
+                g: 160,
+                b: 143,
+            },
+        ],
+        fuxx: Rgb {
+            r: 163,
+            g: 113,
+            b: 247,
+        },
+        grey: Rgb {
+            r: 146,
+            g: 147,
+            b: 148,
+        },
+        other: Rgb {
+            r: 105,
+            g: 107,
+            b: 110,
+        },
+        empty: Rgb {
+            r: 64,
+            g: 66,
+            b: 73,
+        },
+    },
     selection: Rgb {
         r: 63,
         g: 99,
@@ -1759,6 +1876,45 @@ Nord: UiColors {
         r: 0,
         g: 0,
         b: 0,
+    },
+    spaces: SpaceColors {
+        three: [
+            Rgb {
+                r: 91,
+                g: 141,
+                b: 239,
+            },
+            Rgb {
+                r: 201,
+                g: 135,
+                b: 31,
+            },
+            Rgb {
+                r: 31,
+                g: 160,
+                b: 143,
+            },
+        ],
+        fuxx: Rgb {
+            r: 163,
+            g: 113,
+            b: 247,
+        },
+        grey: Rgb {
+            r: 132,
+            g: 137,
+            b: 147,
+        },
+        other: Rgb {
+            r: 98,
+            g: 103,
+            b: 113,
+        },
+        empty: Rgb {
+            r: 64,
+            g: 69,
+            b: 78,
+        },
     },
     selection: Rgb {
         r: 63,
@@ -2309,6 +2465,45 @@ Gruvbox Dark: UiColors {
         g: 0,
         b: 0,
     },
+    spaces: SpaceColors {
+        three: [
+            Rgb {
+                r: 91,
+                g: 141,
+                b: 239,
+            },
+            Rgb {
+                r: 201,
+                g: 135,
+                b: 31,
+            },
+            Rgb {
+                r: 31,
+                g: 160,
+                b: 143,
+            },
+        ],
+        fuxx: Rgb {
+            r: 163,
+            g: 113,
+            b: 247,
+        },
+        grey: Rgb {
+            r: 139,
+            g: 131,
+            b: 109,
+        },
+        other: Rgb {
+            r: 101,
+            g: 95,
+            b: 81,
+        },
+        empty: Rgb {
+            r: 62,
+            g: 60,
+            b: 54,
+        },
+    },
     selection: Rgb {
         r: 63,
         g: 99,
@@ -2858,6 +3053,45 @@ TokyoNight: UiColors {
         g: 0,
         b: 0,
     },
+    spaces: SpaceColors {
+        three: [
+            Rgb {
+                r: 91,
+                g: 141,
+                b: 239,
+            },
+            Rgb {
+                r: 201,
+                g: 135,
+                b: 31,
+            },
+            Rgb {
+                r: 31,
+                g: 160,
+                b: 143,
+            },
+        ],
+        fuxx: Rgb {
+            r: 163,
+            g: 113,
+            b: 247,
+        },
+        grey: Rgb {
+            r: 111,
+            g: 117,
+            b: 144,
+        },
+        other: Rgb {
+            r: 79,
+            g: 83,
+            b: 104,
+        },
+        empty: Rgb {
+            r: 46,
+            g: 49,
+            b: 63,
+        },
+    },
     selection: Rgb {
         r: 61,
         g: 95,
@@ -3406,6 +3640,45 @@ default: UiColors {
         r: 0,
         g: 0,
         b: 0,
+    },
+    spaces: SpaceColors {
+        three: [
+            Rgb {
+                r: 91,
+                g: 141,
+                b: 239,
+            },
+            Rgb {
+                r: 201,
+                g: 135,
+                b: 31,
+            },
+            Rgb {
+                r: 31,
+                g: 160,
+                b: 143,
+            },
+        ],
+        fuxx: Rgb {
+            r: 163,
+            g: 113,
+            b: 247,
+        },
+        grey: Rgb {
+            r: 150,
+            g: 151,
+            b: 155,
+        },
+        other: Rgb {
+            r: 107,
+            g: 109,
+            b: 114,
+        },
+        empty: Rgb {
+            r: 65,
+            g: 68,
+            b: 74,
+        },
     },
     selection: Rgb {
         r: 63,

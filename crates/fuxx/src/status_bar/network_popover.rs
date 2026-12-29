@@ -6,12 +6,12 @@
 
 use gpui::{AnyElement, ClickEvent, Context, FontWeight, SharedString, div, prelude::*, px};
 
+use super::network_lines::{
+    CHEVRON, cell, chevron, row_base, row_name, tab_link, tab_opener, toggle_row,
+};
 use super::network_rows::{NetLine, NetRow, net_rows};
 use super::network_state::View;
-use super::resources_popover::{
-    CHEVRON, INDENT, cell, chevron, note, row_base, row_name, tab_link, tab_opener, toggle_row,
-};
-use super::resources_rows::{FOOT, OpenKey};
+use super::popover::{Fold, lift, note};
 use crate::workspace::Workspace;
 use fuxx_term::network::bytes_text;
 use fuxx_term::resources::Breakdown;
@@ -21,6 +21,7 @@ use fuxx_ui::theme::hsla;
 use fuxx_workspace::model::TabId;
 
 /// The Network view's columns' widths.
+const INDENT: f32 = 16.0;
 const NOW_W: f32 = 40.0;
 const SENT_W: f32 = 64.0;
 const RECEIVED_W: f32 = 64.0;
@@ -29,15 +30,6 @@ const NET_FOOT: &str =
     "Counted every 5 s while fuxx's window is shown: a connection shorter than that can be missed.";
 const NET_FOOT_HOVER: &str =
     "Connections to this Mac itself (localhost, a local proxy) aren't counted.";
-
-/// The Network view's column heads.
-pub(super) fn network_columns() -> [gpui::Div; 3] {
-    [
-        cell("Now", NOW_W),
-        cell("Sent", SENT_W),
-        cell("Received", RECEIVED_W),
-    ]
-}
 
 impl Workspace {
     /// The header's two words: the view shown in the text colour; a click shows the other.
@@ -50,9 +42,8 @@ impl Workspace {
                 .id(("resources-view", ix))
                 .relative()
                 .cursor_pointer()
-                .text_size(px(13.))
                 .font_weight(match chosen {
-                    true => FontWeight::MEDIUM,
+                    true => FontWeight::SEMIBOLD,
                     false => FontWeight::NORMAL,
                 })
                 .text_color(hsla(if chosen { ui.text } else { ui.text_dim }))
@@ -84,7 +75,6 @@ impl Workspace {
         let resources = word(View::Resources, "Resources", 0);
         let network = word(View::Network, "Network", 1);
         div()
-            .flex_1()
             .flex()
             .items_center()
             .gap(px(14.))
@@ -98,7 +88,6 @@ impl Workspace {
         b: &Breakdown<TabId>,
         browsers: bool,
         ui: UiColors,
-        hover: alacritty_terminal::vte::ansi::Rgb,
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
         let rows = net_rows(
@@ -110,7 +99,7 @@ impl Workspace {
             browsers,
         );
         (rows.into_iter().enumerate())
-            .map(|(ix, row)| network_row(ix, row, ui, hover, cx))
+            .map(|(ix, row)| network_row(ix, row, ui, lift(&ui, 0.04), cx))
             .collect()
     }
 }
@@ -144,21 +133,15 @@ fn network_row(
             .on_click(toggle_row(key, cx))
     };
     match row {
-        NetRow::Fuxx { line, open } => numbers(
-            parent(base, "fuxx".into(), open, OpenKey::Fuxx),
-            &line,
-            false,
-        ),
+        NetRow::Fuxx { line, open } => {
+            numbers(parent(base, "fuxx".into(), open, Fold::Fuxx), &line, false)
+        }
         NetRow::Workspace {
             id,
             name,
             line,
             open,
-        } => numbers(
-            parent(base, name, open, OpenKey::Workspace(id)),
-            &line,
-            false,
-        ),
+        } => numbers(parent(base, name, open, Fold::Workspace(id)), &line, false),
         NetRow::Tab {
             id,
             name,
@@ -200,6 +183,9 @@ fn network_row(
             .child(NET_FOOT)
             .tooltip(|_, cx| cx.new(|_| Tip(NET_FOOT_HOVER.into())).into())
             .into_any_element(),
-        NetRow::Web => note(FOOT, ui),
+        NetRow::Web => note(
+            "Web pages run in macOS's own processes and aren't counted.",
+            ui,
+        ),
     }
 }

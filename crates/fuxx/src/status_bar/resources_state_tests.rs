@@ -65,16 +65,6 @@ fn based(at: Instant) -> Resources {
     r
 }
 
-fn order(r: &Resources) -> Vec<Owner<TabKey>> {
-    r.shown()
-        .unwrap()
-        .owners
-        .iter()
-        .map(|o| o.owner)
-        .filter(|o| *o != Owner::Fuxx)
-        .collect()
-}
-
 #[test]
 fn due_every_five_seconds() {
     let t0 = Instant::now();
@@ -144,20 +134,25 @@ fn relist_marks_what_it_asks() {
     assert_eq!(r.service_pid(7), Some(700));
 }
 
+/// Only the open popover needs the processes as programs.
 #[test]
-fn order_holds_within_ten_percent() {
+fn programs_are_grouped_while_the_popover_is_open() {
     let t0 = Instant::now();
     let mut r = based(t0);
-    let (s, roots) = sample(100, 95, t0);
-    r.take(Some(s), &roots, t0);
-    let (a, b) = (Owner::Tab(TabId(1)), Owner::Tab(TabId(2)));
-    assert_eq!(order(&r), vec![a, b]);
-    let (s, roots) = sample(100, 105, t0);
-    r.take(Some(s), &roots, t0);
-    assert_eq!(order(&r), vec![a, b], "105 isn't 10% past 100");
-    let (s, roots) = sample(100, 111, t0);
-    r.take(Some(s), &roots, t0);
-    assert_eq!(order(&r), vec![b, a]);
+    let read = |r: &mut Resources, mb: u64| {
+        let (s, roots) = sample(mb, 1, t0);
+        r.take(Some(s), &roots, t0);
+    };
+    let first = |r: &Resources| {
+        let all = r.programs.get(&Owner::Tab(TabId(1)));
+        all.map(|p| (p[0].name.clone(), p[0].cost.footprint))
+    };
+    read(&mut r, 5);
+    assert_eq!(first(&r), None);
+    r.set_open(true);
+    assert_eq!(first(&r), Some(("p10".into(), 5 * MB)), "at once");
+    read(&mut r, 6);
+    assert_eq!(first(&r), Some(("p10".into(), 6 * MB)));
 }
 
 #[test]

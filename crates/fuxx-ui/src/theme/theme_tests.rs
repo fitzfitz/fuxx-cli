@@ -1267,6 +1267,35 @@ fn terminal_cell_colours_are_unchanged() {
     });
 }
 
+/// The status bar's popovers (M11bo): the colours are the ones checked for colour blindness, and all of them show on the panel.
+#[test]
+fn workspace_colours_show_on_every_theme() {
+    let hex = |c: Rgb| format!("{:02x}{:02x}{:02x}", c.r, c.g, c.b);
+    for (name, theme) in every_theme() {
+        let ui = theme.ui();
+        let s = ui.spaces;
+        let want = match theme.is_dark() {
+            true => ["5b8def", "c9871f", "1fa08f", "a371f7"],
+            false => ["1a56c9", "b8720a", "008c78", "8839ef"],
+        };
+        let [a, b, c] = s.three;
+        assert_eq!([a, b, c, s.fuxx].map(hex), want, "{name}");
+        for colour in [a, b, c, s.fuxx, s.grey] {
+            let on = contrast(colour, ui.panel);
+            assert!(on >= 3.0, "{name}: {} is {on}:1", hex(colour));
+        }
+        for (x, y) in [
+            (s.other, s.empty),
+            (s.other, ui.panel),
+            (s.empty, ui.panel),
+            (s.grey, s.other),
+        ] {
+            let apart = contrast(x, y);
+            assert!(apart >= 1.2, "{name}: {} and {}: {apart}", hex(x), hex(y));
+        }
+    }
+}
+
 /// Every theme's full chrome colours, pinned (Arch 3a): `ui()` is mixed in one long pass, and
 /// any change to how it's organised must leave every colour where it was.
 #[test]

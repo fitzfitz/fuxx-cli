@@ -170,9 +170,9 @@ pub(super) fn narrow_bar_workspace(window: &mut Window, cx: &mut Context<Workspa
     let b = Breakdown {
         total,
         owners: Vec::new(),
-        mac: Some(super::resources::shot_mac()),
+        mac: Some(super::status_spaces::shot_mac()),
     };
-    ws.resources.set_for_shots(b);
+    ws.resources.set_for_shots(b, Default::default());
     ws
 }
 
@@ -471,9 +471,9 @@ fn status_bar_scenes() {
                         let b = Breakdown {
                             total,
                             owners: Vec::new(),
-                            mac: Some(super::resources::shot_mac()),
+                            mac: Some(super::status_spaces::shot_mac()),
                         };
-                        ws.resources.set_for_shots(b);
+                        ws.resources.set_for_shots(b, Default::default());
                     }
                     ws
                 });

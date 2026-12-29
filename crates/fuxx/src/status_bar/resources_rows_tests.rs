@@ -1,12 +1,10 @@
 use fuxx_terminal_ui::layout::TerminalData;
 use fuxx_workspace::tab::TabData;
-use std::collections::HashSet;
+use std::collections::HashMap;
 
-use fuxx_term::resources::{Breakdown, Cost, Owner, OwnerCost, Row};
-use gpui::SharedString;
+use fuxx_term::resources::{Breakdown, Cost, MacUse, Owner, OwnerCost, Program, Row};
 
 use super::*;
-use crate::status_bar::Resources;
 use fuxx_workspace::model::{Model, TabId, WorkspaceId};
 
 const MB: u64 = 1024 * 1024;
@@ -87,153 +85,266 @@ pub(in crate::status_bar) fn fixture() -> Fixture {
         breakdown: Breakdown {
             total,
             owners,
-            mac: None,
+            mac: Some(MacUse {
+                cores: 10,
+                cpu: 100.0,
+                memory_used: 2048 * MB,
+                memory_total: 24 * 1024 * MB,
+            }),
         },
     }
 }
 
-fn rows(
-    f: &Fixture,
-    toggled: &HashSet<OpenKey>,
-    browsers: bool,
-    sleepy: &HashSet<TabId>,
-) -> Vec<PopRow> {
-    let ws_name = |w: WorkspaceId| SharedString::from(format!("ws{}", w.0));
-    let tab_name = |t: TabId| SharedString::from(format!("tab{}", t.0));
-    let mut state = Resources::default();
-    state.toggled = toggled.clone();
-    state.sleepy = sleepy.clone();
-    pop_rows(&f.breakdown, &f.model, ws_name, tab_name, &state, browsers)
-}
-
-/// Each row's kind and id, for comparing.
-fn keys(rows: &[PopRow]) -> Vec<String> {
-    rows.iter()
-        .map(|r| match r {
-            PopRow::Fuxx { .. } => "fuxx".into(),
-            PopRow::Workspace { id, .. } => format!("w{}", id.0),
-            PopRow::Tab { id, .. } => format!("t{}", id.0),
-            PopRow::Process(r) => format!("p{}", r.pid),
-            PopRow::Foot => "foot".into(),
-        })
-        .collect()
-}
-
-#[test]
-fn rows_in_order() {
-    let f = fixture();
-    let (w1, w2) = (f.ws.0.0, f.ws.1.0);
-    let (a, b, c) = (f.tabs.0.0, f.tabs.1.0, f.tabs.2.0);
-    let none: HashSet<OpenKey> = HashSet::new();
-    let got = keys(&rows(&f, &none, false, &HashSet::new()));
-    let want = [
-        "fuxx".into(),
-        format!("w{w1}"),
-        format!("t{b}"),
-        format!("t{a}"),
-        format!("w{w2}"),
-        format!("t{c}"),
-    ];
-    assert_eq!(
-        got, want,
-        "workspaces and tabs largest first; a 0 MB tab still listed"
-    );
-    // A tab opened lists its processes, largest first.
-    let opened = HashSet::from([OpenKey::Tab(f.tabs.1)]);
-    let got = keys(&rows(&f, &opened, false, &HashSet::new()));
-    assert_eq!(&got[2..5], [format!("t{b}"), "p20".into(), "p21".into()]);
-    // fuxx's own row opens too.
-    let opened = HashSet::from([OpenKey::Fuxx]);
-    assert_eq!(
-        &keys(&rows(&f, &opened, false, &HashSet::new()))[..2],
-        ["fuxx", "p1"]
-    );
-}
-
-#[test]
-fn a_workspace_s_cost_is_its_tabs() {
-    let f = fixture();
-    let none: HashSet<OpenKey> = HashSet::new();
-    let all = rows(&f, &none, false, &HashSet::new());
-    let PopRow::Workspace { line, .. } = &all[1] else {
-        panic!("{:?}", keys(&all));
+/// `programs` as a tab's: name, CPU (% of one core) and MB.
+fn programs(all: &[(&str, f32, u64)]) -> Vec<Program> {
+    let program = |(name, cpu, mb): &(&str, f32, u64)| Program {
+        name: (*name).into(),
+        count: 1,
+        cost: Cost {
+            footprint: mb * MB,
+            cpu: *cpu,
+        },
+        processes: Vec::new(),
+        ended: false,
     };
-    assert_eq!(line.cost.footprint, 500 * MB);
-    assert_eq!(line.pids, vec![20, 21]);
+    all.iter().map(program).collect()
 }
 
-#[test]
-fn workspace_toggled_hides_its_tabs() {
-    let f = fixture();
-    let closed = HashSet::from([OpenKey::Workspace(f.ws.0)]);
-    let got = keys(&rows(&f, &closed, false, &HashSet::new()));
-    assert_eq!(got.len(), 4, "{got:?}");
-    assert_eq!(got[1], format!("w{}", f.ws.0.0));
-    assert_eq!(got[2], format!("w{}", f.ws.1.0));
+/// A made-up Mac with 10 cores: the workspaces' terminal tabs, each with what runs in it.
+#[derive(Default)]
+struct Mac {
+    model: Model,
+    programs: HashMap<Owner<TabId>, Vec<Program>>,
+    standing: HashMap<TabId, Standing>,
+    sort: Sort,
+    ranks: Ranks,
 }
 
-#[test]
-fn foot_only_with_a_browser_tab() {
-    let f = fixture();
-    let none: HashSet<OpenKey> = HashSet::new();
-    assert!(!keys(&rows(&f, &none, false, &HashSet::new())).contains(&"foot".to_string()));
-    assert_eq!(
-        keys(&rows(&f, &none, true, &HashSet::new()))
-            .last()
-            .map(String::as_str),
-        Some("foot")
-    );
-}
+impl Mac {
+    /// A workspace with a tab for each of `tabs`.
+    fn space(&mut self, tabs: &[&[(&str, f32, u64)]]) -> (WorkspaceId, Vec<TabId>) {
+        let n = self.model.workspaces().len();
+        let first = TerminalData::boxed(100 * n as u64);
+        let made = self.model.new_workspace(n, first).expect("a workspace");
+        let mut ids = vec![made.tab];
+        for i in 1..tabs.len() {
+            let data = TerminalData::boxed((100 * n + i) as u64);
+            ids.push(self.model.add_tab(made.pane, data).expect("a tab").tab);
+        }
+        for (id, tab) in ids.iter().zip(tabs) {
+            self.runs(*id, tab);
+        }
+        (made.workspace, ids)
+    }
 
-#[test]
-fn sleep_only_for_sleepy_tabs() {
-    let f = fixture();
-    let none: HashSet<OpenKey> = HashSet::new();
-    let sleepy = HashSet::from([f.tabs.1]);
-    let sleeps: Vec<TabId> = rows(&f, &none, false, &sleepy)
-        .iter()
-        .filter_map(|r| match r {
-            PopRow::Tab {
-                id, sleep: true, ..
-            } => Some(*id),
-            _ => None,
-        })
-        .collect();
-    assert_eq!(sleeps, vec![f.tabs.1]);
-}
+    fn runs(&mut self, tab: TabId, what: &[(&str, f32, u64)]) {
+        self.programs.insert(Owner::Tab(tab), programs(what));
+    }
 
-#[test]
-fn stale_tab_row_click_is_ignored() {
-    let f = fixture();
-    assert!(reachable(&f.model, f.tabs.1));
-    assert!(
-        !reachable(&f.model, TabId(9_999)),
-        "a closed tab's row goes nowhere"
-    );
-}
-
-#[test]
-fn workspaces_hold_their_order_within_ten_percent() {
-    let mut f = fixture();
-    let (w1, w2) = f.ws;
-    // Workspace two grows to 480 MB: close to workspace one's 500.
-    let c = f.tabs.2;
-    for o in &mut f.breakdown.owners {
-        if o.owner == Owner::Tab(c) {
-            *o = owner(Owner::Tab(c), vec![row(30, 480)]);
+    fn breakdown(&self) -> Breakdown<TabId> {
+        let sum = |all: &[Program]| Cost {
+            footprint: all.iter().map(|p| p.cost.footprint).sum(),
+            cpu: all.iter().map(|p| p.cost.cpu).sum(),
+        };
+        let owners = (self.programs.iter())
+            .map(|(owner, all)| OwnerCost {
+                owner: *owner,
+                cost: sum(all),
+                rows: Vec::new(),
+            })
+            .collect();
+        Breakdown {
+            total: sum(&self
+                .programs
+                .values()
+                .flatten()
+                .cloned()
+                .collect::<Vec<_>>()),
+            owners,
+            mac: fixture().breakdown.mac,
         }
     }
-    assert_eq!(workspace_order(&f.breakdown, &f.model, &[]), vec![w1, w2]);
-    let held = workspace_order(&f.breakdown, &f.model, &[w2, w1]);
-    assert_eq!(held, vec![w2, w1], "500 isn't 10% past 480");
-    let ws_name = |w: WorkspaceId| SharedString::from(format!("ws{}", w.0));
-    let tab_name = |t: TabId| SharedString::from(format!("tab{}", t.0));
-    let mut state = Resources::default();
-    state.ws_order = held;
-    let got = pop_rows(&f.breakdown, &f.model, ws_name, tab_name, &state, false);
-    let ws: Vec<String> = keys(&got)
-        .into_iter()
-        .filter(|k| k.starts_with('w'))
-        .collect();
-    assert_eq!(ws, [format!("w{}", w2.0), format!("w{}", w1.0)]);
+
+    fn tree(&self) -> Tree {
+        let b = self.breakdown();
+        let read = Read {
+            b: &b,
+            programs: &self.programs,
+            model: &self.model,
+            sort: self.sort,
+            standing: &|tab| self.standing.get(&tab).copied().unwrap_or_default(),
+        };
+        tree(&read, &self.ranks)
+    }
+
+    /// A read with the popover open: what is shown keeps its place in the next.
+    fn read(&mut self) -> Tree {
+        let tree = self.tree();
+        self.ranks = tree.ranks();
+        tree
+    }
+}
+
+fn ids(tabs: &[TabLine]) -> Vec<TabId> {
+    tabs.iter().map(|t| t.id).collect()
+}
+
+fn spaces(all: &[Space]) -> Vec<WorkspaceId> {
+    all.iter().map(|s| s.id).collect()
+}
+
+const BUSY: &[(&str, f32, u64)] = &[("rustc", 300.0, 400)];
+const STILL: &[(&str, f32, u64)] = &[("zsh", 0.0, 8)];
+
+#[test]
+fn largest_first_by_what_you_sort_by() {
+    let mut mac = Mac::default();
+    let (heavy, tabs) = mac.space(&[&[("next start", 20.0, 900)], &[("tsc", 50.0, 200)]]);
+    let (busy, _) = mac.space(&[BUSY]);
+    let tree = mac.tree();
+    assert_eq!(spaces(&tree.spaces), [busy, heavy]);
+    assert_eq!(ids(&tree.spaces[1].tabs), [tabs[1], tabs[0]]);
+    assert_eq!(tree.spaces[1].cost.footprint, 1100 * MB, "its tabs' sum");
+    assert_eq!(tree.spaces[1].cost.cpu, 70.0);
+    mac.sort = Sort::Second;
+    let tree = mac.tree();
+    assert_eq!(spaces(&tree.spaces), [heavy, busy]);
+    assert_eq!(ids(&tree.spaces[0].tabs), tabs);
+}
+
+#[test]
+fn the_same_cpu_goes_by_memory() {
+    let mut mac = Mac::default();
+    let (small, _) = mac.space(&[&[("claude", 1.0, 200)]]);
+    let (large, _) = mac.space(&[&[("claude", 0.5, 900)]]);
+    assert_eq!(spaces(&mac.tree().spaces), [large, small]);
+    assert_eq!(busiest(&mac.breakdown(), &mac.model), [large, small]);
+}
+
+#[test]
+fn rows_hold_their_place_until_one_is_clearly_bigger() {
+    let mut mac = Mac::default();
+    let (one, a) = mac.space(&[&[("vite", 100.0, 200)]]);
+    let (two, b) = mac.space(&[&[("tsc", 98.0, 200)]]);
+    assert_eq!(spaces(&mac.read().spaces), [one, two]);
+    mac.runs(b[0], &[("tsc", 105.0, 200)]);
+    assert_eq!(spaces(&mac.read().spaces), [one, two], "not 10% bigger");
+    mac.runs(b[0], &[("tsc", 130.0, 200)]);
+    assert_eq!(spaces(&mac.read().spaces), [two, one]);
+    // Another sorting starts from the largest.
+    mac.runs(a[0], &[("vite", 100.0, 205)]);
+    mac.sort = Sort::Second;
+    mac.ranks = Ranks::default();
+    assert_eq!(spaces(&mac.read().spaces), [one, two]);
+}
+
+#[test]
+fn quiet_tabs_step_back_but_not_one_that_could_sleep() {
+    let mut mac = Mac::default();
+    let (_, tabs) = mac.space(&[BUSY, STILL, STILL, STILL]);
+    mac.standing.insert(tabs[2], Standing::Sleepy);
+    mac.standing.insert(tabs[3], Standing::Asleep);
+    let space = &mac.tree().spaces[0];
+    assert_eq!(ids(&space.tabs), [tabs[0], tabs[2]]);
+    assert_eq!(ids(&space.quiet), [tabs[1], tabs[3]]);
+}
+
+#[test]
+fn a_tab_around_the_limit_doesnt_hop() {
+    let mut mac = Mac::default();
+    let (_, tabs) = mac.space(&[BUSY, &[("zsh", 0.0, 99)]]);
+    assert_eq!(mac.read().spaces[0].quiet.len(), 1);
+    mac.runs(tabs[1], &[("zsh", 0.0, 101)]);
+    assert_eq!(mac.read().spaces[0].quiet.len(), 0);
+    mac.runs(tabs[1], &[("zsh", 0.0, 95)]);
+    assert_eq!(mac.read().spaces[0].quiet.len(), 0, "10% under it first");
+    mac.runs(tabs[1], &[("zsh", 0.0, 80)]);
+    assert_eq!(mac.read().spaces[0].quiet.len(), 1);
+}
+
+#[test]
+fn one_quiet_workspace_keeps_its_title_and_two_are_a_line() {
+    let mut mac = Mac::default();
+    let (busy, _) = mac.space(&[BUSY]);
+    let (still, tabs) = mac.space(&[STILL, STILL]);
+    let tree = mac.tree();
+    assert_eq!(spaces(&tree.spaces), [busy, still]);
+    assert_eq!(ids(&tree.spaces[1].quiet), tabs, "its tabs fold");
+    let (other, _) = mac.space(&[&[("zsh", 0.0, 12)]]);
+    let tree = mac.tree();
+    assert_eq!(spaces(&tree.spaces), [busy]);
+    assert_eq!(spaces(&tree.quiet), [still, other]);
+    let first = &tree.quiet[0];
+    assert_eq!(ids(&first.tabs), tabs, "opened, they show their tabs");
+    assert!(first.quiet.is_empty());
+    assert_eq!(tree.quiet_cost().footprint, 28 * MB);
+}
+
+#[test]
+fn a_tab_says_what_it_is_busy_with() {
+    let mut mac = Mac::default();
+    let (_, tabs) = mac.space(&[
+        &[("rustc", 289.0, 900), ("cargo test", 22.0, 500)],
+        &[("next dev", 169.0, 900), ("tsc --watch", 112.0, 100)],
+        &[("claude", 4.0, 700), ("MCP servers", 0.0, 300)],
+    ]);
+    let second = |mac: &Mac, tab: usize| {
+        let tree = mac.tree();
+        let all = tree.spaces[0].tabs.iter().chain(&tree.spaces[0].quiet);
+        let line = all.into_iter().find(|t| t.id == tabs[tab]);
+        line.expect("the tab's row").second.clone()
+    };
+    assert_eq!(second(&mac, 0), "Mostly rustc", "22 isn't a quarter of 289");
+    assert_eq!(second(&mac, 1), "Mostly next dev and tsc --watch");
+    assert_eq!(second(&mac, 2), "Quiet");
+    mac.standing.insert(tabs[2], Standing::Finished);
+    assert_eq!(second(&mac, 2), "Finished", "before Quiet");
+    mac.standing.insert(tabs[0], Standing::Asleep);
+    assert_eq!(second(&mac, 0), "Asleep", "before Mostly");
+    mac.standing.clear();
+    mac.sort = Sort::Second;
+    assert_eq!(second(&mac, 0), "Mostly rustc and cargo test");
+    assert_eq!(second(&mac, 1), "Mostly next dev");
+    assert_eq!(second(&mac, 2), "Mostly claude and MCP servers");
+    mac.runs(tabs[2], &[]);
+    assert_eq!(second(&mac, 2), "Quiet", "nothing runs");
+}
+
+#[test]
+fn fuxx_has_its_own_two_halves() {
+    let mut mac = Mac::default();
+    mac.space(&[BUSY]);
+    let own = programs(&[("App", 12.0, 391), ("Background service", 1.0, 37)]);
+    mac.programs.insert(Owner::Fuxx, own);
+    let tree = mac.tree();
+    assert_eq!(tree.fuxx.cost.footprint, 428 * MB);
+    let names: Vec<_> = tree.fuxx.programs.iter().map(|p| &*p.name).collect();
+    assert_eq!(names, ["App", "Background service"]);
+}
+
+#[test]
+fn an_agent_tab_and_a_terminal_are_listed_and_a_browser_isnt() {
+    let f = fixture();
+    let read = Read {
+        b: &f.breakdown,
+        programs: &HashMap::new(),
+        model: &f.model,
+        sort: Sort::First,
+        standing: &|_| Standing::Plain,
+    };
+    let tree = tree(&read, &Ranks::default());
+    let (a, b, c) = f.tabs;
+    let one = &tree.spaces[0];
+    assert_eq!(
+        (one.id, ids(&one.tabs), ids(&one.quiet)),
+        (f.ws.0, vec![b], vec![a])
+    );
+    assert_eq!(ids(&tree.spaces[1].quiet), [c]);
+}
+
+#[test]
+fn a_closed_tabs_row_goes_nowhere() {
+    let f = fixture();
+    assert!(reachable(&f.model, f.tabs.1));
+    assert!(!reachable(&f.model, TabId(9_999)));
 }

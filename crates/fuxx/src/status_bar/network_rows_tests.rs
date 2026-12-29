@@ -1,4 +1,3 @@
-use std::collections::HashSet;
 use std::net::{IpAddr, SocketAddr};
 use std::time::Instant;
 
@@ -8,8 +7,8 @@ use gpui::SharedString;
 
 use super::*;
 use crate::status_bar::Resources;
+use crate::status_bar::popover::Fold;
 use crate::status_bar::resources_rows::tests::{Fixture, fixture};
-use crate::status_bar::resources_rows::{OpenKey, PopRow, pop_rows};
 use fuxx_workspace::model::{TabId, WorkspaceId};
 
 const A: &str = "203.0.113.7";
@@ -31,7 +30,7 @@ fn flow(pid: u32, port: u16, remote: &str, sent: u64, received: u64) -> Flow {
 
 /// The fixture's tree, with traffic: agent tab `b` (pids 20, 21) to A (900 sent) and B (100),
 /// terminal tab `c` (pid 30) to A (50), fuxx (pid 1) to B (10); B named.
-fn state(f: &Fixture, toggled: &[OpenKey]) -> Resources {
+fn state(f: &Fixture, toggled: &[Fold]) -> Resources {
     let (_, b, c) = f.tabs;
     let owner_of = move |pid: u32| match pid {
         20 | 21 => Some(Owner::Tab(b)),
@@ -46,7 +45,7 @@ fn state(f: &Fixture, toggled: &[OpenKey]) -> Resources {
         flow(1, 50003, B, 10, 1),
     ];
     let mut state = Resources::default();
-    state.toggled = toggled.iter().copied().collect::<HashSet<_>>();
+    toggled.iter().for_each(|f| state.folds.toggle(*f));
     let net = &mut state.network;
     let now = Instant::now();
     // The first read only sets where connections stand; these opened after it.
@@ -64,28 +63,6 @@ fn rows(f: &Fixture, state: &Resources, browsers: bool) -> Vec<NetRow> {
 
 fn traffic(sent: u64, received: u64) -> Traffic {
     Traffic { sent, received }
-}
-
-#[test]
-fn network_rows_follow_the_resources_order() {
-    let f = fixture();
-    let s = state(&f, &[]);
-    let ws_name = |w: WorkspaceId| SharedString::from(format!("ws{}", w.0));
-    let tab_name = |t: TabId| SharedString::from(format!("tab{}", t.0));
-    let pop = pop_rows(&f.breakdown, &f.model, ws_name, tab_name, &s, false);
-    let pop_tabs: Vec<TabId> = (pop.iter())
-        .filter_map(|r| match r {
-            PopRow::Tab { id, .. } => Some(*id),
-            _ => None,
-        })
-        .collect();
-    let net_tabs: Vec<TabId> = (rows(&f, &s, false).iter())
-        .filter_map(|r| match r {
-            NetRow::Tab { id, .. } => Some(*id),
-            _ => None,
-        })
-        .collect();
-    assert_eq!(net_tabs, pop_tabs);
 }
 
 #[test]
@@ -109,7 +86,7 @@ fn workspace_sums_its_tabs() {
 #[test]
 fn opened_tab_lists_its_hosts() {
     let f = fixture();
-    let got = rows(&f, &state(&f, &[OpenKey::Tab(f.tabs.1)]), false);
+    let got = rows(&f, &state(&f, &[Fold::Tab(f.tabs.1)]), false);
     let at = (got.iter())
         .position(|r| matches!(r, NetRow::Tab { id, .. } if *id == f.tabs.1))
         .expect("tab b");
@@ -130,7 +107,7 @@ fn opened_tab_lists_its_hosts() {
 #[test]
 fn fuxx_row_opens_to_its_hosts() {
     let f = fixture();
-    let got = rows(&f, &state(&f, &[OpenKey::Fuxx]), false);
+    let got = rows(&f, &state(&f, &[Fold::Fuxx]), false);
     assert!(matches!(got[0], NetRow::Fuxx { open: true, .. }));
     assert!(matches!(&got[1], NetRow::Host { label, .. } if label == "b.example"));
 }

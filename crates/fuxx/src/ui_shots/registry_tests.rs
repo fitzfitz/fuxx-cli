@@ -11,6 +11,7 @@ const NOT_AREAS: &[&str] = &[
     "changed",
     // The Agents panel scenes' reach steps (their scenes are `agent_sessions_sidebar`'s).
     "agent_sessions_reach",
+    "status_spaces",
 ];
 
 #[test]

@@ -1,4 +1,4 @@
-//! The Network view's rows (M11bd), on the resources popover's own tree (`resources_rows::walk`):
+//! The Network view's rows (M11bd), on the resources popover's own tree (`walk`):
 //! fuxx, each workspace and its tabs in the same order and opened the same way, each with its
 //! connections now and what it sent and received; an opened row's hosts under it (largest sent
 //! first, named when they have a name); the foot line. Pure.
@@ -9,7 +9,7 @@ use fuxx_term::network::Traffic;
 use fuxx_term::resources::{Breakdown, Owner};
 use gpui::SharedString;
 
-use super::resources_rows::{Node, walk};
+use super::network_walk::{Node, walk};
 use super::resources_state::Resources;
 use fuxx_workspace::model::{Model, TabId, WorkspaceId};
 

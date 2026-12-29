@@ -1,215 +1,272 @@
-//! The resources popover's rows (M11bb), worked out from a breakdown: fuxx's own row, then
-//! each workspace (open unless you closed it) with its terminal and agent tabs (closed unless
-//! you opened one) and, opened, their processes; workspaces and tabs largest first, a tab with
-//! nothing counted still listed so every tab can be found. The foot line while a browser tab is
-//! open (its pages aren't counted). Pure.
+//! The Resources view's rows (M11bo), worked out from a read: each workspace with its tabs, largest first by what it is
+//! sorted by, its quiet tabs apart and the quiet workspaces too, then fuxx itself; what each tab is busy with, in words.
+//! Pure. Must not: draw, name a tab or a workspace, or know what is folded.
 
-use fuxx_term::resources::{Breakdown, Cost, Owner, OwnerCost, Row};
+use std::collections::{HashMap, HashSet};
+
+use fuxx_term::resources::{Breakdown, Cost, Owner, Program};
 use fuxx_terminal_ui::layout::terminal_of;
-use gpui::SharedString;
-
-use super::resources_state::Resources;
 use fuxx_workspace::model::{Model, TabId, WorkspaceId};
-use fuxx_workspace::status::steady;
+use fuxx_workspace::status::{quiet, steady};
 
-/// A row you open or close (`toggled`: workspaces start open, the rest closed).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(crate) enum OpenKey {
-    Fuxx,
-    Workspace(WorkspaceId),
-    Tab(TabId),
+use super::popover::Sort;
+
+/// A tab under both is quiet: % of the Mac, and bytes.
+const QUIET_CPU: f64 = 1.0;
+const QUIET_MEMORY: f64 = 100.0 * 1024.0 * 1024.0;
+/// The second program is named only when it uses this much of what the first does.
+const ALSO: f64 = 0.25;
+
+/// What an agent tab is, besides its numbers.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Standing {
+    /// A terminal, or an agent at work.
+    #[default]
+    Plain,
+    Finished,
+    /// Finished, and Sleep is offered (M11ba's rule).
+    Sleepy,
+    Asleep,
 }
 
-/// What a row costs, and the processes it sums.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct Line {
+/// A tab's row, and its programs, largest first.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct TabLine {
+    pub id: TabId,
     pub cost: Cost,
-    pub pids: Vec<u32>,
+    pub second: String,
+    pub sleepy: bool,
+    pub programs: Vec<Program>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum PopRow {
-    Fuxx {
-        line: Line,
-        open: bool,
-    },
-    Workspace {
-        id: WorkspaceId,
-        name: SharedString,
-        line: Line,
-        open: bool,
-    },
-    Tab {
-        id: TabId,
-        name: SharedString,
-        agent: bool,
-        line: Line,
-        open: bool,
-        /// Sleep is offered (an agent tab M11ba would let sleep now).
-        sleep: bool,
-    },
-    Process(Row),
-    /// "Web pages run in macOS's own processes and aren't counted."
-    Foot,
+pub(crate) struct Space {
+    pub id: WorkspaceId,
+    /// Its tabs', the quiet ones too.
+    pub cost: Cost,
+    pub tabs: Vec<TabLine>,
+    /// Those folded into a line.
+    pub quiet: Vec<TabLine>,
 }
 
-/// A workspace's terminal and agent tabs (`true`: an agent tab) and their sum.
-type WorkspaceTabs = (WorkspaceId, Vec<(TabId, bool)>, Line);
-
-/// The foot line's words (the spec's, verbatim).
-pub(crate) const FOOT: &str = "Web pages run in macOS's own processes and aren't counted.";
-
-/// One row of the popover's tree, as both its views walk it (M11bd): fuxx, each workspace (with
-/// all its tabs, for its sum) and, while it's open, each of its tabs.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum Node {
-    Fuxx {
-        open: bool,
-    },
-    Workspace {
-        id: WorkspaceId,
-        tabs: Vec<TabId>,
-        open: bool,
-    },
-    Tab {
-        id: TabId,
-        agent: bool,
-        open: bool,
-    },
+/// fuxx itself: the app and its background service.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct Own {
+    pub cost: Cost,
+    pub programs: Vec<Program>,
 }
 
-/// The tree's rows as shown: fuxx, then each workspace in its steady order (`state.ws_order`)
-/// and, unless you closed it, its tabs; with `state.toggled`'s opened rows.
-pub(crate) fn walk(b: &Breakdown<TabId>, model: &Model, state: &Resources) -> Vec<Node> {
-    let toggled = &state.toggled;
-    let mut nodes = vec![Node::Fuxx {
-        open: toggled.contains(&OpenKey::Fuxx),
-    }];
-    for (id, tabs, _) in workspaces(b, model, &state.ws_order) {
-        let open = !toggled.contains(&OpenKey::Workspace(id));
-        let ids = tabs.iter().map(|(t, _)| *t).collect();
-        nodes.push(Node::Workspace {
+/// All the rows there are.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Tree {
+    pub spaces: Vec<Space>,
+    /// Two or more quiet workspaces, folded into a line.
+    pub quiet: Vec<Space>,
+    pub fuxx: Own,
+}
+
+/// Where the rows stood when last read, so they stay put (`steady`), and which tabs were quiet.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct Ranks {
+    spaces: Vec<WorkspaceId>,
+    tabs: Vec<TabId>,
+    programs: HashMap<TabId, Vec<String>>,
+    /// None: nothing was read before.
+    quiet: Option<HashSet<TabId>>,
+}
+
+/// What the rows are worked out from.
+pub(crate) struct Read<'a> {
+    pub b: &'a Breakdown<TabId>,
+    pub programs: &'a HashMap<Owner<TabId>, Vec<Program>>,
+    pub model: &'a Model,
+    pub sort: Sort,
+    pub standing: &'a dyn Fn(TabId) -> Standing,
+}
+
+impl Read<'_> {
+    fn weight(&self, cost: &Cost) -> f64 {
+        match self.sort {
+            Sort::First => busy(self.b, cost),
+            Sort::Second => cost.footprint as f64,
+        }
+    }
+
+    fn cost(&self, owner: Owner<TabId>) -> Cost {
+        let of = self.b.owners.iter().find(|o| o.owner == owner);
+        of.map_or(Cost::default(), |o| o.cost)
+    }
+
+    fn programs(&self, owner: Owner<TabId>) -> Vec<Program> {
+        self.programs.get(&owner).cloned().unwrap_or_default()
+    }
+
+    fn tab(&self, id: TabId, ranks: &Ranks) -> TabLine {
+        let cost = self.cost(Owner::Tab(id));
+        let mut programs = self.programs(Owner::Tab(id));
+        let prev = ranks.programs.get(&id).map_or(&[][..], Vec::as_slice);
+        self.order(prev, &mut programs, |p| p.name.clone(), |p| p.cost);
+        let standing = (self.standing)(id);
+        TabLine {
             id,
-            tabs: ids,
-            open,
-        });
-        if open {
-            nodes.extend(tabs.into_iter().map(|(id, agent)| Node::Tab {
-                id,
-                agent,
-                open: toggled.contains(&OpenKey::Tab(id)),
-            }));
+            cost,
+            second: self.second(standing, &cost, &programs),
+            sleepy: standing == Standing::Sleepy,
+            programs,
         }
     }
-    nodes
-}
 
-/// The popover's rows from `b` over `model`'s workspaces (`walk`), with `state`'s Sleep offers.
-pub(crate) fn pop_rows(
-    b: &Breakdown<TabId>,
-    model: &Model,
-    ws_name: impl Fn(WorkspaceId) -> SharedString,
-    tab_name: impl Fn(TabId) -> SharedString,
-    state: &Resources,
-    browsers: bool,
-) -> Vec<PopRow> {
-    let of = |owner: Owner<TabId>| b.owners.iter().find(|o| o.owner == owner);
-    let processes = |owner| of(owner).into_iter().flat_map(|o| o.rows.iter().cloned());
-    let mut rows = Vec::new();
-    for node in walk(b, model, state) {
-        match node {
-            Node::Fuxx { open } => {
-                let line = line_of(of(Owner::Fuxx).into_iter());
-                rows.push(PopRow::Fuxx { line, open });
-                if open {
-                    rows.extend(processes(Owner::Fuxx).map(PopRow::Process));
-                }
-            }
-            Node::Workspace { id, tabs, open } => rows.push(PopRow::Workspace {
-                id,
-                name: ws_name(id),
-                line: line_of(tabs.iter().filter_map(|t| of(Owner::Tab(*t)))),
-                open,
-            }),
-            Node::Tab { id, agent, open } => {
-                rows.push(PopRow::Tab {
-                    id,
-                    name: tab_name(id),
-                    agent,
-                    line: line_of(of(Owner::Tab(id)).into_iter()),
-                    open,
-                    sleep: state.sleepy.contains(&id),
-                });
-                if open {
-                    rows.extend(processes(Owner::Tab(id)).map(PopRow::Process));
-                }
-            }
+    /// What a tab says under its name.
+    fn second(&self, standing: Standing, cost: &Cost, programs: &[Program]) -> String {
+        match standing {
+            Standing::Asleep => return "Asleep".into(),
+            Standing::Finished | Standing::Sleepy => return "Finished".into(),
+            Standing::Plain => {}
+        }
+        let still = self.sort == Sort::First && part(self.b, cost) < QUIET_CPU;
+        let Some(first) = programs.first().filter(|_| !still) else {
+            return "Quiet".into();
+        };
+        let amount = |p: &Program| match self.sort {
+            Sort::First => p.cost.cpu as f64,
+            Sort::Second => p.cost.footprint as f64,
+        };
+        let also = programs.get(1);
+        match also.filter(|p| amount(p) >= amount(first) * ALSO) {
+            Some(second) => format!("Mostly {} and {}", first.name, second.name),
+            None => format!("Mostly {}", first.name),
         }
     }
-    if browsers {
-        rows.push(PopRow::Foot);
+
+    fn is_quiet(&self, tab: &TabLine, ranks: &Ranks) -> bool {
+        let was = ranks.quiet.as_ref().is_none_or(|q| q.contains(&tab.id));
+        let values = [
+            (part(self.b, &tab.cost), QUIET_CPU),
+            (tab.cost.footprint as f64, QUIET_MEMORY),
+        ];
+        !tab.sleepy && quiet(was, &values)
     }
-    rows
+
+    /// `items` largest first, but in `prev`'s places while they are close.
+    fn order<T, K: PartialEq>(
+        &self,
+        prev: &[K],
+        items: &mut [T],
+        key: impl Fn(&T) -> K,
+        cost: impl Fn(&T) -> Cost,
+    ) {
+        let weight = |t: &T| self.weight(&cost(t));
+        items.sort_by(|a, b| weight(b).total_cmp(&weight(a)));
+        steady(prev, items, key, weight);
+    }
 }
 
-/// The workspaces' order in the popover: largest first, but one moves above another only
-/// once it's 10% bigger than in `prev` (`steady`), so close ones don't swap
-/// on every read.
-pub(crate) fn workspace_order(
-    b: &Breakdown<TabId>,
-    model: &Model,
-    prev: &[WorkspaceId],
-) -> Vec<WorkspaceId> {
-    workspaces(b, model, prev)
-        .into_iter()
-        .map(|(id, _, _)| id)
-        .collect()
-}
-
-/// Each workspace with a terminal or agent tab, in `prev`'s steady order: its tabs in the
-/// breakdown's (steady) order, then the ones with nothing counted in tab-bar order.
-fn workspaces(b: &Breakdown<TabId>, model: &Model, prev: &[WorkspaceId]) -> Vec<WorkspaceTabs> {
-    let of = |owner: Owner<TabId>| b.owners.iter().find(|o| o.owner == owner);
-    let place = |tab: TabId| {
-        let at = b.owners.iter().position(|o| o.owner == Owner::Tab(tab));
-        at.unwrap_or(usize::MAX)
-    };
-    let mut workspaces: Vec<WorkspaceTabs> = model
-        .workspaces()
-        .iter()
-        .map(|w| {
-            let mut tabs: Vec<(TabId, bool)> = model
-                .tabs_of(w.id)
-                .into_iter()
-                .filter_map(|t| {
-                    let tab = model.tab(t)?;
-                    let agent = crate::agent_tab::tab_item::is_agent(tab.data.as_ref());
-                    (agent || terminal_of(tab).is_some()).then_some((t, agent))
-                })
-                .collect();
-            tabs.sort_by_key(|(t, _)| place(*t));
-            let line = line_of(tabs.iter().filter_map(|(t, _)| of(Owner::Tab(*t))));
-            (w.id, tabs, line)
+/// The rows of `read`, in `ranks`' places where they are close.
+pub(crate) fn tree(read: &Read, ranks: &Ranks) -> Tree {
+    let mut spaces: Vec<Space> = (read.model.workspaces().iter())
+        .filter_map(|w| {
+            let tabs = counted_tabs(read.model, w.id).into_iter();
+            let mut tabs: Vec<TabLine> = tabs.map(|(t, _)| read.tab(t, ranks)).collect();
+            if tabs.is_empty() {
+                return None;
+            }
+            read.order(&ranks.tabs, &mut tabs, |t| t.id, |t| t.cost);
+            let cost = sum(tabs.iter().map(|t| t.cost));
+            let (quiet, tabs) = tabs.into_iter().partition(|t| read.is_quiet(t, ranks));
+            Some(Space {
+                id: w.id,
+                cost,
+                tabs,
+                quiet,
+            })
         })
-        .filter(|(_, tabs, _)| !tabs.is_empty())
         .collect();
-    workspaces.sort_by_key(|(_, _, line)| std::cmp::Reverse(line.cost.footprint));
-    steady(
-        prev,
-        &mut workspaces,
-        |w| w.0,
-        |w| w.2.cost.footprint as f64,
-    );
-    workspaces
+    read.order(&ranks.spaces, &mut spaces, |s| s.id, |s| s.cost);
+    let (mut quiet, loud): (Vec<Space>, Vec<Space>) =
+        spaces.iter().cloned().partition(|s| s.tabs.is_empty());
+    if quiet.len() < 2 {
+        quiet.clear();
+    } else {
+        spaces = loud;
+        // Behind their own line already: opened, they show their tabs.
+        for space in &mut quiet {
+            space.tabs = std::mem::take(&mut space.quiet);
+        }
+    }
+    Tree {
+        spaces,
+        quiet,
+        fuxx: Own {
+            cost: read.cost(Owner::Fuxx),
+            programs: read.programs(Owner::Fuxx),
+        },
+    }
 }
 
-/// The sum of `owners`' costs and their processes.
-fn line_of<'a>(owners: impl Iterator<Item = &'a OwnerCost<TabId>>) -> Line {
-    owners.fold(Line::default(), |mut line, o| {
-        line.cost.footprint += o.cost.footprint;
-        line.cost.cpu += o.cost.cpu;
-        line.pids.extend(o.rows.iter().map(|r| r.pid));
-        line
+impl Tree {
+    /// Where its rows stand, for the next read.
+    pub fn ranks(&self) -> Ranks {
+        let spaces = || self.spaces.iter().chain(&self.quiet);
+        let tabs = || spaces().flat_map(|s| s.tabs.iter().chain(&s.quiet));
+        let names = |t: &TabLine| t.programs.iter().map(|p| p.name.clone()).collect();
+        let quiet = (self.spaces.iter().flat_map(|s| &s.quiet))
+            .chain(self.quiet.iter().flat_map(|s| &s.tabs))
+            .map(|t| t.id);
+        Ranks {
+            spaces: spaces().map(|s| s.id).collect(),
+            tabs: tabs().map(|t| t.id).collect(),
+            programs: tabs().map(|t| (t.id, names(t))).collect(),
+            quiet: Some(quiet.collect()),
+        }
+    }
+
+    /// The quiet workspaces' together.
+    pub fn quiet_cost(&self) -> Cost {
+        sum(self.quiet.iter().map(|s| s.cost))
+    }
+}
+
+/// `model`'s workspaces, the busiest first: by CPU in whole % of the Mac, then by memory.
+pub(crate) fn busiest(b: &Breakdown<TabId>, model: &Model) -> Vec<WorkspaceId> {
+    let cost = |ws: WorkspaceId| {
+        let tabs = counted_tabs(model, ws);
+        let mine = |o: &Owner<TabId>| tabs.iter().any(|(t, _)| *o == Owner::Tab(*t));
+        let owners = b.owners.iter().filter(|o| mine(&o.owner));
+        busy(b, &sum(owners.map(|o| o.cost)))
+    };
+    let all = model.workspaces().iter().map(|w| w.id);
+    let mut all: Vec<_> = (all.filter(|id| !counted_tabs(model, *id).is_empty()))
+        .map(|id| (id, cost(id)))
+        .collect();
+    all.sort_by(|a, b| b.1.total_cmp(&a.1));
+    all.into_iter().map(|(id, _)| id).collect()
+}
+
+/// The tabs of `ws` that programs run in, terminals and agents (`true`), in the tab bars' order.
+pub(super) fn counted_tabs(model: &Model, ws: WorkspaceId) -> Vec<(TabId, bool)> {
+    let counted = |t: TabId| {
+        let tab = model.tab(t)?;
+        let agent = crate::agent_tab::tab_item::is_agent(tab.data.as_ref());
+        (agent || terminal_of(tab).is_some()).then_some((t, agent))
+    };
+    model.tabs_of(ws).into_iter().filter_map(counted).collect()
+}
+
+/// `cost`'s CPU as % of the whole Mac.
+fn part(b: &Breakdown<TabId>, cost: &Cost) -> f64 {
+    f64::from(cost.cpu) / f64::from(b.cores().max(1))
+}
+
+/// How busy `cost` is: its CPU in whole %, and between those with the same its share of fuxx's memory.
+fn busy(b: &Breakdown<TabId>, cost: &Cost) -> f64 {
+    let share = cost.footprint as f64 / (b.total.footprint + 1) as f64;
+    part(b, cost).round() + share
+}
+
+fn sum(costs: impl Iterator<Item = Cost>) -> Cost {
+    costs.fold(Cost::default(), |a, b| Cost {
+        footprint: a.footprint + b.footprint,
+        cpu: a.cpu + b.cpu,
     })
 }
 

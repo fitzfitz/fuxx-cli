@@ -1,6 +1,5 @@
 //! The resources popover's Network view (M11bd), over `bar_workspace`.
 
-use super::resources::shot_breakdown;
 use super::status_bar::{FUXX, bar_workspace};
 use super::*;
 use fuxx_terminal_ui::layout::TerminalLayout;
@@ -39,6 +38,56 @@ pub(super) const SCENES: &[Scene] = &[
     },
 ];
 
+/// The popover's breakdown: fuxx itself (the app and its service), claude's terminal (claude, a
+/// `cargo test` and its MCP server) and agent's (a shell). Shared with the Network view's scenes.
+fn shot_breakdown(
+    claude: fuxx_workspace::model::TabId,
+    agent: fuxx_workspace::model::TabId,
+) -> fuxx_term::resources::Breakdown<fuxx_workspace::model::TabId> {
+    use fuxx_term::resources::{Breakdown, Cost, Owner, OwnerCost, Row};
+    let row = |pid: u32, name: &str, mb: u64, cpu: f32| Row {
+        pid,
+        name: name.into(),
+        footprint: mb * 1024 * 1024,
+        cpu,
+        ended: 0.0,
+    };
+    let owner = |owner, rows: Vec<Row>| OwnerCost {
+        owner,
+        cost: Cost {
+            footprint: rows.iter().map(|r| r.footprint).sum(),
+            cpu: rows.iter().map(|r| r.cpu).sum(),
+        },
+        rows,
+    };
+    let owners = vec![
+        owner(
+            Owner::Tab(claude),
+            vec![
+                row(20, "claude", 612, 6.2),
+                row(22, "cargo test", 301, 1.7),
+                row(21, "node context7-mcp", 118, 0.3),
+            ],
+        ),
+        owner(
+            Owner::Fuxx,
+            vec![row(1, "fuxx", 412, 3.1), row(2, "fuxx daemon", 38, 0.1)],
+        ),
+        owner(Owner::Tab(agent), vec![row(30, "zsh", 6, 0.0)]),
+    ];
+    let total = Cost {
+        footprint: owners.iter().map(|o| o.cost.footprint).sum(),
+        cpu: owners.iter().map(|o| o.cost.cpu).sum(),
+    };
+    Breakdown {
+        total,
+        owners,
+        mac: Some(super::status_spaces::shot_mac()),
+    }
+}
+
+const ROW: f32 = 26.0;
+
 /// `bar_workspace` with `shot_breakdown`'s processes and, over two reads 5 s apart, their
 /// traffic: claude (pid 20) to `203.0.113.10` (moving), its MCP server (21) to a named
 /// `198.51.100.20` (quiet in the second read), fuxx (1) to `192.0.2.30`, agent's shell (30) to
@@ -48,7 +97,7 @@ fn network_workspace(
     window: &mut Window,
     cx: &mut Context<Workspace>,
 ) -> Workspace {
-    use crate::status_bar::resources_rows::OpenKey;
+    use crate::status_bar::popover::Fold;
     use fuxx_term::network::Flow;
     use fuxx_term::resources::Owner;
     use fuxx_ui::theme::tokens::size::SIDEBAR_DEFAULT_WIDTH;
@@ -61,7 +110,7 @@ fn network_workspace(
     };
     let (claude, agent) = (tab_of(&ws, 0), tab_of(&ws, 1));
     let b = shot_breakdown(claude, agent);
-    ws.resources.set_for_shots(b);
+    ws.resources.set_for_shots(b, Default::default());
     let flow = |pid: u32, port: u16, remote: &str, sent: u64, received: u64| Flow {
         pid,
         local: format!("192.168.0.5:{port}").parse().expect("local"),
@@ -95,7 +144,7 @@ fn network_workspace(
         Some(Some("edge-20.example.net".into())),
     )]);
     if open_claude {
-        ws.resources.toggled.insert(OpenKey::Tab(claude));
+        ws.resources.folds.toggle(Fold::Tab(claude));
     }
     ws.resources.set_open(true);
     ws
@@ -106,7 +155,7 @@ fn network_workspace(
 /// the moving host's name and numbers are in the text colour while the quiet one's are dim.
 fn network_scenes() {
     use crate::status_bar::network_state::View;
-    use crate::status_bar::{PAD, POPOVER_HEADER as HEADER, POPOVER_ROW as ROW, POPOVER_WIDTH};
+    use crate::status_bar::{PAD, POPOVER_HEADER as HEADER, POPOVER_WIDTH};
     use fuxx_ui::theme::tokens::size::STATUS_BAR;
     use gpui::Modifiers;
     use std::cell::{Cell, RefCell};
@@ -170,7 +219,7 @@ fn network_scenes() {
         // Rows: fuxx, its workspace, claude (opened), its two hosts (the moving one first).
         let switch = words.get().expect("the switch's place");
         let header_top = f32::from(switch.center().y) - HEADER / 2.0;
-        let row_y = |i: f32| header_top + HEADER + ROW * i + ROW / 2.0;
+        let row_y = |i: f32| header_top + HEADER + 3.0 + ROW * i + ROW / 2.0;
         // The name from 50 px in; the numbers in the last 180 px (the three columns).
         let left = f32::from(switch.left());
         let name_x = left + 50.0;
@@ -214,8 +263,8 @@ fn network_scenes() {
 /// In the Network view, a click on agent's tab name (in the other workspace) goes to that tab
 /// and closes the popover.
 fn network_tab() {
+    use crate::status_bar::POPOVER_HEADER as HEADER;
     use crate::status_bar::network_state::View;
-    use crate::status_bar::{POPOVER_HEADER as HEADER, POPOVER_ROW as ROW};
     use gpui::Modifiers;
 
     let n = "resources-network-tab";
@@ -233,7 +282,7 @@ fn network_tab() {
     let switch = switch.expect("the switch was drawn");
     // Rows: fuxx, workspace one, claude, workspace two, agent.
     let header_top = f32::from(switch.center().y) - HEADER / 2.0;
-    let y = header_top + HEADER + ROW * 4.0 + ROW / 2.0;
+    let y = header_top + HEADER + 3.0 + ROW * 4.0 + ROW / 2.0;
     let x = f32::from(switch.left()) + 62.0;
     cx.simulate_click(window, point(px(x), px(y)), Modifiers::none());
     cx.run_until_parked();

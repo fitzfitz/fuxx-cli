@@ -14,10 +14,10 @@ use gpui::{
 };
 
 use super::TEXT;
+use super::popover::{above_bar, note};
 use super::ports_rows::{PortRow, StopOffer};
 use super::ports_state::{FORCE_AFTER, RowAction};
 use super::ports_stop;
-use super::resources_popover::{above_bar, note};
 use crate::workspace::Workspace;
 use fuxx_term::resources::Owner;
 use fuxx_ui::components::figures::tabular;

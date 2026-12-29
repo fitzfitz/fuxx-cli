@@ -80,6 +80,20 @@ pub(super) fn luminance(c: Rgb) -> f32 {
     (0.2126 * c.r as f32 + 0.7152 * c.g as f32 + 0.0722 * c.b as f32) / 255.0
 }
 
+/// Whose part of the Mac is whose, in the status bar's popovers (M11bo): on `panel`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SpaceColors {
+    /// Three workspaces; told apart with every kind of colour blindness, which a fourth isn't.
+    pub three: [Rgb; 3],
+    pub fuxx: Rgb,
+    /// The other workspaces.
+    pub grey: Rgb,
+    /// Other apps, fainter.
+    pub other: Rgb,
+    /// An empty cell.
+    pub empty: Rgb,
+}
+
 /// The window chrome (sidebar and status rings), derived from the terminal theme so the whole
 /// window matches it.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -114,6 +128,7 @@ pub struct UiColors {
     pub panel: Rgb,
     pub panel_border: Rgb,
     pub shadow: Rgb,
+    pub spaces: SpaceColors,
     /// Selected text in a box (the rename, filter and address boxes): the accent washed over
     /// the box, as strong as keeps the text readable.
     pub selection: Rgb,

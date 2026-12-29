@@ -29,6 +29,7 @@ impl Workspace {
         self.ports.set_open(open);
         if open {
             self.resources.set_open(false);
+            self.colour_spaces();
         }
         cx.notify();
     }

@@ -6,10 +6,12 @@
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
-use fuxx_term::resources::{Breakdown, Roots, Sample, breakdown};
+use fuxx_term::resources::{
+    Breakdown, Owner, OwnerCost, Program, Roots, Sample, breakdown, fuxx_programs, programs,
+};
 
-use super::resources_rows::OpenKey;
-use fuxx_workspace::status::steady;
+use super::popover::{Folds, Shades, Sort};
+use super::resources_rows::Ranks;
 
 /// The breakdown's tab key.
 pub type TabKey = fuxx_workspace::model::TabId;
@@ -31,10 +33,16 @@ pub struct Resources {
     open: bool,
     service_pids: HashMap<u64, u32>,
     asked: HashSet<u64>,
-    /// The popover's rows you opened or closed (`resources_rows::pop_rows`).
-    pub toggled: HashSet<OpenKey>,
-    /// The popover's workspaces in the order last shown (`resources_rows::workspace_order`).
-    pub ws_order: Vec<fuxx_workspace::model::WorkspaceId>,
+    service: Option<u32>,
+    /// Each owner's processes as programs, as of the last read with the popover open.
+    pub(crate) programs: HashMap<Owner<TabKey>, Vec<Program>>,
+    /// What is folded and opened, in both views.
+    pub(crate) folds: Folds,
+    pub(crate) sort: Sort,
+    /// Where the rows stood when last read (`resources_rows::tree`).
+    pub(crate) ranks: Ranks,
+    /// The workspaces' colours, in the ports popover too.
+    pub(crate) shades: Shades,
     /// The agent tabs Sleep is offered for (M11ba would let them sleep now), as of the last read.
     pub sleepy: HashSet<TabKey>,
     /// Where the gauge was drawn: a press there isn't "outside" the popover.
@@ -62,9 +70,14 @@ impl Resources {
         self.open
     }
 
-    /// The popover opens or closes.
+    /// The popover opens (its rows from the largest, nothing moving) or closes.
     pub fn set_open(&mut self, open: bool) {
         self.open = open;
+        if open {
+            self.ranks = Ranks::default();
+            self.folds.rest();
+            self.group();
+        }
     }
 
     /// Whether the reads run: the window seen and the status bar (which shows them) on
@@ -92,8 +105,7 @@ impl Resources {
         self.asking = true;
     }
 
-    /// A read answered `sample` (none: `ps` failed) at `now`, grouped under `roots`; the order
-    /// shown moves only past what `steady` allows. The first, and one `STALE` after the last, is only kept as a
+    /// A read answered `sample` (none: `ps` failed) at `now`, grouped under `roots`. The first, and one `STALE` after the last, is only kept as a
     /// base (what was shown stays), and the next read comes `AFTER_BASE` later.
     pub fn take(&mut self, sample: Option<Sample>, roots: &Roots<TabKey>, now: Instant) {
         self.asking = false;
@@ -107,24 +119,30 @@ impl Resources {
             self.next = Some(now + AFTER_BASE);
             return;
         }
-        let mut b = breakdown(&sample, self.last.as_ref(), roots);
-        if let Some(prev) = &self.shown {
-            let owners: Vec<_> = prev.owners.iter().map(|o| o.owner).collect();
-            steady(
-                &owners,
-                &mut b.owners,
-                |o| o.owner,
-                |o| o.cost.footprint as f64,
-            );
-            for o in &mut b.owners {
-                if let Some(was) = prev.owners.iter().find(|p| p.owner == o.owner) {
-                    let pids: Vec<u32> = was.rows.iter().map(|r| r.pid).collect();
-                    steady(&pids, &mut o.rows, |r| r.pid, |r| r.footprint as f64);
-                }
-            }
-        }
-        self.shown = Some(b);
+        self.shown = Some(breakdown(&sample, self.last.as_ref(), roots));
         self.last = Some(sample);
+        self.service = roots.service;
+        if self.open {
+            self.group();
+        }
+    }
+
+    /// What was read as programs, for the open popover's rows.
+    fn group(&mut self) {
+        let (Some(b), Some(sample)) = (&self.shown, &self.last) else {
+            return;
+        };
+        let grouped = |o: &OwnerCost<TabKey>| match o.owner {
+            Owner::Fuxx => fuxx_programs(&o.rows, &sample.procs, self.service),
+            Owner::Tab(_) => programs(&o.rows, &sample.procs),
+        };
+        self.programs = b.owners.iter().map(|o| (o.owner, grouped(o))).collect();
+    }
+
+    /// Another sorting was chosen: its rows start from the largest.
+    pub(crate) fn sort_by(&mut self, sort: Sort) {
+        self.sort = sort;
+        self.ranks = Ranks::default();
     }
 
     /// Of the service's sessions `ids`, those whose shell pid isn't known and wasn't asked for:
@@ -164,10 +182,15 @@ impl Resources {
         wait.clamp(Duration::from_millis(250), RESOURCES_REFRESH)
     }
 
-    /// Show `b` (the screenshots; nothing is read there).
+    /// Show `b` and its `programs` (the screenshots; nothing is read there).
     #[cfg(feature = "ui-shots")]
-    pub fn set_for_shots(&mut self, b: Breakdown<TabKey>) {
+    pub fn set_for_shots(
+        &mut self,
+        b: Breakdown<TabKey>,
+        programs: HashMap<Owner<TabKey>, Vec<Program>>,
+    ) {
         self.shown = Some(b);
+        self.programs = programs;
     }
 }
 
