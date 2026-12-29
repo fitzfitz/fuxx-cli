@@ -7,7 +7,7 @@ use gpui::{
 
 use super::{SEPARATOR, text_width};
 use crate::workspace::Workspace;
-use fuxx_term::resources::{Cost, memory_text};
+use fuxx_term::resources::{Breakdown, cpu_text, memory_text};
 use fuxx_ui::components::figures::tabular;
 use fuxx_ui::icons::{Icon, icon};
 use fuxx_ui::theme::{ActiveTheme, hsla};
@@ -27,13 +27,17 @@ pub enum ResourcesShown {
     IconOnly,
 }
 
-/// The bar's words for fuxx's `total` as `shown`: `1.8 GB · 12%`, `1.8 GB`, or none (the gauge
+/// The bar's words for fuxx's total in `b` as `shown`: `1.8 GB · 12%` (of the whole Mac), `1.8 GB`, or none (the gauge
 /// alone; nothing read yet).
-pub fn bar_text(total: Option<Cost>, shown: ResourcesShown) -> Option<String> {
-    let total = total?;
+pub fn bar_text<T>(b: Option<&Breakdown<T>>, shown: ResourcesShown) -> Option<String> {
+    let b = b?;
+    let total = b.total;
     let memory = memory_text(total.footprint);
     match shown {
-        ResourcesShown::Full => Some(format!("{memory}{SEPARATOR}{:.0}%", total.cpu)),
+        ResourcesShown::Full => {
+            let cpu = cpu_text(total.cpu, b.cores());
+            Some(format!("{memory}{SEPARATOR}{cpu}"))
+        }
         ResourcesShown::MemoryOnly => Some(memory),
         ResourcesShown::IconOnly => None,
     }
@@ -78,8 +82,8 @@ fn piece(
     window: &mut Window,
     _: &mut Context<Workspace>,
 ) -> Option<StatusPiece<Workspace>> {
-    let total = workspace.resources.shown().map(|b| b.total);
-    let words = SHOWN.map(|shown| bar_text(total, shown).unwrap_or_default());
+    let read = workspace.resources.shown();
+    let words = SHOWN.map(|shown| bar_text(read, shown).unwrap_or_default());
     let wide = |t: &str| text_width(t, FontWeight::NORMAL, true, window);
     Some(StatusPiece {
         side: Side::Left,

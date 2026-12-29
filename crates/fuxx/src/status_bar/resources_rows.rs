@@ -8,7 +8,7 @@ use fuxx_term::resources::{Breakdown, Cost, Owner, OwnerCost, Row};
 use fuxx_terminal_ui::layout::terminal_of;
 use gpui::SharedString;
 
-use super::resources_state::{EnergyShown, Resources, steady};
+use super::resources_state::{Resources, steady};
 use fuxx_workspace::model::{Model, TabId, WorkspaceId};
 
 /// A row you open or close (`toggled`: workspaces start open, the rest closed).
@@ -19,7 +19,7 @@ pub(crate) enum OpenKey {
     Tab(TabId),
 }
 
-/// What a row costs, and the processes it sums (for the Energy column).
+/// What a row costs, and the processes it sums.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Line {
     pub cost: Cost,
@@ -210,19 +210,6 @@ fn line_of<'a>(owners: impl Iterator<Item = &'a OwnerCost<TabId>>) -> Line {
 /// Whether a tab row still goes somewhere (a tab closed since the last read doesn't).
 pub(crate) fn reachable(model: &Model, tab: TabId) -> bool {
     model.locate(tab).is_some()
-}
-
-/// The Energy cell for `pids`: `…` before the first read, `—` when it failed, else their
-/// Energy Impact summed, one decimal.
-pub(crate) fn energy_text(energy: &EnergyShown, pids: &[u32]) -> String {
-    match energy {
-        EnergyShown::Pending => "\u{2026}".into(),
-        EnergyShown::Failed => "\u{2014}".into(),
-        EnergyShown::Ready(by_pid) => {
-            let sum: f32 = pids.iter().filter_map(|p| by_pid.get(p)).sum();
-            format!("{sum:.1}")
-        }
-    }
 }
 
 #[cfg(test)]

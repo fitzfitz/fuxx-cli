@@ -1,11 +1,11 @@
 //! The breakdown: each of fuxx's processes under its owner (fuxx itself, or the tab whose
-//! shell or agent it descends from), with its footprint and CPU %; and how they read. Pure.
+//! shell or agent it descends from), with its footprint and CPU % (`spent`); and how they read. Pure.
 
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
-use std::time::Instant;
 
-use super::{Breakdown, Cost, Owner, OwnerCost, Roots, Row, Sample};
+use super::spent::{Spent, spent};
+use super::{Breakdown, Cost, Owner, OwnerCost, Roots, Row, Sample, mac_use};
 use crate::procs::{Proc, is_known_agent, program_name};
 
 /// 1 MB and 1 GB, as Activity Monitor counts them.
@@ -20,6 +20,15 @@ pub fn breakdown<T: Clone + Eq + Hash>(
     before: Option<&Sample>,
     roots: &Roots<T>,
 ) -> Breakdown<T> {
+    let used: HashMap<u32, Spent> = before.map(|b| spent(now, b)).unwrap_or_default();
+    let wall = before.map_or(0.0, |b| {
+        now.at.saturating_duration_since(b.at).as_secs_f64()
+    });
+    // CPU time as % of one core over the time between the samples.
+    let percent = |ns: u64| match wall > 0.0 {
+        true => (ns as f64 / 1e9 / wall * 100.0) as f32,
+        false => 0.0,
+    };
     let by_pid: HashMap<u32, &Proc> = now.procs.iter().map(|p| (p.pid, p)).collect();
     let mut children: HashMap<u32, Vec<u32>> = HashMap::new();
     for p in &now.procs {
@@ -45,16 +54,13 @@ pub fn breakdown<T: Clone + Eq + Hash>(
             .get(&pid)
             .map_or(inherited, |t| Owner::Tab((*t).clone()));
         if let Some(usage) = now.usage.get(&pid) {
-            // The same process before: same pid, same start (a reused pid is another one).
-            let earlier = before.and_then(|b| {
-                let was = b.usage.get(&pid).filter(|u| u.started == usage.started)?;
-                Some((was.cpu_ns, b.at))
-            });
+            let used = used.get(&pid).copied().unwrap_or_default();
             let row = Row {
                 pid,
                 name: process_label(&p.args),
                 footprint: usage.footprint,
-                cpu: cpu_percent((usage.cpu_ns, now.at), earlier),
+                cpu: percent(used.own + used.ended),
+                ended: percent(used.ended),
             };
             match owners.iter_mut().find(|(o, _)| *o == owner) {
                 Some((_, rows)) => rows.push(row),
@@ -81,20 +87,10 @@ pub fn breakdown<T: Clone + Eq + Hash>(
         footprint: owners.iter().map(|o| o.cost.footprint).sum(),
         cpu: owners.iter().map(|o| o.cost.cpu).sum(),
     };
-    Breakdown { total, owners }
-}
-
-/// CPU % (100 = one core) from a process's CPU time now and before: none before, or less time
-/// than before (the pid is another process now), reads 0.
-pub fn cpu_percent(now: (u64, Instant), before: Option<(u64, Instant)>) -> f32 {
-    let Some((then_ns, then)) = before else {
-        return 0.0;
-    };
-    let wall = now.1.saturating_duration_since(then).as_secs_f64();
-    if now.0 < then_ns || wall <= 0.0 {
-        return 0.0;
-    }
-    ((now.0 - then_ns) as f64 / 1e9 / wall * 100.0) as f32
+    let mac = before
+        .and_then(|b| Some((now.mac.as_ref()?, b.mac.as_ref()?)))
+        .map(|(now, before)| mac_use(now, before));
+    Breakdown { total, owners, mac }
 }
 
 /// A footprint as the bar and the popover show it: `411 MB` below 1 GB, `1.8 GB` from it.

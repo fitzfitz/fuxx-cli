@@ -49,7 +49,6 @@ fn network_workspace(
     cx: &mut Context<Workspace>,
 ) -> Workspace {
     use crate::status_bar::resources_rows::OpenKey;
-    use crate::status_bar::resources_state::EnergyShown;
     use fuxx_term::network::Flow;
     use fuxx_term::resources::Owner;
     use fuxx_ui::theme::tokens::size::SIDEBAR_DEFAULT_WIDTH;
@@ -62,7 +61,7 @@ fn network_workspace(
     };
     let (claude, agent) = (tab_of(&ws, 0), tab_of(&ws, 1));
     let b = shot_breakdown(claude, agent);
-    ws.resources.set_for_shots(b, EnergyShown::Pending);
+    ws.resources.set_for_shots(b);
     let flow = |pid: u32, port: u16, remote: &str, sent: u64, received: u64| Flow {
         pid,
         local: format!("192.168.0.5:{port}").parse().expect("local"),

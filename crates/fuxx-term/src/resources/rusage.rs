@@ -23,8 +23,11 @@ pub(super) struct RusageInfoV2 {
     _wakeups_to_resident: [u64; 5],
     phys_footprint: u64,
     proc_start_abstime: u64,
-    /// `ri_proc_exit_abstime` … `ri_diskio_byteswritten`.
-    _rest: [u64; 9],
+    _proc_exit_abstime: u64,
+    child_user_time: u64,
+    child_system_time: u64,
+    /// `ri_child_pkg_idle_wkups` … `ri_diskio_byteswritten`.
+    _rest: [u64; 6],
 }
 
 /// `struct mach_timebase_info`.
@@ -37,6 +40,13 @@ struct Timebase {
 unsafe extern "C" {
     fn proc_pid_rusage(pid: c_int, flavor: c_int, buffer: *mut c_void) -> c_int;
     fn mach_timebase_info(info: *mut Timebase) -> c_int;
+    fn mach_absolute_time() -> u64;
+}
+
+/// Now, on the clock `Usage::started` is told in.
+pub(super) fn process_clock() -> u64 {
+    // SAFETY: reads a clock.
+    unsafe { mach_absolute_time() }
 }
 
 /// Process `pid`'s footprint and CPU time; none when it's gone or not ours to read.
@@ -52,9 +62,11 @@ pub fn read_usage(pid: u32) -> Option<Usage> {
     // SAFETY: zeroed, then filled by the kernel: every field is plain data.
     let info = unsafe { info.assume_init() };
     let ticks = info.user_time.saturating_add(info.system_time);
+    let children = (info.child_user_time).saturating_add(info.child_system_time);
     Some(Usage {
         footprint: info.phys_footprint,
         cpu_ns: to_nanos(ticks),
+        children_ns: to_nanos(children),
         started: info.proc_start_abstime,
     })
 }
@@ -76,7 +88,7 @@ fn to_nanos(ticks: u64) -> u64 {
 
 /// The struct's size and offsets against the SDK's (measured from `<libproc.h>` on
 /// 2026-12-24: 160 bytes; `ri_user_time` 16, `ri_system_time` 24, `ri_phys_footprint` 72,
-/// `ri_proc_start_abstime` 80).
+/// `ri_proc_start_abstime` 80, `ri_child_user_time` 96, `ri_child_system_time` 104).
 #[cfg(test)]
 pub(super) fn check_layout() {
     use std::mem::{offset_of, size_of};
@@ -86,4 +98,6 @@ pub(super) fn check_layout() {
     assert_eq!(offset_of!(RusageInfoV2, system_time), 24);
     assert_eq!(offset_of!(RusageInfoV2, phys_footprint), 72);
     assert_eq!(offset_of!(RusageInfoV2, proc_start_abstime), 80);
+    assert_eq!(offset_of!(RusageInfoV2, child_user_time), 96);
+    assert_eq!(offset_of!(RusageInfoV2, child_system_time), 104);
 }

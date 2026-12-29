@@ -1,5 +1,5 @@
 //! The resources popover (M11bb): above the status bar's gauge, its left edge on the gauge's.
-//! "Resources" and the columns (Memory, CPU, Energy); fuxx's own row, then each workspace and
+//! "Resources" and the columns (Memory, CPU); fuxx's own row, then each workspace and
 //! its tabs (`resources_rows::pop_rows`), a tab's processes when opened; a tab's name goes to
 //! it; Sleep on a finished agent tab's row while the pointer is on it. At most 60% of the
 //! window's height, then it scrolls. Closes on a second click on the gauge, Esc, or a press
@@ -12,12 +12,12 @@ use gpui::{
     prelude::*, px,
 };
 
+use super::TEXT;
 use super::network_popover::network_columns;
 use super::network_state::View;
-use super::resources_rows::{FOOT, Line, OpenKey, PopRow, energy_text, pop_rows, reachable};
-use super::{TEXT, resources_state::EnergyShown};
+use super::resources_rows::{FOOT, Line, OpenKey, PopRow, pop_rows, reachable};
 use crate::workspace::Workspace;
-use fuxx_term::resources::memory_text;
+use fuxx_term::resources::{cpu_text, memory_text};
 use fuxx_ui::components::figures::tabular;
 use fuxx_ui::icons::{Icon, icon};
 use fuxx_ui::theme::UiColors;
@@ -31,7 +31,6 @@ pub(crate) const ROW: f32 = 26.0;
 pub(crate) const HEADER: f32 = 28.0;
 const MEMORY_W: f32 = 64.0;
 const CPU_W: f32 = 52.0;
-const ENERGY_W: f32 = 52.0;
 pub(super) const INDENT: f32 = 16.0;
 pub(super) const CHEVRON: f32 = 12.0;
 
@@ -51,7 +50,6 @@ impl Workspace {
             tabs.filter_map(|t| self.model.tab(t))
                 .any(|t| fuxx_browser_ui::tab::is_browser(t.data.as_ref()))
         });
-        let energy = self.resources.energy();
         let network = self.resources.network.view == View::Network;
         let rows: Vec<AnyElement> = match self.resources.shown() {
             None => vec![note("Reading\u{2026}", ui)],
@@ -66,7 +64,7 @@ impl Workspace {
             )
             .into_iter()
             .enumerate()
-            .map(|(ix, row)| self.resources_row(ix, row, energy, ui, hover, cx))
+            .map(|(ix, row)| self.resources_row(ix, row, b.cores(), ui, hover, cx))
             .collect(),
         };
         let header = div()
@@ -79,9 +77,7 @@ impl Workspace {
             .child(self.view_switch(ui, cx))
             .when(network, |d| d.children(network_columns()))
             .when(!network, |d| {
-                d.child(cell("Memory", MEMORY_W))
-                    .child(cell("CPU", CPU_W))
-                    .child(cell("Energy", ENERGY_W))
+                d.child(cell("Memory", MEMORY_W)).child(cell("CPU", CPU_W))
             });
         let list = div()
             .id("resources-rows")
@@ -124,7 +120,7 @@ impl Workspace {
         &self,
         ix: usize,
         row: PopRow,
-        energy: &EnergyShown,
+        cores: u32,
         ui: UiColors,
         hover: alacritty_terminal::vte::ansi::Rgb,
         cx: &mut Context<Self>,
@@ -138,8 +134,7 @@ impl Workspace {
                     .flex()
                     .text_color(hsla(color))
                     .child(cell(memory_text(line.cost.footprint), MEMORY_W))
-                    .child(cell(format!("{:.1}%", line.cost.cpu), CPU_W))
-                    .child(cell(energy_text(energy, &line.pids), ENERGY_W)),
+                    .child(cell(cpu_text(line.cost.cpu, cores), CPU_W)),
             )
         };
         let chevron = |open: bool| chevron(open, ui);

@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
 use proptest::prelude::*;
@@ -33,13 +33,13 @@ fn sample_of(procs: Vec<Proc>, at: Instant) -> Sample {
         .map(|p| {
             let usage = Usage {
                 footprint: MB * u64::from(p.pid) / 100,
-                cpu_ns: 0,
                 started: 1,
+                ..Usage::default()
             };
             (p.pid, usage)
         })
         .collect();
-    Sample { at, procs, usage }
+    Sample::new(at, 1, procs, usage)
 }
 
 fn owner_of<T: Clone + Eq + std::hash::Hash>(b: &Breakdown<T>, pid: u32) -> Option<Owner<T>> {
@@ -178,23 +178,11 @@ fn cpu_ignores_another_process_on_the_same_pid() {
         tabs: vec![],
     };
     let b = breakdown(&now, Some(&before), &roots);
-    assert_eq!(b.total.cpu, 0.0, "not 50%: another process's time");
-}
-
-#[test]
-fn cpu_from_two_reads() {
-    let t0 = Instant::now();
-    let t1 = t0 + Duration::from_secs(1);
-    let pct = cpu_percent((500_000_000, t1), Some((0, t0)));
-    assert!((pct - 50.0).abs() < 0.01, "{pct}");
-    assert_eq!(cpu_percent((500_000_000, t1), None), 0.0);
-}
-
-#[test]
-fn cpu_resets_when_time_goes_back() {
-    let t0 = Instant::now();
-    let t1 = t0 + Duration::from_secs(1);
-    assert_eq!(cpu_percent((10, t1), Some((900, t0))), 0.0);
+    let cpu = b.total.cpu;
+    assert!(
+        (cpu - 150.0).abs() < 0.01,
+        "{cpu}: all its own, not the 50 past the other's"
+    );
 }
 
 #[test]
@@ -219,25 +207,12 @@ fn process_label_names() {
 }
 
 #[test]
-fn parse_top_reads_last_sample() {
-    let out = include_str!("fixtures/top.txt");
-    let power = parse_top(out);
-    assert_eq!(power.len(), 2);
-    assert!((power[&174] - 25.1).abs() < 0.001);
-    assert!((power[&1] - 10.3).abs() < 0.001);
-}
-
-#[test]
-fn energy_of_no_pids_runs_nothing() {
-    assert_eq!(energy(&[]), Some(HashMap::new()));
-}
-
-#[test]
 fn rusage_reads_self() {
     let usage = read_usage(std::process::id()).expect("our own usage");
     assert!(usage.footprint > MB, "{}", usage.footprint);
     assert!(usage.cpu_ns > 0);
     rusage::check_layout();
+    mac::check_layout();
 }
 
 /// A random tree under the app: each process's parent is an earlier one (or launchd, 1);
@@ -313,4 +288,89 @@ fn start_time_is_read_and_steady() {
     let first = read_usage(me).expect("first").started;
     assert_ne!(first, 0, "this process's start time");
     assert_eq!(read_usage(me).expect("again").started, first);
+}
+
+/// Seconds of CPU `sh -c script` and its children used, by what the kernel told this process (`wait4`), beside what
+/// `breakdown` counted for them between the samples taken while the shell stayed.
+#[test]
+fn programs_that_ended_between_two_samples_are_counted() {
+    use std::process::{Command, Stdio};
+    let me = std::process::id();
+    // A child that spins and ends, then one the shell doesn't collect at once; the shell stays.
+    let spin = "i=0; while [ $i -lt 400000 ]; do i=$((i+1)); done";
+    let script = format!("read a; /bin/sh -c '{spin}'; echo done; read b");
+    let mut shell = Command::new("/bin/sh")
+        .args(["-c", &script])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("a shell");
+    let roots = Roots {
+        app: me,
+        service: None,
+        tabs: vec![(shell.id(), 'S')],
+    };
+    let before = sample(me, None, &HashMap::new()).expect("before");
+    let mut stdin = shell.stdin.take().expect("its input");
+    std::io::Write::write_all(&mut stdin, b"go\n").expect("told to go");
+    let mut out = std::io::BufReader::new(shell.stdout.take().expect("its output"));
+    let mut line = String::new();
+    std::io::BufRead::read_line(&mut out, &mut line).expect("it is done");
+    let now = sample(me, None, &before.known()).expect("after");
+    let was = read_usage(shell.id()).expect("the shell");
+    let exact = (was.cpu_ns + was.children_ns) as f64 / 1e9;
+    drop(stdin);
+    shell.wait().expect("the shell ends");
+    let b = breakdown(&now, Some(&before), &roots);
+    let tab = b.owners.iter().find(|o| o.owner == Owner::Tab('S'));
+    let row = &tab.expect("the shell's tab").rows[0];
+    let wall = now.at.duration_since(before.at).as_secs_f64();
+    let counted = f64::from(row.cpu) / 100.0 * wall;
+    assert!(exact > 0.1, "it spun for {exact} s");
+    assert!(
+        (counted - exact).abs() < exact * 0.1,
+        "{counted} s of {exact}"
+    );
+    assert!(row.ended > row.cpu * 0.8, "most of it is the ended one's");
+}
+
+/// A process that ended and isn't collected yet still says what it used, so nothing is counted twice when its parent
+/// collects it.
+#[test]
+fn a_zombie_still_says_its_time() {
+    let spin = "i=0; while [ $i -lt 200000 ]; do i=$((i+1)); done";
+    let mut child = std::process::Command::new("/bin/sh")
+        .args(["-c", spin])
+        .spawn()
+        .expect("a child");
+    let dead = |pid: u32| {
+        let table = crate::procs::ps_table().expect("ps");
+        table.iter().any(|p| p.pid == pid && p.is_zombie())
+    };
+    let end = Instant::now() + Duration::from_secs(20);
+    while !dead(child.id()) {
+        assert!(Instant::now() < end, "it never ended");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let used = read_usage(child.id()).map(|u| u.cpu_ns);
+    child.wait().expect("collected");
+    assert!(used.is_some_and(|ns| ns > 50_000_000), "{used:?}");
+}
+
+#[test]
+fn one_out_of_the_tree_but_running_is_elsewhere() {
+    let me = std::process::id();
+    let mut other = std::process::Command::new("/bin/sleep")
+        .arg("30")
+        .spawn()
+        .expect("a sleeper");
+    let started = read_usage(other.id()).expect("its start").started;
+    // Its own tree's root is the sleeper; `me` is known from before and out of it.
+    let mine = read_usage(me).expect("mine").started;
+    let known = HashMap::from([(me, mine), (other.id(), started), (4_000_000, 1)]);
+    let now = sample(other.id(), None, &known).expect("a sample");
+    other.kill().expect("ended");
+    other.wait().expect("collected");
+    assert_eq!(now.elsewhere, HashSet::from([me]));
+    assert!(now.mark > started && now.mac.is_some());
 }

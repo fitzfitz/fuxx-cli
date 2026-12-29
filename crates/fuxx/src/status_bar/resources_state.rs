@@ -1,6 +1,5 @@
 //! The resources' state (M11bb): the last sample and its breakdown, when the next read is due
-//! (every `RESOURCES_REFRESH` while the window is seen), the popover's Energy column (`top`,
-//! only while it's open, every `RESOURCES_REFRESH`; `ENERGY_RETRY` after a failure), and the background service's shell
+//! (every `RESOURCES_REFRESH` while the window is seen), and the background service's shell
 //! pids (asked once per session the app doesn't know). Pure: `Workspace` runs the reads
 //! (`resources_watch`).
 
@@ -16,8 +15,6 @@ pub type TabKey = fuxx_workspace::model::TabId;
 
 /// How often fuxx's processes are read while the window is seen.
 pub const RESOURCES_REFRESH: Duration = Duration::from_secs(5);
-/// The wait after a failed (or slow) `top`.
-pub const ENERGY_RETRY: Duration = Duration::from_secs(30);
 /// Past this since the last read (the window was hidden), a read is only the base the next CPU
 /// % is worked from: a long average isn't what's running now.
 const STALE: Duration = Duration::from_secs(10);
@@ -26,26 +23,13 @@ const AFTER_BASE: Duration = Duration::from_secs(1);
 /// A row moves above the one before it only once it's this much bigger (no jumping on noise).
 const STEADY: f64 = 1.1;
 
-/// The Energy column.
-#[derive(Clone, Debug, PartialEq)]
-pub enum EnergyShown {
-    /// Not read yet since the popover opened.
-    Pending,
-    Failed,
-    /// Energy Impact by pid.
-    Ready(HashMap<u32, f32>),
-}
-
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct Resources {
     shown: Option<Breakdown<TabKey>>,
     last: Option<Sample>,
     next: Option<Instant>,
     asking: bool,
     open: bool,
-    energy: EnergyShown,
-    energy_next: Option<Instant>,
-    energy_asking: bool,
     service_pids: HashMap<u64, u32>,
     asked: HashSet<u64>,
     /// The popover's rows you opened or closed (`resources_rows::pop_rows`).
@@ -64,30 +48,6 @@ pub struct Resources {
     pub network: super::network_state::NetworkState,
 }
 
-impl Default for Resources {
-    fn default() -> Self {
-        Resources {
-            shown: None,
-            last: None,
-            next: None,
-            asking: false,
-            open: false,
-            energy: EnergyShown::Pending,
-            energy_next: None,
-            energy_asking: false,
-            service_pids: HashMap::new(),
-            asked: HashSet::new(),
-            toggled: HashSet::new(),
-            sleepy: HashSet::new(),
-            ws_order: Vec::new(),
-            gauge_at: Default::default(),
-            frozen: false,
-            ticking: false,
-            network: Default::default(),
-        }
-    }
-}
-
 impl Resources {
     /// The last breakdown (none before the first read).
     pub fn shown(&self) -> Option<&Breakdown<TabKey>> {
@@ -99,26 +59,18 @@ impl Resources {
         self.last.as_ref()
     }
 
-    pub fn energy(&self) -> &EnergyShown {
-        &self.energy
-    }
-
     pub fn open(&self) -> bool {
         self.open
     }
 
-    /// The popover opens or closes; closing forgets the energy read (it's read afresh next time).
+    /// The popover opens or closes.
     pub fn set_open(&mut self, open: bool) {
         self.open = open;
-        if !open {
-            self.energy = EnergyShown::Pending;
-            self.energy_next = None;
-        }
     }
 
     /// Whether the reads run: the window seen and the status bar (which shows them) on
-    /// (`agent_catalog::reads_wanted`), not frozen. The bar off closes the popover too, so its
-    /// `top` stops and it doesn't come back with the bar.
+    /// (`agent_catalog::reads_wanted`), not frozen. The bar off closes the popover too, so it
+    /// doesn't come back with the bar.
     pub fn wanted(&mut self, window_seen: bool, bar_shown: bool) -> bool {
         if !bar_shown && self.open {
             self.set_open(false);
@@ -142,8 +94,8 @@ impl Resources {
     }
 
     /// A read answered `sample` (none: `ps` failed) at `now`, grouped under `roots`; the order
-    /// shown moves only past `STEADY`. One `STALE` after the last is only kept as a base (what
-    /// was shown stays), and the next read comes `AFTER_BASE` later.
+    /// shown moves only past `STEADY`. The first, and one `STALE` after the last, is only kept as a
+    /// base (what was shown stays), and the next read comes `AFTER_BASE` later.
     pub fn take(&mut self, sample: Option<Sample>, roots: &Roots<TabKey>, now: Instant) {
         self.asking = false;
         self.next = Some(now + RESOURCES_REFRESH);
@@ -151,7 +103,7 @@ impl Resources {
             return;
         };
         let stale = |last: &Sample| sample.at.saturating_duration_since(last.at) > STALE;
-        if self.last.as_ref().is_some_and(stale) {
+        if self.last.as_ref().is_none_or(stale) {
             self.last = Some(sample);
             self.next = Some(now + AFTER_BASE);
             return;
@@ -169,34 +121,6 @@ impl Resources {
         }
         self.shown = Some(b);
         self.last = Some(sample);
-    }
-
-    /// Whether `top` is due `now`: the popover open, none running, not frozen, the wait over.
-    pub fn energy_due(&self, now: Instant) -> bool {
-        self.open
-            && !self.frozen
-            && !self.energy_asking
-            && self.energy_next.is_none_or(|next| now >= next)
-    }
-
-    /// A `top` starts.
-    pub fn ask_energy(&mut self) {
-        self.energy_asking = true;
-    }
-
-    /// `top` answered `found` (none: it failed) at `now`. Closed meanwhile: dropped. Read: the
-    /// next after `RESOURCES_REFRESH` (each run costs ~0.9 s of system CPU); failed: after
-    /// `ENERGY_RETRY`.
-    pub fn take_energy(&mut self, found: Option<HashMap<u32, f32>>, now: Instant) {
-        self.energy_asking = false;
-        if !self.open {
-            return;
-        }
-        self.energy_next = Some(match found.is_some() {
-            true => now + RESOURCES_REFRESH,
-            false => now + ENERGY_RETRY,
-        });
-        self.energy = found.map_or(EnergyShown::Failed, EnergyShown::Ready);
     }
 
     /// Of the service's sessions `ids`, those whose shell pid isn't known and wasn't asked for:
@@ -236,11 +160,10 @@ impl Resources {
         wait.clamp(Duration::from_millis(250), RESOURCES_REFRESH)
     }
 
-    /// Show `b` with `energy` (the screenshots; nothing is read there).
+    /// Show `b` (the screenshots; nothing is read there).
     #[cfg(feature = "ui-shots")]
-    pub fn set_for_shots(&mut self, b: Breakdown<TabKey>, energy: EnergyShown) {
+    pub fn set_for_shots(&mut self, b: Breakdown<TabKey>) {
         self.shown = Some(b);
-        self.energy = energy;
     }
 }
 

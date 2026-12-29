@@ -68,6 +68,7 @@ pub(super) fn shot_breakdown(
         name: name.into(),
         footprint: mb * MB,
         cpu,
+        ended: 0.0,
     };
     let owner = |owner, rows: Vec<Row>| OwnerCost {
         owner,
@@ -96,23 +97,33 @@ pub(super) fn shot_breakdown(
         footprint: owners.iter().map(|o| o.cost.footprint).sum(),
         cpu: owners.iter().map(|o| o.cost.cpu).sum(),
     };
-    Breakdown { total, owners }
+    Breakdown {
+        total,
+        owners,
+        mac: Some(shot_mac()),
+    }
+}
+
+/// The scenes' Mac: 10 cores, 8 of them busy, and 17 of 24 GB in use.
+pub(super) fn shot_mac() -> fuxx_term::resources::MacUse {
+    fuxx_term::resources::MacUse {
+        cores: 10,
+        cpu: 800.0,
+        memory_used: 17 * 1024 * MB,
+        memory_total: 24 * 1024 * MB,
+    }
 }
 
 /// The popover open over a breakdown: fuxx itself (the app and its service), claude's terminal
 /// (claude, its MCP server and a `cargo test`, opened to its processes) and agent's (a shell),
-/// in both themes:
-/// - `resources`: Energy not read yet (`…`);
-/// - `resources-energy`: Energy read.
+/// in both themes.
 ///
 /// Panics unless the gauge opens and closes it (a click, a second click), Esc closes it, and
 /// the panel is drawn above the bar from the gauge's left edge.
 fn resources_scenes() {
-    use crate::status_bar::resources_state::EnergyShown;
     use crate::status_bar::{PAD, ResourcesShown, bar_text};
     use fuxx_ui::theme::tokens::size::{SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
     use std::cell::RefCell;
-    use std::collections::HashMap;
     use std::rc::Rc;
 
     let dims = size(px(1000.0), px(640.0));
@@ -120,12 +131,8 @@ fn resources_scenes() {
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
         let ui = theme.ui();
-        for read in [false, true] {
-            let scene = if read {
-                "resources-energy"
-            } else {
-                "resources"
-            };
+        {
+            let scene = "resources";
             let n = format!("{scene}-{slug}");
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
@@ -140,7 +147,7 @@ fn resources_scenes() {
                     };
                     let (claude, agent) = (tab_of(0), tab_of(1));
                     let b = shot_breakdown(claude, agent);
-                    ws.resources.set_for_shots(b, EnergyShown::Pending);
+                    ws.resources.set_for_shots(b);
                     ws.resources
                         .toggled
                         .insert(crate::status_bar::resources_rows::OpenKey::Tab(claude));
@@ -156,10 +163,11 @@ fn resources_scenes() {
                     let ws = slotted(&slot);
                     let open =
                         |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).resources.open());
-                    let total = cx.read(|cx| ws.read(cx).resources.shown().map(|b| b.total));
+                    let words =
+                        cx.read(|cx| bar_text(ws.read(cx).resources.shown(), ResourcesShown::Full));
                     assert_eq!(
-                        bar_text(total, ResourcesShown::Full).as_deref(),
-                        Some("1.5 GB \u{b7} 11%"),
+                        words.as_deref(),
+                        Some("1.5 GB \u{b7} 1%"),
                         "{n}: the bar's total"
                     );
                     let _ = frame_fresh(cx, window);
@@ -179,32 +187,13 @@ fn resources_scenes() {
                     cx.simulate_click(window, gauge.center(), gpui::Modifiers::none());
                     cx.run_until_parked();
                     assert!(open(cx), "{n}: open again for the shot");
-                    // Closing forgot the Energy read: `top`'s answer, as it would come.
-                    if read {
-                        let energy = HashMap::from([
-                            (1, 2.4),
-                            (2, 0.1),
-                            (20, 7.0),
-                            (21, 0.4),
-                            (22, 1.6),
-                            (30, 0.0),
-                        ]);
-                        cx.update(|cx| {
-                            ws.update(cx, |ws, cx| {
-                                let now = std::time::Instant::now();
-                                ws.resources.take_energy(Some(energy), now);
-                                cx.notify();
-                            })
-                        });
-                        cx.run_until_parked();
-                    }
                     slot.borrow_mut().take();
                 }
             };
             let shot = render_with(&theme, dims, build, act);
             save_shot(scene, slug, &shot);
             // The panel above the bar, from the gauge's left edge: its fill down a strip just
-            // inside its right end (past the Energy column), above the bar.
+            // inside its right end, above the bar.
             let x = PAD + 434.0;
             let top = h - STATUS_BAR;
             let panel =

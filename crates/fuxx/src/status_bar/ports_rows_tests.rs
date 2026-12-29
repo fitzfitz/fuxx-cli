@@ -57,17 +57,13 @@ fn sample(procs: Vec<Proc>) -> Sample {
         .map(|p| {
             let usage = Usage {
                 footprint: 1,
-                cpu_ns: 0,
                 started: u64::from(p.pid) * 7,
+                ..Usage::default()
             };
             (p.pid, usage)
         })
         .collect::<HashMap<_, _>>();
-    Sample {
-        at: Instant::now(),
-        procs,
-        usage,
-    }
+    Sample::new(Instant::now(), 1, procs, usage)
 }
 
 fn rows(listeners: &[Listener]) -> Vec<PortRow> {

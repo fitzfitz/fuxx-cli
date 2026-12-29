@@ -158,7 +158,6 @@ pub(super) fn shot_port_rows(
 /// `bar_workspace` short of room (Review Focus 4): claude in a deep folder on a 40-character
 /// branch, listening on 6 ports, beside the narrowest sidebar.
 pub(super) fn narrow_bar_workspace(window: &mut Window, cx: &mut Context<Workspace>) -> Workspace {
-    use crate::status_bar::resources_state::EnergyShown;
     use fuxx_term::resources::{Breakdown, Cost};
     let ports = [3000, 3001, 5173, 6006, 8080, 9229];
     let width = fuxx_ui::theme::tokens::size::SIDEBAR_MIN_WIDTH;
@@ -166,13 +165,14 @@ pub(super) fn narrow_bar_workspace(window: &mut Window, cx: &mut Context<Workspa
     // The resources' total on the left (M11bb), as read.
     let total = Cost {
         footprint: 1_932_735_283,
-        cpu: 12.4,
+        cpu: 124.0,
     };
     let b = Breakdown {
         total,
         owners: Vec::new(),
+        mac: Some(super::resources::shot_mac()),
     };
-    ws.resources.set_for_shots(b, EnergyShown::Pending);
+    ws.resources.set_for_shots(b);
     ws
 }
 
@@ -452,7 +452,7 @@ fn status_bar_scenes() {
     let (top, mid) = (h - STATUS_BAR, h - STATUS_BAR / 2.0);
     let total = Cost {
         footprint: 1_932_735_283,
-        cpu: 12.4,
+        cpu: 124.0,
     };
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
@@ -471,11 +471,9 @@ fn status_bar_scenes() {
                         let b = Breakdown {
                             total,
                             owners: Vec::new(),
+                            mac: Some(super::resources::shot_mac()),
                         };
-                        ws.resources.set_for_shots(
-                            b,
-                            crate::status_bar::resources_state::EnergyShown::Pending,
-                        );
+                        ws.resources.set_for_shots(b);
                     }
                     ws
                 });
@@ -489,9 +487,11 @@ fn status_bar_scenes() {
                 let text_w = text_w.clone();
                 move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
                     let ws = slotted(&slot);
-                    let shown = cx.read(|cx| ws.read(cx).resources.shown().map(|b| b.total));
-                    assert_eq!(shown.is_some(), read, "{n}: read or not");
-                    let words = bar_text(shown, ResourcesShown::Full);
+                    let words = cx.read(|cx| {
+                        let shown = ws.read(cx).resources.shown();
+                        assert_eq!(shown.is_some(), read, "{n}: read or not");
+                        bar_text(shown, ResourcesShown::Full)
+                    });
                     let want = read.then_some("1.8 GB \u{b7} 12%");
                     assert_eq!(words.as_deref(), want, "{n}");
                     cx.update_window(window, |_, window, _| {

@@ -28,24 +28,24 @@ fn sample(a_mb: u64, b_mb: u64, at: Instant) -> (Sample, Roots<TabKey>) {
             1,
             Usage {
                 footprint: 0,
-                cpu_ns: 0,
                 started: 1,
+                ..Usage::default()
             },
         ),
         (
             10,
             Usage {
                 footprint: a_mb * MB,
-                cpu_ns: 0,
                 started: 1,
+                ..Usage::default()
             },
         ),
         (
             20,
             Usage {
                 footprint: b_mb * MB,
-                cpu_ns: 0,
                 started: 1,
+                ..Usage::default()
             },
         ),
     ]);
@@ -54,7 +54,15 @@ fn sample(a_mb: u64, b_mb: u64, at: Instant) -> (Sample, Roots<TabKey>) {
         service: None,
         tabs: vec![(10, TabId(1)), (20, TabId(2))],
     };
-    (Sample { at, procs, usage }, roots)
+    (Sample::new(at, 1, procs, usage), roots)
+}
+
+/// The state after its first read.
+fn based(at: Instant) -> Resources {
+    let mut r = Resources::default();
+    let (s, roots) = sample(1, 1, at);
+    r.take(Some(s), &roots, at);
+    r
 }
 
 fn order(r: &Resources) -> Vec<Owner<TabKey>> {
@@ -76,8 +84,27 @@ fn due_every_five_seconds() {
     assert!(!r.due(t0), "one read at a time");
     let (s, roots) = sample(1, 1, t0);
     r.take(Some(s), &roots, t0);
+    let (s, roots) = sample(1, 1, t0);
+    r.take(Some(s), &roots, t0);
     assert!(!r.due(t0 + Duration::from_secs(4)));
     assert!(r.due(t0 + RESOURCES_REFRESH));
+}
+
+/// A CPU % takes two reads: nothing is said after one, and the second comes a second later.
+#[test]
+fn the_first_read_is_only_a_base() {
+    let t0 = Instant::now();
+    let mut r = Resources::default();
+    r.ask();
+    let (s, roots) = sample(100, 50, t0);
+    r.take(Some(s), &roots, t0);
+    assert!(r.shown().is_none() && r.sample().is_some());
+    let t1 = t0 + Duration::from_secs(1);
+    assert!(r.due(t1));
+    let (mut s, roots) = sample(100, 50, t1);
+    s.usage.get_mut(&10).unwrap().cpu_ns = 500_000_000;
+    r.take(Some(s), &roots, t1);
+    assert_eq!(r.shown().unwrap().total.cpu, 50.0);
 }
 
 #[test]
@@ -97,56 +124,6 @@ fn a_failed_read_waits_too() {
     assert!(r.shown().is_none());
     assert!(!r.due(t0 + Duration::from_secs(1)));
     assert!(r.due(t0 + RESOURCES_REFRESH));
-}
-
-#[test]
-fn energy_only_while_open() {
-    let t0 = Instant::now();
-    let mut r = Resources::default();
-    assert!(!r.energy_due(t0));
-    r.set_open(true);
-    assert!(r.energy_due(t0));
-    assert_eq!(*r.energy(), EnergyShown::Pending);
-}
-
-#[test]
-fn energy_failed_waits_thirty_seconds() {
-    let t0 = Instant::now();
-    let mut r = Resources::default();
-    r.set_open(true);
-    r.ask_energy();
-    assert!(!r.energy_due(t0), "one top at a time");
-    r.take_energy(None, t0);
-    assert_eq!(*r.energy(), EnergyShown::Failed);
-    assert!(!r.energy_due(t0 + Duration::from_secs(29)));
-    assert!(r.energy_due(t0 + ENERGY_RETRY));
-}
-
-#[test]
-fn energy_read_every_five_seconds() {
-    let t0 = Instant::now();
-    let mut r = Resources::default();
-    r.set_open(true);
-    r.ask_energy();
-    r.take_energy(Some(HashMap::from([(1, 2.5)])), t0);
-    assert_eq!(*r.energy(), EnergyShown::Ready(HashMap::from([(1, 2.5)])));
-    assert!(
-        !r.energy_due(t0 + Duration::from_secs(4)),
-        "not back to back"
-    );
-    assert!(r.energy_due(t0 + RESOURCES_REFRESH));
-}
-
-#[test]
-fn energy_answer_after_close_is_dropped() {
-    let t0 = Instant::now();
-    let mut r = Resources::default();
-    r.set_open(true);
-    r.ask_energy();
-    r.set_open(false);
-    r.take_energy(Some(HashMap::from([(1, 2.5)])), t0);
-    assert_eq!(*r.energy(), EnergyShown::Pending);
-    assert!(!r.energy_due(t0));
 }
 
 #[test]
@@ -170,7 +147,7 @@ fn relist_marks_what_it_asks() {
 #[test]
 fn order_holds_within_ten_percent() {
     let t0 = Instant::now();
-    let mut r = Resources::default();
+    let mut r = based(t0);
     let (s, roots) = sample(100, 95, t0);
     r.take(Some(s), &roots, t0);
     let (a, b) = (Owner::Tab(TabId(1)), Owner::Tab(TabId(2)));
@@ -203,7 +180,7 @@ fn bar_off_stops_reads_and_closes_popover() {
     assert!(!r.wanted(false, true), "the window hidden");
     assert!(r.open(), "hiding the window doesn't close it");
     assert!(!r.wanted(true, false), "the status bar off");
-    assert!(!r.open(), "no bar, no popover (and no top)");
+    assert!(!r.open(), "no bar, no popover");
     r.frozen = true;
     assert!(!r.wanted(true, true), "the screenshots read nothing");
 }
@@ -212,7 +189,7 @@ fn bar_off_stops_reads_and_closes_popover() {
 #[test]
 fn read_now_makes_a_read_due() {
     let t0 = Instant::now();
-    let mut r = Resources::default();
+    let mut r = based(t0);
     let (s, roots) = sample(100, 50, t0);
     r.ask();
     r.take(Some(s), &roots, t0);
@@ -240,8 +217,10 @@ fn a_read_after_a_long_gap_is_only_a_baseline() {
         s.usage.get_mut(&10).unwrap().cpu_ns = ns;
         (s, roots)
     };
-    let (s, roots) = with_cpu(t0, 0);
-    r.take(Some(s), &roots, t0);
+    for _ in 0..2 {
+        let (s, roots) = with_cpu(t0, 0);
+        r.take(Some(s), &roots, t0);
+    }
     // The window hidden a minute: tab 10 busy 30 s of it, then idle once shown again.
     let t1 = t0 + Duration::from_secs(60);
     let (s, roots) = with_cpu(t1, 30_000_000_000);

@@ -34,6 +34,7 @@ fn row(pid: u32, mb: u64) -> Row {
         name: format!("p{pid}"),
         footprint: mb * MB,
         cpu: 1.0,
+        ended: 0.0,
     }
 }
 
@@ -83,7 +84,11 @@ pub(in crate::status_bar) fn fixture() -> Fixture {
         model,
         ws: (one.workspace, two.workspace),
         tabs: (one.tab, b.tab, two.tab),
-        breakdown: Breakdown { total, owners },
+        breakdown: Breakdown {
+            total,
+            owners,
+            mac: None,
+        },
     }
 }
 
@@ -205,16 +210,6 @@ fn stale_tab_row_click_is_ignored() {
         !reachable(&f.model, TabId(9_999)),
         "a closed tab's row goes nowhere"
     );
-}
-
-#[test]
-fn energy_cell_reads_pending_failed_and_summed() {
-    use super::super::resources_state::EnergyShown;
-    use std::collections::HashMap;
-    assert_eq!(energy_text(&EnergyShown::Pending, &[1]), "\u{2026}");
-    assert_eq!(energy_text(&EnergyShown::Failed, &[1]), "\u{2014}");
-    let read = EnergyShown::Ready(HashMap::from([(1, 2.25), (2, 1.0)]));
-    assert_eq!(energy_text(&read, &[1, 2, 3]), "3.2");
 }
 
 #[test]

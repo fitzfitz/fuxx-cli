@@ -7,7 +7,7 @@ use super::update_item::{
 use super::usage_item::forms as usage;
 use super::*;
 use alacritty_terminal::vte::ansi::Rgb;
-use fuxx_term::resources::Cost;
+use fuxx_term::resources::{Breakdown, Cost, MacUse};
 use fuxx_workspace::status::Form;
 
 #[test]
@@ -120,42 +120,50 @@ fn ports_chip_stays_while_its_popover_is_open() {
     assert_eq!(fitted(false, true, 10.0)[2], 1, "its count");
 }
 
+/// 1.8 GB and 1.24 of 10 cores.
+fn read() -> Breakdown<u8> {
+    Breakdown {
+        total: Cost {
+            footprint: 1_932_735_283,
+            cpu: 124.0,
+        },
+        owners: Vec::new(),
+        mac: Some(MacUse {
+            cores: 10,
+            cpu: 300.0,
+            memory_used: 1 << 34,
+            memory_total: 24 << 30,
+        }),
+    }
+}
+
 #[test]
 fn bar_text_full() {
-    let total = Some(Cost {
-        footprint: 1_932_735_283,
-        cpu: 12.4,
-    });
+    let read = Some(&read());
     assert_eq!(
-        bar_text(total, ResourcesShown::Full).as_deref(),
+        bar_text(read, ResourcesShown::Full).as_deref(),
         Some("1.8 GB \u{b7} 12%")
     );
 }
 
 #[test]
 fn bar_text_memory_only() {
-    let total = Some(Cost {
-        footprint: 1_932_735_283,
-        cpu: 12.4,
-    });
+    let read = Some(&read());
     assert_eq!(
-        bar_text(total, ResourcesShown::MemoryOnly).as_deref(),
+        bar_text(read, ResourcesShown::MemoryOnly).as_deref(),
         Some("1.8 GB")
     );
 }
 
 #[test]
 fn bar_text_icon_only() {
-    let total = Some(Cost {
-        footprint: 1_932_735_283,
-        cpu: 12.4,
-    });
-    assert_eq!(bar_text(total, ResourcesShown::IconOnly), None);
+    let read = Some(&read());
+    assert_eq!(bar_text(read, ResourcesShown::IconOnly), None);
 }
 
 #[test]
 fn no_read_yet_icon_only() {
-    assert_eq!(bar_text(None, ResourcesShown::Full), None);
+    assert_eq!(bar_text(None::<&Breakdown<u8>>, ResourcesShown::Full), None);
     // Nothing measured: the icon's room alone on the left.
     for form in resources(0.0, 0.0) {
         assert_eq!(form.width, RESOURCE_ICON);

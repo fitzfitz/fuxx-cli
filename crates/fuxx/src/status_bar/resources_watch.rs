@@ -1,7 +1,6 @@
 //! The resources' reads (M11bb), run for the window: every `RESOURCES_REFRESH` while it can be
 //! seen, one `resources::sample` of the app, its background service and everything under them,
-//! grouped under the tabs' roots (`resource_roots`); while the popover is open, `top` for the
-//! Energy column. Both off the UI thread, one of each at a time. A service terminal whose shell
+//! grouped under the tabs' roots (`resource_roots`), off the UI thread, one at a time. A service terminal whose shell
 //! pid isn't known is asked about once, alongside a read. With each sample, one `lsof` over its
 //! processes: the ports chip's and popover's rows (M11bc, `ports_rows`); and one `nettop`: what each
 //! tab sent and received (M11bd, `network_watch`).
@@ -121,8 +120,7 @@ impl Workspace {
         }
     }
 
-    /// Start whichever read is due: the sample (with the service asked about new sessions), and
-    /// `top` while the popover is open. Each answer redraws.
+    /// Start the sample if it is due (with the service asked about new sessions). The answer redraws.
     pub(super) fn refresh_resources(&mut self, cx: &mut Context<Self>) {
         let now = Instant::now();
         if self.resources.due(now) {
@@ -141,12 +139,14 @@ impl Workspace {
             };
             let relist = client.filter(|_| !asked.is_empty());
             let (app, service) = (roots.app, roots.service);
+            let known = self.resources.sample().map(|s| s.known());
+            let known = known.unwrap_or_default();
             cx.spawn(async move |this, cx| {
                 let (sample, listed, found, flows) = cx
                     .background_executor()
                     .spawn(async move {
                         let listed = relist.and_then(|c| c.list().ok());
-                        let sample = resources::sample(app, service);
+                        let sample = resources::sample(app, service, &known);
                         let pids: Option<Vec<u32>> =
                             sample.as_ref().map(|s| s.usage.keys().copied().collect());
                         let found = pids.as_deref().and_then(procs::listeners);
@@ -166,7 +166,7 @@ impl Workspace {
                     let roots = this.resource_roots(cx);
                     let said = |r: &super::Resources| {
                         super::resources_item::bar_text(
-                            r.shown().map(|b| b.total),
+                            r.shown(),
                             super::resources_item::ResourcesShown::Full,
                         )
                     };
@@ -187,26 +187,6 @@ impl Workspace {
                     if this.resources.open() || this.ports.open() || words {
                         this.redraw_resources(cx);
                     }
-                })
-                .ok();
-            })
-            .detach();
-        }
-        if self.resources.energy_due(now) {
-            let pids: Vec<u32> = self
-                .resources
-                .sample()
-                .map(|s| s.procs.iter().map(|p| p.pid).collect())
-                .unwrap_or_default();
-            self.resources.ask_energy();
-            cx.spawn(async move |this, cx| {
-                let found = cx
-                    .background_executor()
-                    .spawn(async move { resources::energy(&pids) })
-                    .await;
-                this.update(cx, |this, cx| {
-                    this.resources.take_energy(found, Instant::now());
-                    this.redraw_resources(cx);
                 })
                 .ok();
             })
