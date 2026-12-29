@@ -107,6 +107,6 @@ fn failed_read_keeps_the_ledger() {
     assert_eq!(
         n.ledger.owner(&Owner::Tab(TAB)),
         Default::default(),
-        "a tab that's gone is dropped, even when the read failed"
+        "a tab that's gone is closed, even when the read failed"
     );
 }

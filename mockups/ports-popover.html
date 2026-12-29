@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en" data-theme="mocha">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fuxx: the ports popover (mockup)</title>
+<style>
+/* Colours, titles, rows and folding: as mockups/resources-popover.html. */
+[data-theme="mocha"] {
+  --canvas:#1e1e2e; --card:#171724; --border:#2d2d3a; --rule:#2f303f; --text:#dce2f7; --dim:#9ea2ae; --accent:#cba6f7; --danger:#f38ba8;
+  --tab-on:#343446; --panel:#222230; --panel-border:#3d3f4f; --shadow:rgba(0,0,0,.45);
+  --s0:#a371f7; --s1:#5b8def; --s2:#c9871f; --s3:#1fa08f;
+}
+[data-theme="latte"] {
+  --canvas:#eff1f5; --card:#e7e9ee; --border:#c5c6cd; --rule:#dfe0e5; --text:#35374a; --dim:#575761; --accent:#8839ef; --danger:#b00c30;
+  --tab-on:#dfe1e7; --panel:#f7f7f9; --panel-border:#c6c6cb; --shadow:rgba(38,40,53,.2);
+  --s0:#8839ef; --s1:#1a56c9; --s2:#b8720a; --s3:#008c78;
+}
+* { box-sizing:border-box; margin:0; }
+::selection { background:color-mix(in srgb, var(--accent) 35%, transparent); }
+body { background:var(--canvas); color:var(--text); font:13px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif; padding:32px; -webkit-font-smoothing:antialiased; }
+main { max-width:1260px; margin:0 auto; }
+h1 { font-size:22px; font-weight:650; letter-spacing:-.01em; }
+h2 { font-size:15px; font-weight:600; }
+.lead { color:var(--dim); max-width:72ch; margin-top:4px; }
+.top { display:flex; justify-content:space-between; align-items:flex-start; gap:24px; flex-wrap:wrap; margin-bottom:28px; }
+button { padding:0; font:inherit; color:inherit; background:none; border:0; cursor:pointer; text-align:left; }
+button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+svg { display:block; flex:none; }
+svg.i { fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
+.seg { display:flex; background:var(--card); border:1px solid var(--border); border-radius:9px; padding:2px; }
+.seg button { padding:4px 11px; border-radius:7px; color:var(--dim); font-size:12px; }
+.seg button.on { background:var(--tab-on); color:var(--text); }
+
+.shots { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(584px,100%), 1fr)); gap:44px 40px; }
+figure { max-width:600px; display:flex; flex-direction:column; }
+figcaption { margin-bottom:14px; } figcaption p { color:var(--dim); margin-top:2px; }
+/* The window's bottom left corner. */
+.stage { flex:1; background:var(--canvas); color:var(--text); border:1px solid var(--border); border-radius:12px; padding:22px 14px 0; display:flex; flex-direction:column; justify-content:flex-end; min-height:360px; }
+.bar { height:32px; margin:8px -14px 0; padding:0 10px; border-top:1px solid var(--border); display:flex; align-items:center; gap:4px; font-size:11.5px; color:var(--dim); font-variant-numeric:tabular-nums; }
+.item { display:flex; align-items:center; gap:6px; height:22px; padding:0 7px; border-radius:6px; }
+.item.on { background:color-mix(in srgb, var(--text) 9%, transparent); color:var(--text); }
+
+.pop { margin-left:113px; width:min(440px, 100%); background:var(--panel); border:1px solid var(--panel-border); border-radius:14px; box-shadow:0 14px 40px var(--shadow); font-size:12px; font-variant-numeric:tabular-nums; overflow:hidden; }
+.phead { height:40px; display:flex; align-items:center; justify-content:space-between; padding:0 16px; }
+.phead b { font-weight:600; } .phead span { color:var(--dim); font-size:11px; }
+.list { padding:0 6px 8px; border-top:1px solid var(--rule); }
+
+.ws { width:100%; height:32px; margin-top:6px; display:flex; align-items:center; gap:8px; padding:0 10px; border-radius:8px; }
+.ws:hover { background:color-mix(in srgb, var(--text) 4%, transparent); }
+.ws b { font-weight:600; } .dot { width:8px; height:8px; border-radius:3px; flex:none; background:var(--c); }
+.ws .chev { color:var(--dim); margin-left:-3px; transition:transform .2s cubic-bezier(.22,1,.36,1); } .open > .ws .chev { transform:rotate(90deg); }
+.ws .nos { margin-left:auto; color:var(--dim); transition:opacity .2s; } .open > .ws .nos { opacity:0; }
+.fold { display:grid; grid-template-rows:0fr; transition:grid-template-rows .22s cubic-bezier(.22,1,.36,1); } .fold > div { overflow:hidden; min-height:0; }
+.open > .fold { grid-template-rows:1fr; }
+
+.row { height:46px; display:flex; align-items:center; gap:12px; padding:0 8px; border-radius:10px; }
+.row:hover { background:color-mix(in srgb, var(--text) 4%, transparent); }
+/* The port as a socket: its number, its pins lit in the workspace's colour. */
+.port { width:56px; height:32px; flex:none; border-radius:8px; background:color-mix(in srgb, var(--text) 8%, transparent); display:grid; justify-items:center; align-content:start; gap:2px; font-weight:600; font-size:12.5px; line-height:1.4; }
+.pins { display:flex; gap:3px; } .pins i { width:3px; height:5px; border-radius:0 0 1.5px 1.5px; background:var(--c); }
+.busy .pins i { animation:blink 1s ease-in-out infinite alternate; } @keyframes blink { to { opacity:.25; } }
+.two { min-width:0; flex:1; display:grid; line-height:1.35; justify-items:start; } .two > * { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.two b { font-weight:550; }
+.from { font-size:11px; color:var(--dim); display:flex; align-items:center; gap:5px; } .from span { overflow:hidden; text-overflow:ellipsis; }
+button.from:hover { color:var(--text); text-decoration:underline; text-underline-offset:2px; text-decoration-color:var(--dim); }
+.logo { width:11px; height:11px; fill:#d97757; }
+.act { flex:none; height:24px; padding:0 9px; border-radius:7px; font-size:11.5px; color:var(--dim); }
+button.act:hover { background:var(--tab-on); color:var(--text); }
+.act.go { border:1px solid var(--panel-border); color:var(--text); background:var(--panel); }
+.act.force, button.act.force:hover { color:var(--danger); }
+.acts { display:flex; align-items:center; gap:2px; } .acts .last { min-width:98px; display:flex; align-items:center; justify-content:flex-end; white-space:nowrap; }
+
+.empty { border-top:1px solid var(--rule); padding:30px 32px 32px; display:grid; justify-items:center; text-align:center; }
+.empty svg { color:var(--dim); margin-bottom:16px; } .empty b { font-size:13px; font-weight:600; } .empty p { color:var(--dim); max-width:36ch; margin-top:3px; text-wrap:balance; }
+
+.notes { margin-top:44px; border-top:1px solid var(--border); padding-top:20px; display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:20px 36px; }
+.notes p { color:var(--dim); margin-top:2px; max-width:60ch; }
+@media (max-width:620px) { body { padding:16px; } .pop { margin-left:0; } }
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; animation:none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div><h1>The ports popover</h1>
+      <p class="lead">It now sits on the left of the status bar, beside the resources, and stays there at 0. Stop works here: stop them all in the first one to see it reach the empty state. Reload the page to start over. Everything shown is made up.</p></div>
+    <div class="seg" id="theme"><button class="on" data-v="mocha">Mocha</button><button data-v="latte">Latte</button></div>
+  </div>
+  <div class="shots" id="shots"></div>
+  <div class="notes">
+    <div><h2>Always there</h2><p>“0 ports”, “1 port”, “3 ports”. In a narrow window only the number stays, never nothing.</p></div>
+    <div><h2>Under the tab's name</h2><p>The small line says which tab started the server. Click it to go to that tab.</p></div>
+    <div><h2>What has no Stop</h2><p>An agent's own server says whose it is, since stopping it would break the agent.</p></div>
+  </div>
+</main>
+<script>
+const WS = [['app','my-app',1], ['cli','fuxx-cli',2]];
+const DATA = [
+  { port:3000, ws:'app', n:'next dev', tab:'Add the export screen', agent:1 },
+  { port:5173, ws:'app', n:'vite', tab:'zsh', stubborn:1 },
+  { port:8080, ws:'cli', n:'python http.server', tab:'New worktree from the tab', agent:1 },
+  { port:9222, ws:'cli', n:'chrome-devtools-mcp', tab:'New worktree from the tab', agent:1, helper:'Claude' },
+];
+const LOGO = 'm4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z';
+const D = {
+  chev:'<path d="m9 6 6 6-6 6"/>', term:'<path d="m4 17 6-6-6-6M12 19h8"/>', gauge:'<path d="m12 14 4-4M3.34 19a10 10 0 1 1 17.32 0"/>',
+  port:'<path d="m15 20 3-3h2a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2l3 3zM6 8v1M10 8v1M14 8v1M18 8v1"/>',
+};
+const ic = (n, s, c = '') => `<svg class="i ${c}" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${D[n]}</svg>`;
+const count = n => `${n} port${n === 1 ? '' : 's'}`;
+/* An unplugged cable in front of its socket. */
+const ART = `<svg class="i" width="176" height="60" viewBox="0 0 176 60" aria-hidden="true" style="stroke-width:1.5">
+  <path d="M2 46c22 0 20-16 42-16h12" opacity=".55"/><rect x="56" y="20" width="24" height="20" rx="4"/><path d="M80 25h8v10h-8M62 26v8M67 26v8"/><path d="M95 30h2M101 30h2" opacity=".5"/>
+  <rect x="112" y="8" width="44" height="44" rx="10"/><path d="M122 38v-14a3 3 0 0 1 3-3h18a3 3 0 0 1 3 3v14h-5v4h-14v-4z"/><path d="M129 21v4M134 21v4M139 21v4" opacity=".6"/></svg>`;
+
+function mount(root, start) {
+  const S = { rows:DATA.map(r => ({ ...r })), shut:[], ...start };
+  const last = r => r.helper ? `<span class="act last" title="Stopping it would break the agent">Part of ${r.helper}</span>`
+    : r.at === 'stopping' ? '<span class="act last">Stopping…</span>'
+    : r.at === 'force' ? `<button class="act last force" data-force="${r.port}">Force Stop</button>` : `<button class="act last" data-stop="${r.port}">Stop</button>`;
+  const row = r => `<div class="row ${r.at === 'stopping' ? 'busy' : ''}"><span class="port"><span class="pins"><i></i><i></i><i></i><i></i></span>${r.port}</span>
+    <span class="two"><b>${r.n}</b><button class="from" title="Go to this tab">${r.agent ? `<svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="${LOGO}"/></svg>` : ic('term', 11)}<span>${r.tab}</span></button></span>
+    <span class="acts"><button class="act go" title="http://localhost:${r.port}">Open</button>${last(r)}</span></div>`;
+  function draw() {
+    const n = S.rows.length;
+    const groups = WS.map(([id, name, c]) => {
+      const l = S.rows.filter(r => r.ws === id); if (!l.length) return '';
+      const o = !S.shut.includes(id);
+      return `<section class="${o ? 'open' : ''}" style="--c:var(--s${c})"><button class="ws" data-shut="${id}" aria-expanded="${o}"><span class="dot"></span><b>${name}</b>${ic('chev', 11, 'chev')}<span class="nos">${l.map(r => r.port).join(', ')}</span></button><div class="fold"><div ${o ? '' : 'inert'}>${l.map(row).join('')}</div></div></section>`;
+    }).join('');
+    root.innerHTML = `<div class="pop"><div class="phead"><b>Ports</b>${n ? `<span>${n} listening</span>` : ''}</div>${n ? `<div class="list">${groups}</div>` : `<div class="empty">${ART}<b>No ports are listening</b><p>Start a dev server in any tab and it shows up here, ready to open.</p></div>`}</div>
+      <div class="bar"><span class="item">${ic('gauge', 13)}12.1 GB · 72%</span><span class="item on">${ic('port', 13)}${count(n)}</span></div>`;
+  }
+  const at = p => S.rows.find(r => r.port === p), gone = p => { S.rows = S.rows.filter(r => r.port !== p); draw(); };
+  root.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const { shut, stop, force } = b.dataset;
+    if (shut) { const box = b.closest('section'), o = box.classList.toggle('open'); S.shut = o ? S.shut.filter(x => x !== shut) : [...S.shut, shut]; b.setAttribute('aria-expanded', o); box.querySelector('.fold > div').inert = !o; }
+    if (stop) { const r = at(+stop); r.at = 'stopping'; draw(); setTimeout(() => { if (r.stubborn) { r.at = 'force'; draw(); } else gone(r.port); }, r.stubborn ? 2500 : 1100); }
+    if (force) gone(+force);
+  });
+  draw();
+}
+
+const own = DATA.filter(r => !r.helper).map(r => ({ ...r }));
+const mid = DATA.map(r => ({ ...r, at:{ 3000:'stopping', 5173:'force' }[r.port] }));
+const SHOTS = [
+  ['Servers running', 'Grouped by workspace, with the same titles you can fold. Each port is a small socket, lit in its workspace\'s colour.', { rows:own }],
+  ['No ports', 'The number stays at 0, and a click still opens it.', { rows:[] }],
+  ['Stopping one', 'The socket blinks while it stops. Still there 5 seconds later, and it offers Force Stop. The last one belongs to an agent.', { rows:mid }],
+  ['In the other theme', 'With fuxx-cli folded: its title shows the port numbers.', { shut:['cli'] }, 1],
+];
+document.getElementById('shots').innerHTML = SHOTS.map(([t, c, , other]) => `<figure><figcaption><h2>${t}</h2><p>${c}</p></figcaption><div class="stage" ${other ? 'data-theme="latte"' : ''}></div></figure>`).join('');
+const stages = [...document.querySelectorAll('.stage')];
+stages.forEach((el, i) => mount(el, SHOTS[i][2]));
+const theme = v => {
+  document.documentElement.dataset.theme = v; stages.at(-1).dataset.theme = v === 'latte' ? 'mocha' : 'latte';
+  document.querySelectorAll('#theme button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+};
+document.getElementById('theme').addEventListener('click', e => { if (e.target.dataset.v) theme(e.target.dataset.v); });
+</script>
+</body>
+</html>

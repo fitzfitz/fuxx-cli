@@ -1,7 +1,6 @@
 //! The resources' reads (M11bb), run for the window: every `RESOURCES_REFRESH` while it can be
 //! seen, one `resources::sample` of the app, its background service and everything under them,
-//! grouped under the tabs' roots (`resource_roots`); while the popover is open, `top` for the
-//! Energy column. Both off the UI thread, one of each at a time. A service terminal whose shell
+//! grouped under the tabs' roots (`resource_roots`), off the UI thread, one at a time. A service terminal whose shell
 //! pid isn't known is asked about once, alongside a read. With each sample, one `lsof` over its
 //! processes: the ports chip's and popover's rows (M11bc, `ports_rows`); and one `nettop`: what each
 //! tab sent and received (M11bd, `network_watch`).
@@ -10,9 +9,10 @@ use crate::window_settings::WindowSettings;
 use fuxx_terminal_ui::layout::TerminalLayout;
 use std::time::Instant;
 
-use gpui::{App, Context};
+use gpui::{App, Context, Window};
 
-use super::ports_rows::chip_text;
+use super::network_rows::net_tree;
+use super::resources_rows::busiest;
 use super::resources_state::TabKey;
 use crate::workspace::Workspace;
 use fuxx_term::resources::{self, Roots};
@@ -47,13 +47,39 @@ impl Workspace {
 
     /// The status bar's gauge was clicked: the resources popover opens or closes (the ports one
     /// closes: one at a time).
-    pub(crate) fn toggle_resources(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn toggle_resources(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let open = !self.resources.open();
-        self.resources.set_open(open);
+        self.close_popovers(window, cx);
         if open {
-            self.ports.set_open(false);
+            self.close_overlay();
+            self.resources.set_open(true);
+            self.popover_opens(window, cx);
         }
-        cx.notify();
+    }
+
+    /// A popover opens: the three busiest workspaces get a colour, or do at the first read.
+    pub(crate) fn colour_spaces(&mut self) {
+        let ranked = (self.resources.shown()).map(|b| busiest(b, &self.model));
+        self.resources.shades.open(ranked.as_deref());
+    }
+
+    /// A read with a popover open: the rows stay where they stood (`Ranks`), the colours as they were given.
+    fn note_rows(&mut self) {
+        if !self.resources.open() && !self.ports.open() {
+            return;
+        }
+        if let Some(b) = self.resources.shown() {
+            let ranked = busiest(b, &self.model);
+            self.resources.shades.read(&ranked);
+        }
+        if self.resources.open() {
+            if let Some(tree) = self.resources_tree() {
+                self.resources.ranks = tree.ranks();
+            }
+            let net = net_tree(&self.resources.network, &self.model);
+            self.resources.network.places = net.groups.places();
+        }
+        self.settle_cursor();
     }
 
     /// The agent tabs Sleep is offered for, on the last read's processes (M11ba's own rule).
@@ -121,8 +147,7 @@ impl Workspace {
         }
     }
 
-    /// Start whichever read is due: the sample (with the service asked about new sessions), and
-    /// `top` while the popover is open. Each answer redraws.
+    /// Start the sample if it is due (with the service asked about new sessions). The answer redraws.
     pub(super) fn refresh_resources(&mut self, cx: &mut Context<Self>) {
         let now = Instant::now();
         if self.resources.due(now) {
@@ -141,12 +166,14 @@ impl Workspace {
             };
             let relist = client.filter(|_| !asked.is_empty());
             let (app, service) = (roots.app, roots.service);
+            let known = self.resources.sample().map(|s| s.known());
+            let known = known.unwrap_or_default();
             cx.spawn(async move |this, cx| {
                 let (sample, listed, found, flows) = cx
                     .background_executor()
                     .spawn(async move {
                         let listed = relist.and_then(|c| c.list().ok());
-                        let sample = resources::sample(app, service);
+                        let sample = resources::sample(app, service, &known);
                         let pids: Option<Vec<u32>> =
                             sample.as_ref().map(|s| s.usage.keys().copied().collect());
                         let found = pids.as_deref().and_then(procs::listeners);
@@ -166,47 +193,23 @@ impl Workspace {
                     let roots = this.resource_roots(cx);
                     let said = |r: &super::Resources| {
                         super::resources_item::bar_text(
-                            r.shown().map(|b| b.total),
+                            r.shown(),
                             super::resources_item::ResourcesShown::Full,
                         )
                     };
                     let before = said(&this.resources);
-                    let chip_before = chip_text(this.ports.rows(), this.ports.open());
+                    let ports_before = this.ports.count();
                     this.resources.take(sample, &roots, Instant::now());
-                    if let Some(b) = this.resources.shown() {
-                        let prev = &this.resources.ws_order;
-                        let order = super::resources_rows::workspace_order(b, &this.model, prev);
-                        this.resources.ws_order = order;
-                    }
                     this.note_sleepy(cx);
                     this.note_ports(found, cx);
                     this.note_network(flows, cx);
+                    this.note_rows();
                     // Drawn again only when the bar's words change or a popover shows the rows.
-                    let words = said(&this.resources) != before
-                        || chip_text(this.ports.rows(), this.ports.open()) != chip_before;
+                    let words =
+                        said(&this.resources) != before || this.ports.count() != ports_before;
                     if this.resources.open() || this.ports.open() || words {
                         this.redraw_resources(cx);
                     }
-                })
-                .ok();
-            })
-            .detach();
-        }
-        if self.resources.energy_due(now) {
-            let pids: Vec<u32> = self
-                .resources
-                .sample()
-                .map(|s| s.procs.iter().map(|p| p.pid).collect())
-                .unwrap_or_default();
-            self.resources.ask_energy();
-            cx.spawn(async move |this, cx| {
-                let found = cx
-                    .background_executor()
-                    .spawn(async move { resources::energy(&pids) })
-                    .await;
-                this.update(cx, |this, cx| {
-                    this.resources.take_energy(found, Instant::now());
-                    this.redraw_resources(cx);
                 })
                 .ok();
             })

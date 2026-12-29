@@ -5,8 +5,8 @@ use super::*;
 fn usage(started: u64) -> Option<Usage> {
     Some(Usage {
         footprint: 1,
-        cpu_ns: 0,
         started,
+        ..Usage::default()
     })
 }
 

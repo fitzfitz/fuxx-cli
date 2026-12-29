@@ -3,6 +3,7 @@ use std::time::{Duration, Instant};
 use fuxx_term::resources::Owner;
 
 use super::*;
+use crate::status_bar::popover::Fold;
 use crate::status_bar::ports_rows::{PortRow, StopOffer};
 
 fn row(port: u16, pid: u32, stop: StopOffer) -> PortRow {
@@ -85,7 +86,7 @@ fn take_while_closed_keeps_rows() {
     let mut p = Ports::default();
     p.take(vec![row(3000, 12, StopOffer::Yes)]);
     assert!(!p.open());
-    assert_eq!(p.rows().len(), 1, "the chip counts them while closed");
+    assert_eq!(p.count(), Some(1), "the chip counts them while closed");
 }
 
 #[test]
@@ -149,4 +150,31 @@ fn not_sent_shows_the_button_again() {
     assert!(p.press(3000, 12, 84, true, later));
     p.not_sent(3000, true);
     assert_eq!(p.action(&r, later), RowAction::ForceStop);
+}
+
+/// 0 is said only once it is known, and a read that failed later changes nothing.
+#[test]
+fn nothing_is_known_until_the_first_read() {
+    let mut p = Ports::default();
+    assert_eq!((p.rows(), p.count()), (None, None));
+    p.read(None);
+    assert_eq!(p.count(), None, "the first read failed");
+    p.read(Some(vec![]));
+    assert_eq!(p.count(), Some(0));
+    p.read(Some(vec![row(3000, 12, StopOffer::Yes)]));
+    p.read(None);
+    assert_eq!(p.count(), Some(1), "a later one failed: the last rows stay");
+}
+
+/// Every title of the ports starts open, fuxx's too, and stays as it was left when the popover opens again.
+#[test]
+fn the_titles_start_open_and_stay_folded() {
+    let mut p = Ports::default();
+    let own = Fold::OwnPorts;
+    assert!(p.folds.is_open(own));
+    p.folds.toggle(own);
+    assert!(p.folds.turned(own).is_some());
+    p.set_open(true);
+    assert!(!p.folds.is_open(own));
+    assert_eq!(p.folds.turned(own), None, "nothing slides as it opens");
 }

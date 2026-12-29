@@ -872,7 +872,7 @@ pub(super) fn chrome_places_programs_ports() {
         .read(|cx| ws.read(cx).model.terminal_tab(id))
         .expect("its tab");
     let ports_of = move |ws: &Workspace| -> Vec<u16> {
-        (ws.ports.rows().iter())
+        (ws.ports.rows().unwrap_or_default().iter())
             .filter(|r| r.owner == fuxx_term::resources::Owner::Tab(tab))
             .map(|r| r.port)
             .collect()

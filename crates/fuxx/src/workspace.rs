@@ -575,7 +575,7 @@ impl Workspace {
         });
         // An overlay that fell with the keyboard (`sync`): the focused tab has it, not nobody.
         let focus_lost = cx.on_focus_lost(window, |this, window, cx| {
-            if this.overlay.take_fallen() {
+            if this.overlay.take_fallen() | this.popover_lost_keys() {
                 this.focus_active(window, cx);
             }
         });
@@ -2191,7 +2191,7 @@ impl Workspace {
         // An open box may keep the keyboard (a script closed this terminal under it): focused
         // again before the frame, it never sees itself lose the focus.
         let keeps = self.overlay.keeps_keyboard(Refocus::TabClosed, window, cx);
-        self.activate(window, cx);
+        self.activate_after_close(window, cx);
         if let Some(keeps) = keeps {
             keeps.focus(window, cx);
         }
@@ -2424,6 +2424,7 @@ impl Workspace {
     /// picker, palette) end on losing the keyboard themselves.
     pub(crate) fn close_menus(&mut self) {
         self.overlay.close_with_focus();
+        self.drop_popovers();
         self.sidebar.new_menu = false;
     }
 
@@ -2434,6 +2435,7 @@ impl Workspace {
     pub(crate) fn close_overlay(&mut self) {
         self.sidebar.new_menu = false;
         self.overlay.close();
+        self.drop_popovers();
     }
 
     /// `activate` without moving the focus (an SSH session reconnected by its timer, M10b).
@@ -3189,8 +3191,8 @@ impl Render for Workspace {
             .key_context("Workspace")
             // Esc closes a status item's popover (M11ap, the review's finding 3), caught before the
             // terminal (which keeps the keyboard) gets it — only while one is open.
-            .capture_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
-                if event.keystroke.key == "escape" && this.close_status_popovers() {
+            .capture_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
+                if event.keystroke.key == "escape" && this.close_status_popovers(window, cx) {
                     cx.stop_propagation();
                     cx.notify();
                 }

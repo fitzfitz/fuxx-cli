@@ -1,7 +1,7 @@
 //! The ports' part of the window (M11bc): the chip's click, and the rows made from each read's
 //! listeners (`resources_watch` runs the `lsof` with the sample).
 
-use gpui::{App, Context};
+use gpui::{App, Context, Window};
 
 use super::ports_rows::port_rows;
 use crate::workspace::Workspace;
@@ -24,23 +24,25 @@ impl Workspace {
 
     /// The status bar's ports chip was clicked: the ports popover opens or closes (the resources
     /// one closes).
-    pub(crate) fn toggle_ports(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn toggle_ports(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let open = !self.ports.open();
-        self.ports.set_open(open);
+        self.close_popovers(window, cx);
         if open {
-            self.resources.set_open(false);
+            self.close_overlay();
+            self.ports.set_open(true);
+            self.popover_opens(window, cx);
         }
-        cx.notify();
     }
 
-    /// The ports' rows from `found` (one `lsof` with the sample just taken; none: it failed and
-    /// the last rows stay) over that sample.
+    /// The ports' rows from `found` (one `lsof` with the sample just taken; none: it failed) over that sample.
     pub(super) fn note_ports(&mut self, found: Option<Vec<Listener>>, cx: &App) {
-        let (Some(found), Some(sample)) = (found, self.resources.sample()) else {
+        let Some(sample) = self.resources.sample() else {
             return;
         };
-        let roots = self.resource_roots(cx);
-        let rows = port_rows(&found, sample, &roots, &self.agent_roots(cx));
-        self.ports.take(rows);
+        let rows = found.map(|found| {
+            let roots = self.resource_roots(cx);
+            port_rows(&found, sample, &roots, &self.agent_roots(cx))
+        });
+        self.ports.read(rows);
     }
 }

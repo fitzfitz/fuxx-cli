@@ -10,6 +10,8 @@ waiting for your check on the Mac (below). Built with executing-plans, the gate 
 pilih best recommendations" (its own popover from the status bar's right side) → "oke gas, lanjut plan dan
 inplementasi saja, lu yang ambil keputusan… fix jika ada leftover small sampai big, kelarin semua".
 
+> **Redrawn in M11bo (2026-12-29):** the item's place and its popover are as [[125 - Milestone 11bo - Status Popovers]] says now.
+
 - Design: `docs/superpowers/specs/2026-12-24-port-manager-design.md` (builder-checked)
 - Plan: [[M11bc Plan - Port Manager]] (5 tasks)
 - Before it: [[109 - Milestone 11bb - Resource Manager]]. Scope: [[12 - Scope]] "Port manager".

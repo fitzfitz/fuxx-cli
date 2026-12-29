@@ -5,8 +5,8 @@
 //! Must not: keep whether it is folded, or know what its rows are.
 
 use gpui::{
-    Animation, AnimationExt, AnyElement, App, ClickEvent, Div, FontWeight, Stateful, Window, div,
-    prelude::*, px,
+    Animation, AnimationExt, AnyElement, App, ClickEvent, Div, ElementId, FontWeight, SharedString,
+    Stateful, Window, div, prelude::*, px,
 };
 
 use crate::components::panel_kit::{CHEVRON_TURN, TEXT, count_pill, turning_chevron};
@@ -82,30 +82,38 @@ pub fn fold_group(
     rows: Vec<AnyElement>,
     toggle: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> Div {
+    // The group's own height, room under its last row included.
     let inside = div().flex().flex_col().w_full().h(px(g.height));
+    let rows = vec![inside.children(rows).into_any_element()];
+    let room = fold_room(g.id, g.open, g.turned, g.height, rows);
+    group_box(&ui)
+        .child(fold_header(&g, &ui, end, toggle))
+        .children(room)
+}
+
+/// The room of what folds: `rows` (`height` tall together) while `open`, sliding there once for each `turned` (`FoldGroup`'s).
+/// Standing still it is as tall as its rows, so a fold inside it moves what is round it along.
+pub fn fold_room(
+    id: impl Into<SharedString>,
+    open: bool,
+    turned: Option<u64>,
+    height: f32,
+    rows: Vec<AnyElement>,
+) -> Option<AnyElement> {
+    let inside = div().flex().flex_col().w_full();
     let room = div()
         .flex_none()
         .w_full()
         .overflow_hidden()
         .child(inside.children(rows));
-    let room = match g.turned {
-        Some(n) => {
-            let (from, to) = if g.open {
-                (0.0, g.height)
-            } else {
-                (g.height, 0.0)
-            };
-            let fold = Animation::new(CHEVRON_TURN).with_easing(gpui::ease_out_quint());
-            let moving = room.with_animation((g.id, n), fold, move |room, t| {
-                room.h(px(from + (to - from) * t))
-            });
-            Some(moving.into_any_element())
-        }
-        None => g.open.then(|| room.h(px(g.height)).into_any_element()),
+    let Some(n) = turned else {
+        return open.then(|| room.into_any_element());
     };
-    group_box(&ui)
-        .child(fold_header(&g, &ui, end, toggle))
-        .children(room)
+    let (from, to) = if open { (0.0, height) } else { (height, 0.0) };
+    let fold = Animation::new(CHEVRON_TURN).with_easing(gpui::ease_out_quint());
+    let id = ElementId::NamedInteger(id.into(), n);
+    let moving = room.with_animation(id, fold, move |room, t| room.h(px(from + (to - from) * t)));
+    Some(moving.into_any_element())
 }
 
 /// The group's surface.

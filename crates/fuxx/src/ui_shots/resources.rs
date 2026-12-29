@@ -1,27 +1,42 @@
-//! The resources popover (M11bb), over `bar_workspace`.
+//! The resources popover (M11bb, redrawn in M11bo), over `status_spaces`' made-up Mac.
 
-use super::status_bar::{FUXX, bar_workspace};
+use super::status_spaces::{Shown, popover_scene};
 use super::*;
-use fuxx_terminal_ui::layout::TerminalLayout;
+use crate::status_bar::PAD;
+use crate::status_bar::popover::{Fold, Sort};
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
 /// `SCENES`, so `--changed` runs these scenes when this file changes.
 pub(super) const FILE: &str = file!();
 
-/// This area's scenes (`registry.rs` runs them in its `ORDER`).
-pub(super) const SCENES: &[Scene] = &[
+const SOURCES: &[&str] = &[
+    "crates/fuxx/src/ui_shots/status_spaces.rs",
+    "crates/fuxx/src/status_bar/",
+    "crates/fuxx-ui/src/components/overlay_panel.rs",
+    "crates/fuxx-ui/src/components/fold_group.rs",
+    "crates/fuxx-term/src/resources/tree.rs",
+    "crates/fuxx-workspace/src/status/",
+];
+
+const fn visual(name: &'static str, run: fn()) -> Scene {
     Scene {
-        name: "resources",
-        run: resources_scenes,
+        name,
+        run,
         themes: Themes::Both,
         serial: false,
         kind: Kind::Visual,
-        sources: &[
-            "crates/fuxx/src/status_bar/",
-            "crates/fuxx-ui/src/components/overlay_panel.rs",
-            "crates/fuxx-term/src/resources/tree.rs",
-        ],
-    },
+        sources: SOURCES,
+    }
+}
+
+/// This area's scenes (`registry.rs` runs them in its `ORDER`).
+pub(super) const SCENES: &[Scene] = &[
+    visual("resources", as_it_opens),
+    visual("resources-tab", a_tab_opened),
+    visual("resources-folded", titles_folded),
+    visual("resources-memory", by_memory),
+    visual("resources-still", nothing_busy),
+    visual("resources-pointed", pointed_at),
     Scene {
         name: "resources-redraw",
         run: resources_redraw,
@@ -54,162 +69,185 @@ fn resources_redraw() {
     assert_eq!(others, [0, 0, 0], "{n}: the rest of the chrome drawn again");
 }
 
-const MB: u64 = 1024 * 1024;
-
-/// The popover's breakdown: fuxx itself (the app and its service), claude's terminal (claude, a
-/// `cargo test` and its MCP server) and agent's (a shell). Shared with the Network view's scenes.
-pub(super) fn shot_breakdown(
-    claude: fuxx_workspace::model::TabId,
-    agent: fuxx_workspace::model::TabId,
-) -> fuxx_term::resources::Breakdown<fuxx_workspace::model::TabId> {
-    use fuxx_term::resources::{Breakdown, Cost, Owner, OwnerCost, Row};
-    let row = |pid: u32, name: &str, mb: u64, cpu: f32| Row {
-        pid,
-        name: name.into(),
-        footprint: mb * MB,
-        cpu,
-    };
-    let owner = |owner, rows: Vec<Row>| OwnerCost {
-        owner,
-        cost: Cost {
-            footprint: rows.iter().map(|r| r.footprint).sum(),
-            cpu: rows.iter().map(|r| r.cpu).sum(),
+/// Panics unless the gauge closes and opens it, Esc closes it, and a click on a gauge sorts by it.
+fn as_it_opens() {
+    popover_scene(
+        "resources",
+        1.0,
+        Workspace::toggle_resources,
+        |_, _| (),
+        |cx, window, ws| {
+            let n = "resources";
+            let open = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).resources.open());
+            let click = |cx: &mut VisualTestAppContext, at| {
+                cx.simulate_click(window, at, gpui::Modifiers::none());
+                cx.run_until_parked();
+            };
+            let gauge = cx.read(|cx| ws.read(cx).resources.gauge_at.get());
+            let gauge = gauge.expect("the gauge was drawn").center();
+            assert!(open(cx), "{n}: open");
+            click(cx, gauge);
+            assert!(!open(cx), "{n}: a click on the gauge closes it");
+            click(cx, gauge);
+            assert!(open(cx), "{n}: a second click opens it");
+            cx.simulate_keystrokes(window, "escape");
+            cx.run_until_parked();
+            assert!(!open(cx), "{n}: Esc closes it");
+            click(cx, gauge);
+            let sort = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).resources.sort);
+            let top = popover_top(cx, window, ws);
+            click(cx, point(px(PAD + 330.0), px(top + 80.0)));
+            assert_eq!(sort(cx), Sort::Second, "{n}: the Memory gauge");
+            click(cx, point(px(PAD + 110.0), px(top + 80.0)));
+            assert_eq!(sort(cx), Sort::First, "{n}: the CPU gauge");
+            cx.simulate_mouse_move(
+                window,
+                point(px(700.0), px(200.0)),
+                None,
+                gpui::Modifiers::none(),
+            );
+            cx.run_until_parked();
         },
-        rows,
-    };
-    let owners = vec![
-        owner(
-            Owner::Tab(claude),
-            vec![
-                row(20, "claude", 612, 6.2),
-                row(22, "cargo test", 301, 1.7),
-                row(21, "node context7-mcp", 118, 0.3),
-            ],
-        ),
-        owner(
-            Owner::Fuxx,
-            vec![row(1, "fuxx", 412, 3.1), row(2, "fuxx daemon", 38, 0.1)],
-        ),
-        owner(Owner::Tab(agent), vec![row(30, "zsh", 6, 0.0)]),
-    ];
-    let total = Cost {
-        footprint: owners.iter().map(|o| o.cost.footprint).sum(),
-        cpu: owners.iter().map(|o| o.cost.cpu).sum(),
-    };
-    Breakdown { total, owners }
+    );
 }
 
-/// The popover open over a breakdown: fuxx itself (the app and its service), claude's terminal
-/// (claude, its MCP server and a `cargo test`, opened to its processes) and agent's (a shell),
-/// in both themes:
-/// - `resources`: Energy not read yet (`…`);
-/// - `resources-energy`: Energy read.
-///
-/// Panics unless the gauge opens and closes it (a click, a second click), Esc closes it, and
-/// the panel is drawn above the bar from the gauge's left edge.
-fn resources_scenes() {
-    use crate::status_bar::resources_state::EnergyShown;
-    use crate::status_bar::{PAD, ResourcesShown, bar_text};
-    use fuxx_ui::theme::tokens::size::{SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
-    use std::cell::RefCell;
-    use std::collections::HashMap;
-    use std::rc::Rc;
+/// Where the popover's panel starts, from its header's words.
+pub(super) fn popover_top(
+    cx: &mut VisualTestAppContext,
+    window: AnyWindowHandle,
+    ws: &gpui::Entity<Workspace>,
+) -> f32 {
+    let _ = frame_fresh(cx, window);
+    let words = cx.read(|cx| ws.read(cx).resources.network.switch_at.get());
+    let words = words[0].expect("the header was drawn");
+    f32::from(words.center().y) - crate::status_bar::POPOVER_HEADER / 2.0
+}
 
-    let dims = size(px(1000.0), px(640.0));
-    let h = f32::from(dims.height);
-    for &(slug, name) in shot_themes() {
-        let theme = shot_theme(name);
-        let ui = theme.ui();
-        for read in [false, true] {
-            let scene = if read {
-                "resources-energy"
-            } else {
-                "resources"
-            };
-            let n = format!("{scene}-{slug}");
-            let slot: Slot = Rc::new(RefCell::new(None));
-            let keep = slot.clone();
-            let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-                install_sidebar_shot(theme, cx);
-                let ws = cx.new(|cx| {
-                    let mut ws =
-                        bar_workspace(0, SIDEBAR_DEFAULT_WIDTH, (FUXX, "main"), &[], window, cx);
-                    let tab_of = |i: usize| {
-                        let id = ws.sessions.items()[i].id;
-                        ws.model.terminal_tab(id).expect("a terminal's tab")
-                    };
-                    let (claude, agent) = (tab_of(0), tab_of(1));
-                    let b = shot_breakdown(claude, agent);
-                    ws.resources.set_for_shots(b, EnergyShown::Pending);
-                    ws.resources
-                        .toggled
-                        .insert(crate::status_bar::resources_rows::OpenKey::Tab(claude));
-                    ws.resources.set_open(true);
-                    ws
-                });
-                *keep.borrow_mut() = Some(ws.clone());
-                ws.into()
-            };
-            let act = {
-                let n = n.clone();
-                move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
-                    let ws = slotted(&slot);
-                    let open =
-                        |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).resources.open());
-                    let total = cx.read(|cx| ws.read(cx).resources.shown().map(|b| b.total));
-                    assert_eq!(
-                        bar_text(total, ResourcesShown::Full).as_deref(),
-                        Some("1.5 GB \u{b7} 11%"),
-                        "{n}: the bar's total"
-                    );
-                    let _ = frame_fresh(cx, window);
-                    assert!(open(cx), "{n}: open");
-                    let gauge = cx
-                        .read(|cx| ws.read(cx).resources.gauge_at.get())
-                        .expect("the gauge was drawn");
-                    cx.simulate_click(window, gauge.center(), gpui::Modifiers::none());
-                    cx.run_until_parked();
-                    assert!(!open(cx), "{n}: a click on the gauge closes it");
-                    cx.simulate_click(window, gauge.center(), gpui::Modifiers::none());
-                    cx.run_until_parked();
-                    assert!(open(cx), "{n}: a second click opens it");
-                    cx.simulate_keystrokes(window, "escape");
-                    cx.run_until_parked();
-                    assert!(!open(cx), "{n}: Esc closes it");
-                    cx.simulate_click(window, gauge.center(), gpui::Modifiers::none());
-                    cx.run_until_parked();
-                    assert!(open(cx), "{n}: open again for the shot");
-                    // Closing forgot the Energy read: `top`'s answer, as it would come.
-                    if read {
-                        let energy = HashMap::from([
-                            (1, 2.4),
-                            (2, 0.1),
-                            (20, 7.0),
-                            (21, 0.4),
-                            (22, 1.6),
-                            (30, 0.0),
-                        ]);
-                        cx.update(|cx| {
-                            ws.update(cx, |ws, cx| {
-                                let now = std::time::Instant::now();
-                                ws.resources.take_energy(Some(energy), now);
-                                cx.notify();
-                            })
-                        });
-                        cx.run_until_parked();
-                    }
-                    slot.borrow_mut().take();
-                }
-            };
-            let shot = render_with(&theme, dims, build, act);
-            save_shot(scene, slug, &shot);
-            // The panel above the bar, from the gauge's left edge: its fill down a strip just
-            // inside its right end (past the Energy column), above the bar.
-            let x = PAD + 434.0;
-            let top = h - STATUS_BAR;
-            let panel =
-                (40..200).any(|dy| near_by(pixel_at(&shot, dims, x, top - dy as f32), ui.panel, 4));
-            assert!(panel, "{n}: the popover's panel above the bar");
+/// The popover opened again, as its gauge does.
+pub(super) fn reopen(
+    cx: &mut VisualTestAppContext,
+    window: AnyWindowHandle,
+    ws: &gpui::Entity<Workspace>,
+) {
+    cx.update_window(window, |_, window, cx| {
+        ws.update(cx, |ws, cx| ws.toggle_resources(window, cx));
+    })
+    .expect("the window");
+}
+
+fn a_tab_opened() {
+    popover_scene(
+        "resources-tab",
+        1.0,
+        Workspace::toggle_resources,
+        |ws, shown| ws.resources.folds.toggle(Fold::Tab(shown.tabs[1][1])),
+        |_, _, _| (),
+    );
+}
+
+/// Two titles folded, a workspace's quiet tabs and the quiet workspaces opened.
+fn titles_folded() {
+    popover_scene(
+        "resources-folded",
+        1.0,
+        Workspace::toggle_resources,
+        |ws, shown| {
+            for key in [
+                Fold::Workspace(shown.spaces[0]),
+                Fold::Workspace(shown.spaces[2]),
+                Fold::QuietTabs(shown.spaces[1]),
+                Fold::QuietWorkspaces,
+            ] {
+                ws.resources.folds.toggle(key);
+            }
+        },
+        |_, _, _| (),
+    );
+}
+
+fn by_memory() {
+    popover_scene(
+        "resources-memory",
+        1.0,
+        Workspace::toggle_resources,
+        |ws, _| ws.resources.sort_by(Sort::Second),
+        |_, _, _| (),
+    );
+}
+
+/// Nothing busy, and three titles folded, so the list's end shows: the quiet workspaces' line and fuxx itself.
+fn nothing_busy() {
+    let folded = |ws: &mut Workspace, shown: &Shown| {
+        for space in &shown.spaces[..3] {
+            ws.resources.folds.toggle(Fold::Workspace(*space));
         }
-    }
+    };
+    popover_scene(
+        "resources-still",
+        0.045,
+        Workspace::toggle_resources,
+        folded,
+        |_, _, _| (),
+    );
+}
+
+/// The pointer on the first tab's row: Go to tab in its cells' place, the other workspaces dim in the gauges. Panics unless a
+/// click on the row opens it, and one on the button goes to the tab.
+fn pointed_at() {
+    popover_scene(
+        "resources-pointed",
+        1.0,
+        Workspace::toggle_resources,
+        |_, _| (),
+        |cx, window, ws| {
+            let n = "resources-pointed";
+            let none = gpui::Modifiers::none();
+            // Under the header, the gauges, the list's edge and the first title.
+            let row = |cx: &mut VisualTestAppContext| {
+                popover_top(cx, window, ws) + 38.0 + 106.0 + 3.0 + 38.0 + 22.0
+            };
+            let (first, tab) = cx.read(|cx| {
+                let ws = ws.read(cx);
+                let tree = ws.resources_tree().expect("the rows");
+                (tree.groups.spaces[0].id, tree.groups.spaces[0].tabs[0].id)
+            });
+            let at = point(px(PAD + 150.0), px(row(cx)));
+            cx.simulate_mouse_move(window, at, None, none);
+            cx.run_until_parked();
+            let pointed = cx.read(|cx| ws.read(cx).resources.shades.pointed());
+            let want = crate::status_bar::popover::Whose::Space(first);
+            assert_eq!(pointed, Some(want), "{n}");
+            let is_open = |cx: &mut VisualTestAppContext| {
+                cx.read(|cx| ws.read(cx).resources.folds.is_open(Fold::Tab(tab)))
+            };
+            cx.simulate_click(window, at, none);
+            cx.run_until_parked();
+            assert!(is_open(cx), "{n}: a click on the row opens it");
+            let y = row(cx);
+            cx.simulate_click(window, point(px(PAD + 150.0), px(y)), none);
+            cx.run_until_parked();
+            assert!(!is_open(cx), "{n}: and folds it");
+            // The button stands left of the figures (40 and 62 wide, 10 from the row's end).
+            let go = point(
+                px(PAD + 440.0 - 7.0 - 10.0 - 102.0 - 10.0 - 12.0),
+                px(row(cx)),
+            );
+            cx.simulate_mouse_move(window, go, None, none);
+            cx.simulate_click(window, go, none);
+            cx.run_until_parked();
+            let (focused, open) = cx.read(|cx| {
+                let ws = ws.read(cx);
+                (ws.model.focused_tab(), ws.resources.open())
+            });
+            assert_eq!(
+                (focused, open),
+                (Some(tab), false),
+                "{n}: it went to the tab"
+            );
+            reopen(cx, window, ws);
+            let y = row(cx);
+            cx.simulate_mouse_move(window, point(px(PAD + 150.0), px(y)), None, none);
+            cx.run_until_parked();
+        },
+    );
 }

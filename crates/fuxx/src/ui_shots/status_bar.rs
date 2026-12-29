@@ -156,30 +156,29 @@ pub(super) fn shot_port_rows(
 }
 
 /// `bar_workspace` short of room (Review Focus 4): claude in a deep folder on a 40-character
-/// branch, listening on 6 ports, beside the narrowest sidebar.
+/// branch, listening on 3 ports, beside the narrowest sidebar.
 pub(super) fn narrow_bar_workspace(window: &mut Window, cx: &mut Context<Workspace>) -> Workspace {
-    use crate::status_bar::resources_state::EnergyShown;
     use fuxx_term::resources::{Breakdown, Cost};
-    let ports = [3000, 3001, 5173, 6006, 8080, 9229];
+    let ports = [3000, 5173, 8080];
     let width = fuxx_ui::theme::tokens::size::SIDEBAR_MIN_WIDTH;
     let mut ws = bar_workspace(0, width, (DEEP, BRANCH_40), &ports, window, cx);
     // The resources' total on the left (M11bb), as read.
     let total = Cost {
         footprint: 1_932_735_283,
-        cpu: 12.4,
+        cpu: 124.0,
     };
     let b = Breakdown {
         total,
         owners: Vec::new(),
+        mac: Some(super::status_spaces::shot_mac()),
     };
-    ws.resources.set_for_shots(b, EnergyShown::Pending);
+    ws.resources.set_for_shots(b, Default::default());
     ws
 }
 
-/// The narrow scenes' window width: short of room for the bar's whole right side once the
-/// left side is the resources' total (M11bb; it was 720 pt while the left side was a word, a
-/// branch and a folder, and 400 pt while every port had its own chip, before M11bc's one).
-const NARROW: f32 = 370.0;
+/// The narrow scenes' window width: short of room for the update's version and the ports' word, not for the resources'
+/// total.
+pub(super) const NARROW: f32 = 330.0;
 
 /// The runs of device pixels along the line `y` (points) that are colour `c`, 6 pt long or
 /// more (not text's anti-aliasing that happens to match): (start, end) in points, end
@@ -233,13 +232,6 @@ fn runs_over(
 /// Whether two pixels differ by more than the card's shadow shading the bar would make them.
 fn apart(a: [u8; 3], b: [u8; 3]) -> bool {
     a.iter().zip(b).any(|(x, y)| x.abs_diff(y) > 4)
-}
-
-/// How far in from a chip's end its fill starts 1.5 pt below its top (its corner's curve).
-fn chip_corner_inset() -> f32 {
-    use crate::status_bar::CHIP_RADIUS;
-    let r = CHIP_RADIUS;
-    r - (r * r - (r - 1.5) * (r - 1.5)).sqrt()
 }
 
 /// `status-bar-hidden` (M11v part 3): Settings → General → Status Bar off: no bar along the
@@ -439,7 +431,7 @@ fn status_bar_usage_scenes() {
 /// `PAD` and is as wide as the gauge and the total measured, the total in `text_dim`.
 fn status_bar_scenes() {
     use crate::status_bar::{
-        ITEM_GAP, PAD, RESOURCE_GAP, RESOURCE_ICON, ResourcesShown, bar_text, text_width,
+        ITEM_GAP, LEFT_GAP, LEFT_ICON, PAD, ResourcesShown, bar_text, text_width,
     };
     use fuxx_term::resources::{Breakdown, Cost};
     use fuxx_ui::theme::tokens::size::{CARD_INSET, HAIRLINE, SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
@@ -452,7 +444,7 @@ fn status_bar_scenes() {
     let (top, mid) = (h - STATUS_BAR, h - STATUS_BAR / 2.0);
     let total = Cost {
         footprint: 1_932_735_283,
-        cpu: 12.4,
+        cpu: 124.0,
     };
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
@@ -471,11 +463,9 @@ fn status_bar_scenes() {
                         let b = Breakdown {
                             total,
                             owners: Vec::new(),
+                            mac: Some(super::status_spaces::shot_mac()),
                         };
-                        ws.resources.set_for_shots(
-                            b,
-                            crate::status_bar::resources_state::EnergyShown::Pending,
-                        );
+                        ws.resources.set_for_shots(b, Default::default());
                     }
                     ws
                 });
@@ -489,9 +479,11 @@ fn status_bar_scenes() {
                 let text_w = text_w.clone();
                 move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
                     let ws = slotted(&slot);
-                    let shown = cx.read(|cx| ws.read(cx).resources.shown().map(|b| b.total));
-                    assert_eq!(shown.is_some(), read, "{n}: read or not");
-                    let words = bar_text(shown, ResourcesShown::Full);
+                    let words = cx.read(|cx| {
+                        let shown = ws.read(cx).resources.shown();
+                        assert_eq!(shown.is_some(), read, "{n}: read or not");
+                        bar_text(shown, ResourcesShown::Full)
+                    });
                     let want = read.then_some("1.8 GB \u{b7} 12%");
                     assert_eq!(words.as_deref(), want, "{n}");
                     cx.update_window(window, |_, window, _| {
@@ -572,16 +564,18 @@ fn status_bar_scenes() {
             let inked = |x: f32| ys.iter().any(|&y| apart(at(x, y), at(x - 1.0 / scale, y)));
             // (Past the window's one-pixel edge, 2026-11-20.)
             let edge = crate::panes::window_edge_width(scale) + 1.0;
-            let xs: Vec<f32> = ((edge * scale) as usize..(w / 2.0 * scale) as usize)
+            let text_w = text_w.get();
+            let expected = match text_w > 0.0 {
+                true => LEFT_ICON + LEFT_GAP + text_w,
+                false => LEFT_ICON,
+            };
+            // As far as the ports, which stand `ITEM_GAP` after it.
+            let ports = PAD + expected + ITEM_GAP - 1.0;
+            let xs: Vec<f32> = ((edge * scale) as usize..(ports * scale) as usize)
                 .map(|dx| dx as f32 / scale)
                 .collect();
             let ink: Vec<f32> = xs.iter().copied().filter(|&x| inked(x)).collect();
             let (first, last) = (ink[0], ink[ink.len() - 1] + 1.0 / scale);
-            let text_w = text_w.get();
-            let expected = match text_w > 0.0 {
-                true => RESOURCE_ICON + RESOURCE_GAP + text_w,
-                false => RESOURCE_ICON,
-            };
             println!(
                 "ui-shots: {n}: left ink {first}..{last}, expected {PAD}..{}",
                 PAD + expected
@@ -600,7 +594,7 @@ fn status_bar_scenes() {
                 "{n}: the left side keeps to the left"
             );
             if text_w > 0.0 {
-                let x0 = PAD + RESOURCE_ICON + RESOURCE_GAP;
+                let x0 = PAD + LEFT_ICON + LEFT_GAP;
                 let in_dim = xs
                     .iter()
                     .filter(|&&x| x >= x0 && x < x0 + text_w)
@@ -611,102 +605,71 @@ fn status_bar_scenes() {
     }
 }
 
-/// The status bar's ports chip (M11bc), in both themes, 5 ports listening under claude's tab:
-/// - `status-bar-ports`: one chip, its icon and `5 ports`, filled `row_hover`, at the bar's right
-///   end; the pointer on it: `row_active`;
-/// - `status-bar-ports-click`: the chip clicked: the ports popover opens (the resources one
-///   doesn't); clicked again, it closes.
+/// The status bar's ports (M11bc, on the left since M11bo), in both themes, none listening:
+/// - `status-bar-ports`: `0 ports`, `ITEM_GAP` after the resources' gauge;
+/// - `status-bar-ports-click`: clicked: the ports popover opens (the resources one doesn't); clicked again, it closes.
 fn status_bar_ports_scenes() {
-    use crate::status_bar::{CHIP, PAD};
-    use fuxx_ui::theme::tokens::size::{SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
-    use gpui::Modifiers;
+    use crate::status_bar::{ITEM_GAP, LEFT_GAP, LEFT_ICON, PAD, text_width};
+    use fuxx_ui::theme::tokens::size::SIDEBAR_DEFAULT_WIDTH;
+    use gpui::{FontWeight, Modifiers};
     use std::cell::RefCell;
     use std::rc::Rc;
 
     let dims = size(px(1000.0), px(480.0));
-    let (w, h) = (f32::from(dims.width), f32::from(dims.height));
-    let mid = h - STATUS_BAR / 2.0;
-    // Inside the chip, below its words (there the card's shadow over the bar is lightest).
-    let line = mid + CHIP / 2.0 - 1.5;
-    let inset = chip_corner_inset();
-    let ports = [3000, 5173, 8080, 9000, 9229];
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
-        let ui = theme.ui();
-        // Where the chip is, from a first shot with the pointer away.
-        let build = move |window: &mut Window, cx: &mut App| -> AnyView {
-            install_sidebar_shot(theme, cx);
-            cx.new(|cx| bar_workspace(0, SIDEBAR_DEFAULT_WIDTH, (FUXX, "main"), &ports, window, cx))
-                .into()
-        };
-        let plain = render(&theme, dims, build);
-        // The `p` of `5 ports` reaches this line: runs a descender apart are one chip.
-        let chips = runs_over(&plain, dims, line, ui.row_hover, Some(-4.0))
-            .into_iter()
-            .fold(Vec::<(f32, f32)>::new(), |mut runs, (a, b)| {
-                match runs.last_mut() {
-                    Some(last) if a - last.1 <= 2.5 => last.1 = b,
-                    _ => runs.push((a, b)),
-                }
-                runs
-            });
-        println!("ui-shots: status-bar-ports-{slug}: chips {chips:?}");
-        assert_eq!(chips.len(), 1, "{slug}: one chip for every port: {chips:?}");
-        let chip = chips[0];
-        assert!(
-            (chip.1 + inset - (w - PAD)).abs() <= 1.0,
-            "{slug}: the chip ends at the bar's right end: {chip:?}"
-        );
-        let on = point(px((chip.0 + chip.1) / 2.0), px(mid));
         for scene in ["status-bar-ports", "status-bar-ports-click"] {
             let n = format!("{scene}-{slug}");
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
                 install_sidebar_shot(theme, cx);
-                let ws = cx.new(|cx| {
-                    bar_workspace(0, SIDEBAR_DEFAULT_WIDTH, (FUXX, "main"), &ports, window, cx)
-                });
+                let place = (FUXX, "main");
+                let ws =
+                    cx.new(|cx| bar_workspace(0, SIDEBAR_DEFAULT_WIDTH, place, &[], window, cx));
                 *keep.borrow_mut() = Some(ws.clone());
                 ws.into()
             };
-            let act = {
-                let n = n.clone();
-                move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
-                    let ws = slotted(&slot);
-                    let open = |cx: &mut VisualTestAppContext| {
-                        cx.read(|cx| (ws.read(cx).ports.open(), ws.read(cx).resources.open()))
-                    };
-                    cx.simulate_mouse_move(window, on, None, Modifiers::none());
-                    if scene == "status-bar-ports-click" {
-                        cx.simulate_click(window, on, Modifiers::none());
-                        cx.run_until_parked();
-                        assert_eq!(open(cx), (true, false), "{n}: the ports popover opens");
-                        cx.simulate_click(window, on, Modifiers::none());
-                        cx.run_until_parked();
-                        assert_eq!(open(cx), (false, false), "{n}: a second click closes it");
-                    }
-                    slot.borrow_mut().take();
+            let act = move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
+                let ws = slotted(&slot);
+                let _ = frame_fresh(cx, window);
+                let at = cx.read(|cx| ws.read(cx).ports.chip_at.get());
+                let at = at.expect("the ports were drawn");
+                let words = cx
+                    .update_window(window, |_, window, _| {
+                        text_width("0 ports", FontWeight::NORMAL, true, window)
+                    })
+                    .expect("measure");
+                // The gauge alone before it: nothing is read here.
+                let left = PAD + LEFT_ICON + ITEM_GAP;
+                let wide = LEFT_ICON + LEFT_GAP + words;
+                let got = (f32::from(at.left()), f32::from(at.size.width));
+                assert!((got.0 - left).abs() <= 1.0, "{n}: at {got:?}, not {left}");
+                assert!((got.1 - wide).abs() <= 1.0, "{n}: {got:?}, not {wide} wide");
+                let open = |cx: &mut VisualTestAppContext| {
+                    cx.read(|cx| (ws.read(cx).ports.open(), ws.read(cx).resources.open()))
+                };
+                if scene == "status-bar-ports-click" {
+                    cx.simulate_click(window, at.center(), Modifiers::none());
+                    cx.run_until_parked();
+                    assert_eq!(open(cx), (true, false), "{n}: the ports popover opens");
+                    cx.simulate_click(window, at.center(), Modifiers::none());
+                    cx.run_until_parked();
+                    assert_eq!(open(cx), (false, false), "{n}: a second click closes it");
                 }
+                slot.borrow_mut().take();
             };
             let shot = render_with(&theme, dims, build, act);
             save_shot(scene, slug, &shot);
-            if scene == "status-bar-ports" {
-                let hovered = pixel_at(&shot, dims, chip.0 + 2.0, line);
-                assert!(
-                    near_by(hovered, ui.row_active, 3),
-                    "{n}: the hovered chip is row_active: {hovered:?}"
-                );
-            }
         }
     }
 }
 
 /// The status bar short of room (Review Focus 4), in both themes: a `NARROW` window, the
-/// narrowest sidebar, fuxx's total on the left, 6 ports and an update pending.
+/// narrowest sidebar, fuxx's total on the left, 3 ports and an update pending.
 ///
 /// Panics unless the update pill is whole at the bar's right end with its short label
-/// ("Update Available", the version dropped), the ports are one chip (M11bc), and the left
+/// ("Update Available", the version dropped) and the left
 /// side's ink stops at least `ITEM_GAP` short of the right side (nothing overlaps).
 fn status_bar_narrow_scenes() {
     use crate::status_bar::{
@@ -723,7 +686,6 @@ fn status_bar_narrow_scenes() {
     let (top, mid) = (h - STATUS_BAR, h - STATUS_BAR / 2.0);
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
-        let ui = theme.ui();
         let n = format!("status-bar-narrow-{slug}");
         let slot: Slot = Rc::new(RefCell::new(None));
         let keep = slot.clone();
@@ -778,19 +740,8 @@ fn status_bar_narrow_scenes() {
             .filter(|&y| near_by(pixel_at(&shot, dims, x, y), UPDATE_FILL, 3))
             .count();
         assert_eq!(rows, (PILL * scale) as usize, "{n}: the pill is 16 pt tall");
-        // The ports, one chip.
-        let line = mid + crate::status_bar::CHIP / 2.0 - 1.5;
-        let mut chips: Vec<(f32, f32)> = Vec::new();
-        for run in runs_over(&shot, dims, line, ui.row_hover, Some(-4.0)) {
-            // The `p`'s tail cuts the chip's fill at this height: its two sides are one chip.
-            match chips.last_mut() {
-                Some(last) if run.0 - last.1 < 6.0 => last.1 = run.1,
-                _ => chips.push(run),
-            }
-        }
-        assert_eq!(chips.len(), 1, "{n}: one ports chip: {chips:?}");
-        // Nothing overlaps: canvas from the left side's last ink to the right side's start.
-        let right = chips[0].0 - chip_corner_inset();
+        // Nothing overlaps: canvas from the left side's last ink to the update pill's start.
+        let right = pill.0;
         let ys: Vec<f32> = (0..((STATUS_BAR - 4.0) * scale) as usize)
             .map(|dy| top + 2.0 + dy as f32 / scale)
             .collect();
@@ -800,19 +751,19 @@ fn status_bar_narrow_scenes() {
                 !apart(here, pixel_at(&shot, dims, x - 1.0 / scale, y))
             })
         };
-        // (From 1 pt before the chip: its own edge is a step in the pixels.)
+        // (From 1 pt before the pill: its own edge is a step in the pixels.)
         let mut x = right - 1.0;
         while x > 0.0 && clear(x) {
             x -= 1.0 / scale;
         }
         let gap = right - x - 1.0 / scale;
-        println!("ui-shots: {n}: {gap} pt clear before the ports chip at {right}");
+        println!("ui-shots: {n}: {gap} pt clear before the pill at {right}");
         assert!(
             gap >= ITEM_GAP - 2.0,
             "{n}: only {gap} pt between the left side and the right"
         );
         assert!(
-            x >= crate::status_bar::PAD + crate::status_bar::RESOURCE_ICON + 20.0,
+            x >= crate::status_bar::PAD + crate::status_bar::LEFT_ICON + 20.0,
             "{n}: the gauge and its total show (their ink ends at {x})"
         );
     }

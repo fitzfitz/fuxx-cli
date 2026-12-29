@@ -1,44 +1,27 @@
-//! The ports popover (M11bc): above the status bar's ports chip, its right edge on the chip's.
-//! "Ports", then a row per port: the port, its process, `Workspace › Tab` (a click goes to the
-//! tab), Open, and Stop (`Stopping…`, then Force Stop `FORCE_AFTER` later if it still listens).
-//! An agent's own helpers show no Stop and say why on hover. At most 60% of the window's
-//! height, then it scrolls. Closes on a second click on the chip, Esc, or a press outside.
+//! The ports popover (M11bc, redrawn in M11bo): over the status bar's ports, its left edge on theirs. The workspaces, each
+//! with its ports as small sockets: the program, the tab that started it (a click goes there), Open, and Stop (`Stopping…`,
+//! then Force Stop `FORCE_AFTER` later if it still listens). An agent's own helpers say whose they are, and why on hover.
+//! Closes on a second click on the item, Esc, or a press outside. Must not: read ports, or decide what may be stopped
+//! (`ports_rows`).
 
-use fuxx_ui::theme::ActiveTheme;
 use std::time::Instant;
 
-use fuxx_ui::components::popup;
-use gpui::{
-    AnyElement, AnyView, ClickEvent, Context, FontWeight, MouseDownEvent, SharedString, Window,
-    div, prelude::*, px,
-};
-
-use super::TEXT;
-use super::ports_rows::{PortRow, StopOffer};
-use super::ports_state::{FORCE_AFTER, RowAction};
-use super::ports_stop;
-use super::resources_popover::{above_bar, note};
-use crate::workspace::Workspace;
 use fuxx_term::resources::Owner;
-use fuxx_ui::components::figures::tabular;
-use fuxx_ui::components::tip::Tip;
-use fuxx_ui::theme::UiColors;
-use fuxx_ui::theme::hsla;
+use fuxx_ui::icons::{Icon, picture};
+use fuxx_ui::theme::{UiColors, hsla};
 use fuxx_workspace::model::TabId;
+use gpui::{AnyElement, ClickEvent, Context, SharedString, Window, div, prelude::*, px};
 
-/// The popover's width, a row's height, and the port's, the owner's and the action's columns
-/// (the action's fits `Force Stop`, and holds its place on a row with none, so the columns line
-/// up).
-const WIDTH: f32 = 480.0;
-const ROW: f32 = 26.0;
-const PORT_W: f32 = 52.0;
-const OWNER_W: f32 = 170.0;
-const ACTION_W: f32 = 76.0;
-/// The words with no port listening.
-const EMPTY: &str = "No ports are listening.";
+use super::popover::{Frame, Spot, Title, Whose, empty, fold, note, one_line, title};
+use super::ports_rows::{PortGroup, port_groups};
+use super::ports_state::FORCE_AFTER;
+use super::ports_stop;
+use crate::workspace::Workspace;
 
+/// The most a folded title says of its ports before it is cut short.
+const NUMBERS: f32 = 250.0;
 impl Workspace {
-    /// The popover, drawn under the chip's element (anchored above it). `window_h`: the window's
+    /// The popover, drawn under the item's element (anchored above it). `window_h`: the window's
     /// height, for its 60% cap.
     pub(crate) fn ports_popover(
         &self,
@@ -46,189 +29,78 @@ impl Workspace {
         window_h: f32,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let theme = *cx.theme();
-        let hover = fuxx_ui::theme::mix(ui.panel, theme.foreground, 0.04);
         let now = Instant::now();
-        let rows: Vec<AnyElement> = match self.ports.rows() {
-            [] => vec![note(EMPTY, ui)],
-            rows => (rows.iter().enumerate())
-                .map(|(ix, row)| self.port_row(ix, row, now, ui, hover, cx))
+        let list = match self.ports.rows() {
+            None => vec![note("Reading\u{2026}", ui)],
+            Some([]) => vec![no_ports(ui)],
+            Some(rows) => (port_groups(rows, &self.model).iter())
+                .map(|group| self.port_group(group, now, ui, cx))
                 .collect(),
         };
-        let header = div()
-            .h(px(28.))
-            .px(px(8.))
-            .flex()
-            .items_center()
-            .text_size(px(13.))
-            .font_weight(FontWeight::MEDIUM)
-            .text_color(hsla(ui.text))
-            .child("Ports");
-        let list = div()
-            .id("ports-rows")
-            .flex()
-            .flex_col()
-            .max_h(px((window_h * 0.6 - 28.0).max(ROW)))
-            .overflow_y_scroll()
-            .children(rows);
-        let panel = fuxx_ui::components::overlay_panel::shell(&ui, WIDTH)
-            .id("ports-popover")
-            .occlude()
-            .p(px(4.))
-            .gap(px(0.))
-            .child(header)
-            .child(list)
-            .on_mouse_down_out(cx.listener(|this, event: &MouseDownEvent, _, cx| {
-                // A press on the chip is its own (it closes it), not "outside".
-                if !popup::outside(event.position, &[this.ports.chip_at.get()]) {
-                    return;
-                }
-                this.ports.set_open(false);
-                cx.notify();
-            }));
-        above_bar(panel, gpui::Anchor::BottomRight)
-    }
-
-    /// Where a port is: `Workspace › Tab`, or `fuxx` for fuxx's own.
-    fn port_owner(&self, owner: Owner<TabId>) -> SharedString {
-        let Owner::Tab(tab) = owner else {
-            return "fuxx".into();
+        let f = Frame {
+            id: "ports-popover",
+            title: "Ports".into_any_element(),
+            beside: (self.ports.count())
+                .filter(|n| *n > 0)
+                .map(|n| format!("{n} listening")),
+            gauges: None,
+            list,
+            foot: None,
         };
-        match self.model.locate(tab) {
-            Some((ws, _)) => format!(
-                "{} \u{203a} {}",
-                self.workspace_label(ws),
-                self.bar_tab_name(tab)
-            )
-            .into(),
-            None => self.bar_tab_name(tab),
-        }
+        self.popover_panel(f, self.ports.chip_at.clone(), ui, window_h, cx)
     }
 
-    /// One port's row.
-    fn port_row(
+    /// A workspace's title and its ports; folded, the title says their numbers.
+    fn port_group(
         &self,
-        ix: usize,
-        row: &PortRow,
+        group: &PortGroup,
         now: Instant,
         ui: UiColors,
-        hover: alacritty_terminal::vte::ansi::Rgb,
-        cx: &mut Context<Self>,
+        cx: &Context<Self>,
     ) -> AnyElement {
-        let tip = |text: String| {
-            move |_: &mut Window, cx: &mut gpui::App| -> AnyView {
-                cx.new(|_| Tip(text.clone().into())).into()
-            }
-        };
-        let (port, owner) = (row.port, row.owner);
-        let owner_text = self.port_owner(owner);
-        let words = |text: SharedString, color| {
-            div()
-                .min_w_0()
-                .overflow_hidden()
-                .whitespace_nowrap()
-                .text_ellipsis()
-                .text_color(hsla(color))
-                .child(text)
-        };
-        let button = |id: &'static str, text: &'static str| {
-            div()
-                .id((id, ix))
-                .flex_none()
-                .px(px(6.))
-                .rounded(px(4.))
+        let whose = group.workspace.map_or(Whose::Fuxx, Whose::Space);
+        let key = group.fold();
+        let color = self.owner_color(whose, &ui);
+        let folds = &self.ports.folds;
+        let open = folds.is_open(key);
+        let numbers = || {
+            let all: Vec<String> = group.rows.iter().map(|r| r.port.to_string()).collect();
+            one_line(all.join(", ").into())
+                .max_w(px(NUMBERS))
                 .text_color(hsla(ui.text_dim))
-                .child(text)
+                .into_any_element()
         };
-        let link = |d: gpui::Stateful<gpui::Div>| {
-            d.cursor_pointer()
-                .hover(move |s| s.text_color(hsla(ui.text)))
+        let head = Title {
+            id: SharedString::from(format!("ports-title-{key:?}")).into(),
+            color,
+            name: self.owner_name(whose),
+            open,
+            turned: folds.turned(key),
+            end: if open { Vec::new() } else { vec![numbers()] },
+            hot: self.hot(Spot::Fold(key)),
         };
-        let open = link(button("ports-open", "Open")).on_click(cx.listener(
-            move |this, _: &ClickEvent, window, cx| {
-                cx.stop_propagation();
-                this.open_port_for(port, owner, window, cx);
-            },
-        ));
-        // The row clicked (its process, not whatever holds the port by the time it lands).
-        let (pid, started) = (row.pid, row.started);
-        let stop = |force: bool| {
-            cx.listener(move |this: &mut Workspace, _: &ClickEvent, _, cx| {
-                cx.stop_propagation();
-                this.stop_port(port, pid, started, force, cx);
-            })
-        };
-        let action = match self.ports.action(row, now) {
-            RowAction::Stop => Some(link(button("ports-stop", "Stop")).on_click(stop(false))),
-            RowAction::ForceStop => {
-                Some(link(button("ports-force", "Force Stop")).on_click(stop(true)))
-            }
-            RowAction::Stopping => Some(button("ports-stopping", "Stopping\u{2026}")),
-            RowAction::None => None,
-        };
-        let owner_el = div()
-            .id(("ports-owner", ix))
-            .w(px(OWNER_W))
-            .flex_none()
-            .min_w_0()
-            .flex()
-            .child(words(owner_text.clone(), ui.text_dim))
-            .tooltip(tip(owner_text.to_string()))
-            .when_some(tab_of(owner), |d, tab| {
-                d.cursor_pointer()
-                    .hover(move |s| s.text_color(hsla(ui.text)))
-                    .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        cx.stop_propagation();
-                        this.go_to_bar_tab(tab, window, cx);
-                    }))
-            });
-        let label = row.label.clone();
-        // An agent's helper: its full label, and why it has no Stop.
-        let label_tip = match &row.stop {
-            StopOffer::Helper(agent) => {
-                format!("{label}\nPart of {agent}: stopping it would break the agent.")
-            }
-            _ => label.clone(),
-        };
+        let toggle = cx.listener(move |this: &mut Workspace, _: &ClickEvent, _, cx| {
+            this.ports.folds.toggle(key);
+            cx.notify();
+        });
+        let inside = fold(key, folds, || {
+            let rows = group.rows.iter();
+            rows.map(|row| self.port_row(row, color, now, ui, cx))
+                .collect()
+        });
         div()
-            .id(("ports-row", ix))
-            .h(px(ROW))
-            .px(px(8.))
-            .rounded(px(6.))
+            .flex_none()
             .flex()
-            .items_center()
-            .gap(px(6.))
-            .text_size(px(TEXT))
-            .font_features(tabular())
-            .hover(move |s| s.bg(hsla(hover)))
-            .child(
-                div()
-                    .w(px(PORT_W))
-                    .flex_none()
-                    .text_color(hsla(ui.text))
-                    .font_weight(FontWeight::MEDIUM)
-                    .child(format!(":{port}")),
-            )
-            .child(
-                div()
-                    .id(("ports-label", ix))
-                    .flex_1()
-                    .min_w_0()
-                    .flex()
-                    .child(words(label.clone().into(), ui.text))
-                    .tooltip(tip(label_tip)),
-            )
-            .child(owner_el)
-            .child(open)
-            .child(
-                div()
-                    .w(px(ACTION_W))
-                    .flex_none()
-                    .flex()
-                    .justify_end()
-                    .children(action),
-            )
+            .flex_col()
+            .child(title(head, ui, toggle).element)
+            .children(inside.map(|b| b.element))
             .into_any_element()
+    }
+
+    /// Whose the port `port` is, as last read.
+    pub(super) fn port_owner(&self, port: u16) -> Option<Owner<TabId>> {
+        let row = self.ports.rows()?.iter().find(|r| r.port == port)?;
+        Some(row.owner)
     }
 
     /// Open `http://localhost:<port>` in a browser tab of its tab's workspace, next to that tab's
@@ -245,7 +117,7 @@ impl Workspace {
         let url = format!("http://localhost:{port}");
         let opened = place.and_then(|(ws, pane)| self.browser_in(ws, pane, &url, true, window, cx));
         match opened {
-            Some(_) => self.ports.set_open(false),
+            Some(_) => self.close_popovers(window, cx),
             None => eprintln!("[fuxx] ports: no browser tab could be opened for {url}"),
         }
         cx.notify();
@@ -256,7 +128,7 @@ impl Workspace {
     /// off the UI thread, and only if it's still that process (`ports_stop::send`); then a redraw
     /// `FORCE_AFTER` later so Force Stop shows if it still listens. Nothing sent: the button
     /// shows again and the list is read again at once.
-    fn stop_port(
+    pub(super) fn stop_port(
         &mut self,
         port: u16,
         pid: u32,
@@ -267,7 +139,11 @@ impl Workspace {
         if !self.ports.press(port, pid, started, force, Instant::now()) {
             return;
         }
-        let Some(row) = self.ports.rows().iter().find(|r| r.port == port).cloned() else {
+        let Some(row) = self
+            .ports
+            .rows()
+            .and_then(|all| all.iter().find(|r| r.port == port).cloned())
+        else {
             return;
         };
         // A terminal tab's shell: its foreground group gets Ctrl-C.
@@ -312,4 +188,19 @@ fn tab_of(owner: Owner<TabId>) -> Option<TabId> {
         Owner::Tab(tab) => Some(tab),
         Owner::Fuxx => None,
     }
+}
+
+fn no_ports(ui: UiColors) -> AnyElement {
+    let art = picture(
+        Icon::UnpluggedCable,
+        (px(176.0), px(60.0)),
+        hsla(ui.text_dim),
+    );
+    empty(
+        art.into_any_element(),
+        "No ports are listening",
+        Some("Start a dev server in any tab and it shows up here, ready to open."),
+        ui,
+    )
+    .into_any_element()
 }

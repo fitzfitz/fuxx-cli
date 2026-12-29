@@ -8,6 +8,7 @@
 //! `parse_nettop`, `read_flows`, `parse_name`, `read_name` and `bytes_text` are pure; `flows` and
 //! `reverse_name` run the tools and block, so they're called on the background executor.
 
+mod history;
 mod ledger;
 mod nettop;
 
@@ -17,6 +18,7 @@ use std::process::Command;
 use fuxx_base::proc::{Ran, run_capped_outcome};
 use fuxx_git::run::GIT_CAP;
 
+pub use history::{READS, Read, rate_text};
 pub use ledger::{Host, Ledger, RECENT};
 pub use nettop::parse_nettop;
 
@@ -35,6 +37,16 @@ pub struct Flow {
 pub struct Traffic {
     pub sent: u64,
     pub received: u64,
+}
+
+impl Traffic {
+    /// Both together, saturating.
+    pub fn plus(self, other: Self) -> Self {
+        Self {
+            sent: self.sent.saturating_add(other.sent),
+            received: self.received.saturating_add(other.received),
+        }
+    }
 }
 
 /// Every process's TCP connections now (the ledger keeps each one's counts, whoever owns it);
@@ -60,19 +72,21 @@ pub(crate) fn read_flows(ran: Ran) -> Option<Vec<Flow>> {
     Some(parse_nettop(&ran.success()?))
 }
 
-/// `bytes` as the popover writes them: `512 B`, `13 KB`, `2.1 MB`, `1.0 GB` (1024-based, as
-/// `resources::memory_text`).
+/// `bytes` as the popover writes them: `512 B`, `13 KB`, `2.1 MB`, `949 MB`, `1.0 GB` (1024-based,
+/// as `resources::memory_text`).
 pub fn bytes_text(bytes: u64) -> String {
     const KB: u64 = 1024;
     const MB: u64 = KB * KB;
     const GB: u64 = MB * KB;
+    // The unit is chosen after rounding: 1023.96 MB is `1.0 GB`, not `1024 MB`.
     let kb = (bytes + KB / 2) / KB;
-    // The unit is chosen after rounding: 1023.96 MB is `1.0 GB`, not `1024.0 MB`.
+    let mb = bytes.saturating_add(MB / 2) / MB;
     let mb_tenths = bytes.saturating_mul(10).saturating_add(MB / 2) / MB;
     match bytes {
         b if b < KB => format!("{b} B"),
         _ if kb < KB => format!("{kb} KB"),
-        _ if mb_tenths < KB * 10 => format!("{:.1} MB", mb_tenths as f64 / 10.0),
+        _ if mb_tenths < 1000 => format!("{:.1} MB", mb_tenths as f64 / 10.0),
+        _ if mb < KB => format!("{mb} MB"),
         b => format!("{:.1} GB", b as f64 / GB as f64),
     }
 }

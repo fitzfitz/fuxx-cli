@@ -221,6 +221,7 @@ impl Theme {
             panel_border: quiet(mix(s.panel, fg, 0.16), &[s.panel, bg]),
             // Overlays' shadow, drawn with transparency: black on dark, the ink darkened on light.
             shadow: if dark { s.black } else { mix(fg, s.black, 0.5) },
+            spaces: space_colors(s),
             selection: c.selection,
             tab_colors: t.colors,
             avatars: t.avatars,
@@ -270,6 +271,26 @@ impl Theme {
             drop_tab: t.drop_tab,
             drop_card: t.drop_card,
         }
+    }
+}
+
+/// The popovers' workspace colours: the fixed ones hold on every built-in theme's panel; a theme of your own may push them.
+/// The greys step from the panel toward the text.
+fn space_colors(s: &Surfaces) -> SpaceColors {
+    let mark = |c: u32| readable(hex(c), &[s.panel], MARK_MIN);
+    let (three, fuxx) = if s.dark {
+        ([0x5b8def, 0xc9871f, 0x1fa08f], 0xa371f7)
+    } else {
+        ([0x1a56c9, 0xb8720a, 0x008c78], 0x8839ef)
+    };
+    let empty = readable(mix(s.panel, s.fg, 0.10), &[s.panel], SOFT_LINE_MIN);
+    let other = mix(s.panel, s.fg, if s.dark { 0.30 } else { 0.38 });
+    SpaceColors {
+        three: three.map(mark),
+        fuxx: mark(fuxx),
+        grey: readable(mix(s.panel, s.fg, 0.50), &[s.panel], MARK_MIN),
+        other: readable(other, &[s.panel, empty], SOFT_LINE_MIN),
+        empty,
     }
 }
 

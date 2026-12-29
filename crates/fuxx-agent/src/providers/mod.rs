@@ -9,6 +9,7 @@ use std::time::Duration;
 use fuxx_acp::ToolServer;
 
 pub mod acp;
+pub mod addresses;
 pub mod agy;
 pub mod answers;
 mod carry;

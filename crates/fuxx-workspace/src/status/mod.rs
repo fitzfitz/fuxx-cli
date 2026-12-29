@@ -1,12 +1,19 @@
 //! What stands in the status bar (Arch 3c): each item registers how to make its piece (`StatusItem`), a piece says how wide
 //! each of its forms is and when it gives way to the next (`StatusPiece`), and one rule fits them all to the bar's room
-//! (`fit`), so a new item is one record and one line in the list. Must not: name an item.
+//! (`fit`), so a new item is one record and one line in the list. What their popovers share and can be worked out apart from
+//! drawing is here too: a gauge's cells (`cells`), who has a colour (`spaces`), order and quiet (`order`). Must not: name an item.
 
+mod cells;
 mod fit;
+mod order;
+mod spaces;
 
 use gpui::{AnyElement, Context, Window};
 
+pub use cells::{Gauge, fill, memory_step, row_cells};
 pub use fit::{Form, Side, fit};
+pub use order::{quiet, steady};
+pub use spaces::{Spaces, assign};
 
 /// Makes an item's piece for this frame; none: it has nothing to show.
 pub type PieceFn<H> = fn(&mut H, &mut Window, &mut Context<H>) -> Option<StatusPiece<H>>;

@@ -9,6 +9,8 @@ tags: [milestone]
 waiting for your check on the Mac (below). Built with executing-plans, the gate after each task, one whole-branch review at the end.
 Your words: "lanjut M11bd" → "lu yang pilih aja, ambil keputusan terbaik".
 
+> **Redrawn in M11bo (2026-12-29):** the Network view is as [[125 - Milestone 11bo - Status Popovers]] says now.
+
 - Design: `docs/superpowers/specs/2026-12-25-network-monitor-design.md` (builder-checked)
 - Plan: [[M11bd Plan - Network Monitor]] (5 tasks)
 - Before it: [[110 - Milestone 11bc - Port Manager]]. Scope: [[12 - Scope]] "Network monitor".

@@ -14,15 +14,22 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-29):** **v0.18.0 released** (your "langsung tag aja gw cek live langsung after update"): Arch 3c, M11bk,
+- **Latest (2026-12-29):** **M11bo (Resources, Ports and Network, redrawn) built and reviewed** on branch
+  `m11bo-status-popovers`. One review (Opus), one fix pass; gate green, suite 4865/4865, screenshots 558/558. Not merged, not
+  pushed: waiting for your word (note 125 "Your check").
+- **Before (2026-12-29):** **v0.18.0 released** (your "langsung tag aja gw cek live langsung after update"): Arch 3c, M11bk,
   Arch 3d, M11bf, Arch 4a, Arch 4b, M11bl, Browser 1, M11bm and M11bn; release commit `a92cb193`, tag `v0.18.0`, run
   52408585101 (the Intel build re-run once: no macOS runner), asset `fuxx-0.18.0.zip`. You updated; your checks on the Mac
   are still open (notes 109–124).
+- **Before (2026-12-29):** **M11bo (Resources, Ports and Network, redrawn) planned** (note 125, 7 tasks). Nothing built:
+  waiting for your OK on the plan.
 - **Before (2026-12-29):** **M11bn merged to master and pushed** (your "yes, merge dan push") as `6e087cc8`; the merged tree
   is the one the gate passed on, suite 4845/4845; not released. Your check on the Mac still open (note 124 "Your check").
 - **Before (2026-12-29):** **M11bn (make a worktree and start an agent in it) built and reviewed** on branch
   `m11bn-new-worktree`. One review (Opus), one fix pass; gate green, suite 4845/4845, screenshots 545/545. Not merged, not
   pushed: waiting for your word (note 124 "Your check").
+- **Before (2026-12-29):** **M11bo (Resources, Ports and Network, redrawn) designed and approved** (note 125), after M11bn on
+  the roadmap. The plan is next. Nothing built.
 - **Before (2026-12-29):** **M11bn (make a worktree and start an agent in it) planned** (note 124, 5 tasks). Nothing built:
   waiting for your OK on the plan.
 - **Before (2026-12-29):** **M11bm merged to master and pushed** (your "yes, merge dan push") as `6393f671`; the merged tree
@@ -298,6 +305,16 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Entries
 
+### 2026-12-29 — M11bo built and reviewed: the three popovers of the status bar
+
+- Resources in cells (100% is the whole Mac), Ports on the left and always there, Network with its last two minutes; titles
+  fold, quiet tabs take one line, and the keyboard walks all three.
+- Tried behind a hidden window: a real `cargo build` counted 27.2 s where `time` says 26.8 s; servers stopped; real Claude's
+  traffic by name. That found a popover closing because another tab ended; fixed.
+- **Learned:** macOS hides a root program's CPU (`top`, `sudo`) while it runs and gives it all to its parent when it ends.
+- **Learned:** a measuring patch costs too: the first idle runs showed the new build higher, and it was my own log.
+- Next: your word to merge and push; your checks on the real Mac (notes 109–125); then Browser 2.
+
 ### 2026-12-29 — v0.18.0 released
 
 - **What:** version 0.17.0 → 0.18.0 (new since v0.17.0: the Worktrees tab and making a worktree, point, box and ask in the
@@ -308,6 +325,15 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
   `gh run rerun --failed`, tag unmoved, green. Release: https://github.com/fitzfitz/fuxx-cli/releases/tag/v0.18.0 with
   `fuxx-0.18.0.zip` (43 MB). Most master runs since 2026-12-26 are red; the ones looked at had a job that got no runner.
 - **Next:** your checks on the real Mac (notes 109–124 "Your check"); Browser 2 on your word.
+
+### 2026-12-29 — M11bo planned: Resources, Ports and Network, redrawn
+
+- The plan (note 125, 7 tasks): the right numbers, what the popovers say, the shared parts with Resources, Ports, Network, motion
+  and keys, the real app. The branch now stands on master with M11bn in it.
+- **Learned:** macOS does tell the CPU of programs that ended, through their parent's child times. On a real `cargo build` of 42.0 s
+  of CPU, today's way sees 3.9 s and the new one 41.7 s.
+- **Learned:** an agent's MCP servers are its direct children in its own process group. What a turn runs has a group of its own.
+- Next: your OK on the plan, then Task 1.
 
 ### 2026-12-29 — M11bn merged to master and pushed
 
@@ -328,6 +354,18 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
   not waiting for the program.
 - **Learned:** a blinking caret in a picture is a coin toss when the Mac is busy; scenes with a focused field hold it still.
 - Next: your word to merge and push, then your check on the Mac. After it: Browser 2.
+
+### 2026-12-29 — M11bo designed: Resources, Ports and Network, redrawn
+
+- From your question whether `388.7%` is a real number (it is: 100% was one core). Three mockups, each approved by you, then one
+  design for all three and one milestone after M11bn (note 125).
+- Written on a branch of its own, `m11bo-status-popovers`, since M11bn was still being built in the main checkout.
+- **Learned:** a fourth workspace colour can't be told from the teal with one kind of colour blindness, so three get a colour and
+  the rest are grey. The chosen ones pass on all six themes.
+- **Learned:** `2607:6bc0::10` is Anthropic: its address page publishes `2607:6bc0::/48`. That host has no name to look up.
+- **Learned:** your screenshot had `—` for every Energy figure, so `top` had failed or run past its 4 s cap. Not looked into
+  further, since the column goes.
+- Approved the same day (your "setuju, commit lalu lanjut tulis plan M11bo"). Next: the plan.
 
 ### 2026-12-29 — M11bn planned: a new worktree from the tab
 

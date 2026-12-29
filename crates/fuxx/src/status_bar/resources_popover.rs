@@ -1,39 +1,120 @@
-//! The resources popover (M11bb): above the status bar's gauge, its left edge on the gauge's.
-//! "Resources" and the columns (Memory, CPU, Energy); fuxx's own row, then each workspace and
-//! its tabs (`resources_rows::pop_rows`), a tab's processes when opened; a tab's name goes to
-//! it; Sleep on a finished agent tab's row while the pointer is on it. At most 60% of the
-//! window's height, then it scrolls. Closes on a second click on the gauge, Esc, or a press
-//! outside.
+//! The resources popover (M11bb, redrawn in M11bo): over the status bar, its left edge on the gauge's. Two views in one
+//! frame. Resources: CPU and memory as gauges (a click sorts by one), then the workspaces' tabs, opened to their programs,
+//! the quiet ones folded away, fuxx itself last; Sleep on a finished agent's row. Closes on a second click on the gauge,
+//! Esc, or a press outside. Must not: read processes, or work out what a row says (`resources_rows`).
 
-use fuxx_ui::components::popup::{self, Placement};
-use fuxx_ui::theme::ActiveTheme;
-use gpui::{
-    AnyElement, ClickEvent, Context, FontWeight, MouseDownEvent, SharedString, Window, div, point,
-    prelude::*, px,
-};
-
-use super::network_popover::network_columns;
-use super::network_state::View;
-use super::resources_rows::{FOOT, Line, OpenKey, PopRow, energy_text, pop_rows, reachable};
-use super::{TEXT, resources_state::EnergyShown};
-use crate::workspace::Workspace;
-use fuxx_term::resources::memory_text;
-use fuxx_ui::components::figures::tabular;
-use fuxx_ui::icons::{Icon, icon};
+use alacritty_terminal::vte::ansi::Rgb;
+use fuxx_term::resources::{Breakdown, Cost, Program, cpu_text, memory_text};
+use fuxx_term::status::Status;
 use fuxx_ui::theme::UiColors;
-use fuxx_ui::theme::hsla;
 use fuxx_workspace::model::TabId;
+use fuxx_workspace::status::{Gauge, row_cells};
+use gpui::{AnyElement, App, ClickEvent, Context, SharedString, Window, prelude::*};
 
-/// The popover's width, a row's and the header's height, the columns' widths, and a level's
-/// indent.
-pub(crate) const WIDTH: f32 = 440.0;
-pub(crate) const ROW: f32 = 26.0;
-pub(crate) const HEADER: f32 = 28.0;
-const MEMORY_W: f32 = 64.0;
-const CPU_W: f32 = 52.0;
-const ENERGY_W: f32 = 52.0;
-pub(super) const INDENT: f32 = 16.0;
-pub(super) const CHEVRON: f32 = 12.0;
+use super::groups::Group;
+use super::groups_list::Look;
+use super::network_state::View;
+use super::owners::go_to;
+use super::popover::{
+    Block, Button, Figures, Fold, Frame, SmallRow, Sort, Spot, TabRow, button, figures, fold, note,
+    padded, pips, small_row, tab_block,
+};
+use super::resources_gauges::memory_gauge;
+use super::resources_rows::{Read, Standing, TabLine, Tree, tree};
+use crate::workspace::Workspace;
+
+/// The foot while a browser tab is open (its pages aren't fuxx's processes).
+const FOOT: &str =
+    "Web pages in browser tabs run in macOS's own processes, so they count as other apps.";
+/// The CPU's and the memory's columns.
+const WIDTHS: [f32; 2] = [40.0, 62.0];
+/// A tab's cells' height, and a program's.
+const TAB_PIP: f32 = 14.0;
+const PROGRAM_PIP: f32 = 10.0;
+/// A program's processes named on hover.
+const NAMED: usize = 12;
+
+/// What the Resources view draws every row with.
+struct Costs<'a> {
+    ws: &'a Workspace,
+    ui: UiColors,
+    sort: Sort,
+    cores: u32,
+    memory: Gauge,
+    cx: &'a Context<'a, Workspace>,
+}
+
+impl Costs<'_> {
+    /// `cost` in the chosen gauge's cells; none under a tenth of one.
+    fn cells(&self, cost: &Cost, color: Rgb, tall: f32) -> Option<AnyElement> {
+        let full = match self.sort {
+            Sort::First => row_cells(f64::from(cost.cpu), 100.0),
+            Sort::Second => row_cells(cost.footprint as f64, self.memory.step),
+        };
+        (!full.is_empty()).then(|| pips(&full, color, tall).into_any_element())
+    }
+
+    /// An opened tab's programs, `of` whom.
+    fn programs(&self, of: &str, programs: &[Program], color: Rgb) -> Vec<Block> {
+        let row = |(i, p): (usize, &Program)| {
+            let r = SmallRow {
+                id: SharedString::from(format!("program-{of}-{i}")).into(),
+                name: p.name.clone().into(),
+                beside: (p.count > 1).then(|| format!("\u{d7}{}", p.count).into()),
+                meter: self.cells(&p.cost, color, PROGRAM_PIP),
+                figures: self.figures(format!("program-sum-{of}-{i}").into(), &p.cost, true),
+                still: false,
+                tip: processes(p).into(),
+            };
+            small_row(r, self.ui)
+        };
+        padded(programs.iter().enumerate().map(row).collect())
+    }
+}
+
+impl Look<TabLine> for Costs<'_> {
+    fn figures(&self, id: SharedString, cost: &Cost, strong: bool) -> AnyElement {
+        let cores = f64::from(cost.cpu) / 100.0;
+        let tip = format!(
+            "{cores:.1} of {} cores ({:.1}% in Activity Monitor)",
+            self.cores, cost.cpu
+        );
+        let f = Figures {
+            id: id.into(),
+            text: [cpu_text(cost.cpu, self.cores), memory_text(cost.footprint)],
+            widths: WIDTHS,
+            sort: self.sort,
+            strong,
+            tip: Some(tip),
+        };
+        figures(f, self.ui)
+    }
+
+    fn meter(&self, group: &Group<TabLine>, color: Rgb) -> Option<AnyElement> {
+        self.cells(&group.sum, color, TAB_PIP)
+    }
+
+    fn tab(&self, tab: &TabLine, color: Rgb) -> Block {
+        let (id, ui, cx) = (tab.id, self.ui, self.cx);
+        let key = Fold::Tab(id);
+        let row = TabRow {
+            id: format!("tab-{}", id.0).into(),
+            tile: self.ws.bar_tile(Some(id), ui, cx),
+            name: self.ws.bar_tab_name(id),
+            second: tab.second.clone().into(),
+            meter: self.cells(&tab.cost, color, TAB_PIP),
+            button: tab.sleepy.then(|| sleep_button(id, ui, cx)),
+            figures: self.figures(format!("tab-sum-{}", id.0).into(), &tab.cost, true),
+            go: Some(go_to(id, cx)),
+            hot: self.ws.hot(Spot::Fold(key)),
+        };
+        let folds = &self.ws.resources.folds;
+        let inside = fold(key, folds, || {
+            self.programs(&format!("{}", id.0), &tab.programs, color)
+        });
+        tab_block(row, folds.is_open(key), inside, ui, toggle(key, cx))
+    }
+}
 
 impl Workspace {
     /// The popover, drawn under the gauge's element (anchored above it). `window_h`: the window's
@@ -44,196 +125,90 @@ impl Workspace {
         window_h: f32,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let theme = *cx.theme();
-        let hover = fuxx_ui::theme::mix(ui.panel, theme.foreground, 0.04);
         let browsers = self.model.workspaces().iter().any(|w| {
             let tabs = self.model.tabs_of(w.id).into_iter();
             tabs.filter_map(|t| self.model.tab(t))
                 .any(|t| fuxx_browser_ui::tab::is_browser(t.data.as_ref()))
         });
-        let energy = self.resources.energy();
-        let network = self.resources.network.view == View::Network;
-        let rows: Vec<AnyElement> = match self.resources.shown() {
-            None => vec![note("Reading\u{2026}", ui)],
-            Some(b) if network => self.network_rows(b, browsers, ui, hover, cx),
-            Some(b) => pop_rows(
-                b,
-                &self.model,
-                |w| self.workspace_label(w),
-                |t| self.bar_tab_name(t),
-                &self.resources,
-                browsers,
-            )
-            .into_iter()
-            .enumerate()
-            .map(|(ix, row)| self.resources_row(ix, row, energy, ui, hover, cx))
-            .collect(),
+        let mut f = Frame {
+            id: "resources-popover",
+            title: self.view_switch(ui, cx).into_any_element(),
+            beside: None,
+            gauges: None,
+            list: Vec::new(),
+            foot: None,
         };
-        let header = div()
-            .h(px(HEADER))
-            .px(px(8.))
-            .flex()
-            .items_center()
-            .text_size(px(TEXT))
-            .text_color(hsla(ui.text_dim))
-            .child(self.view_switch(ui, cx))
-            .when(network, |d| d.children(network_columns()))
-            .when(!network, |d| {
-                d.child(cell("Memory", MEMORY_W))
-                    .child(cell("CPU", CPU_W))
-                    .child(cell("Energy", ENERGY_W))
-            });
-        let list = div()
-            .id("resources-rows")
-            .flex()
-            .flex_col()
-            .max_h(px((window_h * 0.6 - HEADER).max(ROW)))
-            .overflow_y_scroll()
-            .children(rows);
-        let panel = fuxx_ui::components::overlay_panel::shell(&ui, WIDTH)
-            .id("resources-popover")
-            .occlude()
-            .p(px(4.))
-            .gap(px(0.))
-            .child(header)
-            .child(list)
-            .on_mouse_down_out(cx.listener(|this, event: &MouseDownEvent, _, cx| {
-                // A press on the gauge is its own (it closes it), not "outside".
-                if !popup::outside(event.position, &[this.resources.gauge_at.get()]) {
-                    return;
+        match (self.resources.shown(), self.resources.network.view) {
+            (None, _) => f.list = vec![note("Reading\u{2026}", ui)],
+            (Some(_), View::Network) => self.network_view(&mut f, ui, cx),
+            (Some(b), View::Resources) => {
+                if let Some(tree) = self.resources_tree() {
+                    f.gauges = Some(self.resources_gauges(b, &tree, ui, cx));
+                    f.list = self.resources_list(b, tree, ui, cx);
                 }
-                this.resources.set_open(false);
-                cx.notify();
-            }));
-        above_bar(panel, gpui::Anchor::BottomLeft)
+                f.foot = browsers.then(|| FOOT.into_any_element());
+            }
+        }
+        self.popover_panel(f, self.resources.gauge_at.clone(), ui, window_h, cx)
     }
 
-    /// A tab's name as its tab shows it: a terminal's label, an agent tab's title.
-    pub(super) fn bar_tab_name(&self, tab: TabId) -> SharedString {
-        if let Some(id) = self.terminal_of(tab) {
-            return self.terminal_label(id);
-        }
-        match self.model.tab(tab).map(|t| t.data.as_ref()) {
-            Some(data) if crate::agent_tab::tab_item::is_agent(data) => self.agent_title(tab),
-            _ => SharedString::default(),
-        }
-    }
-
-    /// One row of the popover.
-    fn resources_row(
-        &self,
-        ix: usize,
-        row: PopRow,
-        energy: &EnergyShown,
-        ui: UiColors,
-        hover: alacritty_terminal::vte::ansi::Rgb,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let group: SharedString = format!("resources-row-{ix}").into();
-        let base = row_base(("resources-row", ix), hover).group(group.clone());
-        let numbers = |d: gpui::Stateful<gpui::Div>, line: &Line, dim: bool| {
-            let color = if dim { ui.text_dim } else { ui.text };
-            d.child(
-                div()
-                    .flex()
-                    .text_color(hsla(color))
-                    .child(cell(memory_text(line.cost.footprint), MEMORY_W))
-                    .child(cell(format!("{:.1}%", line.cost.cpu), CPU_W))
-                    .child(cell(energy_text(energy, &line.pids), ENERGY_W)),
-            )
+    /// The rows as last read; none before the first read.
+    pub(crate) fn resources_tree(&self) -> Option<Tree> {
+        let r = &self.resources;
+        let read = Read {
+            b: r.shown()?,
+            programs: &r.programs,
+            model: &self.model,
+            sort: r.sort,
+            standing: &|tab| self.standing(tab),
         };
-        let chevron = |open: bool| chevron(open, ui);
-        let toggle = |key: OpenKey| toggle_row(key, cx);
-        match row {
-            PopRow::Fuxx { line, open } => {
-                let d = base
-                    .cursor_pointer()
-                    .gap(px(6.))
-                    .child(chevron(open))
-                    .child(row_name("fuxx".into(), ui.text).font_weight(FontWeight::MEDIUM))
-                    .on_click(toggle(OpenKey::Fuxx));
-                numbers(d, &line, false).into_any_element()
-            }
-            PopRow::Workspace {
-                id,
-                name: label,
-                line,
-                open,
-            } => {
-                let d = base
-                    .cursor_pointer()
-                    .gap(px(6.))
-                    .child(chevron(open))
-                    .child(row_name(label, ui.text).font_weight(FontWeight::MEDIUM))
-                    .on_click(toggle(OpenKey::Workspace(id)));
-                numbers(d, &line, false).into_any_element()
-            }
-            PopRow::Tab {
-                id,
-                name: label,
-                agent,
-                line,
-                open,
-                sleep,
-            } => {
-                let go = tab_link(("resources-tab", ix), id, agent, label, ui, cx);
-                let sleep_button = sleep.then(|| {
-                    div()
-                        .id(("resources-sleep", ix))
-                        .px(px(6.))
-                        .rounded(px(4.))
-                        .text_color(hsla(ui.text_dim))
-                        .invisible()
-                        .group_hover(group.clone(), |s| s.visible())
-                        .hover(move |s| s.text_color(hsla(ui.text)))
-                        .cursor_pointer()
-                        .child("Sleep")
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                            cx.stop_propagation();
-                            this.sleep_resources_tab(id, cx);
-                        }))
-                });
-                let d = base
-                    .pl(px(8. + INDENT))
-                    .gap(px(6.))
-                    .child(tab_opener(("resources-open", ix), id, open, ui, cx))
-                    .child(go)
-                    .children(sleep_button);
-                numbers(d, &line, false).into_any_element()
-            }
-            PopRow::Process(r) => {
-                let line = Line {
-                    cost: fuxx_term::resources::Cost {
-                        footprint: r.footprint,
-                        cpu: r.cpu,
-                    },
-                    pids: vec![r.pid],
-                };
-                let d = base
-                    .pl(px(8. + 2. * INDENT + CHEVRON + 6.))
-                    .child(row_name(r.name.into(), ui.text_dim));
-                numbers(d, &line, true).into_any_element()
-            }
-            PopRow::Foot => note(FOOT, ui),
+        Some(tree(&read, &r.ranks))
+    }
+
+    fn standing(&self, tab: TabId) -> Standing {
+        let Some(slot) = self.agents.slot(tab) else {
+            return Standing::Plain;
+        };
+        let finished = slot.shown_status() == Status::Done && slot.shown_running() == 0;
+        match () {
+            () if slot.asleep => Standing::Asleep,
+            () if self.resources.sleepy.contains(&tab) => Standing::Sleepy,
+            () if finished => Standing::Finished,
+            () => Standing::Plain,
         }
     }
 
-    /// A tab's row (resources) or name (ports) was clicked: its workspace and tab shown, the
-    /// popover closed. A tab closed since the last read goes nowhere (false).
-    pub(crate) fn go_to_bar_tab(
-        &mut self,
-        tab: TabId,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> bool {
-        if !reachable(&self.model, tab) {
-            return false;
-        }
-        self.select_tab(tab, window, cx);
-        self.resources.set_open(false);
-        self.ports.set_open(false);
-        cx.notify();
-        true
+    fn resources_list(
+        &self,
+        b: &Breakdown<TabId>,
+        tree: Tree,
+        ui: UiColors,
+        cx: &Context<Self>,
+    ) -> Vec<AnyElement> {
+        let look = Costs {
+            ws: self,
+            ui,
+            sort: self.resources.sort,
+            cores: b.cores(),
+            memory: memory_gauge(b),
+            cx,
+        };
+        let mut list = self.group_blocks(&tree.groups, &look, ui, cx);
+        let color = ui.spaces.fuxx;
+        let own = TabRow {
+            id: "tab-fuxx".into(),
+            tile: self.bar_tile(None, ui, cx),
+            name: "fuxx".into(),
+            second: "The app and its background service".into(),
+            meter: look.cells(&tree.fuxx.cost, color, TAB_PIP),
+            button: None,
+            figures: look.figures("tab-sum-fuxx".into(), &tree.fuxx.cost, true),
+            go: None,
+            hot: self.hot(Spot::Fold(Fold::Fuxx)),
+        };
+        let programs = || look.programs("fuxx", &tree.fuxx.programs, color);
+        list.push(self.own_block(own, programs, ui, cx));
+        list.into_iter().map(|b| b.element).collect()
     }
 
     /// Sleep was clicked on agent tab `tab`'s row: it falls asleep if M11ba's rule still lets it
@@ -247,142 +222,38 @@ impl Workspace {
     }
 }
 
-/// A row of the resources popover (either view): `ROW` tall, its numbers tabular, `hover`'s
-/// fill under the pointer.
-pub(super) fn row_base(
-    id: impl Into<gpui::ElementId>,
-    hover: alacritty_terminal::vte::ansi::Rgb,
-) -> gpui::Stateful<gpui::Div> {
-    div()
-        .id(id)
-        .h(px(ROW))
-        .px(px(8.))
-        .rounded(px(6.))
-        .flex()
-        .items_center()
-        .text_size(px(TEXT))
-        .font_features(tabular())
-        .hover(move |s| s.bg(hsla(hover)))
+/// `program`'s processes with their ids, a line each.
+fn processes(program: &Program) -> String {
+    let named = program.processes.iter().take(NAMED);
+    let mut lines: Vec<String> = named
+        .map(|(pid, name)| format!("{name} \u{b7} {pid}"))
+        .collect();
+    if let Some(more @ 1..) = program.processes.len().checked_sub(NAMED) {
+        lines.push(format!("and {more} more"));
+    }
+    if program.ended {
+        lines.push("With programs it ran that have ended".into());
+    }
+    lines.join("\n")
 }
 
-/// A row's chevron: down when it's open.
-pub(super) fn chevron(open: bool, ui: UiColors) -> gpui::Svg {
-    let glyph = if open {
-        Icon::ChevronDown
-    } else {
-        Icon::ChevronRight
-    };
-    icon(glyph, px(CHEVRON), hsla(ui.text_dim))
+fn sleep_button(tab: TabId, ui: UiColors, cx: &Context<Workspace>) -> AnyElement {
+    let id = ("resources-sleep", tab.0 as usize);
+    button(id, "Sleep", Button::Bordered, ui)
+        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+            cx.stop_propagation();
+            this.sleep_resources_tab(tab, cx);
+        }))
+        .into_any_element()
 }
 
-/// A row's name, cut short with `…` when it doesn't fit.
-pub(super) fn row_name(text: SharedString, color: alacritty_terminal::vte::ansi::Rgb) -> gpui::Div {
-    div()
-        .flex_1()
-        .min_w_0()
-        .overflow_hidden()
-        .whitespace_nowrap()
-        .text_ellipsis()
-        .text_color(hsla(color))
-        .child(text)
-}
-
-/// A click that opens or closes row `key` (both views share what's open).
-pub(super) fn toggle_row(
-    key: OpenKey,
+/// A click that folds or opens `key` (both views share what is folded).
+pub(super) fn toggle(
+    key: Fold,
     cx: &Context<Workspace>,
-) -> impl Fn(&ClickEvent, &mut Window, &mut gpui::App) + 'static {
+) -> impl Fn(&ClickEvent, &mut Window, &mut App) + 'static {
     cx.listener(move |this: &mut Workspace, _: &ClickEvent, _, cx| {
-        if !this.resources.toggled.remove(&key) {
-            this.resources.toggled.insert(key);
-        }
+        this.resources.folds.toggle(key);
         cx.notify();
     })
-}
-
-/// A tab row's chevron, opening or closing it.
-pub(super) fn tab_opener(
-    id: impl Into<gpui::ElementId>,
-    tab: TabId,
-    open: bool,
-    ui: UiColors,
-    cx: &Context<Workspace>,
-) -> gpui::Stateful<gpui::Div> {
-    div()
-        .id(id)
-        .cursor_pointer()
-        .child(chevron(open, ui))
-        .on_click(toggle_row(OpenKey::Tab(tab), cx))
-}
-
-/// A tab row's icon and name: a click goes to the tab (`go_to_bar_tab`).
-pub(super) fn tab_link(
-    id: impl Into<gpui::ElementId>,
-    tab: TabId,
-    agent: bool,
-    label: SharedString,
-    ui: UiColors,
-    cx: &Context<Workspace>,
-) -> gpui::Stateful<gpui::Div> {
-    let glyph = match agent {
-        true => Icon::Bot,
-        false => Icon::Terminal,
-    };
-    div()
-        .id(id)
-        .flex_1()
-        .min_w_0()
-        .flex()
-        .items_center()
-        .gap(px(6.))
-        .cursor_pointer()
-        .child(icon(glyph, px(12.), hsla(ui.text_dim)))
-        .child(row_name(label, ui.text))
-        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-            cx.stop_propagation();
-            this.go_to_bar_tab(tab, window, cx);
-        }))
-}
-
-/// A popover over the status bar (resources, ports): drawn under its piece's element, `anchor`
-/// (its bottom left or right) 6 pt above that element's same corner, kept 8 pt inside the window.
-pub(super) fn above_bar(panel: impl IntoElement, anchor: gpui::Anchor) -> AnyElement {
-    // A point at the element's top left or top right corner: the anchored panel's own corner
-    // goes there.
-    let corner = div().absolute().top_0();
-    let corner = match anchor {
-        gpui::Anchor::BottomRight | gpui::Anchor::TopRight => corner.right_0(),
-        _ => corner.left_0(),
-    };
-    corner
-        .child(popup::placed(
-            Placement::here()
-                .anchor(anchor)
-                .offset(point(px(0.), px(-6.)))
-                .snap(px(8.))
-                .over(),
-            panel,
-        ))
-        .into_any_element()
-}
-
-/// A right-aligned column cell `width` wide.
-pub(super) fn cell(text: impl Into<SharedString>, width: f32) -> gpui::Div {
-    div()
-        .w(px(width))
-        .flex_none()
-        .flex()
-        .justify_end()
-        .child(text.into())
-}
-
-/// A line of dim words across a popover (reading, the foot line, no ports).
-pub(super) fn note(text: &'static str, ui: UiColors) -> AnyElement {
-    div()
-        .px(px(8.))
-        .py(px(6.))
-        .text_size(px(fuxx_ui::theme::tokens::text::META))
-        .text_color(hsla(ui.text_dim))
-        .child(text)
-        .into_any_element()
 }

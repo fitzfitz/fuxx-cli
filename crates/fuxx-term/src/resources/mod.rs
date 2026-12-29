@@ -2,30 +2,32 @@
 //! resources popover's breakdown by owner (fuxx itself, or a tab) and process.
 //!
 //! `sample` reads one `ps` table and, for the app, its background service and every process
-//! under them, the footprint and CPU time (`rusage`); `breakdown` groups a sample under the
-//! roots (`tree`); `energy` reads Energy Impact from `top` (costly: only while the popover is
-//! open). `sample` and `energy` block: call them off the UI thread.
+//! under them, the footprint and CPU time (`rusage`), and what the whole Mac uses (`mac`);
+//! `breakdown` groups a sample under the roots (`tree`), its CPU worked out against the sample before (`spent`).
+//! `sample` blocks: call it off the UI thread.
 
-use std::collections::{HashMap, HashSet};
-use std::time::Instant;
-
-use crate::procs::{Proc, descendants, ps_table};
-
-mod energy;
+mod mac;
+mod programs;
 mod rusage;
+mod sample;
+mod spent;
 mod tree;
 
-pub use energy::{TOP_CAP, energy, parse_top};
+pub use mac::{MacRead, MacUse, cpu_text, mac_use, read_mac};
+pub use programs::{Program, fuxx_programs, program_label, programs};
 pub use rusage::read_usage;
-pub use tree::{breakdown, cpu_percent, memory_text, process_label};
+pub use sample::{Sample, sample};
+pub use tree::{breakdown, memory_text, process_label};
 
 /// One process's cost: its physical footprint (Activity Monitor's Memory) and the CPU time it
 /// has used.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Usage {
     /// Bytes.
     pub footprint: u64,
     pub cpu_ns: u64,
+    /// What its children that ended (and theirs) had used, once it collected them.
+    pub children_ns: u64,
     /// When the process started (Mach units): another process on a reused pid has another.
     pub started: u64,
 }
@@ -46,23 +48,16 @@ pub struct Roots<T> {
     pub tabs: Vec<(u32, T)>,
 }
 
-/// fuxx's processes at one moment: the app, the service and everything under them, and what
-/// each costs.
-#[derive(Clone, Debug)]
-pub struct Sample {
-    pub at: Instant,
-    pub procs: Vec<Proc>,
-    pub usage: HashMap<u32, Usage>,
-}
-
 /// One process in the breakdown.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Row {
     pub pid: u32,
     pub name: String,
     pub footprint: u64,
-    /// % of one core.
+    /// % of one core, `ended` in it.
     pub cpu: f32,
+    /// Of that, what programs it ran used that have ended.
+    pub ended: f32,
 }
 
 /// What something costs: its footprint (bytes) and CPU (% of one core).
@@ -85,29 +80,27 @@ pub struct OwnerCost<T> {
 pub struct Breakdown<T> {
     pub total: Cost,
     pub owners: Vec<OwnerCost<T>>,
+    /// What the whole Mac uses; none without two reads of it.
+    pub mac: Option<MacUse>,
 }
 
-/// fuxx's processes now: one `ps` table, kept to the app's and the service's trees, then each
-/// one's usage. None when `ps` fails.
-pub fn sample(app: u32, service: Option<u32>) -> Option<Sample> {
-    let table = ps_table()?;
-    let mut ours: HashSet<u32> = std::iter::once(app).chain(service).collect();
-    for root in [Some(app), service].into_iter().flatten() {
-        ours.extend(descendants(&table, root));
+impl<T> Breakdown<T> {
+    /// What isn't fuxx's: the Mac's less fuxx's, never below zero.
+    pub fn other_apps(&self) -> Option<Cost> {
+        let mac = self.mac?;
+        Some(Cost {
+            footprint: mac.memory_used.saturating_sub(self.total.footprint),
+            cpu: (mac.cpu - self.total.cpu).max(0.0),
+        })
     }
-    let procs: Vec<Proc> = table
-        .into_iter()
-        .filter(|p| ours.contains(&p.pid))
-        .collect();
-    let usage = procs
-        .iter()
-        .filter_map(|p| Some((p.pid, read_usage(p.pid)?)))
-        .collect();
-    Some(Sample {
-        at: Instant::now(),
-        procs,
-        usage,
-    })
+
+    /// The Mac's cores.
+    pub fn cores(&self) -> u32 {
+        match self.mac {
+            Some(mac) => mac.cores,
+            None => std::thread::available_parallelism().map_or(1, |n| n.get() as u32),
+        }
+    }
 }
 
 #[cfg(test)]

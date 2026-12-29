@@ -1,5 +1,6 @@
+use super::left_end::LEFT_ICON;
 use super::ports_item::forms as ports;
-use super::resources_item::{RESOURCE_ICON, ResourcesShown, bar_text, forms as resources};
+use super::resources_item::{ResourcesShown, bar_text, forms as resources};
 use super::update_item::{
     PILL, PILL_GAP, PILL_ICON, PILL_RADIUS, UPDATE_FILL, UPDATE_HOVER, UPDATE_TEXT,
     UPDATE_VERSION_ALPHA, forms as update,
@@ -7,7 +8,7 @@ use super::update_item::{
 use super::usage_item::forms as usage;
 use super::*;
 use alacritty_terminal::vte::ansi::Rgb;
-use fuxx_term::resources::Cost;
+use fuxx_term::resources::{Breakdown, Cost, MacUse};
 use fuxx_workspace::status::Form;
 
 #[test]
@@ -90,122 +91,133 @@ fn the_bar_says_what_still_runs() {
     assert_eq!(asking, StatusWord::NeedsInput);
 }
 
-/// The bar the fit tests stand on: the resources' total (90 wide, 45 with the memory alone), the ports chip (160 wide, 50 as
-/// its count alone; `pinned`: its popover open), an update with its version (170, 120 without); `strip`: the usage strip
-/// (200, 120 without resets, 50 for one agent). The form each shows in `room`: resources, usage (3: none), ports, update.
-fn fitted(strip: bool, pinned: bool, room: f32) -> [usize; 4] {
+/// The bar the fit tests stand on: the resources' total (90 wide, 45 with the memory alone), the ports (160 wide, 50 as their
+/// count alone), an update with its version (170, 120 without); `strip`: the usage strip (200, 120 without resets, 50 for one
+/// agent). The form each shows in `room`: resources, ports, usage (3: none), update.
+fn fitted(strip: bool, room: f32) -> [usize; 4] {
     let resources = resources(90.0, 45.0);
     let usage = usage(200.0, 120.0, 50.0);
-    let ports = ports(160.0, 50.0, pinned);
+    let ports = ports(160.0, 50.0);
     let update = update(170.0, 120.0);
     let none = [Form::gone()];
     let usage = if strip { usage.as_slice() } else { &none };
     let at = fit(
         &[
             (Side::Left, &resources),
+            (Side::Left, &ports),
             (Side::Right, usage),
-            (Side::Right, &ports),
             (Side::Right, &update),
         ],
         ITEM_GAP,
         room,
     );
-    [at[0], if strip { at[1] } else { 3 }, at[2], at[3]]
+    [at[0], at[1], if strip { at[2] } else { 3 }, at[3]]
 }
 
-/// M11bc: the ports popover open, its chip (what it hangs from) stays, down to its count.
+/// M11bo: the ports are always there, down to their icon and number.
 #[test]
-fn ports_chip_stays_while_its_popover_is_open() {
-    assert_eq!(fitted(false, false, 10.0)[2], 2, "gone");
-    assert_eq!(fitted(false, true, 10.0)[2], 1, "its count");
+fn ports_never_leave_the_bar() {
+    let icon_and_number = 50.0;
+    for room in 0..700 {
+        for strip in [false, true] {
+            let form = fitted(strip, room as f32)[1];
+            let width = ports(160.0, icon_and_number)[form].width;
+            assert!(width >= icon_and_number, "{room} wide: {width}");
+        }
+    }
+}
+
+/// 1.8 GB and 1.24 of 10 cores.
+fn read() -> Breakdown<u8> {
+    Breakdown {
+        total: Cost {
+            footprint: 1_932_735_283,
+            cpu: 124.0,
+        },
+        owners: Vec::new(),
+        mac: Some(MacUse {
+            cores: 10,
+            cpu: 300.0,
+            memory_used: 1 << 34,
+            memory_total: 24 << 30,
+        }),
+    }
 }
 
 #[test]
 fn bar_text_full() {
-    let total = Some(Cost {
-        footprint: 1_932_735_283,
-        cpu: 12.4,
-    });
+    let read = Some(&read());
     assert_eq!(
-        bar_text(total, ResourcesShown::Full).as_deref(),
+        bar_text(read, ResourcesShown::Full).as_deref(),
         Some("1.8 GB \u{b7} 12%")
     );
 }
 
 #[test]
 fn bar_text_memory_only() {
-    let total = Some(Cost {
-        footprint: 1_932_735_283,
-        cpu: 12.4,
-    });
+    let read = Some(&read());
     assert_eq!(
-        bar_text(total, ResourcesShown::MemoryOnly).as_deref(),
+        bar_text(read, ResourcesShown::MemoryOnly).as_deref(),
         Some("1.8 GB")
     );
 }
 
 #[test]
 fn bar_text_icon_only() {
-    let total = Some(Cost {
-        footprint: 1_932_735_283,
-        cpu: 12.4,
-    });
-    assert_eq!(bar_text(total, ResourcesShown::IconOnly), None);
+    let read = Some(&read());
+    assert_eq!(bar_text(read, ResourcesShown::IconOnly), None);
 }
 
 #[test]
 fn no_read_yet_icon_only() {
-    assert_eq!(bar_text(None, ResourcesShown::Full), None);
+    assert_eq!(bar_text(None::<&Breakdown<u8>>, ResourcesShown::Full), None);
     // Nothing measured: the icon's room alone on the left.
     for form in resources(0.0, 0.0) {
-        assert_eq!(form.width, RESOURCE_ICON);
+        assert_eq!(form.width, LEFT_ICON);
     }
 }
 
-/// M11ap: the usage strip gives way in the lead designer's order — its resets after the
-/// ports collapse, one agent once the CPU has gone, gone just before the ports.
+/// M11ap: the usage strip gives way in the lead designer's order: its resets after the ports collapse, one agent once the
+/// CPU has gone, gone last.
 #[test]
 fn the_usage_strip_gives_way_in_its_order() {
-    let at = |room: f32| fitted(true, false, room);
-    // Everything: the strip whole, before the ports (+ 14): 466 + 200 + 14.
+    let at = |room: f32| fitted(true, room);
+    // Everything: the strip whole, before the update (+ 14): 466 + 200 + 14.
     assert_eq!(at(680.0), [0, 0, 0, 0]);
     // Short of room: the version, the ports collapse, then the strip's resets; the total waits.
     assert_eq!(at(680.0 - 50.0 - 110.0 - 1.0), [0, 1, 1, 1]);
     // The CPU goes before the strip shows one agent, the memory after.
     assert_eq!(at(440.0 - 1.0), [1, 1, 1, 1]);
-    assert_eq!(at(395.0 - 1.0), [1, 2, 1, 1]);
-    assert_eq!(at(325.0 - 1.0), [2, 2, 1, 1]);
-    // Gone before the ports.
-    assert_eq!(at(274.0 - 1.0), [2, 3, 1, 1]);
-    assert_eq!(at(10.0), [2, 3, 2, 1]);
+    assert_eq!(at(395.0 - 1.0), [1, 1, 2, 1]);
+    assert_eq!(at(325.0 - 1.0), [2, 1, 2, 1]);
+    assert_eq!(at(274.0 - 1.0), [2, 1, 3, 1]);
+    assert_eq!(at(10.0), [2, 1, 3, 1]);
 }
 
 #[test]
 fn with_room_for_everything_everything_shows() {
-    // icon 12 + 6 + total 90 = 108 on the left; ports 160 + 14 + update 170 = 344 on the
-    // right; 14 between: 466.
-    assert_eq!(fitted(false, false, 466.0), [0, 3, 0, 0]);
-    assert_eq!(fitted(false, false, 5000.0), [0, 3, 0, 0]);
-    assert_ne!(fitted(false, false, 465.0), [0, 3, 0, 0]);
+    // icon 12 + 6 + total 90, 14, ports 160 = 282 on the left; the update's 170 on the right; 14 between: 466.
+    assert_eq!(fitted(false, 466.0), [0, 0, 3, 0]);
+    assert_eq!(fitted(false, 5000.0), [0, 0, 3, 0]);
+    assert_ne!(fitted(false, 465.0), [0, 0, 3, 0]);
 }
 
 #[test]
 fn fit_drops_cpu_then_memory() {
     // Each step, and the width it needs: the one before less what it saves.
     let steps = [
-        ([0, 3, 0, 1], 416.0), // the version: 170 → 120
-        ([0, 3, 1, 1], 306.0), // the ports chip to its count: 160 → 50
-        ([1, 3, 1, 1], 261.0), // the CPU: 90 → 45
-        ([2, 3, 1, 1], 210.0), // the memory and its gap: 51
-        ([2, 3, 2, 1], 146.0), // the ports chip and its gap: 64
+        ([0, 0, 3, 1], 416.0), // the version: 170 → 120
+        ([0, 1, 3, 1], 306.0), // the ports to their count: 160 → 50
+        ([1, 1, 3, 1], 261.0), // the CPU: 90 → 45
+        ([2, 1, 3, 1], 210.0), // the memory and its gap: 51
     ];
     let mut above = 466.0;
     for (shown, width) in steps {
         for room in [above - 1.0, width] {
-            assert_eq!(fitted(false, false, room), shown, "room {room}");
+            assert_eq!(fitted(false, room), shown, "room {room}");
         }
         above = width;
     }
-    // The icon and the short update pill always show, however little room there is.
-    assert_eq!(fitted(false, false, 0.0), [2, 3, 2, 1]);
+    // The gauge, the ports' number and the short update pill always show, however little room there is.
+    assert_eq!(fitted(false, 0.0), [2, 1, 3, 1]);
 }

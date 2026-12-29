@@ -1,0 +1,109 @@
+---
+tags: [milestone, status-bar]
+---
+
+# 125 - Milestone 11bo - Status Popovers
+
+**Status:** 🟡 **built and reviewed 2026-12-29** on branch `m11bo-status-popovers` (your "oke gas, pakai cara ringan, kerjain
+Task 1 sampai 7"); not merged, not pushed: waiting for your word, then your check on the Mac (below). Design approved the same
+day (your "setuju, commit lalu lanjut tulis plan M11bo"). Plan: [[M11bo Plan - Status Popovers]] (7 tasks).
+
+- Design: `docs/superpowers/specs/2026-12-29-status-popovers-design.md`
+- Mockups: `mockups/resources-popover.html`, `mockups/ports-popover.html`, `mockups/network-popover.html`
+- Before it: [[124 - Milestone 11bn - New Worktree]]. After it: Browser 2. Scope: [[12 - Scope]] "Resources, Ports and
+  Network, redrawn".
+- It redraws [[109 - Milestone 11bb - Resource Manager]], [[110 - Milestone 11bc - Port Manager]] and
+  [[111 - Milestone 11bd - Network Monitor]].
+
+## What it is
+
+One milestone for all three (your "1 milestone ngerjain ketiganya langsung"):
+
+- **Resources** says what its numbers are out of: a cell per core and per GB, with other apps in grey. 100% is the whole Mac.
+  Energy goes.
+- **Ports** moves to the left of the status bar and stays there, at 0 too, with a new list and an empty state.
+- **Network** shows what moves now: the last two minutes as bars, and Anthropic by its name.
+- All three: titles that fold, workspace colours, quiet tabs in one line.
+
+## Built
+
+- **The numbers.** CPU counts programs that came and went between two reads too, so a build shows what it really uses. Memory in
+  use is worked out as Activity Monitor does.
+- **Resources, Ports, Network** as the mockups. A program the agent's MCP servers run is under `MCP servers`; a port says which
+  program and which tab.
+- **Motion:** the cells rise once as the popover opens, folds slide, Network's bars glide to a new read. Nothing moves at rest,
+  and nothing at all with `animations` off or macOS Reduce motion.
+- **Keyboard:** an open popover has it: ↑ ↓ walk the gauges and rows, ↩ does what a click does, → and ← open and fold, ⌘↩ goes
+  to the tab, Esc closes. Then the tab has it again.
+
+### Seen in the real app
+
+The dev build with its own home folder. **The window stayed hidden: no real click was made and the real window was not looked
+at.** Stop and Force Stop were called as their buttons do; the pictures come from the scenes.
+
+| What | Seen |
+|---|---|
+| A real `cargo build` in a tab | fuxx counted 27.2 s of CPU, `time` 26.8 s (fuxx itself is the rest) |
+| Three programs at full speed in a tab, one outside | 303% of a core, `top` 300%; the fourth is under Other apps |
+| `top` run in a tab, then ended | no jump (see the review) |
+| A dev server | listed under its tab; its address answers; Stop ended it |
+| One that ignores being asked | still there after Stop, gone after Force Stop |
+| Real Claude (Haiku) | its traffic under its tab, by the name Anthropic |
+| Another tab ends while a popover is open | **the popover closed: fixed**, it stays and keeps the keyboard |
+
+**Cost**, two idle shells, popovers closed, old and new build side by side, 3 × 2 minutes: 1.24% of a core against 1.23%, and
+the commands they run 2.6% against 2.8%. Behind a hidden window that was made to read as if seen, so drawing isn't in it.
+
+Gate green, suite 4865/4865, screenshots 558/558; 112 reference pictures renewed (the ports in every window's status bar).
+
+### Review and fixes
+
+One whole-branch review (Opus): 0 Critical, 3 Important, 4 Minor. Fixed: all Important and three Minor, and most of the fourth.
+
+- **Ending `top` or a `sudo` command showed far over 100% for one read.** macOS hides a root program's CPU while it runs, then
+  gives all of it to the shell at once. Now that read counts none of it, and no read is ever more than the whole Mac.
+- **A popover opened over a rename box** would have left the keyboard with the tab behind it. The box closes first now.
+- **Idle tabs swapped places** around 0.5% CPU. Everything under 1% counts the same now.
+- Network: a tab with short, small connections hopped in and out of the quiet line. Once shown, it stays for a minute.
+- A web page in a browser tab would have covered part of an open popover. It hides now, as for the other menus.
+
+**Left as it is:** a program that leaves its tab and ends within the same 5 seconds makes that one read a little low.
+
+**Found, not part of this:** in both builds a program (`yes`) went on after its tab was closed, until fuxx quit. Seen only
+behind the hidden window, where nothing is drawn again; not looked into further.
+
+### What I decided on the way, and what it costs
+
+| Decided | If it is wrong |
+|---|---|
+| A root program's CPU (`top`, `sudo`) shows under Other apps while it runs | a `sudo` build isn't in its tab's number |
+| A popover closes when you go to a tab or open another box | you open it again |
+| ← and → on a gauge choose between the two; ↩ on a port opens it | not the keys you expect |
+| Usage doesn't take the keyboard | it has no rows to walk |
+| Network sorts by itself, apart from Resources | two sortings to set |
+| fuxx's own ports fold by their title too | one more thing that folds |
+| Network's small bars share one scale, the busiest workspace's | a slow tab's bars are low |
+
+**The closing was the light one you chose:** 2-minute idle runs instead of 5, one review. The screenshots ran in full in the
+end, since the ports moved in every window's picture.
+
+### Your check
+
+On the real Mac, with a build of master:
+
+1. Resources: do CPU and memory agree with Activity Monitor (Memory Used, and CPU 100% − Idle)?
+2. The three popovers against the mockups, light and dark.
+3. Open one: do the cells rise well? Fold a title; leave Network open for a new read.
+4. Walk it with the arrows, ⌘↩, Esc, then type: the tab has the keyboard.
+5. A dev server: does Ports go from 0 to 1 port, and do Open and Stop work?
+6. No dev server at all: `0 ports` and the empty picture.
+7. A browser tab beside it: the popover isn't behind the page.
+
+## Checklist
+
+- [x] Your word on the written design
+- [x] Plan ([[M11bo Plan - Status Popovers]], 7 tasks)
+- [x] Your OK on the plan
+- [x] Build, review, one fix wave
+- [ ] Your word to merge and push
+- [ ] Your check on the real Mac
