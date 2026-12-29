@@ -4,7 +4,7 @@ tags: [milestone, architecture]
 
 # 120 - Milestone Arch 4b - Terminal Out
 
-**Status:** 🟡 **merged to master and pushed 2026-12-28** (your "yes go, merge and push") as `39f586de`, not released:
+**Status:** 🟡 **merged to master and pushed 2026-12-28** (your "yes go, merge and push") as `39f586de`, released in v0.18.0 (2026-12-29, your "langsung tag aja"):
 waiting for your check on the Mac. Built, reviewed and measured the same day. Designed and approved the same day. Your words: "gas,
 split it, write the terminal design", "approved, write the plan and build it".
 

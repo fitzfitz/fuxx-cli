@@ -5,7 +5,7 @@ tags: [milestone]
 # 116 - Milestone 11bk - Agent Updates
 
 **Status:** 🟡 **built, reviewed, merged to master and pushed** 2026-12-26 (your "oke gas, tulis plan terus langsung bangun
-M11bk", then "gass"), not released, waiting for your check on the Mac. Before Arch 3d (your "boleh, sebelum Arch 3d, auto-update nyala dari awal").
+M11bk", then "gass"), released in v0.18.0 (2026-12-29, your "langsung tag aja"), waiting for your check on the Mac. Before Arch 3d (your "boleh, sebelum Arch 3d, auto-update nyala dari awal").
 
 - Design: `docs/superpowers/specs/2026-12-26-agent-updates-design.md`
 - Plan: [[M11bk Plan - Agent Updates]]

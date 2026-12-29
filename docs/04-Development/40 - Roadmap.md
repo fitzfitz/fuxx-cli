@@ -213,32 +213,32 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
 - **M11be — Disk footprint** — 🟡 merged to master and pushed 2026-12-25, released in v0.17.0 (2026-12-26), your check on the Mac open ([[112 - Milestone 11be - Disk Footprint]]), after M11bd. Added 2026-12-08 by you: what fuxx and its
   agents keep on disk (sessions, logs, caches, worktrees), per agent and project, with Clean (M11az's cleanup from the
   storage side). Scope: [[12 - Scope]] "Disk footprint".
-- **Arch 3a / Arch 3b — The shell** — 🟡 Arch 3a merged to master and pushed 2026-12-25, released in v0.17.0 ([[113 - Milestone Arch 3a - UI Kit]]: the kit, `fuxx-ui`; waiting for your check on the Mac); Arch 3b 🟡 merged to master 2026-12-26, pushed and released in v0.17.0 ([[114 - Milestone Arch 3b - Tab Registry]]: the tab registry in `fuxx-workspace`, the file, browser and agent tabs on it, the chrome kind-blind; waiting for your check on the Mac); **Arch 3c** 🟡 merged to master and pushed 2026-12-26, not released, waiting for your check on the Mac ([[115 - Milestone Arch 3c - Shell Parts]]: the terminal tab on the registry, the end of `TabKind`, the layout model into `fuxx-workspace`, overlays, panels, status items, the shell drag type); **Arch 3d** 🟡 merged to master and pushed 2026-12-27, not released, waiting for your check on the Mac ([[117 - Milestone Arch 3d - Behind the Shell]]; split off 3c 2026-12-26, my call: what was left measured ~2 milestones): `Appearance` by feature with the `Setting` trait, one status fact as the event bus's first event, the per-kind state off `Workspace`. How 3c was first slotted: (2026-12-25, my call under your "lu yang pilih aja": phase 3's second half measured ~3× a milestone, so panels, overlays, status items, sessions, the bus and the `Appearance` split follow the tabs, before M11bf; since 2026-12-26 also the terminal tab with `Session`, the end of `TabKind`, the layout model's move into `fuxx-workspace`, the `Setting` trait, and a shell drag type for the tab bar's path drop). `fuxx-ui` (one anchored menu, one list stepper,
+- **Arch 3a / Arch 3b — The shell** — 🟡 Arch 3a merged to master and pushed 2026-12-25, released in v0.17.0 ([[113 - Milestone Arch 3a - UI Kit]]: the kit, `fuxx-ui`; waiting for your check on the Mac); Arch 3b 🟡 merged to master 2026-12-26, pushed and released in v0.17.0 ([[114 - Milestone Arch 3b - Tab Registry]]: the tab registry in `fuxx-workspace`, the file, browser and agent tabs on it, the chrome kind-blind; waiting for your check on the Mac); **Arch 3c** 🟡 merged to master and pushed 2026-12-26, released in v0.18.0 (2026-12-29), waiting for your check on the Mac ([[115 - Milestone Arch 3c - Shell Parts]]: the terminal tab on the registry, the end of `TabKind`, the layout model into `fuxx-workspace`, overlays, panels, status items, the shell drag type); **Arch 3d** 🟡 merged to master and pushed 2026-12-27, released in v0.18.0 (2026-12-29), waiting for your check on the Mac ([[117 - Milestone Arch 3d - Behind the Shell]]; split off 3c 2026-12-26, my call: what was left measured ~2 milestones): `Appearance` by feature with the `Setting` trait, one status fact as the event bus's first event, the per-kind state off `Workspace`. How 3c was first slotted: (2026-12-25, my call under your "lu yang pilih aja": phase 3's second half measured ~3× a milestone, so panels, overlays, status items, sessions, the bus and the `Appearance` split follow the tabs, before M11bf; since 2026-12-26 also the terminal tab with `Session`, the end of `TabKind`, the layout model's move into `fuxx-workspace`, the `Setting` trait, and a shell drag type for the tab bar's path drop). `fuxx-ui` (one anchored menu, one list stepper,
   one filter box, platform) and `fuxx-workspace` with the `TabItem` / `Panel` / `Overlay` / `StatusItem` / `Session`
   traits, their registries, the event bus and the `Setting` trait; tab kinds, panels and overlays move onto them.
-- **M11bk — Agent updates and new models** — 🟡 merged to master and pushed 2026-12-26, not released, waiting for your check on the Mac ([[116 - Milestone 11bk - Agent Updates]]), after Arch 3c and before
+- **M11bk — Agent updates and new models** — 🟡 merged to master and pushed 2026-12-26, released in v0.18.0 (2026-12-29), waiting for your check on the Mac ([[116 - Milestone 11bk - Agent Updates]]), after Arch 3c and before
   Arch 3d. Added 2026-12-26 by you ("trigger update acpnya claude/agy/codex/opencode di setting - agent", "auto-update nyala dari awal"): versions
   and Update in Settings → Agents, automatic updates while no tab of that agent works, a banner when an agent has a new model. Scope: [[12 - Scope]] "Agent updates".
-- **M11bf — Agent tabs calling each other** — 🟡 merged to master and pushed 2026-12-27, not released, waiting for your check on the Mac ([[118 - Milestone 11bf - Agent Tab Calls]], plan [[M11bf Plan - Agent Tab Calls]]), after Arch 3d (moved 2026-12-09 from
+- **M11bf — Agent tabs calling each other** — 🟡 merged to master and pushed 2026-12-27, released in v0.18.0 (2026-12-29), waiting for your check on the Mac ([[118 - Milestone 11bf - Agent Tab Calls]], plan [[M11bf Plan - Agent Tab Calls]]), after Arch 3d (moved 2026-12-09 from
   "after M11be", your "yes, M11bf after the shell phase": it builds on the tab registry and events). Added 2026-12-09 by you
   ("after M11bb–be, approved"): from one agent tab, you (`@tab:<handle>`) or its agent (fuxx's list / ask / read
   tools) reach any other open agent tab, whatever agent runs in it; the called tab may do work under its own mode.
   Design `docs/superpowers/specs/2026-12-09-agent-tab-calls-design.md`; plan written when it's next. Scope:
   [[12 - Scope]] "Agent tabs calling each other".
-- **Arch 4a / 4b / 4c / 4d / 4e — Features out** — Arch 4a 🟡 **merged to master and pushed 2026-12-28, not released: waiting for your check on the Mac**
+- **Arch 4a / 4b / 4c / 4d / 4e — Features out** — Arch 4a 🟡 **merged to master and pushed 2026-12-28, released in v0.18.0 (2026-12-29): waiting for your check on the Mac**
   ([[119 - Milestone Arch 4a - Browser Out]]), after M11bf. Arch 4b 🟡 **merged to master and
-  pushed 2026-12-28, not released: waiting for your check on the Mac** ([[120 - Milestone Arch 4b - Terminal Out]]); the rest not started. Five milestones since 2026-12-28
+  pushed 2026-12-28, released in v0.18.0 (2026-12-29): waiting for your check on the Mac** ([[120 - Milestone Arch 4b - Terminal Out]]); the rest not started. Five milestones since 2026-12-28
   (your "oke gas" to features first, the shell last; then "split it"): **4a** the shared parts, then Browser (`fuxx-browser`,
   `fuxx-browser-ui`); **4b** the terminal; **4c** files; **4d** agent tabs; **4e** `Workspace`, Git and the small screens, the
   screenshot scenes to their features, `xtask tidy` strict, ARCHITECTURE.md in place of STRUCTURE.md.
 - **M11bl — Background work you can see** — 🟨 **built, reviewed, merged to master and pushed
-  2026-12-28, not released: waiting for your check on the Mac**; before Browser 1 ([[121 - Milestone 11bl - Background Work]], plan [[M11bl Plan - Background Work]], 6 tasks).
+  2026-12-28, released in v0.18.0 (2026-12-29): waiting for your check on the Mac**; before Browser 1 ([[121 - Milestone 11bl - Background Work]], plan [[M11bl Plan - Background Work]], 6 tasks).
   Added 2026-12-28 by you ("some of the processes are idle but they still cost memory"; "status di sidebar idle/stop.. jadi
   gw bingung"): a quiet Claude tab really sleeps (after 10 minutes, was 5), and what still runs is seen in the sidebar,
   the shells list and its popover. Design `docs/superpowers/specs/2026-12-28-background-work-design.md`. Scope:
   [[12 - Scope]] "Background work you can see".
 - **Browser 1 / Browser 2 / Browser 3 — The agentic browser** — 🟨 **Browser 1 built, merged and pushed
-  2026-12-28, not released: waiting for your check on the Mac**; Browser 2 and 3 not started ([[122 - Milestone Browser 1 - Point, Box and Ask]], plan [[Browser1 Plan - Point, Box and Ask]], 6 tasks), design approved 2026-12-10 ("all good!
+  2026-12-28, released in v0.18.0 (2026-12-29): waiting for your check on the Mac**; Browser 2 and 3 not started ([[122 - Milestone Browser 1 - Point, Box and Ask]], plan [[Browser1 Plan - Point, Box and Ask]], 6 tasks), design approved 2026-12-10 ("all good!
   Approved"); **after M11bl** (it was right after Arch 4b until 2026-12-28; your "it's okay to work on it late when everything done, because we would need to
   build our browser module/feature"). You and the agent on the same page: **Browser 1** point, box and ask (click an
   element or drag a box over any part of the page, **Ask** puts it in the box of the agent tab you used last, never sent by
@@ -250,9 +250,9 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   Chrome for Testing for your chip; the page streamed into the tab; Playwright tests can connect and run in a fuxx tab —
   was M11at). WebKit stays built in, so fuxx's download stays small. Design
   `docs/superpowers/specs/2026-12-10-agentic-browser-design.md`; Scope: [[12 - Scope]] "The agentic browser".
-- **M11bm / M11bn — The Worktrees tab** — 🟨 **M11bm built, merged and pushed 2026-12-29, not
-  released: waiting for your check on the Mac** ([[123 - Milestone 11bm - Worktrees Tab]], plan [[M11bm Plan - Worktrees Tab]], 6 tasks);
-  **M11bn built, merged and pushed 2026-12-29, not released: waiting for your check too** ([[124 - Milestone 11bn - New Worktree]], plan
+- **M11bm / M11bn — The Worktrees tab** — 🟨 **M11bm built, merged and pushed 2026-12-29, released
+  in v0.18.0: waiting for your check on the Mac** ([[123 - Milestone 11bm - Worktrees Tab]], plan [[M11bm Plan - Worktrees Tab]], 6 tasks);
+  **M11bn built, merged and pushed 2026-12-29, released in v0.18.0: waiting for your check too** ([[124 - Milestone 11bn - New Worktree]], plan
   [[M11bn Plan - New Worktree]], 5 tasks); **after Browser 1, before Browser 2**.
   Design approved 2026-12-28 ("setuju"). A tab in the right sidebar for git projects: **M11bm** every working folder of the
   project, who works in it and what it holds that the default branch doesn't, go to it, delete a finished one, Clean up;
