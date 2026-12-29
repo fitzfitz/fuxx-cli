@@ -70,7 +70,7 @@ mod mcp;
 mod md_preview;
 mod mermaid_render;
 mod mode_memory;
-mod new_tab_menu;
+mod new_tab;
 mod notification_list;
 mod notifier;
 mod palette;
@@ -476,16 +476,16 @@ pub(crate) fn key_bindings() -> Vec<KeyBinding> {
         // The pane bar's + menu (chore 2026-11-23): its box is a NameInput too; ↑↓ move the
         // light, ←→ along the icon row while it's lit (later than the caret's ←→, so they win
         // there; elsewhere they stay the caret's).
-        KeyBinding::new("up", new_tab_menu::SelectPrev, Some("NewTabMenu")),
-        KeyBinding::new("down", new_tab_menu::SelectNext, Some("NewTabMenu")),
+        KeyBinding::new("up", new_tab::SelectPrev, Some("NewTabMenu")),
+        KeyBinding::new("down", new_tab::SelectNext, Some("NewTabMenu")),
         KeyBinding::new(
             "left",
-            new_tab_menu::IconPrev,
+            new_tab::IconPrev,
             Some("(NewTabMenu && icons) > NameInput"),
         ),
         KeyBinding::new(
             "right",
-            new_tab_menu::IconNext,
+            new_tab::IconNext,
             Some("(NewTabMenu && icons) > NameInput"),
         ),
         // The branch switcher: its box is a NameInput too; these keys move through its list.

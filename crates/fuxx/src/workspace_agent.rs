@@ -708,7 +708,7 @@ impl Workspace {
         self.add_agent_tab(pane, kind, None, cx)
     }
 
-    /// ⌘T after an agent tab (`new_tab_menu::plan_like`): an agent tab of `provider` at the end
+    /// ⌘T after an agent tab (`new_tab::plan_like`): an agent tab of `provider` at the end
     /// of `pane`'s bar, in `cwd` (that tab's folder), with its `model` and `effort`, in the
     /// provider's default mode.
     pub(crate) fn new_agent_like(

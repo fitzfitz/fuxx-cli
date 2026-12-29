@@ -13,7 +13,7 @@
 
 use crate::agent_settings::PresetSettings;
 use crate::agent_tabs::AgentTabs;
-use crate::new_tab_menu::MenuAgents;
+use crate::new_tab::MenuAgents;
 use crate::session_settings::SessionSettings;
 use crate::status_change::Standing;
 use crate::window_settings::WindowSettings;
@@ -1821,7 +1821,7 @@ impl Workspace {
         }
     }
 
-    /// A new tab at the end of `pane`'s bar, like its active tab (`new_tab_menu::plan_like`,
+    /// A new tab at the end of `pane`'s bar, like its active tab (`new_tab::plan_like`,
     /// chore 2026-11-23): a terminal as its new-terminal button makes one (SSH: another
     /// session to the host); an agent tab of the same provider in that tab's folder, with its
     /// model and effort, in the provider's default mode; a blank browser tab.
@@ -1836,12 +1836,10 @@ impl Workspace {
             .pane(pane)
             .and_then(|p| self.model.tab(p.active))
             .map(|t| t.data.as_ref());
-        match crate::new_tab_menu::plan_like(shown, self.pane_is_local(pane)) {
-            crate::new_tab_menu::NewTabPlan::Terminal => {
-                self.new_terminal_tab(pane, true, window, cx)
-            }
-            crate::new_tab_menu::NewTabPlan::Browser => self.new_browser_tab(pane, window, cx),
-            crate::new_tab_menu::NewTabPlan::Agent {
+        match crate::new_tab::plan_like(shown, self.pane_is_local(pane)) {
+            crate::new_tab::NewTabPlan::Terminal => self.new_terminal_tab(pane, true, window, cx),
+            crate::new_tab::NewTabPlan::Browser => self.new_browser_tab(pane, window, cx),
+            crate::new_tab::NewTabPlan::Agent {
                 provider,
                 cwd,
                 model,

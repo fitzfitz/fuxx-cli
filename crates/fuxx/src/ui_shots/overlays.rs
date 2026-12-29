@@ -28,7 +28,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/welcome.rs",
             "crates/fuxx/src/pane_tab_menu.rs",
             "crates/fuxx/src/tab_menu.rs",
-            "crates/fuxx/src/new_tab_menu.rs",
+            "crates/fuxx/src/new_tab/",
             "crates/fuxx/src/workspace_menu.rs",
             "crates/fuxx/src/title_area.rs",
             "crates/fuxx/src/preferences/",
@@ -225,7 +225,7 @@ fn overlays() {
                 {
                     open.push(("help", h.focus_handle(cx).is_focused(window)));
                 }
-                if let Some(m) = ws.overlay.get::<crate::new_tab_menu::OpenNewTabMenu>() {
+                if let Some(m) = ws.overlay.get::<crate::new_tab::OpenNewTabMenu>() {
                     open.push(("newtab", m.menu.focus_handle(cx).is_focused(window)));
                 }
                 open

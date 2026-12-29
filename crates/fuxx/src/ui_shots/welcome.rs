@@ -680,10 +680,7 @@ fn welcome_keys_scene() {
             cx.simulate_click(window, plus, gpui::Modifiers::none());
             settle(cx, window);
             assert!(
-                cx.read(|cx| ws
-                    .read(cx)
-                    .overlay
-                    .is::<crate::new_tab_menu::OpenNewTabMenu>()),
+                cx.read(|cx| ws.read(cx).overlay.is::<crate::new_tab::OpenNewTabMenu>()),
                 "{n}: the band's + opened its menu"
             );
             assert!(welcome_of(cx, &ws).is_none(), "{n}: one box at a time");

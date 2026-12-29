@@ -75,7 +75,7 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx-workspace/src/model/",
             "crates/fuxx/src/chrome_cache.rs",
             "crates/fuxx-ui/src/icons/lucide.rs",
-            "crates/fuxx/src/new_tab_menu.rs",
+            "crates/fuxx/src/new_tab/",
             // `providers::all()`: one New ⟨agent⟩ Tab item per provider.
             "crates/fuxx-agent/src/providers/mod.rs",
             "crates/fuxx-agent/src/providers/event.rs",
@@ -113,7 +113,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/new_tab_menu.rs",
+            "crates/fuxx/src/new_tab/",
             "crates/fuxx/src/tab_bar.rs",
             "crates/fuxx-ui/src/components/overlay_panel.rs",
             "crates/fuxx-agent/src/presets.rs",
@@ -130,7 +130,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/new_tab_menu.rs",
+            "crates/fuxx/src/new_tab/",
             "crates/fuxx-browser-ui/src/history.rs",
             "crates/fuxx/src/palette.rs",
             "crates/fuxx-text/src/fuzzy.rs",
@@ -145,7 +145,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/new_tab_menu.rs",
+            "crates/fuxx/src/new_tab/",
             "crates/fuxx/src/workspace.rs",
             "crates/fuxx/src/workspace_agent.rs",
             "crates/fuxx-agent/src/providers/claude/",
@@ -912,7 +912,7 @@ fn tab_bar_scenes() {
                         let menu = cx.read(|cx| {
                             ws.read(cx)
                                 .overlay
-                                .get::<crate::new_tab_menu::OpenNewTabMenu>()
+                                .get::<crate::new_tab::OpenNewTabMenu>()
                                 .map(|m| (m.pane, m.at))
                         });
                         let (pane, hang) = menu.expect("the + menu");
@@ -2858,11 +2858,11 @@ fn new_tab_menu_build(
 fn menu_model(
     cx: &mut VisualTestAppContext,
     ws: &gpui::Entity<Workspace>,
-) -> Option<crate::new_tab_menu::MenuModel> {
+) -> Option<crate::new_tab::MenuModel> {
     cx.read(|cx| {
         ws.read(cx)
             .overlay
-            .get::<crate::new_tab_menu::OpenNewTabMenu>()
+            .get::<crate::new_tab::OpenNewTabMenu>()
             .map(|m| m.menu.read(cx).model().clone())
     })
 }
@@ -2871,11 +2871,11 @@ fn menu_model(
 fn open_menu(
     cx: &mut VisualTestAppContext,
     ws: &gpui::Entity<Workspace>,
-) -> gpui::Entity<crate::new_tab_menu::NewTabMenu> {
+) -> gpui::Entity<crate::new_tab::NewTabMenu> {
     cx.read(|cx| {
         ws.read(cx)
             .overlay
-            .get::<crate::new_tab_menu::OpenNewTabMenu>()
+            .get::<crate::new_tab::OpenNewTabMenu>()
             .map(|m| m.menu.clone())
     })
     .expect("the + menu is open")
@@ -2891,7 +2891,7 @@ fn open_menu(
 /// at the end of the bar running its preset.
 fn new_tab_menu_scene() {
     use crate::agent_detect::Found;
-    use crate::new_tab_menu::{Lit, NOT_INSTALLED, NewKind};
+    use crate::new_tab::{Lit, NOT_INSTALLED, NewKind};
     let name = "new-tab-menu";
     let dims = size(px(960.0), px(600.0));
     for &(slug, theme_name) in shot_themes() {
@@ -2924,7 +2924,7 @@ fn new_tab_menu_scene() {
                 let open = ws
                     .read(cx)
                     .overlay
-                    .get::<crate::new_tab_menu::OpenNewTabMenu>()
+                    .get::<crate::new_tab::OpenNewTabMenu>()
                     .expect("+ opened its menu");
                 (open.at, open.pane)
             });
@@ -3136,7 +3136,7 @@ fn new_tab_menu_scene() {
 /// Enter on an address opens it in a browser tab; the files row opens ⌘K on Files with the
 /// query.
 fn new_tab_menu_search_scene() {
-    use crate::new_tab_menu::{Item, Line};
+    use crate::new_tab::{Item, Line};
     let name = "new-tab-menu-search";
     let dims = size(px(960.0), px(600.0));
     let theme = shot_theme("Catppuccin Mocha");
@@ -3261,7 +3261,7 @@ fn new_tab_menu_search_scene() {
         let files = model.lines.len() - 1;
         assert_eq!(
             model.lit,
-            Some(crate::new_tab_menu::Lit::Line(files)),
+            Some(crate::new_tab::Lit::Line(files)),
             "{n}: wrapped"
         );
         let menu = open_menu(cx, &ws);

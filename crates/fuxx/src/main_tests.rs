@@ -646,7 +646,7 @@ fn the_files_menu_keys_work_in_the_tree_but_not_in_its_boxes() {
 
 #[test]
 fn the_new_tab_menus_keys_work_in_its_box() {
-    use crate::new_tab_menu::{IconNext, IconPrev, SelectNext, SelectPrev};
+    use crate::new_tab::{IconNext, IconPrev, SelectNext, SelectPrev};
     let keymap = keymap();
     let on_row: &[&str] = &["Workspace", "NewTabMenu icons", "NameInput"];
     let off_row: &[&str] = &["Workspace", "NewTabMenu", "NameInput"];

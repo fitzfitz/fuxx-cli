@@ -10,7 +10,7 @@ use fuxx_ui::components::name_input::NameInput;
 use gpui::{Entity, Subscription};
 
 use super::WorktreesPanel;
-use crate::new_tab_menu::AgentRow;
+use crate::new_tab::AgentRow;
 
 /// What opens in the new worktree.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

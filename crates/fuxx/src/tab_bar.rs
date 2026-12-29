@@ -20,7 +20,7 @@
 //! `bar_tabs`, `icon`, `tip`, `look`, `tab_offsets`, `gap_for_slot` and `BarButton` are the pure
 //! model; the rest draws the bar and acts on its clicks and drags.
 
-use crate::new_tab_menu::OpenNewTabMenu;
+use crate::new_tab::OpenNewTabMenu;
 use crate::rename_box::RenameBox;
 use crate::window_settings::{CONFIRM_CLOSE, WindowSettings};
 use fuxx_ui::components::drag_cursor::hold_closed_hand;
@@ -373,7 +373,7 @@ pub(crate) fn tile(icon: TabIcon, ui: &UiColors, cx: &App) -> Div {
 /// The bar's buttons, left to right after the tabs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BarButton {
-    /// Opens the pane's new tab menu (`new_tab_menu`); lit while it's open.
+    /// Opens the pane's new tab menu (`new_tab`); lit while it's open.
     NewTab,
     /// Splits its pane to the right (⌘D), focusing the pane first.
     SplitRight,
