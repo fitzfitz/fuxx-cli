@@ -136,6 +136,11 @@ pub fn step(tool: &str, args: &Value) -> Option<Step> {
     })
 }
 
+/// Whether browser tool `name` has an argument `key`.
+pub fn takes(name: &str, key: &str) -> bool {
+    browser::takes(name, key)
+}
+
 /// The request tool `name` is, or what is wrong with its arguments.
 pub fn request(name: &str, args: &Value) -> Result<Request, String> {
     let text = |key: &str| args[key].as_str().filter(|s| !s.trim().is_empty());

@@ -3,7 +3,7 @@
 //! Deleted by its files. Only an id's shape is joined into a path; the chat files are only read, never written.
 
 use super::{DeleteWay, SessionWays};
-use fuxx_calls::tools::{SERVER, Step, step};
+use fuxx_calls::tools::{self, SERVER, Step, step};
 use serde_json::{Value, json};
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
@@ -75,8 +75,8 @@ pub(crate) fn own_step(title: &str, _input: &dyn Fn() -> Value) -> Option<Step> 
         return None;
     }
     let tool = tool.trim_end();
-    if !fuxx_calls::tools::NAMES.contains(&tool) {
-        return step(tool, &arguments(own));
+    if !tools::NAMES.contains(&tool) {
+        return step(tool, &arguments(tool, own)?);
     }
     // `tab` is a handle (no comma in it); a message before it may hold anything.
     let tab = own
@@ -86,22 +86,33 @@ pub(crate) fn own_step(title: &str, _input: &dyn Fn() -> Value) -> Option<Step> 
     step(tool, &json!({ "tab": tab }))
 }
 
-/// A title's `act: click, why: sign in, again` as arguments: a part that names none goes on with the one before it.
-fn arguments(title: &str) -> Value {
+/// A browser tool's title, `act: click, why: sign in, again`, as arguments. None when it could say one thing and do another: a
+/// name that comes twice, or a script (`eval`), whose own text can hold anything. The title is then shown as it is.
+fn arguments(tool: &str, title: &str) -> Option<Value> {
     let mut args: Vec<(&str, String)> = Vec::new();
     for part in title.split(", ") {
-        let named = part.split_once(": ").filter(|(name, _)| {
-            !name.is_empty() && name.chars().all(|c| c.is_ascii_lowercase() || c == '_')
-        });
+        // What names no argument of the tool's goes on with the one before it.
+        let named = (part.split_once(": ")).filter(|(name, _)| tools::takes(tool, name));
         match (named, args.last_mut()) {
             (Some((name, value)), _) => args.push((name, value.to_string())),
             (None, Some((_, before))) => *before = format!("{before}, {part}"),
+            // `(fuxx_tabs MCP Server)`: called with none.
             (None, None) => {}
         }
     }
-    let value = |v: String| v.parse::<u64>().map_or_else(|_| json!(v), |n| json!(n));
-    (args.into_iter())
-        .map(|(name, v)| (name.to_string(), value(v)))
-        .collect::<serde_json::Map<_, _>>()
-        .into()
+    let mut read = serde_json::Map::new();
+    for (name, said) in args {
+        let value = match name {
+            "n" | "pages" | "timeout" | "accept" => {
+                serde_json::from_str(&said).unwrap_or_else(|_| json!(said))
+            }
+            _ => json!(said),
+        };
+        if read.insert(name.to_string(), value).is_some() {
+            return None;
+        }
+    }
+    let read = Value::Object(read);
+    let empty = read == json!({});
+    (empty || (read["act"] != "eval" && tools::request(tool, &read).is_ok())).then_some(read)
 }

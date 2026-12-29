@@ -8,9 +8,9 @@ use futures::future::join;
 use objc2_app_kit::NSEventModifierFlags;
 use serde_json::{Value, json};
 
-use fuxx_browser::drive::{Cursor, Driver, Ref, Shows, Who};
+use fuxx_browser::drive::{Act, Cursor, Driver, Ref, Shows, Who};
 use fuxx_browser_ui::engine::Engine;
-use fuxx_browser_ui::steps::Steps;
+use fuxx_browser_ui::steps::{Asked, Steps};
 use fuxx_ui::platform::web_answer::within;
 
 use super::drive::{Driven, named, outline, run};
@@ -32,6 +32,7 @@ fn cursor() -> Cursor {
 pub(super) async fn steps(p: &mut Picker<'_>, home: &str) -> Result<Value, String> {
     p.open(&format!("{home}drive")).await?;
     let glides = the_cursor_takes_no_click(p).await?;
+    taking_over_stops_a_step_on_its_way(p).await?;
     typing_holds_the_agent(p).await?;
     p.open(&format!("{home}pick")).await?;
     no_cursor_in_a_screenshot(p).await?;
@@ -89,20 +90,72 @@ async fn the_cursor_takes_no_click(p: &Picker<'_>) -> Result<bool, String> {
     Ok(Cursor::glides(&second))
 }
 
-async fn typing_holds_the_agent(p: &Picker<'_>) -> Result<(), String> {
-    const STEP: &str = "typing_holds_the_agent";
-    let page = Driven::new(&p.web);
-    let agent = Steps {
-        page: &page,
-        executor: p.ex,
-    };
-    let who = Who {
+fn claude() -> Who {
+    Who {
         id: 1,
         name: "Claude".into(),
         turns: true,
+    }
+}
+
+fn asked_now() -> Asked {
+    Asked {
+        who: claude(),
+        at: Instant::now(),
+    }
+}
+
+/// You see the cursor go to a button, and take the page over before it is pressed.
+async fn taking_over_stops_a_step_on_its_way(p: &Picker<'_>) -> Result<(), String> {
+    const STEP: &str = "taking_over_stops_a_step_on_its_way";
+    let add = named(&outline(p).await?, "button", "Add a row")?;
+    let rows = || p.eval("document.querySelectorAll('#rows li').length");
+    let before = rows().await?;
+    for stops in ["taken", "over"] {
+        let page = Driven::new(&p.web);
+        let by = asked_now();
+        let agent = Steps {
+            page: &page,
+            executor: p.ex,
+            by: Some(&by),
+        };
+        agent.turn().await.map_err(|e| e.message)?;
+        page.driver.borrow_mut().step(claude(), Instant::now());
+        // As it is clicked: the cursor and the look before the act are still to come.
+        let stop = async {
+            let mut driver = page.driver.borrow_mut();
+            match stops {
+                "taken" => driver.take(),
+                _ => driver.ended(claude().id, Instant::now()),
+            }
+        };
+        let moves = cursor();
+        let (click, ()) = join(agent.act(Act::Click(add.clone()), &moves), stop).await;
+        check(
+            click.as_ref().is_err_and(|e| e.message.contains(stops)),
+            STEP,
+            &(stops, &click),
+        )?;
+        check(rows().await? == before, STEP, &"it was clicked")?;
+    }
+    Ok(())
+}
+
+async fn typing_holds_the_agent(p: &Picker<'_>) -> Result<(), String> {
+    const STEP: &str = "typing_holds_the_agent";
+    let page = Driven::new(&p.web);
+    let who = claude();
+    let turn = || async {
+        let by = asked_now();
+        let agent = Steps {
+            page: &page,
+            executor: p.ex,
+            by: Some(&by),
+        };
+        agent.turn().await
     };
     let start = Instant::now();
-    let free = agent.turn(&who).await;
+    let free = turn().await;
     check(
         free.is_ok() && start.elapsed() < Duration::from_millis(300),
         STEP,
@@ -120,7 +173,7 @@ async fn typing_holds_the_agent(p: &Picker<'_>) -> Result<(), String> {
             Some(Shows::Typing(_))
         )
     };
-    let (held, said) = join(agent.turn(&who), meanwhile).await;
+    let (held, said) = join(turn(), meanwhile).await;
     let took = start.elapsed();
     check(
         held.is_ok()
@@ -138,7 +191,7 @@ async fn typing_holds_the_agent(p: &Picker<'_>) -> Result<(), String> {
         p.ex.timer(Duration::from_millis(600)).await;
         Driver::give(&mut page.driver.borrow_mut(), Instant::now());
     };
-    let (held, ()) = join(agent.turn(&who), back).await;
+    let (held, ()) = join(turn(), back).await;
     let took = start.elapsed();
     check(
         held.is_ok() && (Duration::from_millis(600)..Duration::from_millis(1500)).contains(&took),

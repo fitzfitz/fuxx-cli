@@ -1,12 +1,15 @@
 //! What a page asks (`alert`, `confirm`, `prompt`) while it stands still for the answer, and when it asks too often.
 //! Must not: answer by itself, or know who shows the question.
 
+use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 
 use fuxx_base::text::{cut, one_line};
 
+use crate::drive::PAGES_WORDS;
 use crate::scripts::quoted;
 
 /// A question longer than this is cut.
@@ -82,6 +85,32 @@ impl Dialog {
             Asks::Prompt { text } => format!("prompt {words}, now {}", quoted(&one_line(text))),
         };
         format!("the page asks: {asks} (answer it with dialog)")
+    }
+
+    /// Why nothing else is done meanwhile: the same, said to be the page's.
+    pub fn refusal(&self) -> String {
+        format!("{PAGES_WORDS}\n{}", self.text())
+    }
+}
+
+/// The question each agent was told of last: it answers that one, and no other that came in its place.
+#[derive(Debug, Default)]
+pub struct Told(HashMap<u64, Dialog>);
+
+impl Told {
+    /// Agent `who` gets `answer` (a result, or an error's words) while the page asks `asked`.
+    pub fn hears(&mut self, who: u64, asked: &Dialog, answer: Result<&Value, &str>) {
+        let says = match answer {
+            Ok(result) => result.get("asks") == Some(&json!(asked)),
+            Err(why) => why == asked.refusal(),
+        };
+        if says {
+            self.0.insert(who, asked.clone());
+        }
+    }
+
+    pub fn knows(&self, who: u64, asked: &Dialog) -> bool {
+        self.0.get(&who) == Some(asked)
     }
 }
 

@@ -1,5 +1,7 @@
 //! A page's question in words, and one that won't stop asking.
 
+use serde_json::json;
+
 use super::*;
 
 fn asked(words: &str, asks: Asks) -> Dialog {
@@ -67,4 +69,23 @@ fn a_page_that_asks_on_and_on_can_be_stopped() {
     assert_eq!(page.asks(at(5000)), Some(false));
     page.answered(&Reply::Stop, at(5010));
     assert_eq!(page.asks(at(60_000)), None);
+}
+
+/// You answered the first question, and the page asked another: the agent's yes was for the first.
+#[test]
+fn an_agent_answers_only_what_it_was_told() {
+    let ask = |words| Dialog::new("a.test", words, Asks::Confirm, false);
+    let (save, delete) = (ask("Save?"), ask("Really delete all?"));
+    let mut told = Told::default();
+    assert!(!told.knows(7, &save));
+    let caused = json!({ "lines": [], "asks": save });
+    told.hears(7, &save, Ok(&caused));
+    assert!(told.knows(7, &save) && !told.knows(7, &delete));
+    assert!(!told.knows(8, &save), "another agent heard nothing");
+    // An answer that doesn't say what is asked tells nothing.
+    told.hears(7, &delete, Ok(&json!({ "url": "http://a.test/" })));
+    told.hears(7, &delete, Err("unknown ref e3"));
+    assert!(!told.knows(7, &delete));
+    told.hears(7, &delete, Err(&delete.refusal()));
+    assert!(told.knows(7, &delete) && !told.knows(7, &save));
 }

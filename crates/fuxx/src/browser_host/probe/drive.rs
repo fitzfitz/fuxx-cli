@@ -32,6 +32,7 @@ pub(super) async fn steps(p: &mut Picker<'_>, home: &str) -> Result<Value, Strin
     a_page_cannot_name_a_ref(p).await?;
     react_hears_a_fill(p).await?;
     hover_shows_a_css_menu(p).await?;
+    a_shut_field_takes_nothing(p).await?;
     scroll_and_drag(p).await?;
     an_upload_arrives(p).await?;
     check_and_select(p).await?;
@@ -89,6 +90,7 @@ async fn caused(p: &Picker<'_>, act: Act) -> Result<Caused, String> {
     let steps = Steps {
         page: &Driven::new(&p.web),
         executor: p.ex,
+        by: None,
     };
     let unseen = Cursor::default();
     steps.act(act, &unseen).await.map_err(|e| e.message)
@@ -119,18 +121,21 @@ async fn a_click_says_what_changed(p: &Picker<'_>) -> Result<(), String> {
 
 async fn a_restless_page_answers_in_time(p: &Picker<'_>) -> Result<u64, String> {
     const STEP: &str = "a_restless_page_answers_in_time";
+    // Not a timer: a page out of sight has its timers held back.
     p.eval(
-        "window.clock = setInterval(() => { document.getElementById('echo').textContent = \
-         'tick ' + performance.now() }, 50); 1",
+        "window.clock = new MessageChannel(); clock.port1.onmessage = () => { clock.port2.postMessage(0); \
+         document.getElementById('echo').textContent = 'tick ' + performance.now() }; clock.port2.postMessage(0); 1",
     )
     .await?;
     let add = named(&outline(p).await?, "button", "Add a row")?;
     let start = Instant::now();
     let came = caused(p, Act::Click(add)).await?;
     let took = start.elapsed();
-    p.eval("clearInterval(window.clock)").await?;
+    p.eval("clock.port1.close(); 1").await?;
     check(
-        took < Duration::from_millis(1300) && came.lines.iter().any(|l| l.contains("\"Remove\"")),
+        (Duration::from_millis(900)..Duration::from_millis(1300)).contains(&took)
+            && came.lines[0].contains("\"Remove\"")
+            && came.lines.iter().any(|l| l.contains("tick")),
         STEP,
         &(took, &came),
     )?;
@@ -301,7 +306,53 @@ async fn hover_shows_a_css_menu(p: &Picker<'_>) -> Result<(), String> {
         .eval("[seen.splice(0), document.adoptedStyleSheets.length, document.querySelectorAll('[data-fuxx-hover]').length]")
         .await?;
     let closed = named(&outline(p).await?, "link", "Profile").is_err();
-    check(seen == json!([["leave"], 0, 0]) && closed, STEP, &seen)
+    check(seen == json!([["leave"], 0, 0]) && closed, STEP, &seen)?;
+    // And when you take the page over: the mouse goes with the agent's cursor.
+    let menu = named(&outline(p).await?, "button", "Menu")?;
+    run(p, Cursor::default().to(Some(&menu), false)).await?;
+    act(p, Act::Hover(menu)).await?;
+    run(
+        p,
+        Script {
+            body: drive::cursor_gone_js().to_string(),
+            args: serde_json::Map::new(),
+        },
+    )
+    .await?;
+    let seen = p.eval("seen.splice(0)").await?;
+    let closed = named(&outline(p).await?, "link", "Profile").is_err();
+    check(seen == json!(["enter", "leave"]) && closed, STEP, &seen)
+}
+
+/// What a person can't type in, an agent is told so.
+async fn a_shut_field_takes_nothing(p: &Picker<'_>) -> Result<(), String> {
+    const STEP: &str = "a_shut_field_takes_nothing";
+    let set = |with: &str| {
+        let js = format!(
+            "(() => {{ const f = document.getElementById('name'); {with}; return f.value; }})()"
+        );
+        async move { p.eval(&js).await }
+    };
+    let was = set("f.setAttribute('aria-label', 'Shut')").await?;
+    let field = named(&outline(p).await?, "textbox", "Shut")?;
+    for (shuts, opens, why) in [
+        ("f.disabled = true", "f.disabled = false", "is disabled"),
+        (
+            "f.readOnly = true",
+            "f.readOnly = false",
+            "can only be read",
+        ),
+    ] {
+        set(shuts).await?;
+        let said = run(p, drive::act(&Act::Fill(field.clone(), "x".into()))).await?;
+        let now = set(opens).await?;
+        check(
+            said["error"] == json!(format!("{field} {why}")) && now == was,
+            STEP,
+            &(&said, &now),
+        )?;
+    }
+    set("f.removeAttribute('aria-label')").await.map(|_| ())
 }
 
 async fn scroll_and_drag(p: &Picker<'_>) -> Result<(), String> {

@@ -89,7 +89,8 @@
     return { ok: true, glides };
   };
   globalThis.fuxxCursor = {
-    gone: cursorGone,
+    // The mouse goes along: a menu it held open closes.
+    gone() { cursorGone(); over(null); },
     // Seen through, not gone.
     hide(hides) {
       if (!cursor) return;

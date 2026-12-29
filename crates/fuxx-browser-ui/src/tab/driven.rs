@@ -2,7 +2,8 @@
 //! takes the page over or gives it back; the agent's cursor; and how far its console and requests have been read.
 //! Must not: hold an agent's step (`crate::steps` does, by the driver kept here), or know what an agent is.
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::ops::Range;
 use std::rc::Rc;
 use std::time::Instant;
@@ -14,18 +15,26 @@ use gpui::{
 };
 use serde_json::Map;
 
+use fuxx_browser::dialog::Told;
 use fuxx_browser::drive::{Cursor, Driver, Seen, Shows, Who, cursor_gone_js};
 use fuxx_ui::theme::{UiColors, hsla};
 
 use super::BrowserTab;
 use super::strip::{choice, strip_row};
 
-/// What fuxx keeps for the agents that use the page: how far they have read its console, and its scripts'
-/// requests (`fuxx_browser::drive::recorded`).
+/// How far an agent has read a page's console and its scripts' requests (`fuxx_browser::drive::recorded`).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Read {
+    pub console: u64,
+    pub requests: u64,
+}
+
+/// What fuxx keeps for the agents that use the page, each by its tab.
 #[derive(Default)]
 pub struct Heard {
-    pub console: Cell<u64>,
-    pub requests: Cell<u64>,
+    /// Each its own: what is new to one another may have read.
+    pub read: RefCell<HashMap<u64, Read>>,
+    pub told: RefCell<Told>,
     /// How the page was before the act that made it ask something (`crate::steps::Reach::keep`).
     pub before: RefCell<Option<Seen>>,
 }

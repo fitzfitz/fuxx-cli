@@ -34,6 +34,7 @@ async fn a_page_that_asks(p: &Picker<'_>) -> Result<(), String> {
     let agent = Steps {
         page: &page,
         executor: p.ex,
+        by: None,
     };
     let delete = named(&outline(p).await?, "button", "Delete")?;
     let start = Instant::now();
@@ -51,8 +52,8 @@ async fn a_page_that_asks(p: &Picker<'_>) -> Result<(), String> {
     let read = agent.script(drive::read()).await;
     check(
         start.elapsed() < Duration::from_millis(200)
-            && again.as_ref().is_err_and(|e| e.message == text)
-            && read.as_ref().is_err_and(|e| e.message == text),
+            && again.as_ref().is_err_and(|e| e.message.ends_with(text))
+            && read.as_ref().is_err_and(|e| e.message.ends_with(text)),
         STEP,
         &(&again, &read),
     )?;
@@ -73,6 +74,7 @@ async fn a_prompt_gets_words(p: &Picker<'_>) -> Result<(), String> {
     let agent = Steps {
         page: &page,
         executor: p.ex,
+        by: None,
     };
     let call = named(&outline(p).await?, "button", "Call it")?;
     let mut seen = vec![];

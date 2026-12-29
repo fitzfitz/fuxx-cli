@@ -16,6 +16,7 @@ use fuxx_browser::drive::Who;
 use fuxx_browser_ui::engine::Engine;
 use fuxx_browser_ui::settings::BrowserSettings;
 use fuxx_browser_ui::state::BrowserPlace;
+use fuxx_browser_ui::steps::Asked;
 use fuxx_browser_ui::tab::{Agent, MARK};
 use fuxx_term::term_colors::hex;
 use fuxx_ui::icons::{Icon, glyph_sized};
@@ -113,19 +114,55 @@ impl Workspace {
             Caller::Terminal(self.sessions.items()[index].id)
         };
         let limit = longest_wait(request);
-        match self.browser_step(caller, step, conn, window, cx)? {
+        let answered = self.browser_step(caller, step, conn, window, cx);
+        let answered = answered.inspect_err(|e| self.agent_hears(caller, Err(&e.message), cx))?;
+        match answered {
             Answered::Now(value) => Ok(Some(value)),
             Answered::Later(answer) => {
                 let (conn, id) = (conn.clone(), request.id);
                 let executor = cx.background_executor().clone();
-                cx.spawn(async move |_, _| {
+                cx.spawn(async move |this, cx| {
                     let answer = in_time(answer, limit, &executor).await;
+                    let words = answer.as_ref().map_err(|e| e.message.as_str());
+                    // The window is gone: so is its page.
+                    let _ = this.read_with(cx, |this, cx| this.agent_hears(caller, words, cx));
                     conn.send_line(&api::reply(id, answer))
                 })
                 .detach();
                 Ok(None)
             }
         }
+    }
+
+    /// `caller` gets `answer`: it may answer what its page asks if that says so (`page_asks`).
+    fn agent_hears(&self, caller: Caller, answer: Result<&Value, &str>, cx: &App) {
+        let place = caller.place(&self.model, |t| self.browser_used(t, cx));
+        if let Some(BrowserPlace::Reuse(tab)) = place
+            && let (Some(who), Some(view)) = (caller.tab(&self.model), self.browser_tab(tab))
+            && let Some(asked) = self.tab_page(tab, cx).and_then(|p| p.dialog())
+        {
+            let told = &view.read(cx).heard().told;
+            told.borrow_mut().hears(who.0, &asked, answer);
+        }
+    }
+
+    /// Why `command` isn't done on browser tab `tab` now: its page asks something, and `command` would wait for the answer, or
+    /// is the answer to another question than the one there.
+    fn page_asks(
+        &self,
+        caller: Caller,
+        command: &BrowserCommand,
+        tab: TabId,
+        cx: &App,
+    ) -> Option<ApiError> {
+        let asked = self.tab_page(tab, cx)?.dialog()?;
+        let answers = matches!(command, BrowserCommand::Dialog(_));
+        let known = || {
+            let told = &self.browser_tab(tab)?.read(cx).heard().told;
+            Some(told.borrow().knows(caller.tab(&self.model)?.0, &asked))
+        };
+        let goes = command.goes_on_while_asked() && (!answers || known() == Some(true));
+        (!goes).then(|| ApiError::refused(asked.refusal()))
     }
 
     /// `step` on the browser tab of `caller`'s workspace (`caller::place`), as asked by `conn`. One that uses the page waits
@@ -140,20 +177,24 @@ impl Workspace {
     ) -> Result<Answered, ApiError> {
         let place = caller.place(&self.model, |t| self.browser_used(t, cx));
         let Some(BrowserPlace::Reuse(tab)) = place.filter(|_| step.command.uses()) else {
-            return self.browser_step_now(caller, step, place, window, cx);
+            return self.browser_step_now(caller, step, place, None, window, cx);
         };
         let (Some(agent), Some(view)) = (self.browser_agent(caller), self.browser_tab(tab)) else {
-            return self.browser_step_now(caller, step, place, window, cx);
+            return self.browser_step_now(caller, step, place, None, window, cx);
         };
-        let who = agent.who.clone();
+        let by = Some(Asked {
+            who: agent.who.clone(),
+            at: Instant::now(),
+        });
+        let reader = agent.who.id;
         view.clone().update(cx, |view, _| view.meet_agent(agent));
-        let page = TabPage::new(tab, caller, cx).asked_by(conn);
+        let page = TabPage::new(tab, caller, reader, by.clone(), cx).asked_by(conn);
         Ok(Answered::Later(cx.spawn_in(
             window,
             async move |this, cx| {
-                page.turn(&who).await?;
+                page.turn().await?;
                 let answered = this.update_in(cx, |this, window, cx| {
-                    this.browser_step_now(caller, step, place, window, cx)
+                    this.browser_step_now(caller, step, place, by, window, cx)
                 });
                 match answered.map_err(|_| ApiError::refused(CLOSED))?? {
                     Answered::Now(value) => Ok(value),
@@ -204,18 +245,26 @@ impl Workspace {
         caller: Caller,
         step: Step,
         place: Option<BrowserPlace>,
+        by: Option<Asked>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Result<Answered, ApiError> {
         let none = || caller.no_browser();
         if let Some(BrowserPlace::Reuse(tab)) = place
-            && !step.command.goes_on_while_asked()
-            && let Some(asked) = self.tab_page(tab, cx).and_then(|p| p.dialog())
+            && let Some(why) = self.page_asks(caller, &step.command, tab, cx)
         {
-            return Err(ApiError::refused(asked.text()));
+            return Err(why);
         }
         let tab = match (&step.command, place) {
-            (BrowserCommand::Open { url }, Some(_)) => {
+            // The tab it waited for, whichever the person has used since.
+            (BrowserCommand::Open { url }, Some(BrowserPlace::Reuse(tab))) => {
+                let url = normalize_url(url).map_err(ApiError::bad_request)?;
+                let view =
+                    (self.browser_tab(tab).cloned()).ok_or_else(|| ApiError::refused(CLOSED))?;
+                view.update(cx, |view, cx| view.load(&url, false, cx));
+                tab
+            }
+            (BrowserCommand::Open { url }, Some(BrowserPlace::Split(_))) => {
                 let url = normalize_url(url).map_err(ApiError::bad_request)?;
                 let (ws, pane) = caller.seat(&self.model).ok_or_else(none)?;
                 self.browser_in(ws, pane, &url, false, window, cx)
@@ -284,8 +333,9 @@ impl Workspace {
             }
             _ => {}
         }
-        let page = TabPage::new(tab, caller, cx);
-        let cursor = self.browser_tab(tab).zip(caller.tab(&self.model));
+        let agent = caller.tab(&self.model);
+        let page = TabPage::new(tab, caller, agent.map_or(0, |t| t.0), by, cx);
+        let cursor = self.browser_tab(tab).zip(agent);
         let cursor =
             cursor.map(|(view, agent)| view.read(cx).agent_cursor(agent.0, step.why.clone(), cx));
         let cursor = cursor.unwrap_or_default();

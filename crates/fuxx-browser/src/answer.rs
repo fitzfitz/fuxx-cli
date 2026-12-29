@@ -1,6 +1,6 @@
 //! A `browser.*` answer as an agent or a person reads it: the shell command and the agents' tools print the same.
-//! Must not: print a page's words without saying whose they are, but for what is asked for as data (`eval`), or as a
-//! page's address and title.
+//! Must not: print a page's words without saying whose they are, but for what is asked for as data (`eval`), or an address
+//! as it is (`redact`).
 
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -68,14 +68,19 @@ fn listed<T: DeserializeOwned>(
 /// A page as `url: …` and `title: …` lines (no title line while it has none), and a last `loading` line while it is still
 /// loading.
 fn page_lines(page: &Value) -> String {
-    let mut lines = vec![format!("url: {}", page["url"].as_str().unwrap_or_default())];
-    if let Some(title) = page["title"].as_str().filter(|t| !t.is_empty()) {
-        lines.push(format!("title: {title}"));
-    }
+    let url = page["url"].as_str().unwrap_or_default();
+    let mut lines = vec![format!("url: {}", redact::address(&one_line(url)))];
+    let title = page["title"].as_str().filter(|t| !t.is_empty());
+    lines.extend(title.map(|t| format!("title: {}", quoted(t))));
     if page["loading"].as_bool() == Some(true) {
         lines.push("loading".to_string());
     }
-    lines.join("\n")
+    let lines = lines.join("\n");
+    if title.is_some() {
+        pages(&lines)
+    } else {
+        lines
+    }
 }
 
 /// A browser tab in `browser.tabs`: `2. "Home" http://localhost:3000/ (in use)`.

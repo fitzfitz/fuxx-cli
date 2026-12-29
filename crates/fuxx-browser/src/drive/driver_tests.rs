@@ -149,6 +149,35 @@ fn a_terminal_s_agent_that_thinks_doesn_t_get_a_taken_page() {
     assert!(matches!(d.may(&shell(), later, None, later), May::Wait(_)));
 }
 
+/// Its cursor was on the way there when you stepped in.
+#[test]
+fn a_step_let_through_is_stopped_all_the_same() {
+    let start = Instant::now();
+    let now = start + SECOND / 5;
+    let through = || {
+        let mut d = Driver::default();
+        assert_eq!(d.may(&claude(), start, None, start), May::Go);
+        d.step(claude(), start);
+        d
+    };
+    assert_eq!(through().still(&claude(), start, None, now), Ok(()));
+    let mut taken = through();
+    taken.take();
+    let said = taken.still(&claude(), start, None, now);
+    assert!(said.is_err_and(|why| why.contains("taken")), "{said:?}");
+    let (who, waits) = (&claude(), false);
+    assert_eq!(taken.shows(now), Some(Shows::Yours { who, waits }));
+    let typing = through().still(&claude(), start, Some(now), now);
+    assert!(
+        typing.is_err_and(|why| why.contains("typing")),
+        "{typing:?}"
+    );
+    let mut stopped = through();
+    stopped.ended(claude().id, now);
+    let over = stopped.still(&claude(), start, None, now);
+    assert!(over.is_err_and(|why| why.contains("over")), "{over:?}");
+}
+
 #[test]
 fn take_over_holds_everyone() {
     let (mut d, now) = (Driver::default(), Instant::now());
@@ -166,6 +195,20 @@ fn take_over_holds_everyone() {
     d.ended(claude().id, now);
     let (who, waits) = (&shell(), true);
     assert_eq!(d.shows(now), Some(Shows::Yours { who, waits }));
+}
+
+/// The last one waiting went away after the one driving was done: no strip is there to give the page back with.
+#[test]
+fn a_taken_page_nobody_uses_or_waits_for_is_free() {
+    let (mut d, now) = (Driver::default(), Instant::now());
+    d.step(claude(), now);
+    d.take();
+    assert!(matches!(d.may(&shell(), now, None, now), May::Wait(_)));
+    d.ended(claude().id, now);
+    assert!(matches!(d.may(&shell(), now, None, now), May::Wait(_)));
+    let later = now + SECOND * 5;
+    assert_eq!(d.shows(later), None);
+    assert_eq!(d.may(&shell(), later, None, later), May::Go);
 }
 
 #[test]
@@ -207,6 +250,6 @@ fn one_that_stopped_asking_waits_no_more() {
     d.may(&claude(), now, Some(now), now);
     assert_eq!(d.shows(now), Some(Shows::Typing(&claude())));
     let gone = d.next(now).expect("it is looked at again");
-    assert!(gone <= SECOND);
+    assert!(gone <= SECOND * 2);
     assert_eq!(d.shows(now + gone), None);
 }

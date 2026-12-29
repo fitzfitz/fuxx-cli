@@ -5,11 +5,11 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use fuxx_browser::command::{BrowserCommand, screenshot_file};
-use fuxx_browser::drive::{self, Act, Cursor, Driver, Script, Seen, Upload, Who};
+use fuxx_browser::drive::{self, Act, Cursor, Driver, Script, Seen, Upload};
 use fuxx_browser::scripts::Snapshot;
 use fuxx_browser_ui::engine::{Engine, settled};
-use fuxx_browser_ui::steps::{Reach, Steps};
-use fuxx_browser_ui::tab::BrowserTab;
+use fuxx_browser_ui::steps::{Asked, Reach, Steps};
+use fuxx_browser_ui::tab::{BrowserTab, Read};
 use fuxx_ui::platform::web_answer::{CLOSED, didnt_answer};
 use fuxx_wire::scripting::ApiError;
 use fuxx_workspace::model::TabId;
@@ -30,6 +30,10 @@ pub(super) struct TabPage {
     workspace: WeakEntity<Workspace>,
     tab: TabId,
     caller: Caller,
+    /// The caller's tab: whose reading of the console this is.
+    reader: u64,
+    /// Who asked, when the person can take the page over from them.
+    by: Option<Asked>,
     /// Who waits for the answer.
     conn: Option<Conn>,
     cx: AsyncApp,
@@ -69,11 +73,19 @@ impl Reach for TabPage {
 }
 
 impl TabPage {
-    pub(super) fn new(tab: TabId, caller: Caller, cx: &Context<Workspace>) -> Self {
+    pub(super) fn new(
+        tab: TabId,
+        caller: Caller,
+        reader: u64,
+        by: Option<Asked>,
+        cx: &Context<Workspace>,
+    ) -> Self {
         Self {
             workspace: cx.weak_entity(),
             tab,
             caller,
+            reader,
+            by,
             conn: None,
             cx: cx.to_async(),
             executor: cx.background_executor().clone(),
@@ -85,9 +97,19 @@ impl TabPage {
         self
     }
 
-    /// Until `who` may use the page.
-    pub(super) async fn turn(&self, who: &Who) -> Result<(), ApiError> {
-        self.steps().turn(who).await
+    /// Until who asked may use the page.
+    pub(super) async fn turn(&self) -> Result<(), ApiError> {
+        self.steps().turn().await
+    }
+
+    /// How far the caller has read, and that it has read on (`f`).
+    fn read(&self, f: impl FnOnce(&mut Read)) -> Result<Read, ApiError> {
+        self.view(|v| {
+            let mut all = v.heard().read.borrow_mut();
+            let read = all.entry(self.reader).or_default();
+            f(read);
+            *read
+        })
     }
 
     /// `command`'s reply; what needs no waiting has been answered in `browser_step`.
@@ -134,15 +156,15 @@ impl TabPage {
                 Ok(json!({}))
             }
             BrowserCommand::Console => {
-                let seen = self.view(|v| v.heard().console.get())?;
+                let seen = self.read(|_| ())?.console;
                 let new = self.steps().recorded(seen).await?;
-                self.view(|v| v.heard().console.set(new.last))?;
+                self.read(|r| r.console = new.last)?;
                 Ok(json!({ "lines": new.console }))
             }
             BrowserCommand::Network => {
-                let seen = self.view(|v| v.heard().requests.get())?;
+                let seen = self.read(|_| ())?.requests;
                 let new = self.steps().recorded(seen).await?;
-                self.view(|v| v.heard().requests.set(new.last))?;
+                self.read(|r| r.requests = new.last)?;
                 Ok(json!({ "requests": new.requests }))
             }
             BrowserCommand::Dialog(reply) => Ok(json!(self.steps().reply(reply).await?)),
@@ -188,6 +210,7 @@ impl TabPage {
         Steps {
             page: self,
             executor: &self.executor,
+            by: self.by.as_ref(),
         }
     }
 

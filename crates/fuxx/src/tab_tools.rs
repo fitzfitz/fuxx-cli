@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 
 use crate::api_client::{self, ClientError};
 use crate::mcp::pages;
-use crate::mcp::server::{self, Tools, tool_result, unknown_tool};
+use crate::mcp::server::{self, Call, Tools, tool_result, unknown_tool};
 
 /// The hidden command.
 pub const COMMAND: &str = "tab-tools";
@@ -95,7 +95,7 @@ impl Tools for TabTools {
         tools::list(self.browser())
     }
 
-    fn call(&self, name: &str, args: &Value, tick: &dyn Fn()) -> Result<Value, (i64, String)> {
+    fn call(&self, name: &str, args: &Value, call: &Call<'_>) -> Result<Value, (i64, String)> {
         if !tools::has(name, self.browser()) {
             return Err(unknown_tool(name));
         }
@@ -109,7 +109,9 @@ impl Tools for TabTools {
             if page || request.method == "tab.ask" {
                 request.params["wait"] = json!(link.wait);
             }
-            api_client::call_ticking(&link.socket, &request, self.every, tick)
+            // A question for another tab goes on without its asker, as before.
+            let opened: &dyn Fn(&_) = if page { call.waits_on } else { &|_| () };
+            api_client::call_ticking(&link.socket, &request, self.every, call.tick, opened)
                 .map(|result| match page {
                     true => pages::result(&request.method, &result),
                     false => tool_result(tools::reply(name, &result), false),

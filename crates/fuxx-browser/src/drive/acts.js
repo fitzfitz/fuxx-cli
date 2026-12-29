@@ -104,6 +104,9 @@
     el.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, inputType: 'insertText', data: text }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
   };
+  // Why a person couldn't type or pick there now.
+  const shut = (el, ref) => el.matches(':disabled') ? { error: `${ref} is disabled` }
+    : el.readOnly === true ? { error: `${ref} can only be read` } : null;
   const pickOption = (el, ref, text) => {
     const want = text.trim();
     const options = Array.from(el.options);
@@ -117,6 +120,8 @@
     return done;
   };
   const fill = (el, { ref, text }) => {
+    const no = shut(el, ref);
+    if (no) return no;
     inView(el);
     if (typeof el.focus === 'function') el.focus({ preventScroll: true });
     const tag = el.localName;
@@ -240,6 +245,8 @@
 
   const select = (el, { ref, text }) => {
     if (el.localName !== 'select') return { error: `${ref} is not a list to select from (click it, then click a choice)` };
+    const no = shut(el, ref);
+    if (no) return no;
     inView(el);
     return pickOption(el, ref, text);
   };

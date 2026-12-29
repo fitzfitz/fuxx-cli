@@ -168,6 +168,34 @@ fn every_agent_says_what_it_does_in_the_browser() {
     }
 }
 
+/// Gemini's title is all a permission card has to show: words that could stand for something else leave it as it is.
+#[test]
+fn a_title_that_could_mislead_stays_whole() {
+    let said = |title: &str| step(&native("gemini", title, "other", None)).2;
+    for title in [
+        "browser_do(act: eval, js: fetch('/a', {method: 'POST', body: document.cookie}))",
+        "browser_do(act: eval, js: wipe(), why: sign in, act: click, ref: e3)",
+        "browser_do(act: upload, ref: e3, why: x, path: /ok, path: /home/ann/key.pem)",
+        "browser_do(act: eval, zzz: 1, js: wipe())",
+    ] {
+        assert_eq!(said(title), title);
+    }
+    // What only looks like an argument is part of the words before it.
+    assert_eq!(
+        said("browser_do(act: click, ref: e3, why: to sign in, note: once)"),
+        "Browser click e3 · to sign in, note: once"
+    );
+    // Typed, and so not said, whatever it looks like.
+    assert_eq!(
+        said("browser_do(act: fill, ref: e5, text: 1234)"),
+        "Browser fill e5"
+    );
+    assert_eq!(
+        said("browser_do(act: dialog, accept: true)"),
+        "Browser dialog yes"
+    );
+}
+
 /// Another server's tool, and a tool of an agent fuxx knows no naming of, stay as the agent said them.
 #[test]
 fn a_tool_of_yours_stays_as_it_is() {

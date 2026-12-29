@@ -5,8 +5,8 @@ use std::cell::RefCell;
 /// `server::handle` over tools whose requests go to `call`.
 fn handle(msg: &Value, call: &mut dyn FnMut(Request) -> Result<Value, ApiError>) -> Option<Value> {
     let call = RefCell::new(call);
-    let tools = SessionTools(|request| (call.borrow_mut())(request));
-    server::handle(msg, &tools, &|| ())
+    let tools = SessionTools(|request, _: &server::Call<'_>| (call.borrow_mut())(request));
+    server::handle(msg, &tools, &server::Call::ALONE)
 }
 
 fn rpc(id: u64, method: &str, params: serde_json::Value) -> serde_json::Value {
@@ -267,7 +267,7 @@ fn the_browser_is_two_tools_for_any_session() {
     assert_eq!(seen.method, "browser.click");
     assert_eq!(
         seen.params,
-        serde_json::json!({"ref": "e3", "target": "s2"})
+        serde_json::json!({"ref": "e3", "target": "s2", "wait": 50})
     );
     assert_eq!(clicked["content"][0]["text"], "nothing on the page changed");
     // Replies read as the CLI prints them.
@@ -448,7 +448,7 @@ type Lines = std::sync::Arc<std::sync::Mutex<Vec<serde_json::Value>>>;
 fn blocking_server() -> (Server, std::sync::mpsc::Sender<()>, Lines) {
     let (release, blocked) = std::sync::mpsc::channel::<()>();
     let blocked = std::sync::Mutex::new(blocked);
-    let tools = SessionTools(move |req: Request| {
+    let tools = SessionTools(move |req: Request, _: &server::Call<'_>| {
         if req.method == "session.wait" {
             let _ = blocked.lock().unwrap().recv();
         }

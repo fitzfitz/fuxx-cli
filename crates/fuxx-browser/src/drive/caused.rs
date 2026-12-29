@@ -2,6 +2,7 @@
 //! rarely has to read the whole page again. Off the UI thread: a page can have a thousand lines.
 //! Must not: say anything of the page's outside a line of its own (`text` says whose words they are).
 
+use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
@@ -74,9 +75,11 @@ pub struct Caused {
     pub asks: Option<Dialog>,
 }
 
-pub fn caused(before: &Seen, after: &Seen, errors: Vec<String>) -> Caused {
+/// `moving`: the page a moment before `after`, if it never stopped changing: what changed since comes last.
+pub fn caused(before: &Seen, after: &Seen, errors: Vec<String>, moving: Option<&Seen>) -> Caused {
     let mut lines = if before.page == after.page {
-        changed(&before.outline, &after.outline)
+        let moves = moving.map(|m| moved(&m.outline, &after.outline));
+        changed(&before.outline, &after.outline, &moves.unwrap_or_default())
     } else {
         after.outline.iter().map(|l| format!("+ {l}")).collect()
     };
@@ -93,14 +96,37 @@ pub fn caused(before: &Seen, after: &Seen, errors: Vec<String>) -> Caused {
     }
 }
 
-fn changed(before: &[String], after: &[String]) -> Vec<String> {
+/// How `before` became `after`, but for what stayed.
+fn differences(before: &[String], after: &[String]) -> Vec<DiffOp> {
     let deadline = Some(Instant::now() + COMPARE);
-    let ops = capture_diff_slices_deadline(Algorithm::Myers, before, after, deadline);
-    let mut lines = vec![];
-    for op in ops.iter().filter(|op| !matches!(op, DiffOp::Equal { .. })) {
-        lines.extend(before[op.old_range()].iter().map(|l| format!("- {l}")));
-        lines.extend(after[op.new_range()].iter().map(|l| format!("+ {l}")));
+    let mut ops = capture_diff_slices_deadline(Algorithm::Myers, before, after, deadline);
+    ops.retain(|op| !matches!(op, DiffOp::Equal { .. }));
+    ops
+}
+
+/// Which lines of `after` are new since `before`.
+fn moved(before: &[String], after: &[String]) -> HashSet<usize> {
+    let ops = differences(before, after);
+    ops.iter().flat_map(DiffOp::new_range).collect()
+}
+
+/// Each line that went or came; those of `after` that `moves` names, and what they took the place of, after the rest.
+fn changed(before: &[String], after: &[String], moves: &HashSet<usize>) -> Vec<String> {
+    let (mut lines, mut last) = (vec![], vec![]);
+    for op in differences(before, after) {
+        let restless = op.new_range().any(|at| moves.contains(&at));
+        let went = before[op.old_range()].iter().map(|l| format!("- {l}"));
+        if restless { &mut last } else { &mut lines }.extend(went);
+        for at in op.new_range() {
+            let to = if moves.contains(&at) {
+                &mut last
+            } else {
+                &mut lines
+            };
+            to.push(format!("+ {}", after[at]));
+        }
     }
+    lines.append(&mut last);
     lines
 }
 

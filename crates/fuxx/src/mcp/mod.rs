@@ -6,6 +6,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Duration;
 
 use serde_json::{Map, Value, json};
 
@@ -13,7 +14,7 @@ use crate::api_client::{self, ClientError};
 use crate::cli;
 use fuxx_browser::tools as browser;
 use fuxx_wire::scripting::{ApiError, Request};
-use server::{Tools, tool_result, unknown_tool};
+use server::{Call, Tools, tool_result, unknown_tool};
 
 pub(crate) mod pages;
 pub(crate) mod server;
@@ -22,6 +23,12 @@ pub(crate) mod server;
 const DEFAULT_WAIT_SECS: u64 = 600;
 /// The longest `wait` an agent can ask for.
 const MAX_WAIT_SECS: u64 = 6 * 60 * 60;
+
+/// How long fuxx may hold a step on a page, in seconds: an agent may give a tool up after a minute, and a step it no longer
+/// waits for isn't done.
+const PAGE_WAIT: u64 = 50;
+/// How often a call on a page says it still runs.
+const TICK: Duration = Duration::from_secs(20);
 
 const INSTRUCTIONS: &str = "fuxx is the terminal app this server drives. Each fuxx session is a \
 shell, often running an AI coding agent, and fuxx knows whether each one is idle, working, \
@@ -382,7 +389,7 @@ fn page_tools() -> Value {
 /// The tools, each run by sending its request through `F`.
 struct SessionTools<F>(F);
 
-impl<F: Fn(Request) -> Result<Value, ApiError>> Tools for SessionTools<F> {
+impl<F: Fn(Request, &Call<'_>) -> Result<Value, ApiError>> Tools for SessionTools<F> {
     fn instructions(&self) -> String {
         INSTRUCTIONS.into()
     }
@@ -395,14 +402,18 @@ impl<F: Fn(Request) -> Result<Value, ApiError>> Tools for SessionTools<F> {
 
     /// A failure the agent can act on (bad arguments, a refusal, fuxx not running) is a tool result with
     /// `isError`; only an unknown tool is a protocol error.
-    fn call(&self, name: &str, args: &Value, _tick: &dyn Fn()) -> Result<Value, (i64, String)> {
+    fn call(&self, name: &str, args: &Value, call: &Call<'_>) -> Result<Value, (i64, String)> {
         if browser::NAMES.contains(&name) {
             let sent = browser::request(name, args).and_then(|mut request| {
                 if let Some(target) = args.get("target").filter(|t| !t.is_null()) {
                     request.params["target"] = target.clone();
                 }
                 let method = request.method.clone();
-                let result = (self.0)(request).map_err(|e| e.message)?;
+                // That one says itself how long it waits.
+                if method != "browser.wait" {
+                    request.params["wait"] = json!(PAGE_WAIT);
+                }
+                let result = (self.0)(request, call).map_err(|e| e.message)?;
                 Ok(pages::result(&method, &result))
             });
             return Ok(sent.unwrap_or_else(|why| tool_result(why, true)));
@@ -411,7 +422,7 @@ impl<F: Fn(Request) -> Result<Value, ApiError>> Tools for SessionTools<F> {
             return Err(unknown_tool(name));
         };
         let reply = request_for(tool, Some(args).filter(|a| !a.is_null()))
-            .and_then(|request| (self.0)(request).map_err(|e| e.message));
+            .and_then(|request| (self.0)(request, call).map_err(|e| e.message));
         Ok(match reply {
             Ok(result) => {
                 let text = cli::render(tool.command, &result, false);
@@ -461,6 +472,7 @@ fn forward(
     socket: Option<&Path>,
     caller: Option<u64>,
     mut request: Request,
+    call: &Call<'_>,
 ) -> Result<Value, ApiError> {
     let Some(path) = socket else {
         return Err(ApiError::unavailable(
@@ -470,6 +482,8 @@ fn forward(
     add_caller(&mut request, caller);
     let reply = if request.method == "session.wait" {
         wait_reply(path, &request)
+    } else if request.method.starts_with("browser.") {
+        api_client::call_ticking(path, &request, TICK, call.tick, call.waits_on)
     } else {
         api_client::call(path, &request)
     };
@@ -486,7 +500,9 @@ pub fn run(socket: Option<PathBuf>, caller: Option<u64>) -> i32 {
         Some(path) => eprintln!("[fuxx] mcp: forwarding to {}", path.display()),
         None => eprintln!("[fuxx] mcp: $HOME and FUXX_SOCKET are unset; every tool will fail"),
     }
-    let tools = SessionTools(move |request| forward(socket.as_deref(), caller, request));
+    let tools = SessionTools(move |request, call: &Call<'_>| {
+        forward(socket.as_deref(), caller, request, call)
+    });
     server::serve("mcp", Arc::new(tools))
 }
 

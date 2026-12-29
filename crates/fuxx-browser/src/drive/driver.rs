@@ -43,9 +43,10 @@ const TYPING_LIMIT: Duration = Duration::from_secs(20);
 const TAKEN_LIMIT: Duration = Duration::from_secs(300);
 /// An agent that isn't told its turn ended uses the page until this long after its last step.
 const IDLE: Duration = Duration::from_secs(30);
-/// The longest until a held step asks again, and how long after its last asking it still counts as held.
+/// The longest until a held step asks again, and how long after its last asking it still counts as held: a busy page takes a
+/// second to say when it was typed in.
 const LOOK: Duration = Duration::from_millis(250);
-const HELD: Duration = Duration::from_secs(1);
+const HELD: Duration = Duration::from_secs(2);
 
 const IS_TAKEN: &str = "the person has taken this page over and hasn't given it back: nothing was done \
                         (ask them, or go on with something else)";
@@ -82,6 +83,7 @@ impl Driver {
     /// Whether the step `who` asked to do at `asked` may be done; `typed` is when you last typed in the page.
     pub fn may(&mut self, who: &Who, asked: Instant, typed: Option<Instant>, now: Instant) -> May {
         let since = |at: Instant| now.saturating_duration_since(at);
+        self.nobody_s(now);
         self.free(who.id);
         if self.ended.get(&who.id).is_some_and(|at| *at >= asked) {
             return May::No(IS_OVER);
@@ -107,6 +109,25 @@ impl Driver {
         May::Wait(left.min(LOOK))
     }
 
+    /// Whether the step `who` asked to do at `asked`, and was let do (`may`), may still be done now, its cursor there: else why
+    /// it isn't done.
+    pub fn still(
+        &mut self,
+        who: &Who,
+        asked: Instant,
+        typed: Option<Instant>,
+        now: Instant,
+    ) -> Result<(), &'static str> {
+        let may = self.may(who, asked, typed, now);
+        self.free(who.id);
+        match may {
+            May::Go => Ok(()),
+            May::No(why) => Err(why),
+            May::Wait(_) if self.taken => Err(IS_TAKEN),
+            May::Wait(_) => Err(IS_TYPING),
+        }
+    }
+
     /// The page is yours until you give it back.
     pub fn take(&mut self) {
         self.taken = true;
@@ -126,6 +147,11 @@ impl Driver {
         if self.driving.as_ref().is_some_and(|(d, _)| d.id == who) {
             self.driving = None;
         }
+        self.nobody_s(now);
+    }
+
+    /// A page nobody uses or waits for isn't taken from anyone: there is no strip to give it back with.
+    fn nobody_s(&mut self, now: Instant) {
         if self.driving.is_none() && self.holds(now).next().is_none() {
             self.taken = false;
         }

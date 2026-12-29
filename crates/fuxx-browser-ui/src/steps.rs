@@ -47,6 +47,15 @@ pub trait Reach {
     }
 }
 
+/// The page once an act is over.
+struct After {
+    seen: Seen,
+    /// What its console told.
+    errors: Vec<String>,
+    /// The page shortly before, when it never went quiet.
+    moving: Option<Seen>,
+}
+
 /// Why a step went no further.
 enum Stop {
     /// The page asks something, and stands still until it is answered.
@@ -63,7 +72,7 @@ impl From<ApiError> for Stop {
 impl From<Stop> for ApiError {
     fn from(stop: Stop) -> Self {
         match stop {
-            Stop::Asked(dialog) => Self::refused(dialog.text()),
+            Stop::Asked(dialog) => Self::refused(dialog.refusal()),
             Stop::Failed(e) => e,
         }
     }
@@ -78,10 +87,19 @@ pub fn page_error(message: String) -> ApiError {
     }
 }
 
+/// Who asked for a step, and when: it isn't done once their turn is over.
+#[derive(Clone, Debug)]
+pub struct Asked {
+    pub who: Who,
+    pub at: Instant,
+}
+
 /// An agent's steps on `page`.
 pub struct Steps<'a, P> {
     pub page: &'a P,
     pub executor: &'a BackgroundExecutor,
+    /// None: nobody the person could take the page over from.
+    pub by: Option<&'a Asked>,
 }
 
 impl<P: Reach> Steps<'_, P> {
@@ -157,13 +175,15 @@ impl<P: Reach> Steps<'_, P> {
         Ok(seen.await.map_err(ApiError::refused)?)
     }
 
-    /// Until `who` may use the page: at once, or after the person has given it back or stopped typing in it. Refused when
+    /// Until who asked may use the page: at once, or after the person has given it back or stopped typing in it. Refused when
     /// that takes too long.
-    pub async fn turn(&self, who: &Who) -> Result<(), ApiError> {
-        let asked = Instant::now();
+    pub async fn turn(&self) -> Result<(), ApiError> {
+        let Some(Asked { who, at }) = self.by else {
+            return Ok(());
+        };
         loop {
             let typed = self.typed().await;
-            let may = |d: &mut Driver| d.may(who, asked, typed, Instant::now());
+            let may = |d: &mut Driver| d.may(who, *at, typed, Instant::now());
             match self.page.driver(may)? {
                 May::Go => return Ok(()),
                 May::No(why) => return Err(ApiError::refused(why)),
@@ -173,6 +193,17 @@ impl<P: Reach> Steps<'_, P> {
                 return Err(ApiError::refused("nobody waits for this any more"));
             }
         }
+    }
+
+    /// The person may have taken the page over, begun to type or stopped the agent since `turn`, as its cursor went there: the
+    /// step isn't done then.
+    async fn still(&self) -> Result<(), ApiError> {
+        let Some(Asked { who, at }) = self.by else {
+            return Ok(());
+        };
+        let typed = self.typed().await;
+        let still = |d: &mut Driver| d.still(who, *at, typed, Instant::now());
+        self.page.driver(still)?.map_err(ApiError::refused)
     }
 
     /// When the person last typed in the page. One that stands still, or doesn't answer soon, has nobody typing in it.
@@ -210,6 +241,7 @@ impl<P: Reach> Steps<'_, P> {
         let last = self.heard(u64::MAX).await.last;
         let before = self.seen(last).await?;
         let was = self.page.page(|p| p.state())?;
+        self.still().await?;
         let done = async {
             let answer = self.call(World::Fuxx, drive::act(&act)).await?;
             action_answer(&answer).map_err(ApiError::refused)?;
@@ -240,15 +272,15 @@ impl<P: Reach> Steps<'_, P> {
         self.caused(before, done).await
     }
 
-    async fn caused(
-        &self,
-        before: Seen,
-        after: Result<(Seen, Vec<String>), Stop>,
-    ) -> Result<Caused, ApiError> {
+    async fn caused(&self, before: Seen, after: Result<After, Stop>) -> Result<Caused, ApiError> {
         match after {
-            Ok((after, errors)) => {
+            Ok(After {
+                seen,
+                errors,
+                moving,
+            }) => {
                 self.page.keep(None);
-                let caused = move || drive::caused(&before, &after, errors);
+                let caused = move || drive::caused(&before, &seen, errors, moving.as_ref());
                 Ok(self.executor.spawn(async move { caused() }).await)
             }
             Err(Stop::Asked(dialog)) => {
@@ -263,19 +295,24 @@ impl<P: Reach> Steps<'_, P> {
     }
 
     /// How the page is once it is quiet again, and the errors its console told since `before`.
-    async fn after(&self, before: &Seen, was: &PageState) -> Result<(Seen, Vec<String>), Stop> {
-        self.quiet(was, before.recorded).await?;
+    async fn after(&self, before: &Seen, was: &PageState) -> Result<After, Stop> {
+        let moving = self.quiet(was, before.recorded).await?;
         let heard = self.heard(before.recorded).await;
-        let after = self.seen(heard.last).await?;
+        let seen = self.seen(heard.last).await?;
         let errors = heard.console.into_iter().filter(Line::is_error);
-        Ok((after, errors.map(|l| l.text).collect()))
+        Ok(After {
+            seen,
+            errors: errors.map(|l| l.text).collect(),
+            moving,
+        })
     }
 
     /// Until nothing in the page has changed for a while and no request it made after number `last` is under way, for at most
-    /// `SETTLE_LIMIT`; a page the act opened is waited for first.
-    async fn quiet(&self, was: &PageState, last: u64) -> Result<(), Stop> {
+    /// `SETTLE_LIMIT`; a page the act opened is waited for first. One that goes on changing: how it was shortly before.
+    async fn quiet(&self, was: &PageState, last: u64) -> Result<Option<Seen>, Stop> {
         let start = Instant::now();
         let mut settles = start;
+        let mut moving = None;
         loop {
             self.executor.timer(ACT_POLL).await;
             self.unasked()?;
@@ -297,11 +334,14 @@ impl<P: Reach> Steps<'_, P> {
             if quiet.is_some_and(|q| q >= QUIET) {
                 let asked = self.heard(last).await.requests;
                 if asked.iter().all(Request::ended) {
-                    return Ok(());
+                    return Ok(moving);
                 }
             }
             if settles.elapsed() >= SETTLE_LIMIT {
-                return Ok(());
+                return Ok(moving);
+            }
+            if moving.is_none() && settles.elapsed() + QUIET >= SETTLE_LIMIT {
+                moving = self.seen(last).await.ok();
             }
         }
     }

@@ -151,6 +151,13 @@ pub fn list() -> Value {
     ])
 }
 
+/// Whether tool `name` has an argument `key`.
+pub fn takes(name: &str, key: &str) -> bool {
+    tool(name).is_some_and(|(ways, picks, with)| {
+        key == picks || with.contains(&key) || ways.iter().any(|w| w.takes.contains(&key))
+    })
+}
+
 /// The request a call of `name` is, or what is wrong with its arguments.
 pub fn request(name: &str, args: &Value) -> Result<Request, String> {
     let (ways, key, with) = tool(name).ok_or_else(|| format!("unknown tool: {name}"))?;

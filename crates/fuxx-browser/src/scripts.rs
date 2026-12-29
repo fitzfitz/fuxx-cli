@@ -5,6 +5,8 @@
 use fuxx_base::text::{cut, one_line};
 use serde::{Deserialize, Serialize};
 
+use crate::pick::redact;
+
 /// The outline shows at most this many nodes (its script stops there too).
 const MAX_NODES: usize = 1000;
 /// A name, text block or value is cut to this many characters.
@@ -93,7 +95,7 @@ pub fn call_js<'a>(body: &str, names: impl IntoIterator<Item = &'a str>) -> Stri
 pub fn render_outline(s: &Snapshot) -> String {
     let mut lines = vec![
         format!("title: {}", clipped(&s.title)),
-        format!("url: {}", one_line(&s.url)),
+        format!("url: {}", redact::address(&one_line(&s.url))),
     ];
     let mut depth = 0;
     for node in s.nodes.iter().take(MAX_NODES) {

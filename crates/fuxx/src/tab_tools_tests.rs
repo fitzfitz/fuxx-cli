@@ -14,11 +14,17 @@ struct Fuxx {
     release: mpsc::Sender<()>,
 }
 
+/// A folder of its own with a socket in it, `s.sock`.
+fn listening(name: &str) -> (std::path::PathBuf, UnixListener) {
+    let dir = fuxx_base::test_temp::dir(name);
+    std::fs::create_dir_all(&dir).unwrap();
+    let listener = UnixListener::bind(dir.join("s.sock")).unwrap();
+    (dir, listener)
+}
+
 impl Fuxx {
     fn new(name: &str, reply: Value) -> Self {
-        let dir = fuxx_base::test_temp::dir(name);
-        std::fs::create_dir_all(&dir).unwrap();
-        let listener = UnixListener::bind(dir.join("s.sock")).unwrap();
+        let (dir, listener) = listening(name);
         let (tell, asked) = mpsc::channel();
         let (release, released) = mpsc::channel::<()>();
         std::thread::spawn(move || {
@@ -120,6 +126,52 @@ fn a_step_on_a_page_goes_to_fuxx_the_same_way() {
     );
 }
 
+/// The person has the page and the agent gives up waiting: fuxx hears it hang up, and doesn't do the step after all.
+#[test]
+fn a_step_given_up_hangs_up_on_fuxx() {
+    for page in [true, false] {
+        let (dir, listener) = listening(if page {
+            "given-up-page"
+        } else {
+            "given-up-ask"
+        });
+        let tools = TabTools {
+            link: Some(Link {
+                socket: dir.join("s.sock"),
+                secret: "s3cret".into(),
+                wait: 540,
+                browser: true,
+            }),
+            every: TICK,
+        };
+        let (mut server, lines) = server(tools);
+        let call = json!({"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {
+            "name": "browser_do", "arguments": {"act": "click", "ref": "e3"}}});
+        match page {
+            true => server.line(call.to_string().as_bytes()),
+            false => server.line(&ask(7, json!({}))),
+        }
+        let (stream, _) = listener.accept().unwrap();
+        let mut fuxx = BufReader::new(stream);
+        let mut line = String::new();
+        fuxx.read_line(&mut line).unwrap();
+        server.line(
+            br#"{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":7}}"#,
+        );
+        (fuxx
+            .get_ref()
+            .set_read_timeout(Some(Duration::from_millis(300))))
+        .unwrap();
+        line.clear();
+        let hung_up = matches!(fuxx.read_line(&mut line), Ok(0));
+        assert_eq!(hung_up, page, "only a step on a page is let go");
+        drop(fuxx);
+        server.finish(Duration::from_secs(5));
+        assert!(lines.lock().unwrap().is_empty());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+}
+
 /// The switch is looked at when the tab opens: its server is told, or it isn't.
 #[test]
 fn a_tab_without_the_browser_tools_has_none() {
@@ -140,7 +192,7 @@ fn a_tab_without_the_browser_tools_has_none() {
         );
         assert_eq!(tools.instructions().contains("browser_do"), on);
         if !on {
-            let no = tools.call("browser_do", &json!({"act": "back"}), &|| ());
+            let no = tools.call("browser_do", &json!({"act": "back"}), &Call::ALONE);
             assert_eq!(no.unwrap_err().1, "unknown tool: browser_do");
         }
     }
@@ -204,7 +256,11 @@ fn a_refusal_is_a_tool_error_in_its_own_words() {
     fuxx.release.send(()).unwrap();
     let got = fuxx
         .tools(TICK)
-        .call("ask_tab", &json!({"tab": "a", "message": "b"}), &|| ())
+        .call(
+            "ask_tab",
+            &json!({"tab": "a", "message": "b"}),
+            &Call::ALONE,
+        )
         .unwrap();
     assert_eq!(got["isError"], true);
     assert_eq!(
@@ -219,7 +275,7 @@ fn what_never_reaches_fuxx() {
         link: None,
         every: TICK,
     };
-    let call = |name, args| lost.call(name, &args, &|| ());
+    let call = |name, args| lost.call(name, &args, &Call::ALONE);
     assert_eq!(call("list_tabs", json!(null)).unwrap()["isError"], true);
     let bad = call("ask_tab", json!({"tab": "a"})).unwrap();
     assert_eq!(bad["content"][0]["text"], "ask_tab needs a `message`");
