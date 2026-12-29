@@ -5,7 +5,7 @@ tags: [milestone, git, sidebar]
 # 123 - Milestone 11bm - The Worktrees Tab
 
 **Status:** 🟨 **built, reviewed, merged to master and pushed 2026-12-29** (`6393f671`, your "yes, merge dan push"; built on your
-"Browser 1 udah kelar dan merge ke master, udah bisa mulai M11bm"). Not released. Waiting for your check (below). Your
+"Browser 1 udah kelar dan merge ke master, udah bisa mulai M11bm"). Released in v0.18.0 (2026-12-29, your "langsung tag aja"). Waiting for your check (below). Your
 words: "nambah tab baru lagi khusus untuk worktree yang dibuat di project yang lagi dibuka"; "khusus untuk project git aja";
 "bisa dibuat accordion untuk 'in use' dan 'not in use'"; "setuju, update scope dan roadmap, lanjut tulis plan M11bm".
 

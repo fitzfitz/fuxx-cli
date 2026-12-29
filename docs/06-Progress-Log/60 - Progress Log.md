@@ -17,6 +17,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 - **Latest (2026-12-29):** **M11bo (Resources, Ports and Network, redrawn) built and reviewed** on branch
   `m11bo-status-popovers`. One review (Opus), one fix pass; gate green, suite 4865/4865, screenshots 558/558. Not merged, not
   pushed: waiting for your word (note 125 "Your check").
+- **Before (2026-12-29):** **v0.18.0 released** (your "langsung tag aja gw cek live langsung after update"): Arch 3c, M11bk,
+  Arch 3d, M11bf, Arch 4a, Arch 4b, M11bl, Browser 1, M11bm and M11bn; release commit `a92cb193`, tag `v0.18.0`, run
+  52408585101 (the Intel build re-run once: no macOS runner), asset `fuxx-0.18.0.zip`. You updated; your checks on the Mac
+  are still open (notes 109–124).
 - **Before (2026-12-29):** **M11bo (Resources, Ports and Network, redrawn) planned** (note 125, 7 tasks). Nothing built:
   waiting for your OK on the plan.
 - **Before (2026-12-29):** **M11bn merged to master and pushed** (your "yes, merge dan push") as `6e087cc8`; the merged tree
@@ -310,6 +314,17 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 - **Learned:** macOS hides a root program's CPU (`top`, `sudo`) while it runs and gives it all to its parent when it ends.
 - **Learned:** a measuring patch costs too: the first idle runs showed the new build higher, and it was my own log.
 - Next: your word to merge and push; your checks on the real Mac (notes 109–125); then Browser 2.
+
+### 2026-12-29 — v0.18.0 released
+
+- **What:** version 0.17.0 → 0.18.0 (new since v0.17.0: the Worktrees tab and making a worktree, point, box and ask in the
+  browser, agent tabs that call each other, agent updates, background work you can see; the browser and the terminal in
+  crates of their own). Gate green on the tagged tree, release commit `a92cb193`, tag `v0.18.0`. You chose to check it live
+  after the update instead of trying a build first.
+- Run 52408585101: tests and the Apple Silicon build green; the Intel build got no macOS runner, re-run with
+  `gh run rerun --failed`, tag unmoved, green. Release: https://github.com/fitzfitz/fuxx-cli/releases/tag/v0.18.0 with
+  `fuxx-0.18.0.zip` (43 MB). Most master runs since 2026-12-26 are red; the ones looked at had a job that got no runner.
+- **Next:** your checks on the real Mac (notes 109–124 "Your check"); Browser 2 on your word.
 
 ### 2026-12-29 — M11bo planned: Resources, Ports and Network, redrawn
 

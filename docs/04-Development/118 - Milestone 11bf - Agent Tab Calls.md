@@ -4,7 +4,7 @@ tags: [milestone, agent-tabs]
 
 # 118 - Milestone 11bf - Agent Tabs Calling Each Other
 
-**Status:** 🟡 **merged to master 2026-12-27** (`b871115f`, your "yes go") and pushed; not released. Built and reviewed on
+**Status:** 🟡 **merged to master 2026-12-27** (`b871115f`, your "yes go") and pushed; released in v0.18.0 (2026-12-29, your "langsung tag aja"). Built and reviewed on
 branch `m11bf-agent-tab-calls` (see "Built"); waiting for your check on the Mac. Your words: "gass M11bf.. ini go ahead aja, pastiin lu pick the
 best recommendations yahh untuk scalability dan performance".
 

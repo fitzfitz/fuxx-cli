@@ -4,7 +4,7 @@ tags: [milestone, architecture]
 
 # 119 - Milestone Arch 4a - Browser Out
 
-**Status:** 🟡 **merged to master 2026-12-28** (`776d80de`, your "yes go, merge and push") and pushed; not released. Built and
+**Status:** 🟡 **merged to master 2026-12-28** (`776d80de`, your "yes go, merge and push") and pushed; released in v0.18.0 (2026-12-29, your "langsung tag aja"). Built and
 reviewed 2026-12-27; waiting for your check on the Mac. Design approved the same day ("approved"). Your
 words: "mantap? start design", "oke gas" (option 1: features first, the shell last).
 

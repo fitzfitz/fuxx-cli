@@ -5,7 +5,7 @@ tags: [milestone, browser]
 # 122 - Milestone Browser 1 - Point, Box and Ask
 
 **Status:** 🟨 **built, reviewed, merged to master and pushed 2026-12-28** (`f7b3eb0b`, your "yes"; built on your "yes go,
-Comment tetap masuk"). Not released. Waiting for your check (below). Your words: "ga cuma tunjuk tapi sqare
+Comment tetap masuk"). Released in v0.18.0 (2026-12-29, your "langsung tag aja"). Waiting for your check (below). Your words: "ga cuma tunjuk tapi sqare
 blok, kita bisa tanya ke agent"; "block -> ask to chat -> langsung ke current active chat agent"; "setuju, update scope dan
 roadmap".
 

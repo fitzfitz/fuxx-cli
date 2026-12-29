@@ -5,7 +5,7 @@ tags: [milestone, git, sidebar]
 # 124 - Milestone 11bn - New Worktree
 
 **Status:** 🟨 **built, reviewed, merged to master and pushed 2026-12-29** (`6e087cc8`, your "yes, merge dan push"; built on your
-"sesuai, commit dan push, lanjut bangun M11bn"). Not released. Waiting for your check (below). Design approved 2026-12-28 ("setuju, update
+"sesuai, commit dan push, lanjut bangun M11bn"). Released in v0.18.0 (2026-12-29, your "langsung tag aja"). Waiting for your check (below). Design approved 2026-12-28 ("setuju, update
 scope dan roadmap, lanjut tulis plan M11bm"); the plan on your "lanjut tulis plan M11bn".
 
 - Design: `docs/superpowers/specs/2026-12-28-worktrees-tab-design.md` (Part 2); mockup `mockups/worktrees-tab.html`
