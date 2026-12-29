@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-29):** **M11bo (Resources, Ports and Network, redrawn) planned** (note 125, 7 tasks). Nothing built:
+- **Latest (2026-12-29):** **M11bo (Resources, Ports and Network, redrawn) built and reviewed** on branch
+  `m11bo-status-popovers`. One review (Opus), one fix pass; gate green, suite 4865/4865, screenshots 558/558. Not merged, not
+  pushed: waiting for your word (note 125 "Your check").
+- **Before (2026-12-29):** **M11bo (Resources, Ports and Network, redrawn) planned** (note 125, 7 tasks). Nothing built:
   waiting for your OK on the plan.
 - **Before (2026-12-29):** **M11bn merged to master and pushed** (your "yes, merge dan push") as `6e087cc8`; the merged tree
   is the one the gate passed on, suite 4845/4845; not released. Your check on the Mac still open (note 124 "Your check").
@@ -297,6 +300,16 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-29 — M11bo built and reviewed: the three popovers of the status bar
+
+- Resources in cells (100% is the whole Mac), Ports on the left and always there, Network with its last two minutes; titles
+  fold, quiet tabs take one line, and the keyboard walks all three.
+- Tried behind a hidden window: a real `cargo build` counted 27.2 s where `time` says 26.8 s; servers stopped; real Claude's
+  traffic by name. That found a popover closing because another tab ended; fixed.
+- **Learned:** macOS hides a root program's CPU (`top`, `sudo`) while it runs and gives it all to its parent when it ends.
+- **Learned:** a measuring patch costs too: the first idle runs showed the new build higher, and it was my own log.
+- Next: your word to merge and push; your checks on the real Mac (notes 109–125); then Browser 2.
 
 ### 2026-12-29 — M11bo planned: Resources, Ports and Network, redrawn
 

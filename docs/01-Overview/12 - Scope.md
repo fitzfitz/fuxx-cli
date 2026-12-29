@@ -347,7 +347,8 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   published addresses. Titles fold, and quiet tabs and workspaces take one line. It takes back two things said above: the energy
   figure, and "the ports stay on the right" (the update pill does). Not in it: stopping processes from Resources, CPU or memory
   over time, history kept after fuxx quits, naming other apps, ports outside fuxx, UDP, blocking a connection. Design
-  `docs/superpowers/specs/2026-12-29-status-popovers-design.md`.
+  `docs/superpowers/specs/2026-12-29-status-popovers-design.md`. Built 2026-12-29 (note 125): an open popover has the
+  keyboard, and gives it back.
 
 - **The agentic browser** (Browser 1–3, after M11bl (it was after Arch 4b until 2026-12-28); your words 2026-12-10: "an agentic browser inside fuxx … that
   can easily [be] controlled by the agent including get target component, comment on it and many more capabilities";

@@ -87,7 +87,9 @@ fuxx-cli/
 │                         `TabViews`, `TabRegistry<H>` with `Kind::new` / `Kind::seated`, `SavedTab`), model/ (the
 │                         layout: workspaces → panes → tabs, split tree, drag gaps, group rows, the saved file;
 │                         GPUI-free), overlay/ (`Overlay`, the one `OverlaySlot`), panel/ (`PanelKind`, `PanelList`),
-│                         status/ (`StatusItem`, `StatusPiece`, the one rule `fit`), events/ (`EventBus`: a fact told once to
+│                         status/ (`StatusItem`, `StatusPiece`, the one rule `fit`; M11bo: `cells` a gauge's
+│                         step, `spaces` which workspaces have a colour, `order` rows that hold their place and what is
+│                         quiet), events/ (`EventBus`: a fact told once to
 │                         a fixed list of listeners), drag.rs (paths dragged onto a tab), actions.rs (the keys more than
 │                         one feature answers: Copy, ShowMenu, SwitchBranch; Arch 4b).
 │                         The app's side: `workspace_tabs.rs` (the kinds table), `terminal_host/seats.rs` (terminals'
@@ -270,7 +272,7 @@ src/
 ├── right_sidebar/       M11g · the right sidebar's frame: toggle, resize (`edge`), panel tabs (`strip`), what it follows and when it looks again (`follow`); names no panel since Arch 3c
 ├── files_panel/         M11g · the Files panel: header, filter, rows, keys, refresh, follow   M11i · type icons, guides, root header, collapse all   (the sizes and pieces the panels share: since Arch 4a `crates/fuxx-ui/src/components/panel_kit.rs`)
 ├── procs.rs              M11i · the `ps` table and `lsof` listening ports (absolute paths, capped, background), parsing, what runs in a terminal and the stable rule (pure)
-├── status_bar/          M11i · the status bar: a list of items (Arch 3c: `resources_item`, `usage_item`, `ports_item`, `update_item`) with their popovers and watches, fitted by one rule (`fuxx_workspace::status::fit`)
+├── status_bar/          M11i · the status bar: a list of items (Arch 3c: `resources_item`, `usage_item`, `ports_item`, `update_item`) with their popovers and watches, fitted by one rule (`fuxx_workspace::status::fit`). M11bo: popover/ (what the three popovers share: frame, gauge, bars, rows, state, keys), `groups` and `groups_list` (tabs under workspaces, for Resources and Network), `keyboard` and `spots` (the cursor), `network_bars` (the last two minutes)
 ├── diff_view.rs          M11h · a file's whole diff against the last commit as rows, the dimmed inks, the copy (pure)
 ├── changes_panel.rs      M11h · the right sidebar's Changes panel: files changed since the last commit, counts, click → diff
 ├── worktrees_panel/      M11bm · the right sidebar's Worktrees panel: refresh (one pass at a time), seats (which tab works where), rows (the words), view, row_view, detail, buttons, question_view; delete (the questions, Clean up), delete_run (lets them go one by one), actions, shots; M11bn: new (the form), new_view, new_run (runs it, opens the tab), making (what is kept while git is at it), new_shots

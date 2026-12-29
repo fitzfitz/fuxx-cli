@@ -10,6 +10,8 @@ your check on the Mac still open.** Released in v0.17.0 (2026-12-26, your "push 
 run again. Your words: "ayo mulai M11bb… kalo ga [ada pertanyaan], lanjut aja, pilih best recommendations": the open
 points are my calls, listed below.
 
+> **Redrawn in M11bo (2026-12-29):** its popover, its numbers and the energy figure are as [[125 - Milestone 11bo - Status Popovers]] says now.
+
 - Design: `docs/superpowers/specs/2026-12-24-resource-manager-design.md` (builder-checked)
 - Plan: [[M11bb Plan - Resource Manager]] (6 tasks)
 - Before it: [[108 - Milestone 11bi - Flying fuxx on Discord]]. Scope: [[12 - Scope]] "Resource manager".
@@ -61,7 +63,7 @@ Energy cadence and the minors `7fa6e6aa`.
   processes; Memory, CPU, Energy; rows hold their order within 10%; a tab's name goes to it; Sleep on a finished agent
   tab M11ba would let sleep; the foot line while a browser tab is open. Esc or a click outside closes it.
 - **Not listed:** a workspace with only browser tabs (its pages aren't fuxx's processes).
-- Scenes: `status-bar` reworked, `resources` and `resources-energy` new (both themes).
+- Scenes: `status-bar` reworked, `resources` and `resources-energy` new (both themes; `resources-energy` went with M11bo).
 
 ### Review and fixes
 

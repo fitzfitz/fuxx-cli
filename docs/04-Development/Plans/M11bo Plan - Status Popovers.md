@@ -124,29 +124,29 @@ impl<T> Breakdown<T> { pub fn other_apps(&self) -> Option<Cost>; }   // the Mac'
 pub fn cpu_text(cpu: f32, cores: u32) -> String;                     // "72%", "<1%", "0%"
 ```
 
-- [ ] **Step 1: Failing tests, `spent`,** on made-up samples: `a_new_process_counts_all_its_time` (started after
+- [x] **Step 1: Failing tests, `spent`,** on made-up samples: `a_new_process_counts_all_its_time` (started after
   `before.mark`); `an_old_process_new_to_fuxx_is_only_a_base` (its children's time too);
   `an_ended_one_counts_through_its_parent` (last seen at 2 s, the parent's children +5 s: the parent answers for 3 s, 5 s in
   all with what was counted before); `one_that_came_and_went_between_reads`; `a_parent_that_ended_too` (its time and its
   children's come off the nearest one still running); `a_zombie_keeps_its_time` until its parent has it;
   `one_that_moved_away_takes_nothing_back`; `a_reused_pid_is_another_process`. A `proptest` over random trees that start, end
   and collect: the sum of `spent` over all reads equals the CPU time handed out, never more.
-- [ ] **Step 2: Failing tests, the Mac:** `mac_use` from ticks 1000 apart on 10 cores with 280 idle → 720.0; `ticks_wrap` (a
+- [x] **Step 2: Failing tests, the Mac:** `mac_use` from ticks 1000 apart on 10 cores with 280 idle → 720.0; `ticks_wrap` (a
   counter past `u32::MAX`); `other_apps_is_never_negative`; `read_mac` on this Mac gives cores = `available_parallelism`, 0 <
   used ≤ total; `check_layout` also pins offsets 96 and 104. `cpu_text`: 720.0/10 → `72%`, 4.0/10 → `<1%`, 0.0 → `0%`, 9.96/10
   → `1%`.
-- [ ] **Step 3: Failing test, real processes:** a shell that runs a busy loop in a child, waits for it, and stays: from two
+- [x] **Step 3: Failing test, real processes:** a shell that runs a busy loop in a child, waits for it, and stays: from two
   `sample`s around it `breakdown` counts within 10% of what `getrusage` says for it.
-- [ ] **Step 4: Run** `cargo test -p fuxx-term resources` → FAIL.
-- [ ] **Step 5: Implement.** An ended process's last `cpu_ns + children_ns` comes off its nearest running ancestor's growth in
+- [x] **Step 4: Run** `cargo test -p fuxx-term resources` → FAIL.
+- [x] **Step 5: Implement.** An ended process's last `cpu_ns + children_ns` comes off its nearest running ancestor's growth in
   `children_ns`, floored at 0. The ended time is in that ancestor's `Row.cpu`, so rows still add up to their owner *(my call:
   a finished `rustc` never seen has no name to give; `cargo` answers for it, and the hover says "with programs it ran that
   have ended")*.
-- [ ] **Step 6: The state.** The first read of all is a base like a stale one, the next comes `AFTER_BASE` later *(my call:
+- [x] **Step 6: The state.** The first read of all is a base like a stale one, the next comes `AFTER_BASE` later *(my call:
   else the gauge would say 0% for 5 s)*. The bar's words become `12.1 GB · 72%` through `cpu_text`.
-- [ ] **Step 7: Take Energy out:** the column, `EnergyShown`, `energy_due`/`ask_energy`/`take_energy`, `ENERGY_RETRY`,
+- [x] **Step 7: Take Energy out:** the column, `EnergyShown`, `energy_due`/`ask_energy`/`take_energy`, `ENERGY_RETRY`,
   `TOP_CAP`, their tests and what `resources-energy` left in the scenes. `grep -rin energy crates` finds nothing.
-- [ ] **Step 8: Run** `cargo test -p fuxx-term resources` and `cargo test -p fuxx status_bar` → PASS. **Step 9: Gate, commit**
+- [x] **Step 8: Run** `cargo test -p fuxx-term resources` and `cargo test -p fuxx status_bar` → PASS. **Step 9: Gate, commit**
   `feat: fuxx's CPU out of the whole Mac, short programs too (M11bo)`.
 
 ### Task 2: What the popovers say, worked out
@@ -179,22 +179,22 @@ pub fn steady<T, K: PartialEq>(prev: &[K], items: &mut [T], key: impl Fn(&T) -> 
 pub fn quiet(was: bool, values: &[(f64, f64)]) -> bool;
 ```
 
-- [ ] **Step 1: Failing tests, names.** `rustc --crate-name x` → `rustc`; `node /p/node_modules/.bin/next dev` → `next dev`;
+- [x] **Step 1: Failing tests, names.** `rustc --crate-name x` → `rustc`; `node /p/node_modules/.bin/next dev` → `next dev`;
   `node /p/node_modules/.bin/tsc --watch` → `tsc --watch`; `python3 -m http.server 8080` → `python http.server`; `/bin/zsh -l`
   → `zsh`; `cargo test -p x` → `cargo test`; `clang a.o` → `clang`; `npm exec @scope/some-mcp@latest --key v` → `some-mcp`,
   with nothing of `--key v`; `/Applications/Google Chrome.app/…/Google Chrome Helper.app/…` → `Google Chrome`; a `Python.app`
   inside a `.framework` → the script's name.
-- [ ] **Step 2: Failing tests, groups.** Three `rustc` → one, `count` 3, costs summed; `npx_gives_way_to_what_it_runs` (its
+- [x] **Step 2: Failing tests, groups.** Three `rustc` → one, `count` 3, costs summed; `npx_gives_way_to_what_it_runs` (its
   cost goes with it); five servers under `claude` in its process group, each `npm exec` + `node` → `MCP servers`, `count`
   **5**; what a turn started (a group of its own) isn't one; a Chrome opened by a server is `Google Chrome`; the programs'
   costs add up to the rows'.
-- [ ] **Step 3: Failing tests, the rest.** `memory_step`: 8, 24, 32 GB → 1 GB; 36, 64 → 2; 96, 128 → 4; 192, 256 → 8; 512 → 16
+- [x] **Step 3: Failing tests, the rest.** `memory_step`: 8, 24, 32 GB → 1 GB; 36, 64 → 2; 96, 128 → 4; 192, 256 → 8; 512 → 16
   *(my call: the spec stops at 8, but no more than 32 cells wins)*. `fill`: 7.2 of 10 with parts 3.9/2.1/0.4/0.8 → 8 cells
   touched, shares right; more than full stops at the last cell. `row_cells`: 3.89 → 4 cells, the last 0.89; 3.05 → 3; 0.09 →
   none; 40 → 12. `assign`: one that still belongs keeps its place, a new one takes the free one, a fourth has none.
   `quiet_needs_ten_percent_under`. A `proptest`: `fill`'s shares sum to `min(sum(parts), cells × step)`.
-- [ ] **Step 4: Run** `cargo test -p fuxx-term programs` and `cargo test -p fuxx-workspace status` → FAIL.
-- [ ] **Step 5: Implement.** How a program is recognised, in this order:
+- [x] **Step 4: Run** `cargo test -p fuxx-term programs` and `cargo test -p fuxx-workspace status` → FAIL.
+- [x] **Step 5: Implement.** How a program is recognised, in this order:
   1. An MCP server: a direct child of a known agent, in the agent's process group, other than `caffeinate`; with all below it
      in that group.
   2. A macOS app: the first `X.app/Contents/` in the program's path, unless a `.framework/` stands before it.
@@ -204,7 +204,7 @@ pub fn quiet(was: bool, values: &[(f64, f64)]) -> bool;
      letters) or `--watch`.
 
   Same name, same program. `process_label` stays for hovers.
-- [ ] **Step 6: Run** → PASS. **Step 7: Gate, commit** `feat: programs, cells, colours and order for the popovers (M11bo)`.
+- [x] **Step 6: Run** → PASS. **Step 7: Gate, commit** `feat: programs, cells, colours and order for the popovers (M11bo)`.
 
 ### Task 3: The shared parts, and Resources
 
@@ -232,27 +232,27 @@ pub(super) fn tab_row(t: TabRow, ui: UiColors, ..) -> Stateful<Div>;            
 pub(super) fn quiet_line(text: String, fold: Fold, end: Option<AnyElement>, ui: UiColors, ..) -> Stateful<Div>;
 ```
 
-- [ ] **Step 1: Failing tests, state and rows.** `three_get_a_colour_when_a_popover_opens` and only then (CPU in whole % of
+- [x] **Step 1: Failing tests, state and rows.** `three_get_a_colour_when_a_popover_opens` and only then (CPU in whole % of
   the Mac, then memory); opened before the first read: at that read; `a_closed_workspace_frees_no_colour_while_open`; the same
   colours in Network and Ports; each view keeps its own sorting; a new sorting starts from largest first, then `steady`; fuxx
   is last. Rows: 2 quiet tabs → one line, and open → the tabs and `Fold quiet tabs`; one quiet workspace keeps its title, two
   make a line with their sums; a `sleepy` tab is never quiet; second lines: `Asleep` before `Finished` before `Quiet` before
   `Mostly …`; the second program only from a quarter of the first. Sorted by memory, a tab under 1% CPU says `Mostly …` (the
   mockup's).
-- [ ] **Step 2: Failing test, colours:** on every theme the three, fuxx's and the grey are ≥ 3:1 on the panel; other apps' and
+- [x] **Step 2: Failing test, colours:** on every theme the three, fuxx's and the grey are ≥ 3:1 on the panel; other apps' and
   the empty cell's differ from each other and from the panel by ≥ 1.2.
-- [ ] **Step 3: Run** `cargo test -p fuxx status_bar` and `cargo test -p fuxx-ui theme` → FAIL.
-- [ ] **Step 4: Implement the state and rows,** then the parts, drawn to the mockup: header 38, gauge figure 24 pt, cells 26
+- [x] **Step 3: Run** `cargo test -p fuxx status_bar` and `cargo test -p fuxx-ui theme` → FAIL.
+- [x] **Step 4: Implement the state and rows,** then the parts, drawn to the mockup: header 38, gauge figure 24 pt, cells 26
   high (gap 3, 2 above 14 cells), title 32, tab row 44, tile 28, small row 26. `fold_group` uses `fold_room` itself and its
   pictures don't change.
-- [ ] **Step 5: Resources' own.** Two gauges; a click sorts. Pointing at a title or a tab's row dims the other parts in the
+- [x] **Step 5: Resources' own.** Two gauges; a click sorts. Pointing at a title or a tab's row dims the other parts in the
   gauges to 30%. **Go to tab** stands in the cells' place while the pointer is on the row; figures and Sleep don't move.
   Hovers: a CPU figure, a gauge's part (its name), a program (its processes and ids). A folded title carries figures and
   cells, a single tab's open title none. The foot only while a browser tab is open.
-- [ ] **Step 6: Scenes,** both themes, 3 workspaces with colours, one grey, two quiet: `resources`, `resources-tab` (a tab
+- [x] **Step 6: Scenes,** both themes, 3 workspaces with colours, one grey, two quiet: `resources`, `resources-tab` (a tab
   opened, `rustc ×3`, `MCP servers ×5`), `resources-folded`, `resources-memory`, `resources-still` (nothing busy),
   `resources-pointed` (Go to tab, the others dim). `resources-redraw` stays. Look at each beside the mockup.
-- [ ] **Step 7: Run** the tests and these scenes, and `worktrees-*` for the fold → PASS. **Step 8: Gate, commit** `feat:
+- [x] **Step 7: Run** the tests and these scenes, and `worktrees-*` for the fold → PASS. **Step 8: Gate, commit** `feat:
   Resources redrawn (M11bo)`.
 
 ### Task 4: Ports, on the left and always there
@@ -270,22 +270,22 @@ pub(crate) fn port_groups(rows: &[PortRow], model: &Model) -> Vec<PortGroup>;   
 pub(super) fn empty(art: AnyElement, title: &'static str, line: Option<&'static str>, ui: UiColors) -> Div;
 ```
 
-- [ ] **Step 1: Failing tests.** `chip_text`: None → none, 0/1/3 → `0 ports`/`1 port`/`3 ports`; the first `lsof` failing
+- [x] **Step 1: Failing tests.** `chip_text`: None → none, 0/1/3 → `0 ports`/`1 port`/`3 ports`; the first `lsof` failing
   keeps it at None, a later one keeps the last rows; `ports_never_leave_the_bar` (at every width from 0 up its form is at
   least icon and number); it is second on the left; the order of giving way for the rest is as today; `port_groups` by number,
   a port whose tab just closed goes with fuxx. Labels go through `program_label` (`python http.server`).
-- [ ] **Step 2: Run** `cargo test -p fuxx status_bar` → FAIL.
-- [ ] **Step 3: Implement.** `Side::Left`, second in `ITEMS`; forms `until(20, full)`, `stays(count)`; `Anchor::BottomLeft`;
+- [x] **Step 2: Run** `cargo test -p fuxx status_bar` → FAIL.
+- [x] **Step 3: Implement.** `Side::Left`, second in `ITEMS`; forms `until(20, full)`, `stays(count)`; `Anchor::BottomLeft`;
   the module's header says so.
-- [ ] **Step 4: Draw it** to the mockup: row 46, socket 56 × 32 with four pins (3 × 5) under the number in the workspace's
+- [x] **Step 4: Draw it** to the mockup: row 46, socket 56 × 32 with four pins (3 × 5) under the number in the workspace's
   colour, the program, under it the tab with its logo (a click goes there); Open with a border, Stop quiet, the last button's
   place 98 wide. `Stopping…` with the pins blinking (still with Reduce Motion); Force Stop in `menu_danger`. `Part of Claude`,
   its hover `Stopping it would break the agent`. A folded title says its ports, `3000, 5173`. Empty: the unplugged cable as an
   SVG in the kit's icons.
-- [ ] **Step 5: Scenes:** `ports` (both), `ports-empty` (both), `ports-folded`, `ports-stopping` (Stopping… and Force Stop),
+- [x] **Step 5: Scenes:** `ports` (both), `ports-empty` (both), `ports-folded`, `ports-stopping` (Stopping… and Force Stop),
   `ports-count`, `ports-open`; `status-bar-ports` shows `0 ports`, `status-bar-narrow` the icon and `3`. Look at each beside
   the mockup.
-- [ ] **Step 6: Run** the tests, with `ports_stop_tests` and M11bc's Stop tests untouched, and the scenes → PASS. **Step 7:
+- [x] **Step 6: Run** the tests, with `ports_stop_tests` and M11bc's Stop tests untouched, and the scenes → PASS. **Step 7:
   Gate, commit** `feat: Ports redrawn, on the left and always there (M11bo)`.
 
 ### Task 5: Network, and what moves now
@@ -315,26 +315,26 @@ pub fn address_name(ip: IpAddr) -> Option<&'static str>;          // asks each p
 pub(crate) struct HostRow { pub name: String, pub addresses: Vec<IpAddr>, pub line: NetLine }
 ```
 
-- [ ] **Step 1: Failing tests, bars.** The first read is a base, no bar; a bar is what moved ÷ the seconds since the last good
+- [x] **Step 1: Failing tests, bars.** The first read is a base, no bar; a bar is what moved ÷ the seconds since the last good
   read; the 25th pushes out the first; `a_gap_starts_the_bars_over` (over 10 s since the last read or try) while totals go on;
   `a_failed_read_keeps_the_bars`; `a_closed_tab_stays_in_the_total` with its bars under `closed`; a total never goes down over
   random reads and closings (`proptest`).
-- [ ] **Step 2: Failing tests, names.** First and last address of `160.79.104.0/23`, `153.61.224.0/22`, `2607:6bc0::/48` →
+- [x] **Step 2: Failing tests, names.** First and last address of `160.79.104.0/23`, `153.61.224.0/22`, `2607:6bc0::/48` →
   `Anthropic`, the ones just outside → none; `::ffff:160.79.104.10` too; no name is looked up for them; two of its addresses
   and one reverse name → two rows, the first summed. `bytes_text`: 99.9 MB → `99.9 MB`, 100 MB → `100 MB`, 949.4 MB → `949
   MB`, 1 GB → `1.0 GB`.
-- [ ] **Step 3: Failing tests, rows.** Second line: names of hosts connected now, largest first by the sorting, else `No
+- [x] **Step 3: Failing tests, rows.** Second line: names of hosts connected now, largest first by the sorting, else `No
   connection now`; quiet tab and workspace limits (a workspace at 5 MB isn't); `Closed tabs` above fuxx only once there are
   any; **the rows add up to the gauges**; `2 open`, `closed`; empty when there is no total and no connection.
-- [ ] **Step 4: Run** `cargo test -p fuxx-term network`, `cargo test -p fuxx-agent addresses`, `cargo test -p fuxx
+- [x] **Step 4: Run** `cargo test -p fuxx-term network`, `cargo test -p fuxx-agent addresses`, `cargo test -p fuxx
   status_bar::network` → FAIL.
-- [ ] **Step 5: Implement,** then draw it to the mockup: gauges the same size as Resources' (switching moves nothing), 24 bars
+- [x] **Step 5: Implement,** then draw it to the mockup: gauges the same size as Resources' (switching moves nothing), 24 bars
   34 high, stacked by workspace, each gauge on its own scale; rows with 12 small bars 18 high on one shared scale, none where
   nothing moved; heads Sent and Received; addresses on hover; the foot, its hover `A connection shorter than 5 seconds can be
   missed, and connections to this Mac itself aren't counted.` Empty: a Mac, a globe, nothing between them.
-- [ ] **Step 6: Scenes:** `resources-network` (both), `resources-network-tab`, `resources-network-folded`,
+- [x] **Step 6: Scenes:** `resources-network` (both), `resources-network-tab`, `resources-network-folded`,
   `resources-network-received`, `resources-network-still`, `resources-network-empty` (both). Look at each beside the mockup.
-- [ ] **Step 7: Run** → PASS. **Step 8: Gate, commit** `feat: Network redrawn, with what moves now (M11bo)`.
+- [x] **Step 7: Run** → PASS. **Step 8: Gate, commit** `feat: Network redrawn, with what moves now (M11bo)`.
 
 ### Task 6: Motion and the keyboard
 
@@ -350,31 +350,33 @@ pub(crate) fn does(keystroke: &Keystroke) -> Option<Does>;      // ↑ ↓, ↩ 
 pub(crate) fn settle(cursor: Option<Spot>, before: &[Spot], now: &[Spot]) -> Option<Spot>;
 ```
 
-- [ ] **Step 1: Failing tests.** `the_cursor_survives_its_row` (its tab closed: the next row, else the one before; all gone:
+- [x] **Step 1: Failing tests.** `the_cursor_survives_its_row` (its tab closed: the next row, else the one before; all gone:
   none); ↓ at the end stays; ← on an opened tab closes it, on a closed one goes to its title; `⌘↩` on a tab goes to it, on a
   title does nothing; every `Fold` drawn is a `Spot`.
-- [ ] **Step 2: Run** `cargo test -p fuxx status_bar::popover` → FAIL.
-- [ ] **Step 3: Keys.** An open popover takes the keyboard and gives it back when it closes, as New agent's menu does, through
+- [x] **Step 2: Run** `cargo test -p fuxx status_bar::popover` → FAIL.
+- [x] **Step 3: Keys.** An open popover takes the keyboard and gives it back when it closes, as New agent's menu does, through
   `list::step` with `CLAMP`. The row under the cursor looks pointed at (Go to tab in place) and scrolls into view.
-- [ ] **Step 4: Motion.** Cells rise once per opening (0.5 s, 14 ms apart, only while `Shades::fresh`), not on switching views
+- [x] **Step 4: Motion.** Cells rise once per opening (0.5 s, 14 ms apart, only while `Shades::fresh`), not on switching views
   or on a read. Folds slide through `fold_room`. Network's bars glide to a new read in 0.5 s. All through `with_animation`,
   which stands still with Reduce Motion or `animations` off.
-- [ ] **Step 5: Scenes:** `resources-keys` (the cursor on a tab); one that counts frames: a popover open and settled asks for
+- [x] **Step 5: Scenes:** `resources-keys` (the cursor on a tab); one that counts frames: a popover open and settled asks for
   none until the next read, a closed one never does; with `animations` off the first frame is the last.
-- [ ] **Step 6: Run** → PASS. **Step 7: Gate, commit** `feat: the popovers move, and take the keyboard (M11bo)`.
+- [x] **Step 6: Run** → PASS. **Step 7: Gate, commit** `feat: the popovers move, and take the keyboard (M11bo)`.
 
 ### Task 7: In the real app, and closing
 
-- [ ] **Step 1: Cost.** A hidden dev build with its own home folder, two shells, popovers closed: its CPU time over 5 minutes,
+> Done the light way you chose: idle runs of 2 minutes, one review, one fix pass. Memory against Activity Monitor is on your list.
+
+- [x] **Step 1: Cost.** A hidden dev build with its own home folder, two shells, popovers closed: its CPU time over 5 minutes,
   master's build and this one, three times each in turn. Not higher, or it is found and fixed.
-- [ ] **Step 2: Against the truth.** In that build a real `cargo build` in a tab: fuxx's CPU, averaged over the build, against
+- [x] **Step 2: Against the truth.** In that build a real `cargo build` in a tab: fuxx's CPU, averaged over the build, against
   `/usr/bin/time -l` and against `top` for the same processes over a minute (within 10 points of 100). Other apps with another
   program busy. Memory in use against Activity Monitor is on your list.
-- [ ] **Step 3: By hand there:** a dev server started, opened, stopped, one that needs Force Stop; a tab closed with its
+- [x] **Step 3: By hand there:** a dev server started, opened, stopped, one that needs Force Stop; a tab closed with its
   popover open; `nettop` with a real agent (Claude on Haiku), Anthropic by name.
-- [ ] **Step 4:** the full `scripts/ui-shots.sh`; one whole-branch review on the most capable model, given this plan's Review
+- [x] **Step 4:** the full `scripts/ui-shots.sh`; one whole-branch review on the most capable model, given this plan's Review
   Focus; one fix wave; the full screenshot run again.
-- [ ] **Step 5: Docs.** Note 125 (what was built, what was seen, "Your check": the spec's last list), Roadmap, Scope ("Built
+- [x] **Step 5: Docs.** Note 125 (what was built, what was seen, "Your check": the spec's last list), Roadmap, Scope ("Built
   …"), [[11 - Features]], `STRUCTURE.md`, Plan Tracker, Progress Log; notes 109–111 point here. Pictures, sessions and
   throwaway projects deleted.
-- [ ] **Step 6: Gate, commit** `docs: M11bo built`. Merge and push on your word.
+- [x] **Step 6: Gate, commit** `docs: M11bo built`. Merge and push on your word.
