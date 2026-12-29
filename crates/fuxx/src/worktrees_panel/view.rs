@@ -13,6 +13,7 @@ use fuxx_ui::components::fold_group::{
 use fuxx_ui::components::panel_kit::{
     HEADER, HEADER_PAD_RIGHT, SECTION_SIDE, SMALL, TITLE, header_row,
 };
+use fuxx_ui::marks::badge_mark;
 use fuxx_ui::theme::tokens::size::HAIRLINE;
 use fuxx_ui::theme::{ActiveTheme, UiColors, hsla};
 use fuxx_workspace::panel::PanelRoom;
@@ -21,7 +22,7 @@ use gpui::{AnyElement, App, ClickEvent, Context, Div, FontWeight, Stateful, div,
 use super::delete::cleanable;
 use super::detail::{Detail, detail};
 use super::new_view::no_worktrees;
-use super::row_view::{BADGE_MARK, Inks, ROW, still_mark, tip, worktree_row};
+use super::row_view::{Inks, ROW, tip, worktree_row};
 use super::rows::{Known, Section, Seen, count, sections};
 use super::seats::Seat;
 use crate::workspace::Workspace;
@@ -316,7 +317,7 @@ fn section_end(
     let agents = seats
         .filter_map(|&n| live.get(n)?.as_ref())
         .filter(|s| s.agent.is_some());
-    let marks = agents.map(|s| still_mark(s.status, BADGE_MARK, ui.side_tab_hover, ui));
+    let marks = agents.map(|s| badge_mark(s.status, true, ui, ui.side_tab_hover));
     let end = div().flex().items_center().gap(px(6.0)).pr(px(6.0));
     Some(end.children(marks).into_any_element())
 }

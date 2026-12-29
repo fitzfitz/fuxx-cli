@@ -10,7 +10,7 @@ use fuxx_ui::components::figures::tabular;
 use fuxx_ui::components::panel_kit::{HEADER_BUTTON, SMALL, TEXT, header_button, mark_ink};
 use fuxx_ui::components::tip::Tip;
 use fuxx_ui::icons::{Icon, glyph_sized};
-use fuxx_ui::marks::{STILL_PHASE, mark_on};
+use fuxx_ui::marks::badge;
 use fuxx_ui::theme::tokens::TEXT_MIN;
 use fuxx_ui::theme::{Theme, UiColors, hsla, readable};
 use gpui::{
@@ -28,9 +28,6 @@ pub(super) const ROW: f32 = 48.0;
 const ROW_RADIUS: f32 = 9.0;
 const TILE: f32 = 28.0;
 const LOGO: f32 = 15.0;
-/// The status mark on a tile's corner, and the round it sits in.
-const BADGE: f32 = 14.0;
-pub(super) const BADGE_MARK: f32 = 10.0;
 const ROW_GROUP: &str = "worktree-row";
 
 /// The colours the rows are drawn in, worked out once a frame.
@@ -95,11 +92,6 @@ pub(super) fn age(seat: &Seat) -> Option<String> {
     (seat.status != Status::Idle).then(|| age_label(since.elapsed()))
 }
 
-/// A status mark drawn still: the left sidebar's, for the same tab, is the one that moves.
-pub(super) fn still_mark(status: Status, size: f32, on: Rgb, ui: &UiColors) -> impl IntoElement {
-    mark_on(status, ui, STILL_PHASE, None, px(size), on)
-}
-
 /// A worktree's row, with `open` under it.
 pub(super) fn worktree_row(
     row: &Row,
@@ -159,23 +151,9 @@ fn tile(row: &Row, open: Option<Rgb>, ui: &UiColors, cx: &App) -> Div {
     };
     let free = row.tile == Tile::Free;
     let fill = open.unwrap_or(ui.side_tab_hover);
-    let badge = status.map(|status| {
-        let hover = ui.side_hover;
-        div()
-            .absolute()
-            .right(px(-4.0))
-            .bottom(px(-4.0))
-            .size(px(BADGE))
-            .rounded_full()
-            .flex()
-            .items_center()
-            .justify_center()
-            .bg(hsla(fill))
-            .when(open.is_none(), |b| {
-                b.group_hover(ROW_GROUP, move |s| s.bg(hsla(hover)))
-            })
-            .child(still_mark(status, BADGE_MARK, fill, ui))
-    });
+    // An agent there runs, so its Idle is the dim dot.
+    let hover = open.is_none().then_some((ROW_GROUP, ui.side_hover));
+    let badge = status.map(|status| badge(status, true, ui, fill, hover));
     div()
         .relative()
         .flex_none()

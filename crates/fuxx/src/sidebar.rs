@@ -53,6 +53,7 @@ use fuxx_ui::components::drag_cursor::hold_closed_hand;
 use fuxx_ui::components::tip::Tip;
 use fuxx_ui::icons::{Icon, glyph};
 use fuxx_ui::marks;
+use fuxx_ui::marks::badge;
 use fuxx_ui::marks::mark_view::MarkView;
 use fuxx_ui::platform::reduce_motion::WindowVisible;
 use fuxx_ui::theme::hsla;
@@ -838,12 +839,6 @@ const AVATAR_RADIUS: f32 = 10.0;
 const AVATAR_TEXT: f32 = 12.0;
 /// Between the avatar and the name.
 pub(crate) const AVATAR_GAP: f32 = 12.0;
-/// The status badge (M11al §2.3): a mark this wide in a ring of the row's own fill this thick,
-/// reaching this far past the avatar's bottom-right corner; Working's dot in its halo.
-pub(crate) const BADGE: f32 = 10.0;
-pub(crate) const BADGE_RING: f32 = 2.5;
-pub(crate) const BADGE_OUT: f32 = 3.0;
-const BADGE_DOT: f32 = 6.0;
 /// The selected row's accent bar at the sidebar's very left edge: its width, and how far in
 /// from the row's top and bottom it stops.
 pub(crate) const SELECTED_BAR: f32 = 3.0;
@@ -1030,7 +1025,7 @@ struct DragPreview {
 impl Render for DragPreview {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let ui = cx.theme().ui();
-        let badge = badge(self.status, self.running, ui, ui.row_active, None);
+        let badge = badge(self.status, self.running, &ui, ui.row_active, None);
         let face = avatar(&self.label, self.color, ui, AVATAR)
             .flex()
             .items_center()
@@ -1116,30 +1111,6 @@ pub(crate) fn group_hash(key: &GroupKey) -> u64 {
     hasher.finish()
 }
 
-/// What a row's badge shows (chore, 2026-11-17: colour means activity).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum BadgeLook {
-    /// A dot in `color`, with a soft halo while working.
-    Dot { color: Rgb, halo: bool },
-    /// A small muted ✓: it finished, nothing runs.
-    Check(Rgb),
-}
-
-/// A row's badge for `status` (`running`: a program other than the shell is in front).
-pub fn badge_look(status: Status, running: bool, ui: &UiColors) -> BadgeLook {
-    let color = match status {
-        Status::Working => ui.ring_working,
-        Status::Waiting => ui.ring_waiting,
-        Status::Done => return BadgeLook::Check(ui.text_dim),
-        Status::Idle if running => ui.text_dim,
-        Status::Idle => ui.text_faint,
-    };
-    BadgeLook::Dot {
-        color,
-        halo: status == Status::Working,
-    }
-}
-
 /// What a closed group's header shows after its name.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ClosedMark {
@@ -1167,62 +1138,6 @@ pub fn closed_mark(header: &HeaderRow) -> Option<ClosedMark> {
         Status::Done => Some(ClosedMark::Done),
         live => Some(ClosedMark::Live(live)),
     }
-}
-
-/// A badge's own fill for its `look` on a row of `surface`, and whether that fill is the row's
-/// (it then follows the row's hover): working's soft halo of its colour; any other dot, and
-/// Done's ✓, on the row's own colour, the disc that parts the mark from the avatar (part 10 of
-/// the chores after M11q, as before M11al: "the dot … is too big and no gap").
-fn badge_fill(look: BadgeLook, surface: Rgb) -> (Rgb, bool) {
-    match look {
-        BadgeLook::Dot { color, halo: true } => (mix(surface, color, 0.35), false),
-        BadgeLook::Dot { halo: false, .. } | BadgeLook::Check(_) => (surface, true),
-    }
-}
-
-/// A row's status badge (M11r; M11al §2.3): a `BADGE` disc in a `BADGE_RING` ring of the row's
-/// own fill (`surface`; `hover` while the row is hovered), set `BADGE_OUT` past the avatar's
-/// bottom-right corner, its fill `badge_fill`, holding `badge_look`: a `BADGE_DOT` dot in the
-/// status colour (working: in its soft halo; idle: dim while a program runs, fainter at the
-/// prompt), or Done's muted ✓. Drawn still: no animation, so no redraws.
-fn badge(status: Status, running: bool, ui: UiColors, surface: Rgb, hover: Option<Rgb>) -> Div {
-    let dot = |color: Rgb| {
-        div()
-            .size(px(BADGE_DOT))
-            .rounded_full()
-            .bg(hsla(color))
-            .into_any_element()
-    };
-    let look = badge_look(status, running, &ui);
-    // The mark's own fill, what it holds, and whether its fill is the row's (it follows hover).
-    let (fill, on_row) = badge_fill(look, surface);
-    let (fill, inside, on_row) = match look {
-        BadgeLook::Dot { color, .. } => (fill, Some(dot(color)), on_row),
-        BadgeLook::Check(color) => (
-            fill,
-            Some(marks::done_check(color, px(BADGE)).into_any_element()),
-            on_row,
-        ),
-    };
-    div()
-        .absolute()
-        .right(px(-BADGE_OUT))
-        .bottom(px(-BADGE_OUT))
-        .size(px(BADGE + 2.0 * BADGE_RING))
-        .rounded_full()
-        .bg(hsla(fill))
-        .border(px(BADGE_RING))
-        .border_color(hsla(surface))
-        .when_some(hover, |ring, hover| {
-            ring.group_hover(ROW_GROUP, move |s| {
-                let s = s.border_color(hsla(hover));
-                if on_row { s.bg(hsla(hover)) } else { s }
-            })
-        })
-        .flex()
-        .items_center()
-        .justify_center()
-        .children(inside)
 }
 
 /// A shortcut's keys in a small cap (the search and New buttons, M11r).
@@ -2402,7 +2317,8 @@ impl Workspace {
         hover: Option<Rgb>,
         cx: &mut Context<Self>,
     ) -> Div {
-        let badge = badge(row.status, row.running, ui, surface, hover);
+        let hover = hover.map(|fill| (ROW_GROUP, fill));
+        let badge = badge(row.status, row.running, &ui, surface, hover);
         let (fill, _, ink) = ui.avatars[avatar_color(row.color, &row.label) as usize];
         let close = div()
             .id(("row-close", ws.0 as usize))

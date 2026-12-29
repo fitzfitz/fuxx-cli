@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-29):** **M11bo merged to master and pushed** (your "yes, merge dan push") as `952a1e8e`; the merged tree
+- **Latest (2026-12-29):** **Chore after M11bo: the Worktrees tab shows the left sidebar's status badge** (your "statusnya
+  samain aja kaya yg ada di left sidebar"), in place of an arc that stood still. On master, not released (note 125 "Chores").
+- **Before (2026-12-29):** **M11bo merged to master and pushed** (your "yes, merge dan push") as `952a1e8e`; the merged tree
   is the one the gate passed on, suite 4865/4865; not released. Your check on the Mac still open (note 125 "Your check").
 - **Before (2026-12-29):** **M11bo (Resources, Ports and Network, redrawn) built and reviewed** on branch
   `m11bo-status-popovers`. One review (Opus), one fix pass; gate green, suite 4865/4865, screenshots 558/558. Not merged, not
@@ -306,6 +308,14 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-29 — Chore: the Worktrees tab's status mark
+
+- Working's arc was drawn without its turn there and looked stuck. It now has the left sidebar's badge, moved into
+  `fuxx_ui::marks::badge` and used by both. Gate green; the Worktrees and sidebar scenes looked at and their references
+  renewed (`sidebar-marks` in the light theme had been left old by M11bo).
+- **Seen, not fixed:** the screenshot runner's own start check fails now and then ("a shot left 1 of its 2 view(s) alive"),
+  before any scene is drawn; a second run passes.
 
 ### 2026-12-29 — M11bo merged to master and pushed
 

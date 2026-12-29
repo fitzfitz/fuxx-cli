@@ -107,3 +107,14 @@ On the real Mac, with a build of master:
 - [x] Build, review, one fix wave
 - [x] Your word to merge and push
 - [ ] Your check on the real Mac
+
+## Chores (2026-12-29): the Worktrees tab's status mark
+
+Your words: "ini workingnya ga muter, atau mungkin statusnya samain aja kaya yg ada di left sidebar".
+
+- **Why it stood still:** the tab drew Working's turning arc on purpose without its turn (M11bm), so it looked stuck.
+- **Now:** the left sidebar's badge, one shared piece (`fuxx_ui::marks::badge`): a dot in a soft halo while working, a dot
+  while it waits for you, a muted ✓ when done. On a row's tile, on an open row's tabs, and on **In use** when it is folded.
+- **Why not make it turn:** the right sidebar isn't drawn from a cache, so all of it would be drawn 10 times a second while
+  an agent works.
+- [ ] Your check: Worktrees with an agent working, waiting and done; fold **In use**.

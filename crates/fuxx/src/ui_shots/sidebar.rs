@@ -867,9 +867,8 @@ fn sidebar_comfortable_scenes() {
 
     use gpui::Modifiers;
 
-    use crate::sidebar::{
-        AVATAR, BADGE, BADGE_OUT, BADGE_RING, HEADING_ABOVE, ROW_PAD, SidebarRow, place_lines,
-    };
+    use crate::sidebar::{AVATAR, HEADING_ABOVE, ROW_PAD, SidebarRow, place_lines};
+    use fuxx_ui::marks::{BADGE, BADGE_OUT, BADGE_RING};
     use fuxx_ui::theme::tokens::size::{GROUP_HEADER, SIDEBAR_ROW_TWO};
 
     const LONG: &str = "a-really-long-workspace-name-for-a-narrow-sidebar";
@@ -1254,7 +1253,8 @@ fn sidebar_selection_scenes() {
             // avatar `ROW_PAD` in from the row's left, centred in it; the badge's ring
             // `BADGE_OUT` past it).
             let badge_at = |(left, _, top, height): RowBox| {
-                use crate::sidebar::{AVATAR, BADGE, BADGE_OUT, BADGE_RING, ROW_PAD};
+                use crate::sidebar::{AVATAR, ROW_PAD};
+                use fuxx_ui::marks::{BADGE, BADGE_OUT, BADGE_RING};
                 let half = BADGE / 2.0 + BADGE_RING;
                 let (x, y) = (
                     left + ROW_PAD + AVATAR + BADGE_OUT - half,
@@ -1590,7 +1590,8 @@ fn sidebar_quiet_scenes() {
         // tests' avatar and its badge: the row's padding, avatar and the badge past it (its name
         // starts after them).
         let ((left, _), (top, bottom)) = span(tests);
-        use crate::sidebar::{AVATAR, BADGE_OUT, ROW_PAD};
+        use crate::sidebar::{AVATAR, ROW_PAD};
+        use fuxx_ui::marks::BADGE_OUT;
         let face = (
             (left, left + ROW_PAD + AVATAR + BADGE_OUT + 1.0),
             (top, bottom),

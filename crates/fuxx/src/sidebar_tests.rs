@@ -1042,7 +1042,6 @@ fn every_row_is_56() {
         (10.0, 12.0, 12.0, 2.0)
     );
     assert_eq!(ROW_GAP, 2.0 * ROW_MARGIN);
-    assert_eq!((BADGE, BADGE_RING, BADGE_OUT), (10.0, 2.5, 3.0));
     assert_eq!((SELECTED_BAR, SELECTED_BAR_INSET), (3.0, 12.0));
     assert_eq!(AGE_MIN_ROW, 240.0);
     let now = Instant::now();
@@ -1304,44 +1303,6 @@ fn an_avatar_takes_the_tab_colour_else_a_stable_one_from_the_name() {
     );
 }
 
-/// Part 10 of the chores after M11q (your words: "the dot (on left) is too big and no gap
-/// just like in right"): an idle dot is the small dot in a disc of the row's own colour (the
-/// gap), as before M11al; working keeps its halo, Done its check on the row's colour.
-#[test]
-fn an_idle_badge_is_a_small_dot_in_the_rows_colour() {
-    let (row, grey, green) = (
-        Rgb {
-            r: 20,
-            g: 20,
-            b: 30,
-        },
-        Rgb {
-            r: 150,
-            g: 150,
-            b: 150,
-        },
-        Rgb {
-            r: 80,
-            g: 200,
-            b: 90,
-        },
-    );
-    let idle = BadgeLook::Dot {
-        color: grey,
-        halo: false,
-    };
-    assert_eq!(badge_fill(idle, row), (row, true), "the disc is the row's");
-    let working = BadgeLook::Dot {
-        color: green,
-        halo: true,
-    };
-    assert_eq!(
-        badge_fill(working, row),
-        (fuxx_ui::theme::mix(row, green, 0.35), false)
-    );
-    assert_eq!(badge_fill(BadgeLook::Check(grey), row), (row, true));
-}
-
 #[test]
 fn the_title_says_what_it_does_under_the_name_after_the_note_and_before_who_and_where() {
     let now = Instant::now();
@@ -1436,48 +1397,6 @@ fn a_header_knows_who_waits_inside() {
     assert_eq!(h.waiting, 2);
     // Closed, it says how many wait (no avatars: their colours read as status lights).
     assert_eq!(closed_mark(h), Some(ClosedMark::Waiting(2)));
-}
-
-/// Chore (2026-11-17, "nothings running but sidebar is clored like somehting is actively
-/// running"): colour means activity. Only Working keeps a bright dot (with its halo) and
-/// Waiting its own colour; Done is a muted ✓, never a green dot; Idle is unchanged.
-#[test]
-fn a_badge_is_bright_only_while_something_happens() {
-    let ui = fuxx_ui::theme::Theme::default().ui();
-    assert_eq!(
-        badge_look(Status::Working, true, &ui),
-        BadgeLook::Dot {
-            color: ui.ring_working,
-            halo: true
-        }
-    );
-    assert_eq!(
-        badge_look(Status::Waiting, true, &ui),
-        BadgeLook::Dot {
-            color: ui.ring_waiting,
-            halo: false
-        }
-    );
-    for running in [true, false] {
-        assert_eq!(
-            badge_look(Status::Done, running, &ui),
-            BadgeLook::Check(ui.text_dim)
-        );
-    }
-    assert_eq!(
-        badge_look(Status::Idle, true, &ui),
-        BadgeLook::Dot {
-            color: ui.text_dim,
-            halo: false
-        }
-    );
-    assert_eq!(
-        badge_look(Status::Idle, false, &ui),
-        BadgeLook::Dot {
-            color: ui.text_faint,
-            halo: false
-        }
-    );
 }
 
 /// A closed group shows its status, not who's inside: "N waiting", else Working's live mark

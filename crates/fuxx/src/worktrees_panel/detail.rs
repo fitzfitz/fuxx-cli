@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use fuxx_git::status::Change;
 use fuxx_git::worktrees::Line;
 use fuxx_ui::components::panel_kit::{SMALL, TEXT};
+use fuxx_ui::marks::badge_mark;
 use fuxx_ui::theme::{UiColors, hsla};
 use gpui::{
     AnyElement, ClickEvent, Context, Div, ElementId, FontWeight, SharedString, Stateful, div,
@@ -16,7 +17,7 @@ use gpui::{
 
 use super::Whole;
 use super::buttons::{BUTTON, BUTTON_GAP, Offer, offer_button, offers};
-use super::row_view::{Inks, age, still_mark, tip};
+use super::row_view::{Inks, age, tip};
 use super::rows::{Known, Row, files};
 use super::seats::Seat;
 use crate::changes_panel::{CountsLabel, counts_label, mark_letter, opens_diff, split_path};
@@ -216,7 +217,8 @@ fn small(text: impl Into<SharedString>, ui: &UiColors) -> Div {
 
 fn tab_line(i: usize, seat: Seat, inks: &Inks, cx: &Context<Workspace>) -> Stateful<Div> {
     let ui = inks.ui;
-    let mark = still_mark(seat.status, MARK, inks.open, &ui);
+    // A terminal with no agent is Idle at its prompt.
+    let mark = badge_mark(seat.status, seat.agent.is_some(), &ui, inks.open);
     live(line(("worktree-tab", i)), &ui)
         .tooltip(tip(seat.title.clone()))
         .child(div().flex_none().w(px(MARK)).child(mark))
