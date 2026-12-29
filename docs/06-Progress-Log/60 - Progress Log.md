@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-29):** **v0.19.0 released** (your "rilis dulu aja, nanti gw cek live"): M11bo with its two chores, and Browser 2; release
+- **Latest (2026-12-29):** **Chore: the New Tab page** built and reviewed on branch `new-tab-page` (note 126 "Chores"): ⌘T opens a page with the
+  + menu's choices, the last tab's kind already chosen. Not merged, not pushed: waiting for your word.
+- **Before (2026-12-29):** **v0.19.0 released** (your "rilis dulu aja, nanti gw cek live"): M11bo with its two chores, and Browser 2; release
   commit `ba013d30`, tag `v0.19.0`, run 52480163154 (two jobs re-run once: no macOS runner), asset `fuxx-0.19.0.zip`. Your
   checks on the Mac are still open (notes 109–126).
 - **Before (2026-12-29):** **Browser 2 merged to master and pushed** (your "yes, merge dan push") as `ae310ee9`; the merged code
@@ -322,6 +324,15 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-29 — Chore: the New Tab page
+
+- ⌘T opens a page: the + menu's choices, what you did last in the project, a landscape in the theme's colours. Enter or ⌘T again makes a tab like
+  the one you came from, in the page's place. The + menu's 1,571-line file is split under `new_tab/`; menu and page share `Choosing`.
+- REVIEWED
+- Measured in a release build: idle, the page costs what a terminal does (1.17 % and 1.19 % CPU); 100 resizes leave nothing behind.
+- Not seen by me: the real window. The look, the glide and ⌘T ⌘T are yours to check (note 126 "Chores").
+- Next: your word to merge and push; your checks on the real Mac (notes 109–126); then Browser 3.
 
 ### 2026-12-29 — v0.19.0 released
 

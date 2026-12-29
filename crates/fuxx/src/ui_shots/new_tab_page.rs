@@ -7,12 +7,13 @@ use fuxx_browser_ui::history::{BrowserHistory, Visit};
 use fuxx_browser_ui::settings::BrowserSettings;
 use fuxx_term::ssh_target::SshTarget;
 use gpui::{
-    AnyView, AnyWindowHandle, App, Entity, Focusable, Modifiers, VisualTestAppContext, Window,
-    point, prelude::*, px, size,
+    AnyView, AnyWindowHandle, App, Entity, Focusable, Modifiers, ScrollDelta, ScrollWheelEvent,
+    TouchPhase, VisualTestAppContext, Window, point, prelude::*, px, size,
 };
 
 use super::harness::{keep_shot, press_keys};
 use super::panes::new_tab_menu_build;
+use super::processes::SCENE_CLOCK_MS;
 use super::{
     Kind, Scene, Slot, Themes, install_sidebar_shot, render_with, settle, settle_frames,
     shoot_with, shot_theme, shot_themes, slotted,
@@ -26,6 +27,7 @@ use crate::new_tab::page::tab_item::{Origin, Whereabouts};
 use crate::new_tab::{AgentRow, Lit, MenuModel, NewKind, NewTabPlan};
 use crate::workspace::Workspace;
 
+const DAY: i64 = 24 * 60 * 60;
 const MY_APP: &str = "/Users/me/code/my-app";
 
 pub(super) const FILE: &str = file!();
@@ -42,6 +44,14 @@ pub(super) const SCENES: &[Scene] = &[
     Scene {
         name: "new-tab-page",
         run: new_tab_page,
+        themes: Themes::Both,
+        serial: false,
+        kind: Kind::Visual,
+        sources: SOURCES,
+    },
+    Scene {
+        name: "new-tab-page-night",
+        run: new_tab_page_night,
         themes: Themes::Both,
         serial: false,
         kind: Kind::Visual,
@@ -74,9 +84,34 @@ fn plan() -> NewTabPlan {
     }
 }
 
-/// ⌘T from a claude tab: the page, claude chosen, its box with the keyboard.
+/// The scenes' clock at another hour of the day, until it is dropped.
+struct AtHour;
+
+impl AtHour {
+    fn new(hour: i64) -> Self {
+        let utc = (SCENE_CLOCK_MS / 1000) as i64 % DAY;
+        fuxx_base::clock::freeze(SCENE_CLOCK_MS, hour * 60 * 60 - utc);
+        Self
+    }
+}
+
+impl Drop for AtHour {
+    fn drop(&mut self) {
+        fuxx_base::clock::freeze(SCENE_CLOCK_MS, 0);
+    }
+}
+
 fn new_tab_page() {
-    let name = "new-tab-page";
+    page_at("new-tab-page", 17);
+}
+
+fn new_tab_page_night() {
+    page_at("new-tab-page-night", 22);
+}
+
+/// ⌘T from a claude tab at `hour`: the page, claude chosen, its box with the keyboard, the landscape behind it.
+fn page_at(name: &'static str, hour: i64) {
+    let _hour = AtHour::new(hour);
     for &(slug, theme_name) in shot_themes() {
         let theme = shot_theme(theme_name);
         let slot: Slot = Rc::default();
@@ -96,6 +131,7 @@ fn new_tab_page() {
             assert_eq!(model.lit, model.like, "{slug}: what ⌘T made before");
             assert!(matches!(model.lit, Some(Lit::Agent(_))), "{slug}: claude");
             assert_eq!(model.last.len(), 3, "{slug}: what you did last");
+            assert!(has_scenery(cx, &page), "{slug}: the landscape");
         });
         println!("ui-shots: {}", path.display());
     }
@@ -281,6 +317,10 @@ fn look(cx: &mut VisualTestAppContext, page: &Entity<NewTabPage>) -> (MenuModel,
     })
 }
 
+fn has_scenery(cx: &mut VisualTestAppContext, page: &Entity<NewTabPage>) -> bool {
+    cx.read(|cx| page.read(cx).has_scenery(cx))
+}
+
 /// `n` agents: the first five as fuxx has them, then made-up ones.
 fn agents(n: usize, missing: Option<usize>) -> Vec<AgentRow> {
     let known = [
@@ -445,8 +485,21 @@ fn new_tab_page_fits() {
         (420.0, 200.0),
         agents(5, None),
         here(),
-        |cx, _, page| {
-            assert_eq!(look(cx, page).1.words.size.height, 0.0);
+        |cx, w, page| {
+            let l = look(cx, page).1;
+            assert_eq!(l.words.size.height, 0.0);
+            // Nothing on it scrolls, however little room there is.
+            cx.simulate_event(
+                w,
+                ScrollWheelEvent {
+                    position: point(px(210.0), px(120.0)),
+                    delta: ScrollDelta::Lines(point(0.0, -5.0)),
+                    modifiers: Modifiers::none(),
+                    touch_phase: TouchPhase::Moved,
+                },
+            );
+            settle_frames(cx, w);
+            assert_eq!(look(cx, page).1, l, "it stays where it is");
         },
     );
     in_pane(

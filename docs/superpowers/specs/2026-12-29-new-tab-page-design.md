@@ -1,6 +1,6 @@
 # The New Tab page
 
-**Status:** approved 2026-12-29 ("oke, commit lalu lanjut tulis plan nya"). The look and the behaviour are the mockup's, `mockups/new-tab-page.html` ("oke lanjut
+**Status:** built 2026-12-29 on branch `new-tab-page` (note 126 "Chores"); approved the same day ("oke, commit lalu lanjut tulis plan nya"). The look and the behaviour are the mockup's, `mockups/new-tab-page.html` ("oke lanjut
 tulis design doc nya", 2026-12-29). Changes what ⌘T does (chore of 2026-11-23, "⌘T like the last tab").
 
 ## Why

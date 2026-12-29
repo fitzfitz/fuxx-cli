@@ -121,3 +121,41 @@ On the real Mac, with a build of the branch or of master, and a dev server of yo
 - [x] Build, review, one fix wave
 - [x] Your word to merge and push
 - [ ] Your check on the real Mac
+
+## Chores (2026-12-29): the New Tab page
+
+Your words: "kalo cmd + t itu buka page kosong dengan title "New Tab" trus di tengah tengah tampilannya [the + menu] … auto selected aja tuh
+current tabnya jadi nanti tinggal di enter". Design: `docs/superpowers/specs/2026-12-29-new-tab-page-design.md`; plan:
+[[Chore Plan - New Tab Page]]; mockup: `mockups/new-tab-page.html`.
+
+- **⌘T opens a page** with the + menu's choices, and what ⌘T made before is already chosen. Enter, or ⌘T again, makes it in the page's place.
+  Escape clears what you typed, then goes back to the tab you came from.
+- **Continue:** up to three things you did last in this project: agent chats that aren't open, and the last web page while "Keep history and
+  data" is on.
+- **It fits its pane** at every size and never scrolls. The keys reach what there is no room for.
+- **The landscape** behind it is drawn in your theme's colours, any theme's; the sun and the moon follow your Mac's clock.
+- **What it costs:** a release build, two windows showing the page beside two showing a terminal, none of them in front, 48 s: 1.17 % CPU for the
+  page, 1.19 % for the terminal. 100 resizes, each with a new picture: 62 MB after the first 50, 65 MB after the next 50, so old pictures are freed.
+
+### What I decided on the way, and what it costs
+
+| Decided | If it is wrong |
+|---|---|
+| One page per pane: ⌘T from another tab goes to the open one and chooses that tab's kind | you can't have two |
+| A page isn't saved: after a restart it is gone | you press ⌘T |
+| A pick that can't open (a chat being deleted, a host that doesn't answer) leaves the page | none seen |
+| "This project" is exactly the folder: a chat started in a subfolder isn't in Continue | it is in Settings → Agents → Show sessions |
+| A page open in another fuxx window is still offered | a second tab of it |
+| The moon is a little dimmer than in the mockup | looks only: brighter, TokyoNight's words fell under the readable contrast |
+
+### Your check
+
+1. ⌘T from a claude tab, a terminal and a browser: is the right one chosen? ⌘T ⌘T is as fast as ⌘T was?
+2. The look in your theme, by day and by night, and the plate gliding to what you choose. **I only saw still pictures.**
+3. Drag a split narrow and short, and the window's edge: nothing jumps, and the landscape comes back at once.
+4. Continue: ↓ Enter on a chat. Is it the one you meant, in the page's place?
+5. Type `co` and Enter: codex. An address: it opens.
+
+- [x] Built, on branch `new-tab-page`
+- [ ] Your word to merge and push
+- [ ] Your check on the real Mac

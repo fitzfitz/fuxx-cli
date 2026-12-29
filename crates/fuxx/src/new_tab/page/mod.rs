@@ -4,6 +4,7 @@
 mod draw;
 pub mod layout;
 pub mod place;
+mod scenery;
 mod shell;
 pub mod tab_item;
 pub mod words;
@@ -11,7 +12,7 @@ pub mod words;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use fuxx_ui::theme::{ActiveTheme, hsla};
 use gpui::{
-    App, Context, EventEmitter, FocusHandle, Focusable, MouseButton, Render, ScrollHandle,
+    App, Context, Entity, EventEmitter, FocusHandle, Focusable, MouseButton, Render, ScrollHandle,
     Subscription, Window, container_query, div, prelude::*,
 };
 
@@ -23,6 +24,7 @@ use super::results::{Order, TabEntry};
 use crate::agent_detect::Found;
 use draw::Glide;
 use layout::{PageLayout, Step, step};
+use scenery::Scenery;
 use tab_item::Origin;
 
 pub enum NewTabPageEvent {
@@ -40,6 +42,7 @@ pub struct NewTabPage {
     /// Where everything was last drawn: the arrow keys go by it.
     shown: PageLayout,
     glide: Glide,
+    scenery: Entity<Scenery>,
     results_scroll: ScrollHandle,
     _subscriptions: [Subscription; 3],
 }
@@ -99,6 +102,7 @@ impl NewTabPage {
             origin,
             shown: PageLayout::default(),
             glide: Glide::default(),
+            scenery: cx.new(Scenery::new),
             results_scroll: ScrollHandle::new(),
             _subscriptions: [events, changes, looked],
         }
@@ -211,5 +215,9 @@ impl NewTabPage {
 
     pub fn shown(&self) -> &PageLayout {
         &self.shown
+    }
+
+    pub fn has_scenery(&self, cx: &App) -> bool {
+        self.scenery.read(cx).is_shown()
     }
 }

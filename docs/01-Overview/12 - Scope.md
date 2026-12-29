@@ -201,7 +201,7 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   usage live in a status bar strip with a popover. See [[83 - Milestone 11ak - Agent Box]],
   [[84 - Milestone 11al - UI Uplift 3]] and [[91 - Milestone 11ap - Live Usage]].
 - **Agent tab chores after M11ar** (2026-11-23 and 2026-11-24, each on your words; released in v0.13.0 and v0.13.1):
-  new agent tabs in Auto, ⇧Tab through the modes, the pane bar's + menu and ⌘T like the last tab; prompt history
+  new agent tabs in Auto, ⇧Tab through the modes, the pane bar's + menu and ⌘T's New Tab page (a tab like the last one until the chore of 2026-12-29); prompt history
   (↑/↓) and Claude's prompt suggestions; the latest-prompt strip; split buttons in place of the ⋯ menu; one selection
   blue; one right-click menu (terminal, file tab, Files tree, chat and box); links and a program's own browser
   openings landing where "Open links in" says (a split on the right by default); files as pills in the box; Rewind

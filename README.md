@@ -143,8 +143,9 @@ workspaces live in `~/Library/Application Support/fuxx/sessions.json` if you wan
 - A **workspace** is a layout of **split panes** (⌘D / ⇧⌘D, or the two split buttons at the end of each tab bar);
   every pane has its own **tab bar** of terminals, agent tabs, web pages and files.
 - The **+** on a tab bar opens a menu: Terminal, Browser, File, or any agent preset (greyed if it isn't installed).
-  Start typing to search URLs, open tabs, history and files. **⌘T** makes a tab like the last one: the same agent in
-  the same folder, a browser after a browser. **⇧⌘T** is always a terminal.
+  Start typing to search URLs, open tabs, history and files. **⌘T** opens the same choices as a
+  page, with a tab like the last one already chosen: **Enter** (or ⌘T again) makes it. Below them is what you did last in
+  this project. **⇧⌘T** is always a terminal.
 - **Right-click** (or ⌃-click) a terminal, a file tab or the chat for Copy, Paste, Copy Link, Add to Chat and friends.
 - The sidebar gives each workspace a coloured **avatar** and a line saying what it's doing (or where it is).
   Workspaces from the same folder get grouped into a **card**.
@@ -340,7 +341,7 @@ There is a complete example in [`examples/plugins/hello-helper`](examples/plugin
 
 | Keys | What happens |
 | :--- | :--- |
-| ⌘N / ⌘T / ⇧⌘T | New workspace / new tab like the last one / new terminal tab |
+| ⌘N / ⌘T / ⇧⌘T | New workspace / New Tab page (Enter: like the last tab) / new terminal tab |
 | ⌘D / ⇧⌘D | Split right / split down |
 | ⌘K / ⌘P | Search everything / jump to a workspace |
 | ⇧⌘U | Go to the agent that needs you |

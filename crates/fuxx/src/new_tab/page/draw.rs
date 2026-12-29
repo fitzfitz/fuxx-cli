@@ -148,8 +148,11 @@ impl NewTabPage {
             last: &last,
             lit: self.choosing.model.lit.as_ref(),
         });
+        self.scenery.update(cx, |scenery, cx| {
+            scenery.fit(l.scenery, l.bottom, window.scale_factor(), cx);
+        });
         let typed = !self.choosing.model.query.is_empty();
-        let mut parts: Vec<AnyElement> = Vec::new();
+        let mut parts: Vec<AnyElement> = vec![self.scenery.clone().into_any_element()];
         parts.extend(l.sign.then(|| self.sign(&l, width, &ui, cx)));
         if typed {
             // Hidden, not gone from the layout: the box stays where it is.
