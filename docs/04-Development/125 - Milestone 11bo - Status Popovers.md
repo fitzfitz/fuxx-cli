@@ -118,3 +118,36 @@ Your words: "ini workingnya ga muter, atau mungkin statusnya samain aja kaya yg 
 - **Why not make it turn:** the right sidebar isn't drawn from a cache, so all of it would be drawn 10 times a second while
   an agent works.
 - [ ] Your check: Worktrees with an agent working, waiting and done; fold **In use**.
+
+## Chores (2026-12-29): a worktree is in use when an agent works in it
+
+Your words: "agent gue lagi bikin worktree baru … kok di worktree yang baru dibuat ada di 'Not In Use' ya padahal lagi masih
+berjalan?"; "setuju, commit lalu langsung kerjain sebagai chore". Design:
+`docs/superpowers/specs/2026-12-29-worktree-in-use-by-work-design.md`.
+
+- **Why:** a worktree counted only when a tab's own folder was in it, or Claude had locked it. An agent that makes one and works
+  there with `cd` does neither, and **Clean up… could have taken the new, empty worktree from under it**.
+- **Now it is In use** when an agent or its subagents changed a file there, ran a command there or made it, or when a program a
+  tab started runs there. It stays so until the tab closes or a later turn works elsewhere; a question in between changes
+  nothing. The agent leaves the main folder's row, unless it works there too.
+- **Delete…** is blocked while that agent works or waits for you. Once it is done, it asks: "Claude worked here last, 14m ago."
+  **Clean up…** always leaves it.
+- **Seen with a real Claude** (Haiku, a throwaway repository, a hidden window): `b` was In use at the first pass after
+  `git worktree add`, still while a command ran there, after it was done and after a question; it was let go once Claude wrote
+  a file in the main folder. The window itself wasn't looked at.
+- **One review (Opus), 6 findings.** Fixed, with tests: a message you send mid-turn cut the turn in two and let the worktree go;
+  opencode says a command's folder beside the command, which wasn't read; a file copied to a worktree's root counted for its
+  parent; a folder in a variable was taken for the tab's own.
+- **Left:** each pass reads the latest turns of every agent tab again (2 ms for a chat of 2,000 items, dev build), and the one
+  line that hands a tab's steps to the panel has no test of its own, only the real run.
+
+**Limits**
+
+- An agent typed in a plain terminal counts only while a program of its runs there, or by Claude's lock.
+- After fuxx restarts, an agent tab counts once its chat is loaded.
+- `cd "$DIR"` isn't seen.
+- An agent back in the main folder that only runs commands there, with no folder named, stays listed in its worktree until it
+  edits a file in the main folder. Delete… still works then.
+
+- [ ] Your check: let an agent make a worktree and work in it: it is under **In use** within seconds. When it is done, try
+  **Delete…** on it (the question names the agent) and **Clean up…** (it isn't offered).

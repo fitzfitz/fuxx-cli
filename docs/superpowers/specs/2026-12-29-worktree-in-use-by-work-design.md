@@ -1,6 +1,6 @@
 # A worktree is in use when an agent works in it
 
-**Status:** approved 2026-12-29 ("setuju, commit lalu langsung kerjain sebagai chore"). Changes one part of
+**Status:** approved 2026-12-29 ("setuju, commit lalu langsung kerjain sebagai chore"), built the same day (note 125 "Chores"). Changes one part of
 [the Worktrees tab's design](2026-12-28-worktrees-tab-design.md) ("Which tab works where").
 
 ## Why
@@ -62,16 +62,19 @@ blocks as today. It is all checked again at the moment of deleting.
 - An agent in a **plain terminal** (not an agent tab) counts only while a program of its runs there (rule 4), or by Claude's
   lock. Between commands its worktree can still show as Not in use.
 - After fuxx restarts, an agent tab counts once its chat is loaded.
+- An agent that goes back to the main folder and only runs commands there, naming no folder, stays in its worktree's row until it
+  changes a file there (seen in the real run: Claude Code takes a `cd` to its own folder out).
 - A path hidden in a script or a variable (`cd "$DIR"`) isn't seen.
 - Files and Changes still follow the tab's own folder. That stays out, as the Scope says.
 
 ## For the builder
 
 - The command reader (`fuxx_agent::agent_activity_command`) already follows `cd`; it also gives the folders a command went to
-  and the worktrees it made, kept on `Activity`, so no provider needs code of its own.
-- "The folders of the latest turn that worked anywhere" is a pure function over the conversation, worked out when steps come,
-  never per frame.
-- `seats::place` takes them beside the folder and the lock; `judge` learns "worked there last" apart from `Used`.
+  and the worktrees it made, kept on `Activity`, so no provider needs code of its own
+  (opencode does, a little: it says a command's folder beside the command).
+- "The folders of the latest turn that worked anywhere" is a pure function over the conversation, worked out once a pass, never
+  per frame. What you say mid-turn starts no turn.
+- `place::place` takes them beside the folder and the lock; `judge` learns "worked there last" apart from `Used`.
 - Rule 4 asks the kernel for the folder of each program below a tab (`process_cwd`), in the pass that already runs off the UI
   thread.
 - Tests first: the command reader, the turn rule, `place`, `judge` and the delete words. Then one real agent that makes a

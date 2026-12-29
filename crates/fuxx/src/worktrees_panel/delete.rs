@@ -7,10 +7,11 @@ use std::path::{Path, PathBuf};
 
 use fuxx_base::temp_files::model::size_label;
 use fuxx_git::worktrees::{Block, Branch, Listed, Lock, Refused, Verdict};
+use fuxx_term::status::Status;
 
 use super::WorktreesPanel;
+use super::place::Held;
 use super::rows::{Known, Row, Section, count, name};
-use super::seats::Held;
 
 /// What a question says.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -95,9 +96,10 @@ pub(super) fn question(
                 Branch::Kept => " Its branch stays.".into(),
                 Branch::None => String::new(),
             };
+            let last = row.last.as_ref().map(|last| format!("{last}\n"));
             let words = Words {
                 title: format!("Delete {}?", row.name),
-                body: folder + &branch,
+                body: last.unwrap_or_default() + &folder + &branch,
                 way: None,
             };
             (words, true)
@@ -185,9 +187,9 @@ fn blocked(name: &str, block: &Block) -> Words {
     }
 }
 
-/// Whether Clean up takes `row`: nothing to lose, and not on its way out yet.
+/// Whether Clean up takes `row`: nothing to lose, no tab there or last at work there, and not on its way out yet.
 pub(super) fn cleanable(row: &Row) -> bool {
-    !row.deleting && row.verdict.nothing_to_lose()
+    !row.deleting && row.seats.is_empty() && row.verdict.nothing_to_lose()
 }
 
 /// What Clean up would take of `listed`, as `sections` shows them. None: nothing.
@@ -212,12 +214,17 @@ pub(super) fn clean_up_words(n: usize, kept: usize) -> (String, Option<String>) 
     )
 }
 
-/// Whether a tab works in `at`, and what its lock is worth, as `now` was just seen; one it doesn't know is taken for
-/// used.
-pub(super) fn live(now: &Known, at: &Listed) -> (bool, Lock) {
+/// Whether a tab is in the way in `at`, and what its lock is worth, as `now` was just seen; one it doesn't know is taken
+/// for used. `many`: Clean up's, for which one whose agent worked there last is in the way too.
+pub(super) fn live(now: &Known, at: &Listed, many: bool) -> (bool, Lock) {
     let place = now.listed.iter().position(|l| l.path == at.path);
     match place.and_then(|i| now.places.get(i)) {
-        Some(place) => (matches!(place.held, Held::Fuxx(_)), place.lock.clone()),
+        Some(place) => {
+            let status = |n: usize| now.seats.get(n).map_or(Status::Working, |s| s.status);
+            let there = matches!(place.held, Held::Fuxx(_));
+            let busy = place.busy(|n| Some(status(n)));
+            (busy || (many && there), place.lock.clone())
+        }
         None => (true, Lock::None),
     }
 }

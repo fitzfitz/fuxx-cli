@@ -90,6 +90,10 @@ pub struct Activity {
     /// fuxx's verb + object ("Read api_client.rs 80–400").
     pub derived: String,
     pub touches: Vec<Touch>,
+    /// The folders a command worked in (`Reading::places`), as it wrote them.
+    pub places: Vec<String>,
+    /// The folder its call ran a command in, when the agent says it beside the command.
+    pub ran_in: Option<String>,
     /// The call itself failed (not a check): its first error line.
     pub failed: Option<String>,
     /// Denied (a stopped call is read from the item: not running, `ok` None).
@@ -366,6 +370,7 @@ pub fn command_activity(command: &str, said: Option<String>) -> (Activity, bool)
         said,
         derived: r.derived,
         touches: r.touches,
+        places: r.places,
         check,
         ..Default::default()
     };

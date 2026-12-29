@@ -297,6 +297,7 @@ pub(super) const ORDER: &[&str] = &[
     "worktrees-not-git",
     "worktrees-delete",
     "worktrees-delete-files",
+    "worktrees-delete-worked",
     "worktrees-clean-up",
     "worktrees-deleting",
     "worktrees-partly",

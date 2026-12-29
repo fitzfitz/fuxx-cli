@@ -41,6 +41,8 @@ expression: "(c.items(), c.lanes(), c.status())"
                             },
                         },
                     ],
+                    places: [],
+                    ran_in: None,
                     failed: Some(
                         "Error checking existing file: [Errno 2] No such file or directory: '/tmp/fx/notes.txt'",
                     ),
@@ -70,6 +72,8 @@ expression: "(c.items(), c.lanes(), c.status())"
                     said: None,
                     derived: ".",
                     touches: [],
+                    places: [],
+                    ran_in: None,
                     failed: None,
                     not_run: false,
                     check: None,
@@ -119,6 +123,8 @@ expression: "(c.items(), c.lanes(), c.status())"
                             },
                         },
                     ],
+                    places: [],
+                    ran_in: None,
                     failed: Some(
                         "Tool \"run_shell_command\" was canceled by the user.",
                     ),
@@ -174,6 +180,8 @@ expression: "(c.items(), c.lanes(), c.status())"
                             },
                         },
                     ],
+                    places: [],
+                    ran_in: None,
                     failed: Some(
                         "Error checking existing file: [Errno 2] No such file or directory: '/tmp/fx/notes.txt'",
                     ),
@@ -216,6 +224,8 @@ expression: "(c.items(), c.lanes(), c.status())"
                     said: None,
                     derived: "Ran ls -la",
                     touches: [],
+                    places: [],
+                    ran_in: None,
                     failed: Some(
                         "Tool \"run_shell_command\" was canceled by the user.",
                     ),
@@ -278,6 +288,8 @@ expression: "(c.items(), c.lanes(), c.status())"
                             how: ScriptTouched,
                         },
                     ],
+                    places: [],
+                    ran_in: None,
                     failed: Some(
                         "Tool \"run_shell_command\" was canceled by the user.",
                     ),
@@ -331,6 +343,8 @@ expression: "(c.items(), c.lanes(), c.status())"
                             },
                         },
                     ],
+                    places: [],
+                    ran_in: None,
                     failed: Some(
                         "File not found: /tmp/fx/notes.txt",
                     ),
@@ -367,6 +381,8 @@ expression: "(c.items(), c.lanes(), c.status())"
                             },
                         },
                     ],
+                    places: [],
+                    ran_in: None,
                     failed: None,
                     not_run: false,
                     check: None,
@@ -410,6 +426,8 @@ expression: "(c.items(), c.lanes(), c.status())"
                             },
                         },
                     ],
+                    places: [],
+                    ran_in: None,
                     failed: Some(
                         "Tool \"write_file\" was canceled by the user.",
                     ),
@@ -470,6 +488,8 @@ expression: "(c.items(), c.lanes(), c.status())"
                             },
                         },
                     ],
+                    places: [],
+                    ran_in: None,
                     failed: Some(
                         "Tool \"replace\" was canceled by the user.",
                     ),

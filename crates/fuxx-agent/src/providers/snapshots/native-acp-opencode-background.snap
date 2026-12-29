@@ -36,6 +36,10 @@ expression: "(c.items(), c.lanes(), c.status())"
                     said: None,
                     derived: "Ran a command",
                     touches: [],
+                    places: [],
+                    ran_in: Some(
+                        "/tmp/fx",
+                    ),
                     failed: None,
                     not_run: false,
                     check: None,

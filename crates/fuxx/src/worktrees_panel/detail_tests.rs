@@ -51,6 +51,8 @@ fn row() -> Row {
         removed: 0,
         verdict: Verdict::Blocked(Block::Unread),
         seats: vec![4, 2],
+        busy: false,
+        last: None,
         deleting: false,
     }
 }
@@ -108,6 +110,7 @@ fn buttons_that_dont_fit_go_to_the_next_line() {
 
     let used = Row {
         tile: Tile::Outside,
+        busy: true,
         ..row()
     };
     assert_eq!(at(&used, WIDE).buttons, [vec![Agent, Terminal]]);

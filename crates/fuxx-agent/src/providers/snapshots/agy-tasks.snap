@@ -30,6 +30,8 @@ expression: "(c.items(), c.lanes(), c.status())"
                     said: None,
                     derived: "update_steps",
                     touches: [],
+                    places: [],
+                    ran_in: None,
                     failed: Some(
                         "permission check failed for custom \"tool:update_steps\": user denied permission for custom(tool:update_steps)\nDo not attempt to circumvent this denial by rephrasing the command, using alternative tools/scripts (e.g. python, sh, curl), or accessing the same target resource. Proceed without performing this action.",
                     ),
@@ -68,6 +70,8 @@ expression: "(c.items(), c.lanes(), c.status())"
                             },
                         },
                     ],
+                    places: [],
+                    ran_in: None,
                     failed: None,
                     not_run: false,
                     check: None,

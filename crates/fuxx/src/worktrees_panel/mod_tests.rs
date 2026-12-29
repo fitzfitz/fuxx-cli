@@ -1,8 +1,6 @@
 use std::path::Path;
 
-use fuxx_git::worktrees::Lock;
-
-use super::seats::{Held, Placement};
+use super::place::Placement;
 use super::*;
 
 fn listed(path: &str, main: bool) -> Listed {
@@ -19,10 +17,7 @@ fn listed(path: &str, main: bool) -> Listed {
 fn found(main: &str, linked: &[&str]) -> Known {
     let mut all = vec![listed(main, true)];
     all.extend(linked.iter().map(|path| listed(path, false)));
-    let free = Placement {
-        held: Held::Free,
-        lock: Lock::None,
-    };
+    let free = Placement::free();
     Known {
         home: main.into(),
         places: vec![free; all.len()],

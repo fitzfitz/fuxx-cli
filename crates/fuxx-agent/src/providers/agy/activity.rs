@@ -6,7 +6,7 @@
 use serde_json::Value;
 
 use crate::agent_activity::{
-    Activity, Check, Finish, How, Outcome, ToolKind, Touch, derived_words, finished,
+    Activity, Finish, How, ToolKind, Touch, command_activity, derived_words, finished,
 };
 use crate::agent_activity_command::read_command;
 
@@ -91,20 +91,7 @@ pub(super) fn activity_at_start(name: &str, params: &Value, said: Option<String>
             }),
             "",
         ),
-        "run_command" => {
-            let r = read_command(params["CommandLine"].as_str().unwrap_or(""));
-            Activity {
-                kind: r.kind,
-                derived: r.derived,
-                touches: r.touches,
-                check: r.check.map(|(what, scope)| Check {
-                    what,
-                    scope,
-                    outcome: Outcome::Unknown,
-                }),
-                ..Default::default()
-            }
-        }
+        "run_command" => command_activity(params["CommandLine"].as_str().unwrap_or(""), None).0,
         _ => make(ToolKind::Other, None, name),
     };
     activity.said = said.filter(|s| !s.trim().is_empty());

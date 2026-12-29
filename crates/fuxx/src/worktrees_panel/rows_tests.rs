@@ -65,13 +65,7 @@ impl Pass {
     fn new(more: Vec<Listed>) -> Self {
         let mut listed = vec![listed("/r/app", "master", true)];
         listed.extend(more);
-        let places = listed
-            .iter()
-            .map(|_| Placement {
-                held: Held::Free,
-                lock: Lock::None,
-            })
-            .collect();
+        let places = listed.iter().map(|_| Placement::free()).collect();
         Self {
             known: Known {
                 home: "/r/app".into(),
@@ -109,6 +103,7 @@ impl Pass {
             pid: None,
             folder: None,
             start: None,
+            turns: Vec::new(),
         });
         match &mut self.known.places[at].held {
             Held::Fuxx(seats) => seats.push(n),
@@ -169,11 +164,48 @@ fn a_terminal_and_a_stranger_are_said() {
     pass.known.listed[1].lock = Some("claude session a (pid 7)".into());
     pass.known.places[1] = Placement {
         held: Held::Outside,
+        stepped: Vec::new(),
         lock: Lock::Live,
     };
     assert_eq!(pass.row().state.words(), "In use outside fuxx");
     assert_eq!(pass.sections()[0].rows.len(), 1);
     assert!(pass.sections()[0].used);
+}
+
+/// An agent there by its steps alone: in use, and in a delete's way only while it is at work.
+#[test]
+fn an_agent_done_with_its_work_there_lets_it_go() {
+    let stepped = |status, ago| {
+        let mut pass = Pass::one(holds(0, 0));
+        pass.seat(1, Some("claude"), status, ago);
+        pass.known.places[1].stepped = vec![0];
+        assert!(pass.sections()[0].rows.iter().any(|r| r.name == "a"));
+        pass.row()
+    };
+    for (status, last) in [
+        (Status::Done, "Claude worked here last, 14m ago."),
+        (Status::Idle, "Claude worked here last."),
+    ] {
+        let row = stepped(status, 14 * 60);
+        assert!(matches!(row.verdict, Verdict::Goes { .. }), "{status:?}");
+        assert!(row.may_be_asked());
+        assert_eq!(row.last.as_deref(), Some(last));
+        assert_eq!(row.tile, Tile::Agent("claude", status));
+    }
+    for status in [Status::Working, Status::Waiting] {
+        let row = stepped(status, 1);
+        assert_eq!(row.verdict, Verdict::Blocked(Block::Used), "{status:?}");
+        assert!(!row.may_be_asked());
+        assert_eq!(row.last, None);
+    }
+    // Its folder is there, or it is somebody else's: never asked about.
+    let mut pass = Pass::one(holds(0, 0));
+    pass.seat(1, Some("claude"), Status::Done, 60);
+    assert!(!pass.row().may_be_asked());
+    assert_eq!(pass.row().last, None);
+    pass.known.places[1].held = Held::Outside;
+    pass.known.places[1].lock = Lock::Live;
+    assert!(!pass.row().may_be_asked());
 }
 
 /// The most urgent agent speaks for the folder; a terminal beside it doesn't, whatever it does.

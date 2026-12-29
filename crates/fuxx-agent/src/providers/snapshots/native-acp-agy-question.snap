@@ -28,6 +28,8 @@ expression: "(c.items(), c.lanes(), c.status())"
                     said: None,
                     derived: "Run ask_question",
                     touches: [],
+                    places: [],
+                    ran_in: None,
                     failed: None,
                     not_run: false,
                     check: None,

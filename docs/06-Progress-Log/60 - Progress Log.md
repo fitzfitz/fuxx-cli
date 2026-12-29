@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-29):** **Chore after M11bo: the Worktrees tab shows the left sidebar's status badge** (your "statusnya
+- **Latest (2026-12-29):** **Chore after M11bo: a worktree is in use when an agent works in it** (your "kok … ada di 'Not In Use'
+  ya padahal lagi masih berjalan?"), not only when a tab's own folder is there; Clean up can't take it from under the agent. On
+  master, not released (note 125 "Chores").
+- **Before (2026-12-29):** **Chore after M11bo: the Worktrees tab shows the left sidebar's status badge** (your "statusnya
   samain aja kaya yg ada di left sidebar"), in place of an arc that stood still. On master, not released (note 125 "Chores").
 - **Before (2026-12-29):** **M11bo merged to master and pushed** (your "yes, merge dan push") as `952a1e8e`; the merged tree
   is the one the gate passed on, suite 4865/4865; not released. Your check on the Mac still open (note 125 "Your check").
@@ -308,6 +311,16 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-29 — Chore: a worktree is in use when an agent works in it
+
+- Where an agent's steps worked (`cd`, `git -C`, `git worktree add`, files it changed) and where a tab's programs run now put a
+  tab in a worktree (`worktrees_panel::{steps, place}`). Delete asks once that agent is done; Clean up leaves it.
+- One review (Opus), 6 findings, 4 fixed and 2 left (note 125). Gate green; the Worktrees scenes drawn, one new.
+- Tried with a real Claude in a hidden test copy, from `git worktree add` to work back in the main folder.
+- **Learned:** Claude Code takes a `cd` to the folder it is already in out of its commands, so work in the main folder often
+  names no folder at all.
+- Next: your check (note 125), and those of notes 109–125; Browser 2 on your word.
 
 ### 2026-12-29 — Chore: the Worktrees tab's status mark
 

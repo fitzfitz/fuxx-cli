@@ -13,8 +13,9 @@ use gpui::{Context, Window, WindowHandle, WindowId};
 
 use super::WorktreesPanel;
 use super::new_shots::Stage;
+use super::place::{Held, Placement};
 use super::rows::Known;
-use super::seats::{Held, Placement, Seat};
+use super::seats::Seat;
 use crate::restore::SavedFold;
 use crate::workspace::Workspace;
 
@@ -27,6 +28,8 @@ pub(crate) enum Demo {
     Reading,
     MainOnly,
     LongNames,
+    /// Two worktrees agents work in by their steps alone: one at work, one done.
+    Worked,
 }
 
 /// What is asked, or under way, over it.
@@ -176,6 +179,27 @@ const LONG: [One; 2] = [
     },
 ];
 
+const WORKED: [One; 3] = [
+    One {
+        branch: "master",
+        ..NOTHING
+    },
+    One {
+        branch: "search-in-docs",
+        who: Some(("claude", "Search in the docs", Status::Working, 2)),
+        size: GB,
+        ..NOTHING
+    },
+    One {
+        branch: "fix-login-flash",
+        who: Some(("claude", "Fix the login flash", Status::Done, 14)),
+        commits: &[("a41c09e2", "fix: the login page flashes white")],
+        ahead: 1,
+        size: GB,
+        ..NOTHING
+    },
+];
+
 impl Workspace {
     /// Asks as a click would.
     pub(crate) fn ask_for_shots(
@@ -220,6 +244,7 @@ impl WorktreesPanel {
             Demo::Busy | Demo::Reading => &BUSY[..],
             Demo::MainOnly => &BUSY[..1],
             Demo::LongNames => &LONG[..],
+            Demo::Worked => &WORKED[..],
         };
         let mut known = Known {
             home: main.to_path_buf(),
@@ -246,6 +271,10 @@ impl WorktreesPanel {
                 held: one
                     .who
                     .map_or(Held::Free, |_| Held::Fuxx(vec![known.seats.len()])),
+                stepped: match (demo, one.who) {
+                    (Demo::Worked, Some(_)) => vec![known.seats.len()],
+                    _ => Vec::new(),
+                },
                 lock: Lock::None,
             });
             known.seats.extend(one.who.map(|who| seat(who, now)));
@@ -301,6 +330,7 @@ fn seat(
         pid: None,
         folder: None,
         start: None,
+        turns: Vec::new(),
     }
 }
 

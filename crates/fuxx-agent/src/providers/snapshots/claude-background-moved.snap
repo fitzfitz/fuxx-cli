@@ -38,6 +38,8 @@ expression: "(c.items(), c.lanes(), c.status())"
                     ),
                     derived: "Ran for …",
                     touches: [],
+                    places: [],
+                    ran_in: None,
                     failed: None,
                     not_run: false,
                     check: None,

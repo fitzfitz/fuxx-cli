@@ -7,13 +7,15 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::{Instant, SystemTime};
 
+use fuxx_agent::providers::by_name;
 use fuxx_base::temp_files::model::size_label;
 use fuxx_git::status::{Change, Counts};
 use fuxx_git::sync::ago_label;
 use fuxx_git::worktrees::{Base, Facts, Holds, Listed, Lock, Verdict, inside, judge};
 use fuxx_term::status::{Status, age_label, urgency};
 
-use super::seats::{Held, Placement, Seat};
+use super::place::{Held, Placement};
+use super::seats::Seat;
 
 /// Nothing there yet: it is being read, or git gave no answer.
 const READING: &str = "\u{2026}";
@@ -108,13 +110,17 @@ pub(crate) struct Row {
     pub verdict: Verdict,
     /// Its tabs (places in `Known::seats`), the one that speaks for it first.
     pub seats: Vec<usize>,
+    /// Somebody is there now: a tab that isn't only done with its work there (`Placement::busy`), or a stranger.
+    pub busy: bool,
+    /// Not busy, but an agent worked there: who and when, for the question.
+    pub last: Option<String>,
     pub deleting: bool,
 }
 
 impl Row {
-    /// Whether Delete… is offered: not in use, not the project itself, not on its way out.
+    /// Whether Delete… is offered: nobody there now, not the project itself, not on its way out.
     pub(super) fn may_be_asked(&self) -> bool {
-        self.tile == Tile::Free && !self.main && !self.deleting
+        !self.busy && !self.main && !self.deleting
     }
 }
 
@@ -151,13 +157,15 @@ fn row(at: &Listed, place: &Placement, seen: &Seen) -> (bool, Row) {
     });
     let lead = seats.first().and_then(seat);
     let outside = lead.is_none() && place.lock == Lock::Live;
+    let used = place.busy(|n| seat(&n).map(|s| s.status));
+    let last = lead.filter(|_| !used).and_then(|s| last(s, seen.now));
     let read = known.holds.get(&at.path);
     let holds = read.and_then(Option::as_ref);
     let verdict = judge(&Facts {
         at,
         holds,
         base: known.base.as_ref(),
-        used: lead.is_some(),
+        used,
         lock: place.lock.clone(),
         shared: known
             .listed
@@ -196,6 +204,8 @@ fn row(at: &Listed, place: &Placement, seen: &Seen) -> (bool, Row) {
         removed,
         verdict,
         seats,
+        busy: used || outside,
+        last,
         deleting,
     };
     (lead.is_some() || outside, row)
@@ -220,6 +230,17 @@ fn told(seat: &Seat, now: Instant) -> State {
         Status::Done => State::Done(age()),
         Status::Idle => State::Idle,
     }
+}
+
+/// Who worked there last, and how long ago when it said it was done.
+fn last(seat: &Seat, now: Instant) -> Option<String> {
+    let who = by_name(seat.agent?)?.info().label;
+    let done = seat.since.filter(|_| seat.status == Status::Done);
+    let ago = done.map(|t| format!(", {} ago", age_label(now.saturating_duration_since(t))));
+    Some(format!(
+        "{who} worked here last{}.",
+        ago.unwrap_or_default()
+    ))
 }
 
 /// `1 file`, `7 files`.

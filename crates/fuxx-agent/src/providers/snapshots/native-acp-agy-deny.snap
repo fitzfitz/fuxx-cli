@@ -46,6 +46,8 @@ expression: "(c.items(), c.lanes(), c.status())"
                             },
                         },
                     ],
+                    places: [],
+                    ran_in: None,
                     failed: Some(
                         "permission check failed for write_file \"/tmp/fx/notes.txt\": user denied permission for write_file(/tmp/fx/notes.txt)",
                     ),

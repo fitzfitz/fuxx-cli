@@ -32,6 +32,8 @@ expression: "(c.items(), c.lanes(), c.status())"
                     said: None,
                     derived: "Which greeting should main.rs print?",
                     touches: [],
+                    places: [],
+                    ran_in: None,
                     failed: Some(
                         "Could not present the question to the user.",
                     ),

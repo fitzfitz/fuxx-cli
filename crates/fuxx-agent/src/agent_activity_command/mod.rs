@@ -7,8 +7,10 @@ use fuxx_base::text::cut;
 use fuxx_term::command_name::{WRAPPERS, past_wrapper, short_form};
 use fuxx_term::command_name::{is_assignment, unquote};
 
+mod git_places;
 mod shell;
 
+use git_places::git_places;
 use shell::*;
 
 /// What a command does, as far as its words tell.
@@ -24,6 +26,8 @@ pub struct Reading {
     /// `&&`, and none feeds a pipe (`; echo done`, `|| true` and `| tail` hide it).
     pub exit_trusted: bool,
     pub derived: String,
+    /// The folders it worked in: those it went to (`cd`, git's `-C`), and a worktree it made.
+    pub places: Vec<String>,
 }
 
 /// The longest command a listing's title names, in characters.
@@ -138,6 +142,7 @@ fn plain_run(command: &str) -> Reading {
             None,
             &short_form(command).unwrap_or_default(),
         ),
+        places: Vec::new(),
     }
 }
 
@@ -169,6 +174,8 @@ struct Scan {
     pattern: String,
     /// A listing's command, in its words (`ls nope`): what a listing says it ran.
     listing: Option<String>,
+    /// The folders it went to and the worktree it made, in order.
+    places: Vec<String>,
 }
 
 impl Scan {
@@ -217,7 +224,9 @@ impl Scan {
                     .iter()
                     .find(|a| !a.starts_with('-'))
                     .map(|to| under(here, to));
+                self.places.extend(self.dir.clone());
             }
+            "git" => self.places.extend(git_places(args, here)),
             p if READERS.contains(&p) => {
                 self.read = true;
                 paths
@@ -368,6 +377,7 @@ impl Scan {
                 return Reading {
                     kind,
                     touches: self.touches,
+                    places: self.places,
                     ..plain_run(command)
                 };
             }
@@ -379,6 +389,7 @@ impl Scan {
             check,
             exit_trusted,
             derived,
+            places: self.places,
         }
     }
 }

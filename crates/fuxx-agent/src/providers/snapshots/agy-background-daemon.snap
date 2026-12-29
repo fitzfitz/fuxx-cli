@@ -32,6 +32,8 @@ expression: "(c.items(), c.lanes(), c.status())"
                     said: None,
                     derived: "Ran echo …",
                     touches: [],
+                    places: [],
+                    ran_in: None,
                     failed: None,
                     not_run: false,
                     check: None,

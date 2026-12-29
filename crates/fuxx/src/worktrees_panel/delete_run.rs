@@ -70,7 +70,9 @@ impl Workspace {
                 let git = find_git().ok_or_else(|| Refused::Git("git isn't installed".into()))?;
                 let now = look(&git, &at.project, seats, &making)
                     .ok_or(Refused::Blocked(Block::Unread))?;
-                remove(&git, &at.project, &at.asked, at.said, &|l| live(&now, l))
+                remove(&git, &at.project, &at.asked, at.said, &|l| {
+                    live(&now, l, at.many)
+                })
             });
             let gone = gone.await;
             own.update(cx, |this, cx| {

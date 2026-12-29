@@ -2,11 +2,14 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use fuxx_git::worktrees::{Base, Lock};
+use fuxx_term::status::Status;
+use fuxx_workspace::model::TabId;
 
 use super::*;
 use crate::right_sidebar::REFRESH;
+use crate::worktrees_panel::place::{Held, Placement};
 use crate::worktrees_panel::rows::{Known, State, Tile};
-use crate::worktrees_panel::seats::{Held, Placement};
+use crate::worktrees_panel::seats::Seat;
 
 const GB: u64 = 1_000_000_000;
 
@@ -35,6 +38,8 @@ fn row(path: &str, verdict: Verdict) -> Row {
         removed: 0,
         verdict,
         seats: Vec::new(),
+        busy: false,
+        last: None,
         deleting: false,
     }
 }
@@ -190,10 +195,7 @@ fn panel() -> WorktreesPanel {
 }
 
 fn known(paths: &[&str]) -> Known {
-    let free = Placement {
-        held: Held::Free,
-        lock: Lock::None,
-    };
+    let free = Placement::free();
     Known {
         home: "/r/app".into(),
         listed: paths.iter().map(|p| listed(p, *p == "/r/app")).collect(),
@@ -252,11 +254,11 @@ fn a_question_falls_with_its_row() {
 fn a_tab_opened_meanwhile_blocks() {
     let mut now = known(&["/r/app", "/r/a"]);
     let at = now.listed[1].clone();
-    assert_eq!(live(&now, &at), (false, Lock::None));
+    assert_eq!(live(&now, &at, false), (false, Lock::None));
     now.places[1].held = Held::Fuxx(vec![0]);
-    assert_eq!(live(&now, &at), (true, Lock::None));
+    assert_eq!(live(&now, &at, false), (true, Lock::None));
     // One it can't place is taken for used.
-    assert!(live(&now, &listed("/r/new", false)).0);
+    assert!(live(&now, &listed("/r/new", false), false).0);
 
     let mut panel = panel();
     panel.queue([listed("/r/a", false)], Branch::Goes, false);
@@ -265,6 +267,49 @@ fn a_tab_opened_meanwhile_blocks() {
     assert_eq!(title(&panel).as_deref(), Some("a is in use"));
     assert!(!panel.deleting.contains(Path::new("/r/a")));
     assert_eq!(panel.listed().count(), 4, "its row stays");
+}
+
+/// An agent that worked there and is done: Delete asks and says who; Clean up leaves it, at the click too.
+#[test]
+fn where_an_agent_worked_last_is_asked_about_and_not_cleaned_up() {
+    let mut worked = row("/r/a", goes(Branch::Goes));
+    worked.seats = vec![0];
+    worked.last = Some("Claude worked here last, 14m ago.".into());
+    assert!(!cleanable(&worked));
+    match question(listed("/r/a", false), &worked, Some("master"), None) {
+        Question::Delete { words, go, .. } => {
+            assert!(go);
+            let first = words.body.lines().next();
+            assert_eq!(first, Some("Claude worked here last, 14m ago."));
+            assert_eq!(words.body.lines().count(), 2);
+        }
+        other => panic!("{other:?}"),
+    }
+
+    let mut now = known(&["/r/app", "/r/a"]);
+    let at = now.listed[1].clone();
+    now.places[1].held = Held::Fuxx(vec![0]);
+    now.places[1].stepped = vec![0];
+    now.seats = vec![seat(Status::Done)];
+    assert!(!live(&now, &at, false).0);
+    assert!(live(&now, &at, true).0, "Clean up's");
+    now.seats = vec![seat(Status::Working)];
+    assert!(live(&now, &at, false).0, "it went on meanwhile");
+}
+
+fn seat(status: Status) -> Seat {
+    Seat {
+        window: None,
+        tab: TabId(1),
+        agent: Some("claude"),
+        title: "t".into(),
+        status,
+        since: None,
+        pid: None,
+        folder: None,
+        start: None,
+        turns: Vec::new(),
+    }
 }
 
 /// One that takes minutes: the others can still be opened, folded, asked about and queued; its own row offers nothing.

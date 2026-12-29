@@ -337,7 +337,8 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   it, copying what `.worktreeinclude` lists. Not in it: merging, rebasing or pull requests from the tab, setup commands,
   ports per worktree, worktrees over SSH, moving or renaming one, Files and Changes following an agent that moves by itself.
   Design `docs/superpowers/specs/2026-12-28-worktrees-tab-design.md`. M11bm built 2026-12-29 (note 123): a worktree
-  with another one inside it, or with a rebase or merge half done, stays too. M11bn built 2026-12-29 (note 124).
+  with another one inside it, or with a rebase or merge half done, stays too. M11bn built 2026-12-29 (note 124). Since
+  2026-12-29 an agent that works in a worktree by `cd` counts as there too (note 125 "Chores").
 
 - **Resources, Ports and Network, redrawn** (M11bo, after M11bn; your words 2026-12-29: "how can I know it from the popup? …
   make it more beautiful and informative"; "drop Energy"; "ports ini di taruh di kiri aja"; "ga hilang muncul, kalau 0 ya 0";

@@ -46,6 +46,8 @@ expression: "(c.items(), c.lanes(), c.status())"
                             },
                         },
                     ],
+                    places: [],
+                    ran_in: None,
                     failed: Some(
                         "PreToolUse:Write hook error: [Fact-Forcing Gate]",
                     ),
@@ -90,6 +92,8 @@ expression: "(c.items(), c.lanes(), c.status())"
                             },
                         },
                     ],
+                    places: [],
+                    ran_in: None,
                     failed: Some(
                         "PreToolUse:Bash hook error: [Fact-Forcing Gate]",
                     ),
@@ -134,6 +138,8 @@ expression: "(c.items(), c.lanes(), c.status())"
                             },
                         },
                     ],
+                    places: [],
+                    ran_in: None,
                     failed: None,
                     not_run: false,
                     check: None,
@@ -177,6 +183,8 @@ expression: "(c.items(), c.lanes(), c.status())"
                             },
                         },
                     ],
+                    places: [],
+                    ran_in: None,
                     failed: Some(
                         "User refused permission to run tool",
                     ),

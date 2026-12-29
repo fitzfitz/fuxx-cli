@@ -65,6 +65,12 @@ pub(super) const SCENES: &[Scene] = &[
         Themes::Both,
         Kind::Visual,
     ),
+    scene(
+        "worktrees-delete-worked",
+        delete_worked,
+        Themes::Both,
+        Kind::Visual,
+    ),
     scene("worktrees-clean-up", clean_up, Themes::One, Kind::Visual),
     scene("worktrees-deleting", deleting, Themes::One, Kind::Visual),
     scene("worktrees-partly", partly, Themes::One, Kind::Visual),
@@ -218,6 +224,18 @@ fn delete() {
 /// Files not committed: no Delete, but the way to them.
 fn delete_files() {
     asked("worktrees-delete-files", Asked::Delete("usage-chart"));
+}
+
+/// An agent worked there and is done: Delete is offered, and the question says who.
+fn delete_worked() {
+    let done = "fix-login-flash";
+    let look = Look {
+        demo: Demo::Worked,
+        open: Some(done),
+        asked: Asked::Delete(done),
+        ..ALL
+    };
+    picture("worktrees-delete-worked", look);
 }
 
 fn clean_up() {

@@ -25,10 +25,7 @@ fn listed(path: &str, main: bool) -> Listed {
 fn known(home: &str, linked: &[&str]) -> Known {
     let linked = linked.iter().map(|path| listed(path, false));
     let all: Vec<_> = [listed(home, true)].into_iter().chain(linked).collect();
-    let free = |_: &Listed| Placement {
-        held: Held::Free,
-        lock: Lock::None,
-    };
+    let free = |_: &Listed| Placement::free();
     Known {
         home: home.into(),
         places: all.iter().map(free).collect(),
@@ -176,7 +173,7 @@ fn one_being_made_has_no_row() {
 #[test]
 fn clean_up_leaves_one_being_made() {
     let now = known("/r", &["/r/a"]);
-    assert_eq!(live(&now, &listed(AT, false)), (true, Lock::None));
+    assert_eq!(live(&now, &listed(AT, false), false), (true, Lock::None));
 }
 
 #[test]

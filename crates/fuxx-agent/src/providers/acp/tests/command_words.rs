@@ -109,3 +109,21 @@ fn an_execute_call_reads_like_claudes_bash() {
     assert!(a.check.is_some(), "the check it runs is known: {a:?}");
     assert!(!a.touches.is_empty(), "and the file it reads");
 }
+
+/// opencode says a command's folder beside it: where it worked, though the command names none (the Worktrees tab).
+#[test]
+fn a_command_s_folder_is_kept() {
+    let mut t = translator("claude+acp", &start(None));
+    decode(&mut t, INIT_NEW);
+    let (events, _) = decode(
+        &mut t,
+        &update(
+            json!({"sessionUpdate": "tool_call", "toolCallId": "c1", "title": "bash", "kind": "execute",
+            "status": "in_progress", "rawInput": {"command": "cargo test", "cwd": "/r/b"}}),
+        ),
+    );
+    assert_eq!(
+        first_activity(&events, "c1").ran_in.as_deref(),
+        Some("/r/b")
+    );
+}

@@ -6,12 +6,12 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-use fuxx_git::worktrees::{FOLDER, Listed, Lock, Made, Offer};
+use fuxx_git::worktrees::{FOLDER, Listed, Made, Offer};
 use gpui::{App, Global};
 
 use super::delete::{Question, Words};
 use super::new::{Form, Said, some_of};
-use super::seats::{Held, Placement};
+use super::place::Placement;
 use super::{Whole, WorktreesPanel};
 
 /// Worktrees being made, whichever window makes them: no row, never deleted. git lists one while it still fills it. Twice
@@ -125,10 +125,7 @@ impl WorktreesPanel {
         let shown = self.project.as_deref() == Some(project);
         if let Some(known) = self.known.as_mut().filter(|_| shown) {
             known.listed.push(made.at.clone());
-            known.places.push(Placement {
-                held: Held::Free,
-                lock: Lock::None,
-            });
+            known.places.push(Placement::free());
             if show {
                 self.show_row(&made.at.path, Whole::default());
             }

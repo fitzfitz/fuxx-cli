@@ -1,19 +1,18 @@
-//! Which tab works in which worktree: by the tab's own folder (the deepest worktree that holds it), and by an agent's
-//! lock on a worktree, whose process is found under the tab's. A tab of any window counts.
+//! The tabs that work in a folder on this Mac, of every window, and what each tells of where it works; `place` puts them
+//! in the worktrees.
 //!
-//! Must not: read a lock's words itself (`Provider::worktree_lock`), or draw.
+//! Must not: judge which worktree a tab is in (`place`), or draw.
 
-use std::cmp::Reverse;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use fuxx_agent::providers::{self, WorktreeLock};
-use fuxx_git::worktrees::{Listed, Lock};
-use fuxx_term::procs::{Proc, descendants};
-use fuxx_term::status::{Status, urgency};
+use fuxx_agent::providers;
+use fuxx_base::paths::home;
+use fuxx_term::status::Status;
 use fuxx_workspace::model::TabId;
 use gpui::{App, Entity, SharedString, WindowHandle};
 
+use super::steps::{Turn, turns};
 use crate::right_sidebar::Follow;
 use crate::tab_facts::TabFacts;
 use crate::workspace::Workspace;
@@ -36,6 +35,8 @@ pub(crate) struct Seat {
     pub folder: Option<PathBuf>,
     /// The folder it started in.
     pub start: Option<PathBuf>,
+    /// Where its agent's steps worked, the latest turn first: read for a pass (`seats_everywhere`), let go once placed.
+    pub turns: Vec<Turn>,
 }
 
 /// What a tab's own kind doesn't say of it.
@@ -69,24 +70,9 @@ impl Seat {
             pid: who.pid,
             folder: folder.or(who.reported),
             start: who.start,
+            turns: Vec::new(),
         })
     }
-}
-
-/// Who is in a worktree.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum Held {
-    Free,
-    /// These seats, the most urgent first.
-    Fuxx(Vec<usize>),
-    /// A process that runs and is no tab's.
-    Outside,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Placement {
-    pub held: Held,
-    pub lock: Lock,
 }
 
 /// Finds the folder of each shell that hasn't said: its process's (`cwd`), else where it started. Off the UI thread.
@@ -96,83 +82,21 @@ pub(crate) fn settle(seats: &mut [Seat], cwd: &dyn Fn(u32) -> Option<PathBuf>) {
     }
 }
 
-/// Who is in each of `listed`, and what its lock is worth. Off the UI thread: `real` follows links on the disk, `table` is
-/// one `ps_table` (empty when `ps` failed) and `alive` asks the kernel.
-pub(crate) fn place(
-    listed: &[Listed],
-    seats: &[Seat],
-    table: &[Proc],
-    alive: &dyn Fn(u32) -> bool,
-    real: &dyn Fn(&Path) -> PathBuf,
-) -> Vec<Placement> {
-    let locks: Vec<Option<WorktreeLock>> = listed
-        .iter()
-        .map(|l| read_lock(l.lock.as_deref()?))
-        .collect();
-    let mut inside: Vec<Vec<usize>> = vec![Vec::new(); listed.len()];
-    let tops: Vec<PathBuf> = listed.iter().map(|l| real(&l.path)).collect();
-    for (n, seat) in seats.iter().enumerate() {
-        let mut moved = false;
-        if let Some(pid) = seat.pid {
-            let below = descendants(table, pid);
-            for (i, lock) in locks.iter().enumerate() {
-                let Some(lock) = lock.filter(|l| l.pid == pid || below.contains(&l.pid)) else {
-                    continue;
-                };
-                inside[i].push(n);
-                moved |= lock.moved;
-            }
-        }
-        if moved {
-            continue;
-        }
-        let folder = seat.folder.as_deref().map(real);
-        let deepest = folder.and_then(|folder| {
-            let holding = tops.iter().enumerate();
-            let holding = holding.filter(|(_, top)| folder.starts_with(top));
-            holding.max_by_key(|(_, top)| top.components().count())
-        });
-        if let Some((i, _)) = deepest
-            && !inside[i].contains(&n)
-        {
-            inside[i].push(n);
-        }
-    }
-    let each = listed.iter().zip(locks).zip(inside);
-    each.map(|((l, lock), mut inside)| {
-        let lock = match (&l.lock, lock) {
-            (None, _) => Lock::None,
-            (Some(reason), None) => Lock::Unknown(reason.clone()),
-            (Some(_), Some(by)) if alive(by.pid) || table.iter().any(|p| p.pid == by.pid) => {
-                Lock::Live
-            }
-            (Some(_), Some(_)) => Lock::Gone,
-        };
-        inside.sort_by_key(|&n| Reverse(urgency(seats[n].status)));
-        let held = match (inside.is_empty(), &lock) {
-            (false, _) => Held::Fuxx(inside),
-            (true, Lock::Live) => Held::Outside,
-            (true, _) => Held::Free,
-        };
-        Placement { held, lock }
-    })
-    .collect()
-}
-
-/// The first agent that knows `reason` for its own.
-fn read_lock(reason: &str) -> Option<WorktreeLock> {
-    providers::all()
-        .iter()
-        .find_map(|p| p.worktree_lock(reason))
-}
-
 /// The seats of every window, `own`'s first and with no window named. Outside any update of a workspace: it reads them
 /// all.
 pub(crate) fn seats_everywhere(own: &Entity<Workspace>, cx: &App) -> Vec<Seat> {
-    let mut seats = own.read(cx).worktree_seats(None, cx);
+    let home = home();
+    let read = |ws: &Workspace, window| {
+        let mut seats = ws.worktree_seats(window, cx);
+        for seat in &mut seats {
+            seat.turns = ws.agent_turns(seat.tab, home.as_deref(), cx);
+        }
+        seats
+    };
+    let mut seats = read(own.read(cx), None);
     for (handle, ws) in every_workspace(None, cx) {
         if !std::ptr::eq(ws, own.read(cx)) {
-            seats.extend(ws.worktree_seats(Some(handle), cx));
+            seats.extend(read(ws, Some(handle)));
         }
     }
     seats
@@ -214,6 +138,16 @@ impl Workspace {
         }
     }
 
+    /// Where the steps of agent tab `tab` worked; none for a terminal, and for a chat that isn't loaded.
+    fn agent_turns(&self, tab: TabId, home: Option<&Path>, cx: &App) -> Vec<Turn> {
+        let Some(slot) = self.agents.slot(tab) else {
+            return Vec::new();
+        };
+        let view = slot.view.read(cx);
+        let chat = &view.conversation;
+        turns(chat.items(), chat.live_from(), view.folder(), home)
+    }
+
     fn agent_who(&self, tab: TabId, cx: &App) -> Who {
         let data = self
             .model
@@ -231,4 +165,4 @@ impl Workspace {
 
 #[cfg(test)]
 #[path = "seats_tests.rs"]
-mod tests;
+pub(super) mod tests;

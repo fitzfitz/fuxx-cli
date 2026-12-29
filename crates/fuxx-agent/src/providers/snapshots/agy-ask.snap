@@ -36,6 +36,8 @@ expression: "(c.items(), c.lanes(), c.status())"
                     said: None,
                     derived: "Ran ls -la /tmp/fx /tmp/fx/code/my-app",
                     touches: [],
+                    places: [],
+                    ran_in: None,
                     failed: Some(
                         "ls: /tmp/fx/code/my-app: No such file or directory",
                     ),

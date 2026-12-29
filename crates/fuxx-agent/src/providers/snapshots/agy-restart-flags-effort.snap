@@ -53,6 +53,8 @@ expression: "(c.items(), c.lanes(), c.status())"
                             },
                         },
                     ],
+                    places: [],
+                    ran_in: None,
                     failed: None,
                     not_run: false,
                     check: None,

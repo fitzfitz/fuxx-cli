@@ -329,3 +329,39 @@ fn paths_look_like_files_not_flags_numbers_or_urls() {
         assert!(!looks_like_path(no), "{no}");
     }
 }
+
+/// Where a command worked (the 2026-12-29 chore, a worktree in use by its agent's steps): the folders it went to, git's
+/// `-C`, and a worktree it made; not a folder it only read.
+#[test]
+fn a_command_says_where_it_worked() {
+    let places = |c: &str| read_command(c).places;
+    for (command, at) in [
+        ("cd /r/b && cargo test", vec!["/r/b"]),
+        ("cd /r/b; git status | head", vec!["/r/b"]),
+        ("(cd /r/b && make)", vec!["/r/b"]),
+        ("cd /r && cd b && ls", vec!["/r", "/r/b"]),
+        ("cd '/r/my app' && ls", vec!["/r/my app"]),
+        ("git -C /r/b commit -m 'x y'", vec!["/r/b"]),
+        ("cd /r && git -C b push", vec!["/r", "/r/b"]),
+        ("git worktree add .worktrees/b", vec![".worktrees/b"]),
+        ("git worktree add -b feat/b /r/b master", vec!["/r/b"]),
+        (
+            "git worktree add --lock --reason 'why not' /r/b",
+            vec!["/r/b"],
+        ),
+        (
+            "git -C /r worktree add -B b wt/b origin/b",
+            vec!["/r", "/r/wt/b"],
+        ),
+        ("git worktree list", vec![]),
+        ("git worktree remove /r/b", vec![]),
+        ("cat /r/b/src/a.rs", vec![]),
+        ("cd", vec![]),
+        ("cd -", vec![]),
+        ("cargo test", vec![]),
+    ] {
+        assert_eq!(places(command), at, "{command}");
+    }
+    let (activity, _) = crate::agent_activity::command_activity("cd /r/b && ls", None);
+    assert_eq!(activity.places, ["/r/b"]);
+}

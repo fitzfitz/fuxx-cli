@@ -80,7 +80,9 @@ answers those three at a glance.
 - By the tab's own folder: the deepest worktree that holds it.
 - For Claude also by its lock. Claude locks the worktree it enters with its process id, and fuxx knows which tab that process
   belongs to. This finds a tab that moved in mid-conversation. Reading the lock's text belongs in `providers/claude/`.
-- Another agent that moves by itself stays listed under its first folder.
+- Since 2026-12-29 also by where its agent works and its programs run:
+  [the design of that change](2026-12-29-worktree-in-use-by-work-design.md). It replaces "another agent that moves by itself
+  stays listed under its first folder".
 
 ### Delete
 
@@ -89,7 +91,7 @@ fuxx never passes git's `--force`. It checks again at the moment of deleting, no
 | The worktree has | What happens |
 |---|---|
 | Files not committed, new ones included | Blocked: "usage-chart has 6 files not committed", with Show the changes |
-| A tab in it, or a lock whose process still runs | Blocked, with Go to tab when it is fuxx's own |
+| A tab in it (one whose agent worked there and is done only gets named in the question), or a lock whose process still runs | Blocked, with Go to tab when it is fuxx's own |
 | A lock fuxx can't read, or one you set yourself | Blocked, showing the lock's reason |
 | A lock left by a process that is gone | Unlocked, then handled as the rows below |
 | No branch (detached) and commits nothing else holds | Blocked |

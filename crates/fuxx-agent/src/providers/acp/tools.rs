@@ -98,8 +98,14 @@ pub(super) fn edit_text(old: Option<&str>, new: &str) -> EditText {
 /// What the activity view shows for a call: its kind, its words, the files it touched; at its `end` (ok, output), how
 /// it ended. A written command reads as every agent's does (M11bj: `command_activity`, as Claude's Bash).
 pub(super) fn activity(call: &ToolCall, end: Option<(bool, Option<&str>)>) -> Activity {
-    if let Some((command, said)) = command_of(call) {
-        let (start, exit_hidden) = command_activity(&command, said);
+    if let Some(Command {
+        command,
+        said,
+        folder,
+    }) = command_of(call)
+    {
+        let (mut start, exit_hidden) = command_activity(&command, said);
+        start.ran_in = folder;
         return match end {
             None => start,
             Some((ok, output)) => finished(
@@ -176,10 +182,19 @@ pub(super) fn activity(call: &ToolCall, end: Option<(bool, Option<&str>)>) -> Ac
     }
 }
 
+/// A written command, as its call says it.
+struct Command {
+    command: String,
+    /// The agent's own words for it.
+    said: Option<String>,
+    /// Where it runs (opencode's `cwd`), when the call says so.
+    folder: Option<String>,
+}
+
 /// A written command (your report, 2026-12-11: the status line read a raw shell line): its input's `command`, else its
 /// title, and the call's own description when its input has one (Claude's Bash). None: not a command, or not written
 /// yet.
-fn command_of(call: &ToolCall) -> Option<(String, Option<String>)> {
+fn command_of(call: &ToolCall) -> Option<Command> {
     if call.kind != ToolKind::Execute || call.input_pending {
         return None;
     }
@@ -195,7 +210,11 @@ fn command_of(call: &ToolCall) -> Option<(String, Option<String>)> {
             .map(String::from)
     };
     let command = field("command").unwrap_or_else(|| call.title.clone());
-    Some((command, field("description")))
+    Some(Command {
+        command,
+        said: field("description"),
+        folder: field("cwd"),
+    })
 }
 
 /// A command's output as text: one code fence around all of it (Claude's adapter sends ```` ```console ````) taken off.

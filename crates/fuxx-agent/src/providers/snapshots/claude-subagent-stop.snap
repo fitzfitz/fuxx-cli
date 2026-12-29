@@ -32,6 +32,8 @@ expression: "(c.items(), c.lanes(), c.status())"
                     said: None,
                     derived: "Run 60-second sleep",
                     touches: [],
+                    places: [],
+                    ran_in: None,
                     failed: Some(
                         "[Request interrupted by user for tool use]",
                     ),
@@ -71,6 +73,8 @@ expression: "(c.items(), c.lanes(), c.status())"
                     ),
                     derived: "Ran a command",
                     touches: [],
+                    places: [],
+                    ran_in: None,
                     failed: Some(
                         "PreToolUse:Bash hook error: [Fact-Forcing Gate]",
                     ),
@@ -110,6 +114,8 @@ expression: "(c.items(), c.lanes(), c.status())"
                     ),
                     derived: "Ran a command",
                     touches: [],
+                    places: [],
+                    ran_in: None,
                     failed: Some(
                         "The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). STOP what you are doing and wait for the user to tell you how to proceed.",
                     ),

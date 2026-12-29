@@ -14,8 +14,9 @@ use fuxx_term::procs::ps_table;
 use gpui::{App, AppContext, Context};
 
 use super::making::Making;
+use super::place::{Mac, place};
 use super::rows::Known;
-use super::seats::{Seat, place, seats_everywhere, settle};
+use super::seats::{Seat, seats_everywhere, settle};
 use super::{KEY, Sign};
 use crate::workspace::Workspace;
 
@@ -33,10 +34,18 @@ pub(super) fn look(
     } = list(git, root)?;
     settle(&mut seats, &process_cwd);
     let table = ps_table().unwrap_or_default();
-    let real = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+    let real = |p: &Path| real_path(p);
     let listed = making.leave_out(listed, &real);
     let alive = |pid: u32| i32::try_from(pid).is_ok_and(alive);
-    let places = place(&listed, &seats, &table, &alive, &real);
+    let mac = Mac {
+        table: &table,
+        alive: &alive,
+        real: &real,
+        cwd: &process_cwd,
+    };
+    let places = place(&listed, &seats, &mac);
+    // Placed: a step more is no news to the rows.
+    seats.iter_mut().for_each(|s| s.turns = Vec::new());
     Some(Known {
         home,
         base: base(git, root),
@@ -45,6 +54,15 @@ pub(super) fn look(
         places,
         ..Known::default()
     })
+}
+
+/// `path` with its links followed, as far down as it is there: a file since deleted is where its folder is.
+fn real_path(path: &Path) -> PathBuf {
+    let there = path.ancestors().find_map(|up| {
+        let real = std::fs::canonicalize(up).ok()?;
+        Some(real.join(path.strip_prefix(up).ok()?))
+    });
+    there.unwrap_or_else(|| path.to_path_buf())
 }
 
 impl Workspace {
@@ -150,5 +168,25 @@ impl Workspace {
             .ok();
         })
         .detach();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A file that is gone is still in the worktree it was deleted from, links followed.
+    #[cfg(unix)]
+    #[test]
+    fn a_deleted_file_is_where_its_folder_is() {
+        let dir = fuxx_base::test_temp::dir("worktrees-real-path");
+        std::fs::create_dir_all(dir.join("b")).unwrap();
+        let top = std::fs::canonicalize(&dir).unwrap();
+        std::os::unix::fs::symlink(top.join("b"), top.join("link")).unwrap();
+        assert_eq!(
+            real_path(&top.join("link/src/a.rs")),
+            top.join("b/src/a.rs")
+        );
+        assert_eq!(real_path(&top.join("link")), top.join("b"));
     }
 }
