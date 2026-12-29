@@ -570,6 +570,10 @@ impl Probe {
         // 10. Picking a part of a page (Browser 1).
         let picking = pick::steps(&ns_window, &content, &gpui_view, &home, self.mtm, &ex).await?;
         comments::steps(self.window, &ns_window, &content, &gpui_view, &home, cx).await?;
+        // 11. An agent's hands (Browser 2).
+        let mut driven = pick::Picker::over(&ns_window, &content, &gpui_view, self.mtm, &ex);
+        let driving = drive::steps(&mut driven, &home).await?;
+        driven.web.remove();
         // A closed tab's page leaves the window at once (and stops), whoever still holds it.
         self.web.remove();
         let removed =
@@ -643,6 +647,7 @@ impl Probe {
                 "browser_keys": browser_keys,
             },
             "picking": picking,
+            "driving": driving,
             "ms": started.elapsed().as_millis() as u64,
         }))
     }

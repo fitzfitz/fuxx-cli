@@ -133,11 +133,6 @@ impl Browser {
         self.page.eval(js)
     }
 
-    /// `Engine::run_script`.
-    pub fn run_script(&self, script: &str) -> Answer<Value> {
-        self.page.run_script(script)
-    }
-
     /// `Engine::state`.
     pub fn state(&self) -> PageState {
         self.page.state()

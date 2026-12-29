@@ -55,7 +55,8 @@ fuxx-cli/
 │                         server an agent starts), `agent_tab/{called,pending,tab_pills}.rs`, `agent_box/tab_rows.rs`.
 │                         How an agent spells the tools is in its provider's file (`own_step`)
 ├── crates/fuxx-browser/  Arch 4a · the browser's core, no GPUI: address (what is a web address, a local page), scripts
-│                         (the page scripts and their answers), open_shims (a program's own browser opening comes to
+│                         (how a script runs in a page, the outline as text), drive/ (what an agent does in a page and
+│                         what its console said, Browser 2), open_shims (a program's own browser opening comes to
 │                         fuxx), command (a `browser.*` request read into a command)
 ├── crates/fuxx-browser-ui/ Arch 4a · the first feature crate: settings, history, page/ (a web page fuxx drives), window/
 │                         (one popped out, its bar, its self-test `fuxx __browser-probe`), pane (one over its pane),

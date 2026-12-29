@@ -35,28 +35,13 @@ fn assert_embedded_as_json(make: impl Fn(&str) -> String, arg: &str) {
 #[test]
 fn arguments_are_embedded_as_json() {
     for &arg in HOSTILE {
-        assert_embedded_as_json(click_js, arg);
-        assert_embedded_as_json(|r| fill_js(r, "hello"), arg);
-        assert_embedded_as_json(|t| fill_js("e1", t), arg);
-        assert_embedded_as_json(press_js, arg);
-        assert_embedded_as_json(|t| wait_check_js(Some(t), None), arg);
-        assert_embedded_as_json(|s| wait_check_js(None, Some(s)), arg);
         assert_embedded_as_json(eval_statements_js, arg);
     }
-    // A missing argument is a JSON `null`.
-    assert!(wait_check_js(None, Some("#x")).contains("(null, \"#x\")"));
-    assert!(wait_check_js(Some("hi"), None).contains("(\"hi\", null)"));
 }
 
 #[test]
 fn scripts_are_single_expressions() {
     let scripts = [
-        snapshot_js().to_string(),
-        click_js("e1"),
-        fill_js("e1", "x"),
-        press_js("Enter"),
-        read_js().to_string(),
-        wait_check_js(Some("x"), None),
         window_open_shim().to_string(),
         eval_expression_js("document.title"),
         eval_statements_js("const a = 1; a"),
@@ -65,9 +50,6 @@ fn scripts_are_single_expressions() {
         assert!(script.starts_with('('), "{script}");
         assert!(script.ends_with(')'), "{script}");
     }
-    assert!(snapshot_js().contains("data-fuxx-ref"));
-    assert!(click_js("e1").contains("data-fuxx-ref"));
-    assert!(fill_js("e1", "x").contains("data-fuxx-ref"));
 }
 
 #[test]
@@ -97,7 +79,7 @@ fn separators_are_escaped_in_literals() {
     assert_eq!(literal(&None::<&str>), "null");
 }
 
-/// Recorded from `snapshot_js` in Chromium on a test page (a header, a sign-in form, hidden
+/// Recorded from the outline's script in Chromium on a test page (a header, a sign-in form, hidden
 /// buttons that must not show, a list, a clickable div, a contenteditable, an image and a
 /// lone surrogate in the text, which comes back as U+FFFD).
 const SAMPLE: &str = r#"{"url":"http://127.0.0.1:8765/form.html","title":"Sign in","nodes":[

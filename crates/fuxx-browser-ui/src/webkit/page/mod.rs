@@ -29,6 +29,7 @@ use objc2_web_kit::{
 };
 use serde_json::{Map, Value};
 
+use fuxx_browser::drive;
 use fuxx_browser::pick::{self, PageRect};
 use fuxx_browser::scripts;
 use fuxx_ui::platform::web_answer::CLOSED;
@@ -62,7 +63,7 @@ pub struct Page {
 
 impl Page {
     /// What a page's web view is made with: the data store `keep_data` picks (see `data_store`)
-    /// a `window.open` that loads in the same view, and the picker's guard.
+    /// a `window.open` that loads in the same view, what keeps the page's console and requests, and the picker's guard.
     pub fn configuration(
         keep_data: bool,
         mtm: MainThreadMarker,
@@ -71,21 +72,21 @@ impl Page {
         unsafe {
             let config = WKWebViewConfiguration::new(mtm);
             config.setWebsiteDataStore(&data_store(keep_data, mtm));
-            let shim = WKUserScript::initWithSource_injectionTime_forMainFrameOnly(
-                mtm.alloc(),
-                &NSString::from_str(scripts::window_open_shim()),
-                WKUserScriptInjectionTime::AtDocumentStart,
-                true,
-            );
-            config.userContentController().addUserScript(&shim);
-            let guard = WKUserScript::initWithSource_injectionTime_forMainFrameOnly_inContentWorld(
-                mtm.alloc(),
-                &NSString::from_str(pick::guard_js()),
-                WKUserScriptInjectionTime::AtDocumentStart,
-                true,
-                &content_world(World::Fuxx, mtm),
-            );
-            config.userContentController().addUserScript(&guard);
+            for (world, source) in [
+                (World::Page, scripts::window_open_shim()),
+                (World::Page, drive::recorder_js()),
+                (World::Fuxx, pick::guard_js()),
+            ] {
+                let script =
+                    WKUserScript::initWithSource_injectionTime_forMainFrameOnly_inContentWorld(
+                        mtm.alloc(),
+                        &NSString::from_str(source),
+                        WKUserScriptInjectionTime::AtDocumentStart,
+                        true,
+                        &content_world(world, mtm),
+                    );
+                config.userContentController().addUserScript(&script);
+            }
             config
         }
     }
@@ -174,19 +175,14 @@ impl Engine for Page {
                 (result, error) => answer_script(&slot, result, error),
             }
         });
+        let tries = NSString::from_str(&scripts::eval_tries_js());
         let script = NSString::from_str(&scripts::eval_expression_js(js));
-        // SAFETY: main thread; WebKit copies the block and calls it once, on the main thread.
+        // SAFETY: main thread; WebKit copies the block and calls it once, on the main thread. Scripts run in order.
         unsafe {
+            self.view.evaluateJavaScript_completionHandler(&tries, None);
             self.view
                 .evaluateJavaScript_completionHandler(&script, Some(&block))
         };
-        rx
-    }
-
-    fn run_script(&self, script: &str) -> Answer<Value> {
-        let (tx, rx) = oneshot::channel();
-        let script = scripts::eval_expression_js(script);
-        evaluate(&self.view, &script, self.pend(tx));
         rx
     }
 

@@ -15,8 +15,9 @@ use serde_json::{Value, json};
 use crate::api_server::Conn;
 use crate::workspace::Workspace;
 use fuxx_browser::address::normalize_url;
-use fuxx_browser::scripts::{self, Snapshot};
-use fuxx_browser_ui::engine::{Engine, settled};
+use fuxx_browser::drive::{self, Act, Script};
+use fuxx_browser::scripts::Snapshot;
+use fuxx_browser_ui::engine::{Engine, World, settled};
 use fuxx_browser_ui::state::BrowserPlace;
 use fuxx_ui::platform::web_answer::{CLOSED, didnt_answer, within};
 use fuxx_wire::scripting::{self as api, ApiError, Request};
@@ -173,19 +174,17 @@ impl TabPage {
                 self.loaded(cx).await
             }
             BrowserCommand::Snapshot => {
-                let value = self.script(cx, scripts::snapshot_js()).await?;
+                let value = self.script(cx, drive::outline()).await?;
                 let snapshot: Snapshot = serde_json::from_value(value).map_err(|e| {
                     ApiError::refused(format!("the page's snapshot didn't parse ({e})"))
                 })?;
                 Ok(json!(snapshot))
             }
-            BrowserCommand::Click { r#ref } => self.act(cx, &scripts::click_js(&r#ref)).await,
-            BrowserCommand::Fill { r#ref, text } => {
-                self.act(cx, &scripts::fill_js(&r#ref, &text)).await
-            }
-            BrowserCommand::Press { key } => self.act(cx, &scripts::press_js(&key)).await,
+            BrowserCommand::Click { r#ref } => self.act(cx, &Act::Click(r#ref)).await,
+            BrowserCommand::Fill { r#ref, text } => self.act(cx, &Act::Fill(r#ref, text)).await,
+            BrowserCommand::Press { key } => self.act(cx, &Act::Press(key)).await,
             BrowserCommand::Read => {
-                let text = self.script(cx, scripts::read_js()).await?;
+                let text = self.script(cx, drive::read()).await?;
                 Ok(json!({ "text": text }))
             }
             BrowserCommand::Eval { js } => {
@@ -200,8 +199,8 @@ impl TabPage {
                 selector,
                 limit,
             } => {
-                let check = scripts::wait_check_js(text.as_deref(), selector.as_deref());
-                self.shows(cx, &check, limit).await
+                let check = drive::shows(text.as_deref(), selector.as_deref());
+                self.shows(cx, check, limit).await
             }
             BrowserCommand::Screenshot { path } => self.screenshot(cx, path).await,
             BrowserCommand::Url | BrowserCommand::Close | BrowserCommand::Comments { .. } => {
@@ -219,17 +218,17 @@ impl TabPage {
             .ok_or_else(|| ApiError::refused(CLOSED))
     }
 
-    /// One of fuxx's own page scripts' value (run once, never retried), within the script limit.
-    async fn script(&self, cx: &AsyncApp, script: &str) -> Result<Value, ApiError> {
-        let answer = self.with(cx, |p| p.run_script(script))?;
+    /// The value of a script in fuxx's own world (run once, never retried), within the script limit.
+    async fn script(&self, cx: &AsyncApp, script: Script) -> Result<Value, ApiError> {
+        let answer = self.with(cx, |p| p.call(World::Fuxx, &script.body, &script.args))?;
         within(answer, SCRIPT_LIMIT, &self.executor)
             .await
             .map_err(page_error)
     }
 
-    /// A click, fill or press: `{}` once the page has done it.
-    async fn act(&self, cx: &AsyncApp, script: &str) -> Result<Value, ApiError> {
-        let answer = self.script(cx, script).await?;
+    /// `{}` once the page has done it.
+    async fn act(&self, cx: &AsyncApp, act: &Act) -> Result<Value, ApiError> {
+        let answer = self.script(cx, drive::act(act)).await?;
         action_answer(&answer).map_err(ApiError::refused)?;
         Ok(json!({}))
     }
@@ -251,10 +250,15 @@ impl TabPage {
 
     /// `{}` once the wait script `check` answers true (asked every 200 ms, for at most
     /// `limit`); its error (a bad selector) at once.
-    async fn shows(&self, cx: &AsyncApp, check: &str, limit: Duration) -> Result<Value, ApiError> {
+    async fn shows(
+        &self,
+        cx: &AsyncApp,
+        check: Script,
+        limit: Duration,
+    ) -> Result<Value, ApiError> {
         let deadline = Instant::now() + limit;
         loop {
-            if self.script(cx, check).await? == json!(true) {
+            if self.script(cx, check.clone()).await? == json!(true) {
                 return Ok(json!({}));
             }
             if Instant::now() >= deadline {

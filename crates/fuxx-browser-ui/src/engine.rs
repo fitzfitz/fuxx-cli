@@ -75,11 +75,8 @@ pub trait Engine {
     /// `the script failed: <error>`. It runs as one expression (on any page); when that doesn't
     /// parse, as statements through `eval`, which some pages' Content-Security-Policy forbids.
     fn eval(&self, js: &str) -> Answer<Value>;
-    /// Run one of fuxx's own page scripts (`fuxx_browser::scripts`), answered like `eval`. It is one
-    /// expression and runs exactly once: never retried as statements, so a click can't happen twice.
-    fn run_script(&self, script: &str) -> Answer<Value>;
     /// Run `body`, the body of an async function whose parameters are `args`' names, in `world`; what it returns once
-    /// it is done, answered like `eval`.
+    /// it is done, answered like `eval`. It runs exactly once, so a click can't happen twice.
     fn call(&self, world: World, body: &str, args: &Map<String, Value>) -> Answer<Value>;
     /// A PNG of `rect` of the page (none: all of it that is on screen), at its window's backing scale (2× on Retina),
     /// without what fuxx draws over it.

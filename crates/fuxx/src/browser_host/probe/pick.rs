@@ -43,19 +43,7 @@ pub(super) async fn steps(
     mtm: objc2::MainThreadMarker,
     ex: &BackgroundExecutor,
 ) -> Result<Value, String> {
-    let web = PaneWebView::new(false, mtm);
-    web.attach(content, gpui);
-    web.route_events_to(gpui);
-    let (events, said) = mpsc::unbounded();
-    web.listen(events);
-    web.view().setFrame(rect(100.0, 100.0, 400.0, 300.0));
-    web.view().setHidden(false);
-    let mut p = Picker {
-        window,
-        web: Rc::new(web),
-        said,
-        ex,
-    };
+    let mut p = Picker::over(window, content, gpui, mtm, ex);
     p.open(&format!("{home}pick")).await?;
     p.start().await?;
     let mut seen = serde_json::Map::new();
@@ -210,8 +198,31 @@ pub(super) async fn steps(
     Ok(Value::Object(seen))
 }
 
-impl Picker<'_> {
-    async fn open(&mut self, url: &str) -> Result<(), String> {
+impl<'a> Picker<'a> {
+    /// A page of its own over part of `window`.
+    pub(super) fn over(
+        window: &'a NSWindow,
+        content: &NSView,
+        gpui: &NSView,
+        mtm: objc2::MainThreadMarker,
+        ex: &'a BackgroundExecutor,
+    ) -> Self {
+        let web = PaneWebView::new(false, mtm);
+        web.attach(content, gpui);
+        web.route_events_to(gpui);
+        let (events, said) = mpsc::unbounded();
+        web.listen(events);
+        web.view().setFrame(rect(100.0, 100.0, 400.0, 300.0));
+        web.view().setHidden(false);
+        Picker {
+            window,
+            web: Rc::new(web),
+            said,
+            ex,
+        }
+    }
+
+    pub(super) async fn open(&mut self, url: &str) -> Result<(), String> {
         self.web.page().load(url);
         let deadline = Instant::now() + SETTLE_LIMIT;
         loop {

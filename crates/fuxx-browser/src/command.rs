@@ -9,6 +9,8 @@ use serde_json::Value;
 use fuxx_wire::params::{opt_str, required_str};
 use fuxx_wire::scripting::ApiError;
 
+use crate::drive::Ref;
+
 /// `wait`'s limit when none is given, and the longest it takes.
 const WAIT_DEFAULT: Duration = Duration::from_secs(30);
 const WAIT_MAX: Duration = Duration::from_secs(300);
@@ -21,10 +23,10 @@ pub enum BrowserCommand {
     },
     Snapshot,
     Click {
-        r#ref: String,
+        r#ref: Ref,
     },
     Fill {
-        r#ref: String,
+        r#ref: Ref,
         text: String,
     },
     Press {
@@ -63,10 +65,10 @@ impl BrowserCommand {
             "browser.open" => Self::Open { url: text("url")? },
             "browser.snapshot" => Self::Snapshot,
             "browser.click" => Self::Click {
-                r#ref: text("ref")?,
+                r#ref: reference(p, "ref")?,
             },
             "browser.fill" => Self::Fill {
-                r#ref: text("ref")?,
+                r#ref: reference(p, "ref")?,
                 text: text("text")?,
             },
             "browser.press" => Self::Press { key: text("key")? },
@@ -90,6 +92,11 @@ impl BrowserCommand {
             }
         })
     }
+}
+
+/// The ref in `key`.
+fn reference(p: &Value, key: &str) -> Result<Ref, ApiError> {
+    required_str(p, key)?.parse().map_err(ApiError::bad_request)
 }
 
 /// `browser.comments`' `resolve`: the number of the comment that is done, if one is.

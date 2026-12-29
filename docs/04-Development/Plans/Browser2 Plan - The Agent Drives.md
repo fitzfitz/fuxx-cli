@@ -117,24 +117,24 @@ pub enum Scroll { To(Ref), By { on: Option<Ref>, pages: f64 } }
 pub struct Upload { pub name: String, pub mime: String, pub base64: String }
 pub struct Ref(String);                           // "e12"; anything else is refused when parsed
 pub fn recorder_js() -> &'static str;             // at document start, in the page's world
-pub fn recorded(after: u64) -> &'static str;      // World::Page: {last, console: [..], requests: [..]} after that number
+pub fn recorded(after: u64) -> Script;            // World::Page: {last, console: [..], requests: [..]} after that number
 ```
 
 A ref is kept in a map in fuxx's world, not written on the page's elements. An element keeps its ref for as long as it is in the
 page, through any number of outlines; a new page has none. The recorder calls what it stands in for with the same arguments and gives back
 the same value.
 
-- [ ] **Step 1: Failing probe steps** (`probe/drive.rs`, a local page): `refs_last` (an outline, a click that adds a row, an
+- [x] **Step 1: Failing probe steps** (`probe/drive.rs`, a local page): `refs_last` (an outline, a click that adds a row, an
   outline: the old button's ref is the same, the row has a new one); `a_page_cannot_name_a_ref` (an element with a made-up
   `data-fuxx-ref` and a replaced `Array.prototype.find` change nothing); `react_hears_a_fill`; `hover_shows_a_css_menu`;
   `scroll_and_drag`; `an_upload_arrives`; `check_and_select`; `the_console_from_the_first_line`; `requests_with_their_status` (a
-  `fetch`, an XHR, one refused). Run `env -i HOME="$HOME" target/debug/fuxx __browser-probe` → FAIL.
-- [ ] **Step 2: Failing tests** (`drive/drive_tests.rs`): a ref that isn't `e` and digits is refused; text reaches a script only as an
+  `fetch`, an XHR, one refused). Run `env -i HOME="$HOME" target/debug/fuxx __pane-browser-probe` → FAIL.
+- [x] **Step 2: Failing tests** (`drive/drive_tests.rs`): a ref that isn't `e` and digits is refused; text reaches a script only as an
   argument; the 200-line and 500-character limits.
-- [ ] **Step 3: Move**, then the new acts. `hover` marks the element and its parents and adds the page's own `:hover` rules for that
+- [x] **Step 3: Move**, then the new acts. `hover` marks the element and its parents and adds the page's own `:hover` rules for that
   mark in a sheet of fuxx's, until the next act; a sheet from another site can't be read and is left out.
-- [ ] **Step 4: Run** the probe → every step ok; the 14 commands answer as before (`commands_tests.rs` unchanged but for refs).
-- [ ] **Step 5: Gate, commit** `feat: an agent's page scripts run in fuxx's own world, with more to do (Browser 2)`
+- [x] **Step 4: Run** the probe → every step ok; the 14 commands answer as before (`commands_tests.rs` unchanged but for refs).
+- [x] **Step 5: Gate, commit** `feat: an agent's page scripts run in fuxx's own world, with more to do (Browser 2)`
 
 ### Task 2: What each step caused
 

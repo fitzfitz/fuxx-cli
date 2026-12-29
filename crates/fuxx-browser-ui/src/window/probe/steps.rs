@@ -9,9 +9,10 @@ use objc2::rc::Retained;
 use objc2_web_kit::WKWebsiteDataStore;
 use serde_json::Value;
 
-use crate::engine::PageState;
+use crate::engine::{Engine, PageState, World};
 use crate::window::Browser;
-use fuxx_browser::scripts::{self, Snapshot};
+use fuxx_browser::drive::{self, Ref, Script};
+use fuxx_browser::scripts::Snapshot;
 
 /// How often the probe looks at the page while it waits for something.
 pub(super) const LOAD_POLL: Duration = Duration::from_millis(50);
@@ -63,9 +64,10 @@ pub(super) async fn ask(b: &Browser, ex: &BackgroundExecutor, js: &str) -> Resul
 pub(super) async fn run(
     b: &Browser,
     ex: &BackgroundExecutor,
-    script: &str,
+    script: &Script,
 ) -> Result<Value, String> {
-    within(b.run_script(script), PROBE_ANSWER_LIMIT, ex).await
+    let answer = b.page.call(World::Fuxx, &script.body, &script.args);
+    within(answer, PROBE_ANSWER_LIMIT, ex).await
 }
 
 /// The page's snapshot.
@@ -73,7 +75,7 @@ pub(super) async fn take_snapshot(
     b: &Browser,
     ex: &BackgroundExecutor,
 ) -> Result<Snapshot, String> {
-    let value = run(b, ex, scripts::snapshot_js()).await?;
+    let value = run(b, ex, &drive::outline()).await?;
     serde_json::from_value(value).map_err(|e| format!("the snapshot didn't parse: {e}"))
 }
 
@@ -90,13 +92,14 @@ pub(super) async fn settled_title(
 }
 
 /// The ref of the control with this role and name.
-pub(super) fn find_ref(snapshot: &Snapshot, role: &str, name: &str) -> Result<String, String> {
+pub(super) fn find_ref(snapshot: &Snapshot, role: &str, name: &str) -> Result<Ref, String> {
     snapshot
         .nodes
         .iter()
         .find(|n| n.role == role && n.name == name)
-        .and_then(|n| n.r#ref.clone())
-        .ok_or_else(|| format!("no {role} {name:?} in {snapshot:?}"))
+        .and_then(|n| n.r#ref.as_deref())
+        .ok_or_else(|| format!("no {role} {name:?} in {snapshot:?}"))?
+        .parse()
 }
 
 /// The browser's state once `done` holds (polled), or an error after `SETTLE_LIMIT`.

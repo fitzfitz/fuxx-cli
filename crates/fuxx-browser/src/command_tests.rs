@@ -72,13 +72,15 @@ fn browser_methods_take_their_params() {
     );
     assert_eq!(
         parse("browser.click", json!({"ref": "e3"})),
-        Ok(BrowserCommand::Click { r#ref: s("e3") })
+        Ok(BrowserCommand::Click {
+            r#ref: "e3".parse().unwrap()
+        })
     );
     // Empty text clears a field.
     assert_eq!(
         parse("browser.fill", json!({"ref": "e5", "text": ""})),
         Ok(BrowserCommand::Fill {
-            r#ref: s("e5"),
+            r#ref: "e5".parse().unwrap(),
             text: s("")
         })
     );

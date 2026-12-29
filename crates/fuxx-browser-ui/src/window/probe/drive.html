@@ -1,0 +1,88 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>drive</title>
+<style>
+  body { margin: 10px; font: 14px sans-serif }
+  .sub { display: none }
+  @media (min-width: 1px) { .menu:hover .sub { display: block } }
+  #inner { height: 40px; overflow: auto }
+  #inner div, #far { height: 2000px }
+</style>
+<script>
+  // What a page can do before anything of fuxx's runs in its own world.
+  const real = Array.prototype.find;
+  Array.prototype.find = function () { return document.getElementById('wrong'); };
+  Array.prototype.map = () => { throw new Error('patched map'); };
+  console.log('first %s', 'line', { n: 1, list: [1, 2] });
+  console.error(new TypeError('no such thing'));
+  console.warn('x'.repeat(600));
+  window.seen = [];
+</script></head>
+<body>
+<button id="wrong" data-fuxx-ref="e1" onclick="seen.push('wrong')">Wrong</button>
+<button id="add" onclick="addRow()">Add a row</button>
+<ul id="rows"></ul>
+<label>Name <input id="name" type="text"></label>
+<p id="echo"></p>
+<div class="menu" id="menu"><button id="open">Menu</button><div class="sub"><a href="#profile" id="profile">Profile</a></div></div>
+<label><input type="checkbox" id="agree"> Agree</label>
+<label><input type="radio" name="size" id="small"> Small</label>
+<div role="switch" id="dark" tabindex="0" aria-checked="false" aria-label="Dark"
+  onclick="this.setAttribute('aria-checked', String(this.getAttribute('aria-checked') !== 'true'))">D</div>
+<label>Plan <select id="plan"><option value="b">Basic</option><option value="p">Pro</option></select></label>
+<form><label>Children <input name="children" value="2"></label></form>
+<button id="pickfile" onclick="document.getElementById('file').click()">Choose a file</button>
+<input id="file" type="file" hidden>
+<div id="inner" data-testid="inner"><div>Inner</div></div>
+<div draggable="true" id="card" role="button" tabindex="0">Card</div>
+<div id="lane" role="button" tabindex="0">Lane</div>
+<div id="handle" role="button" tabindex="0">Handle</div>
+<div id="far">Far</div>
+<script>
+  const el = (id) => document.getElementById(id);
+  function addRow() {
+    const row = document.createElement('li');
+    row.innerHTML = '<button>Remove</button>';
+    el('rows').append(row);
+  }
+  // As React keeps a field's value: its own word for it, and a change only when the two differ.
+  const name = el('name');
+  const native = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  let tracked = '';
+  Object.defineProperty(name, 'value', { configurable: true, get() { return native.get.call(this); },
+    set(v) { tracked = v; native.set.call(this, v); } });
+  name.addEventListener('input', () => {
+    const now = native.get.call(name);
+    if (now === tracked) return;
+    tracked = now;
+    el('echo').textContent = 'Hi ' + now;
+  });
+  name.addEventListener('keydown', (e) => seen.push('key ' + e.key + ' ' + e.keyCode));
+  name.addEventListener('keypress', (e) => seen.push('press ' + e.charCode));
+  el('menu').addEventListener('mouseenter', () => seen.push('enter'));
+  el('menu').addEventListener('mouseleave', () => seen.push('leave'));
+  el('profile').addEventListener('click', (e) => {
+    e.preventDefault();
+    seen.push('profile ' + (getComputedStyle(el('profile').parentElement).display));
+  });
+  el('agree').addEventListener('change', (e) => seen.push('agree ' + e.target.checked));
+  el('plan').addEventListener('change', (e) => seen.push('plan ' + e.target.value));
+  el('file').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    seen.push('file ' + file.name + ' ' + file.type + ' ' + file.size + ' ' + (await file.text()));
+  });
+  el('card').addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', 'card 7'));
+  el('lane').addEventListener('dragover', (e) => e.preventDefault());
+  el('lane').addEventListener('drop', (e) => {
+    e.preventDefault();
+    seen.push('drop ' + e.dataTransfer.getData('text/plain'));
+  });
+  let held = false;
+  let moves = 0;
+  el('handle').addEventListener('pointerdown', () => { held = true; });
+  document.addEventListener('pointermove', () => { if (held) moves += 1; });
+  document.addEventListener('pointerup', (e) => {
+    if (held) seen.push('moved ' + (moves > 2) + ' to ' + e.target.id);
+    held = false;
+  });
+</script>
+</body></html>
