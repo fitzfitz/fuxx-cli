@@ -58,12 +58,13 @@ fn turn(was: Option<&Key>, key: &Key) -> Turn {
 
 /// The quarter hour it is at `unix` seconds, `utc_offset` seconds east.
 fn quarter(unix: i64, utc_offset: i64) -> Quarter {
-    Quarter(((unix + utc_offset).rem_euclid(DAY) / QUARTER) as u8)
+    // A day more, so an hour west of UTC is never before the first one.
+    Quarter(((unix + DAY + utc_offset) % DAY / QUARTER) as u8)
 }
 
 /// Seconds until the next quarter hour (every offset is a whole number of them).
 fn until_next(unix: i64) -> u64 {
-    (QUARTER - unix.rem_euclid(QUARTER)) as u64
+    (QUARTER - unix % QUARTER) as u64
 }
 
 /// `cells`, `width` to a row, as a 24 bit BMP with each cell `cell_px` square.
@@ -147,7 +148,7 @@ impl Scenery {
             columns,
             rows,
             cell_px: ((CELL * scale).round() as usize).max(1),
-            colors: SceneColors::of(&cx.theme()),
+            colors: SceneColors::of(cx.theme()),
             quarter: quarter(now, offset),
             clear: (clear < rows).then_some(clear),
         };
