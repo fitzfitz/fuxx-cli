@@ -31,7 +31,8 @@ Today ⌘T copies the tab you are on. For anything else you need the mouse and t
 - **Enter** does what the line at the bottom says. The new tab **takes the page's place**.
 - **⌘T again** on the page is Enter, so ⌘T ⌘T is today's ⌘T.
 - **Continue:** up to three things you did last in this project. ↓ then Enter goes on with one.
-- **Typing** searches as the + menu does, plus Continue. The results lie over the icons; the box never moves.
+- **Typing** searches what the + menu searches, plus Continue. The web search comes near the end here, unless you typed an address, so
+  `co` and Enter is codex and not a web search. The results lie over the icons; the box never moves.
 - **The landscape** is drawn from terminal cells in your theme's colours. The sun follows your Mac's clock; at night there is a moon.
 
 **The cost:** typing straight after ⌘T goes into the search box, not the shell. ⇧⌘T still opens a terminal at once.
@@ -75,8 +76,16 @@ It follows its pane, not the window. What goes, in order:
 | Up to 540 high | No ╭∩╮ |
 | Up to 430 high | No Continue |
 | Up to 310 high | No names under icons |
+| Up to 260 high | No bottom line; all icons in one group |
 
-The landscape takes the room left under the text, at most 46 % of the pane, and isn't drawn under 90 points. It is never behind words.
+**The page never scrolls**, at any size ("masih ada scroll", 2026-12-29). With more agents than fit, it shows the rows of icons that do, always
+with the chosen one's among them; the arrow keys and typing reach the rest. Only a long list of results scrolls, in its own box.
+
+The landscape is the page's background: always the lower 46 % of the pane, behind everything on it (your call,
+2026-12-29: "floating aja di background biar ga scroll trus di kasi opacity biar tetep contentnya yang terhighlight"). Behind the words it
+is thin (16 %), below them it grows clear (85 %) over 64 points.
+One strength for all of it didn't work: at 30 % the picture was already gone, and a dark theme's sun and moon still ran into the text.
+At 16 % every word measured keeps a contrast of 4.5 or more in the mockup's four themes, by day and by night.
 
 ## Approaches
 
@@ -117,7 +126,7 @@ Looks: you saw the + menu centred, a list, and icons with a landscape. The icons
 
 **Tests first:** the plan with a source tab (its folder, SSH, closed), the replace (its index, a failed open, an open tab picked), one
 page per pane, not saved, Continue's list, the ranking, ←→↑↓ over rows, what shows at each size, the landscape (same input, same pixels;
-never above its top).
+words over it keep their contrast).
 **Scenes:** the page in a light and a dark theme, by night, typed, in a split, short. `new-tab-like-last` changes with ⌘T.
 **Your check:** the look, the glide and ⌘T ⌘T in the real window. I can't see it.
 
