@@ -238,7 +238,7 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   the shells list and its popover. Design `docs/superpowers/specs/2026-12-28-background-work-design.md`. Scope:
   [[12 - Scope]] "Background work you can see".
 - **Browser 1 / Browser 2 / Browser 3 — The agentic browser** — 🟨 **Browser 1 built, merged and pushed
-  2026-12-28, released in v0.18.0 (2026-12-29): waiting for your check on the Mac**; **Browser 2 built, merged and pushed 2026-12-29, not released: waiting for your check on the Mac** ([[126 - Milestone Browser 2 - The Agent Drives]], plan [[Browser2 Plan - The Agent Drives]], 6 tasks); Browser 3 not started ([[122 - Milestone Browser 1 - Point, Box and Ask]], plan [[Browser1 Plan - Point, Box and Ask]], 6 tasks), design approved 2026-12-10 ("all good!
+  2026-12-28, released in v0.18.0 (2026-12-29): waiting for your check on the Mac**; **Browser 2 built, merged and pushed 2026-12-29, released in v0.19.0: waiting for your check on the Mac** ([[126 - Milestone Browser 2 - The Agent Drives]], plan [[Browser2 Plan - The Agent Drives]], 6 tasks); Browser 3 not started ([[122 - Milestone Browser 1 - Point, Box and Ask]], plan [[Browser1 Plan - Point, Box and Ask]], 6 tasks), design approved 2026-12-10 ("all good!
   Approved"); **after M11bl** (it was right after Arch 4b until 2026-12-28; your "it's okay to work on it late when everything done, because we would need to
   build our browser module/feature"). You and the agent on the same page: **Browser 1** point, box and ask (click an
   element or drag a box over any part of the page, **Ask** puts it in the box of the agent tab you used last, never sent by
@@ -260,7 +260,7 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   `docs/superpowers/specs/2026-12-28-worktrees-tab-design.md`, mockup `mockups/worktrees-tab.html`. Scope: [[12 - Scope]] "The
   Worktrees tab".
 - **M11bo — Resources, Ports and Network, redrawn** — 🟨 **built, merged and pushed
-  2026-12-29, not released: waiting for your check on the Mac** ([[125 - Milestone 11bo - Status Popovers]], plan [[M11bo Plan - Status Popovers]], 7 tasks); **after M11bn, before Browser 2**. Added 2026-12-29 by you ("make it
+  2026-12-29, released in v0.19.0: waiting for your check on the Mac** ([[125 - Milestone 11bo - Status Popovers]], plan [[M11bo Plan - Status Popovers]], 7 tasks); **after M11bn, before Browser 2**. Added 2026-12-29 by you ("make it
   more beautiful and informative"; "ports ini di taruh di kiri aja … kalau 0 ya 0"; "layout Network di percantik"; "1 milestone
   ngerjain ketiganya langsung"). The three popovers of the status bar become one design: **Resources** in cells, one per core
   and per GB, 100% being the whole Mac, without Energy; **Ports** on the left and always there, with an empty state; **Network**

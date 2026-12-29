@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-29):** **Browser 2 merged to master and pushed** (your "yes, merge dan push") as `ae310ee9`; the merged code
+- **Latest (2026-12-29):** **v0.19.0 released** (your "rilis dulu aja, nanti gw cek live"): M11bo with its two chores, and Browser 2; release
+  commit `ba013d30`, tag `v0.19.0`, run 52480163154 (two jobs re-run once: no macOS runner), asset `fuxx-0.19.0.zip`. Your
+  checks on the Mac are still open (notes 109–126).
+- **Before (2026-12-29):** **Browser 2 merged to master and pushed** (your "yes, merge dan push") as `ae310ee9`; the merged code
   is the one the gate passed on, suite 4963/4963; not released. Your check on the Mac still open (note 126 "Your check").
 - **Before (2026-12-29):** **Browser 2 (the agent drives) built and reviewed** on branch `browser2-agent-drives`: any agent works
   a page as a person would and hears what each step caused; you see its cursor and can take the page over. One review (Opus),
@@ -319,6 +322,16 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-29 — v0.19.0 released
+
+- **What:** version 0.18.0 → 0.19.0 (new since v0.18.0: any agent can use the browser and you can take it over, a page's own
+  questions, Resources, Ports and Network redrawn, a worktree in use when an agent works in it). Gate green on the tagged
+  tree, release commit `ba013d30`, tag `v0.19.0`. You chose to check it live after the update.
+- Run 52480163154: the Apple Silicon build green; the tests and the Intel build got no macOS runner, re-run with
+  `gh run rerun --failed`, tag unmoved, green. Release: https://github.com/fitzfitz/fuxx-cli/releases/tag/v0.19.0 with
+  `fuxx-0.19.0.zip` (44 MB).
+- **Next:** your checks on the real Mac (notes 109–126 "Your check"); the plan for Browser 3 on your word.
 
 ### 2026-12-29 — Browser 2 merged to master and pushed
 

@@ -5,7 +5,7 @@ tags: [milestone, status-bar]
 # 125 - Milestone 11bo - Status Popovers
 
 **Status:** 🟨 **built, reviewed, merged to master and pushed 2026-12-29** (`952a1e8e`, your "yes, merge dan push"; built on your
-"oke gas, pakai cara ringan, kerjain Task 1 sampai 7"). Not released. Waiting for your check (below). Design approved the same
+"oke gas, pakai cara ringan, kerjain Task 1 sampai 7"), released in v0.19.0 with its two chores. Waiting for your check (below). Design approved the same
 day (your "setuju, commit lalu lanjut tulis plan M11bo"). Plan: [[M11bo Plan - Status Popovers]] (7 tasks).
 
 - Design: `docs/superpowers/specs/2026-12-29-status-popovers-design.md`

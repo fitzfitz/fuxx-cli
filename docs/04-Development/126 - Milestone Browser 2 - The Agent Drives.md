@@ -4,7 +4,7 @@ tags: [milestone, browser]
 
 # 126 - Milestone Browser 2 - The Agent Drives
 
-**Status:** 🟨 **built, reviewed, merged to master and pushed 2026-12-29** (`ae310ee9`, your "yes, merge dan push"). Not released. Waiting for your check
+**Status:** 🟨 **built, reviewed, merged to master and pushed 2026-12-29** (`ae310ee9`, your "yes, merge dan push"), released in v0.19.0. Waiting for your check
 (below). Planned the same day (your "oke, lanjut Browser 2"); the plan, the mockup and the two changes to the design approved (your "setuju, commit dan push, lanjut bangun
 Browser 2"). Design approved 2026-12-10 ("all good! Approved").
 
