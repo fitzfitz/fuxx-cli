@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use super::tab_item::Origin;
+use crate::new_tab::last::LastThing;
 use crate::new_tab::model::{Lit, MenuModel, NewKind, NewTabPlan};
 
 /// The line under the icons for `lit`: its parts, and whether each is bold.
@@ -43,7 +44,20 @@ pub fn words(lit: Option<&Lit>, model: &MenuModel, origin: &Origin) -> Vec<(Stri
             NewTabPlan::Agent { provider, .. } => new(provider, format!(" chat{}", like(origin))),
             _ => Vec::new(),
         },
-        Some(Lit::Last(_) | Lit::Line(_)) => Vec::new(),
+        Some(Lit::Last(at)) => match model.last.get(*at).map(|row| &row.thing) {
+            Some(LastThing::Chat { agent, title, .. }) => vec![
+                ("Continue ".into(), false),
+                (title.clone(), true),
+                (format!(" with {agent}"), false),
+            ],
+            Some(LastThing::Page { title, .. }) => vec![
+                ("Open ".into(), false),
+                (title.clone(), true),
+                (" again".into(), false),
+            ],
+            None => Vec::new(),
+        },
+        Some(Lit::Line(_)) => Vec::new(),
     }
 }
 

@@ -34,7 +34,8 @@ impl Workspace {
         if let Some(page) = page {
             place::retarget(&mut self.model, page, origin.clone());
             if let Some(view) = self.new_tab_page(page).cloned() {
-                view.update(cx, |view, cx| view.retarget(origin, cx));
+                let last = self.last_rows(&origin, cx);
+                view.update(cx, |view, cx| view.retarget(origin, last, cx));
             }
             self.select_tab(page, window, cx);
             return;
@@ -66,8 +67,10 @@ impl Workspace {
         } else {
             Vec::new()
         };
-        let (commands, tabs) = (preset_commands(cx), self.tab_entries());
-        let view = cx.new(|cx| NewTabPage::new(origin.clone(), agents, commands, tabs, window, cx));
+        let commands = preset_commands(cx);
+        let view = cx.new(|cx| NewTabPage::new(origin.clone(), agents, commands, window, cx));
+        let (tabs, last) = (self.tab_entries(), self.last_rows(origin, cx));
+        view.update(cx, |view, cx| view.set_known(tabs, last, cx));
         cx.subscribe_in(&view, window, move |this, _, event, window, cx| {
             this.on_new_tab_page_event(tab, event, window, cx)
         })
@@ -100,12 +103,17 @@ impl Workspace {
                     cx.notify();
                 }
             }
-            NewTabPageEvent::Looked => {
-                let tabs = self.tab_entries();
-                if let Some(view) = self.new_tab_page(page).cloned() {
-                    view.update(cx, |view, cx| view.set_tabs(tabs, cx));
-                }
-            }
+            NewTabPageEvent::Looked => self.tell_new_tab_page(page, cx),
+        }
+    }
+
+    /// New Tab page `page` is told what is open, and what you did last, now.
+    pub(crate) fn tell_new_tab_page(&mut self, page: TabId, cx: &mut Context<Self>) {
+        let origin = self.model.data_of::<NewTabData>(page);
+        let origin = origin.map(|data| data.origin.clone());
+        if let (Some(origin), Some(view)) = (origin, self.new_tab_page(page).cloned()) {
+            let (tabs, last) = (self.tab_entries(), self.last_rows(&origin, cx));
+            view.update(cx, |view, cx| view.set_known(tabs, last, cx));
         }
     }
 

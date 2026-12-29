@@ -3,6 +3,8 @@
 
 use std::rc::Rc;
 
+use fuxx_browser_ui::history::{BrowserHistory, Visit};
+use fuxx_browser_ui::settings::BrowserSettings;
 use fuxx_term::ssh_target::SshTarget;
 use gpui::{
     AnyView, AnyWindowHandle, App, Entity, Focusable, Modifiers, VisualTestAppContext, Window,
@@ -16,16 +18,22 @@ use super::{
     shoot_with, shot_theme, shot_themes, slotted,
 };
 use crate::agent_detect::Found;
+use crate::agent_tab::tab_item::AgentData;
 use crate::new_tab::page::NewTabPage;
 use crate::new_tab::page::layout::{PageLayout, Spot};
+use crate::new_tab::page::place;
 use crate::new_tab::page::tab_item::{Origin, Whereabouts};
 use crate::new_tab::{AgentRow, Lit, MenuModel, NewKind, NewTabPlan};
+use crate::workspace::Workspace;
+
+const MY_APP: &str = "/Users/me/code/my-app";
 
 pub(super) const FILE: &str = file!();
 
 const SOURCES: &[&str] = &[
     "crates/fuxx/src/new_tab/",
     "crates/fuxx-ui/src/components/name_input/",
+    "crates/fuxx/src/agent_sessions/",
     "crates/fuxx/src/logos.rs",
     "crates/fuxx/src/tab_bar.rs",
 ];
@@ -37,6 +45,14 @@ pub(super) const SCENES: &[Scene] = &[
         themes: Themes::Both,
         serial: false,
         kind: Kind::Visual,
+        sources: SOURCES,
+    },
+    Scene {
+        name: "new-tab-page-continue",
+        run: new_tab_page_continue,
+        themes: Themes::One,
+        serial: false,
+        kind: Kind::State,
         sources: SOURCES,
     },
     Scene {
@@ -52,7 +68,7 @@ pub(super) const SCENES: &[Scene] = &[
 fn plan() -> NewTabPlan {
     NewTabPlan::Agent {
         provider: "claude",
-        cwd: "/Users/me/code/my-app".into(),
+        cwd: MY_APP.into(),
         model: Some("opus".into()),
         effort: Some("high".into()),
     }
@@ -64,39 +80,14 @@ fn new_tab_page() {
     for &(slug, theme_name) in shot_themes() {
         let theme = shot_theme(theme_name);
         let slot: Slot = Rc::default();
-        let build = new_tab_menu_build(theme, slot.clone(), |ws, window, cx| {
-            let found = [Found::Yes, Found::Yes, Found::Yes, Found::Yes, Found::Yes];
-            ws.shot_agents_found(found.to_vec(), cx);
-            let claude = crate::agent_tab::tab_item::AgentData {
-                provider: "claude".into(),
-                cwd: "/Users/me/code/my-app".into(),
-                conversation: None,
-                mode: None,
-                title: None,
-                model: Some("opus".into()),
-                effort: Some("high".into()),
-                classic: None,
-                account: None,
-                handle: None,
-                renamed: None,
-            };
-            let pane = ws.model.focused_pane().expect("a pane");
-            let opened = ws.model.add_tab(pane, claude.boxed()).expect("added");
-            ws.sync();
-            ws.select_tab(opened.tab, window, cx);
-        });
+        let build = from_claude(theme, slot.clone());
         let dims = size(px(1100.0), px(760.0));
         let path = shoot_with(name, slug, &theme, dims, build, move |cx, window| {
             let ws = slotted(&slot);
             settle_frames(cx, window);
             press_keys(cx, window, "cmd-t");
             settle_frames(cx, window);
-            let page = cx
-                .read(|cx| {
-                    let ws = ws.read(cx);
-                    ws.new_tab_page(ws.model.focused_tab()?).cloned()
-                })
-                .expect("⌘T shows the page");
+            let page = page_shown(cx, &ws).expect("⌘T shows the page");
             assert!(
                 typing(cx, window, &page),
                 "{slug}: the box has the keyboard"
@@ -104,9 +95,172 @@ fn new_tab_page() {
             let model = look(cx, &page).0;
             assert_eq!(model.lit, model.like, "{slug}: what ⌘T made before");
             assert!(matches!(model.lit, Some(Lit::Agent(_))), "{slug}: claude");
+            assert_eq!(model.last.len(), 3, "{slug}: what you did last");
         });
         println!("ui-shots: {}", path.display());
     }
+}
+
+/// A workspace whose pane shows a claude tab in my-app, with two chats there to go on with and a page.
+fn from_claude(
+    theme: fuxx_ui::theme::Theme,
+    slot: Slot,
+) -> impl FnOnce(&mut Window, &mut App) -> AnyView {
+    let now = fuxx_base::clock::now_unix();
+    // Its agent's folder is there, or the record drops it.
+    let home = fuxx_base::test_temp::dir("new-tab-page-claude");
+    std::fs::create_dir_all(&home).expect("claude's folder");
+    let chat = |agent: &str, id: &str, project: &str, title: &str, ago: u64| {
+        serde_json::json!({
+            "agent": agent, "home": home, "id": id, "project": project, "title": title,
+            "started": now - ago, "seen": now - ago,
+        })
+    };
+    super::agent_sessions::write_record(&[
+        chat("claude", "review", MY_APP, "Browser 2 review", 12 * 60),
+        chat(
+            "codex",
+            "tests",
+            MY_APP,
+            "Fix the failing tests",
+            26 * 60 * 60,
+        ),
+        chat("claude", "other", "/Users/me/code/api", "Elsewhere", 60),
+    ]);
+    let build = new_tab_menu_build(theme, slot, |ws, window, cx| {
+        cx.global_mut::<BrowserSettings>().keep_data = true;
+        let found = [Found::Yes, Found::Yes, Found::Yes, Found::Yes, Found::Yes];
+        ws.shot_agents_found(found.to_vec(), cx);
+        let claude = AgentData {
+            provider: "claude".into(),
+            cwd: MY_APP.into(),
+            conversation: None,
+            mode: None,
+            title: None,
+            model: Some("opus".into()),
+            effort: Some("high".into()),
+            classic: None,
+            account: None,
+            handle: None,
+            renamed: None,
+        };
+        let pane = ws.model.focused_pane().expect("a pane");
+        let opened = ws.model.add_tab(pane, claude.boxed()).expect("added");
+        ws.sync();
+        ws.select_tab(opened.tab, window, cx);
+    });
+    move |window: &mut Window, cx: &mut App| -> AnyView {
+        crate::agent_sessions::init(cx);
+        let visit = Visit {
+            url: "https://docs.rs/gpui".into(),
+            title: "gpui - Rust".into(),
+            last_visit: now - 2 * 60 * 60,
+            visits: 1,
+        };
+        BrowserHistory::set_for_shots(vec![visit], cx);
+        build(window, cx)
+    }
+}
+
+/// The New Tab page the focused pane shows.
+fn page_shown(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>) -> Option<Entity<NewTabPage>> {
+    cx.read(|cx| {
+        let ws = ws.read(cx);
+        ws.new_tab_page(ws.model.focused_tab()?).cloned()
+    })
+}
+
+/// Going on with what you did last: ↓ Enter opens the chat in the page's place; one being deleted by then keeps the page,
+/// which takes the next pick; and there is nothing to go on with in a workspace on another host.
+fn new_tab_page_continue() {
+    let theme = shot_theme("Catppuccin Mocha");
+    let slot: Slot = Rc::default();
+    let build = from_claude(theme, slot.clone());
+    let dims = size(px(1100.0), px(760.0));
+    render_with(&theme, dims, build, move |cx, window| {
+        let ws = slotted(&slot);
+        settle_frames(cx, window);
+        // The pane's tabs, and which is shown.
+        let bar = |cx: &mut VisualTestAppContext| {
+            cx.read(|cx| {
+                let model = &ws.read(cx).model;
+                let pane = model.focused_pane().and_then(|p| model.pane(p));
+                let pane = pane.expect("a pane");
+                (
+                    pane.tabs.len(),
+                    pane.tabs.iter().position(|t| t.id == pane.active),
+                )
+            })
+        };
+        let resumed = |cx: &mut VisualTestAppContext| {
+            cx.read(|cx| {
+                let model = &ws.read(cx).model;
+                let data = model.data_of::<AgentData>(model.focused_tab()?)?;
+                Some((data.provider.clone(), data.conversation.clone()?))
+            })
+        };
+        press_keys(cx, window, "cmd-t");
+        settle_frames(cx, window);
+        let page = page_shown(cx, &ws).expect("the page");
+        let with_page = bar(cx);
+        // Being deleted by the time you press Enter: it refuses, and the page stays.
+        press_keys(cx, window, "down");
+        let lit = look(cx, &page).0.lit;
+        assert!(matches!(lit, Some(Lit::Last(_))), "{lit:?}");
+        while look(cx, &page).0.lit != Some(Lit::Last(0)) {
+            press_keys(cx, window, "left");
+        }
+        let review = ["review".to_string()];
+        cx.update(|cx| crate::agent_sessions::mark_deleting(&review, true, cx));
+        press_keys(cx, window, "enter");
+        settle_frames(cx, window);
+        assert_eq!(bar(cx), with_page, "nothing opened");
+        assert!(page_shown(cx, &ws).is_some(), "the page stays");
+        cx.update(|cx| crate::agent_sessions::mark_deleting(&review, false, cx));
+        // On another host there is nothing to go on with.
+        let tab = cx.read(|cx| ws.read(cx).model.focused_tab()).expect("it");
+        let told = |cx: &mut VisualTestAppContext, local: bool| {
+            cx.update(|cx| {
+                ws.update(cx, |ws, cx| {
+                    let mut origin = ws.origin_of(ws.model.focused_pane().expect("a pane"));
+                    origin.local = local;
+                    place::retarget(&mut ws.model, tab, origin);
+                    ws.tell_new_tab_page(tab, cx);
+                })
+            });
+            settle_frames(cx, window);
+        };
+        let lasts = |cx: &mut VisualTestAppContext| {
+            let spots = look(cx, &page).1.spots;
+            spots
+                .iter()
+                .filter(|s| matches!(s.lit, Lit::Last(_)))
+                .count()
+        };
+        assert_eq!(lasts(cx), 3);
+        told(cx, false);
+        assert_eq!(lasts(cx), 0, "on another host: no row");
+        assert_eq!(look(cx, &page).0.lit, look(cx, &page).0.like);
+        told(cx, true);
+        assert_eq!(lasts(cx), 3);
+        // ↓ Enter: the chat, where the page was.
+        press_keys(cx, window, "down");
+        while look(cx, &page).0.lit != Some(Lit::Last(0)) {
+            press_keys(cx, window, "left");
+        }
+        press_keys(cx, window, "enter");
+        settle_frames(cx, window);
+        assert_eq!(resumed(cx), Some(("claude".into(), "review".into())));
+        assert_eq!(bar(cx), with_page, "in the page's place");
+        // It is open now: not offered again.
+        press_keys(cx, window, "cmd-t");
+        settle_frames(cx, window);
+        let page = page_shown(cx, &ws).expect("the page again");
+        let last = look(cx, &page).0.last;
+        let titles: Vec<&str> = last.iter().map(|l| l.thing.title()).collect();
+        assert_eq!(titles, ["gpui - Rust", "Fix the failing tests"]);
+    });
+    println!("ui-shots: new-tab-page-continue ok");
 }
 
 fn typing(
@@ -169,7 +323,7 @@ fn in_pane(
         install_sidebar_shot(theme, cx);
         cx.bind_keys(crate::new_bindings());
         cx.bind_keys(crate::key_bindings());
-        let view = cx.new(|cx| NewTabPage::new(origin, agents, Vec::new(), Vec::new(), window, cx));
+        let view = cx.new(|cx| NewTabPage::new(origin, agents, Vec::new(), window, cx));
         view.focus_handle(cx).focus(window, cx);
         *keep.borrow_mut() = Some(view.clone());
         view.into()
@@ -188,7 +342,7 @@ fn in_pane(
 fn here() -> Origin {
     let mut origin = Origin::at(None, Whereabouts::default(), true);
     origin.plan = plan();
-    origin.folder = Some("/Users/me/code/my-app".into());
+    origin.folder = Some(MY_APP.into());
     origin
 }
 

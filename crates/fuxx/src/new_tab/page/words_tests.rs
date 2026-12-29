@@ -1,4 +1,5 @@
 use super::*;
+use crate::new_tab::last::{LastRow, LastThing};
 use crate::new_tab::model::tests::four;
 use crate::new_tab::model::{AgentRow, NewKind, NewTabPlan};
 use crate::new_tab::page::tab_item::Whereabouts;
@@ -120,4 +121,47 @@ fn an_agent_with_no_preset_is_named_too() {
     let (text, bold) = said(None, Vec::new(), &here);
     assert_eq!(text, "New claude chat in fuxx-cli, Opus at high effort");
     assert_eq!(bold, "claude");
+}
+
+#[test]
+fn going_on_says_with_what() {
+    let here = claude(None, None);
+    let mut model = MenuModel::on_page(four(), &here.plan);
+    let row = |thing| LastRow {
+        thing,
+        when: "Just now".into(),
+    };
+    model.set_last(vec![
+        row(LastThing::Chat {
+            agent: "claude".into(),
+            cwd: "/Users/me/code/fuxx-cli".into(),
+            id: "a".into(),
+            title: "Browser 2 review".into(),
+            seen: 2,
+        }),
+        row(LastThing::Page {
+            url: "https://docs.rs/gpui".into(),
+            title: "gpui - Rust".into(),
+            seen: 1,
+        }),
+    ]);
+    let said = |at| -> Vec<(String, bool)> { words(Some(&Lit::Last(at)), &model, &here) };
+    let part = |text: &str, bold| (text.to_string(), bold);
+    assert_eq!(
+        said(0),
+        [
+            part("Continue ", false),
+            part("Browser 2 review", true),
+            part(" with claude", false)
+        ]
+    );
+    assert_eq!(
+        said(1),
+        [
+            part("Open ", false),
+            part("gpui - Rust", true),
+            part(" again", false)
+        ]
+    );
+    assert!(said(2).is_empty());
 }

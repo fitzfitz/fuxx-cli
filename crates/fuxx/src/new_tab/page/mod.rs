@@ -16,6 +16,7 @@ use gpui::{
 };
 
 use super::choosing::Choosing;
+use super::last::LastRow;
 use super::menu::{IconNext, IconPrev, SelectNext, SelectPrev};
 use super::model::{AgentRow, Choice, Lit, MenuModel};
 use super::results::{Order, TabEntry};
@@ -56,7 +57,6 @@ impl NewTabPage {
         origin: Origin,
         agents: Vec<AgentRow>,
         commands: Vec<String>,
-        tabs: Vec<TabEntry>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -93,7 +93,7 @@ impl NewTabPage {
                 MenuModel::on_page(agents, &origin.plan),
                 Order::Page,
                 commands,
-                tabs,
+                Vec::new(),
                 origin.local,
             ),
             origin,
@@ -111,29 +111,25 @@ impl NewTabPage {
         });
     }
 
-    /// ⌘T from another tab of its pane: that tab's kind is chosen now, nothing typed.
-    pub fn retarget(&mut self, origin: Origin, cx: &mut Context<Self>) {
+    /// ⌘T from another tab of its pane: that tab's kind is chosen now, nothing typed, and `last` is what you did last
+    /// there.
+    pub fn retarget(&mut self, origin: Origin, last: Vec<LastRow>, cx: &mut Context<Self>) {
         self.clear(cx);
         let agents = std::mem::take(&mut self.choosing.model.agents);
         self.choosing.model = MenuModel::on_page(agents, &origin.plan);
+        self.choosing.model.set_last(last);
         self.origin = origin;
         cx.notify();
     }
 
-    /// The open tabs as they are now.
-    pub fn set_tabs(&mut self, tabs: Vec<TabEntry>, cx: &mut Context<Self>) {
-        if self.choosing.tabs != tabs {
-            self.choosing.tabs = tabs;
-            self.relist(cx);
-        }
-    }
-
-    /// The rows again (the browser's history was read).
-    pub fn relist(&mut self, cx: &mut Context<Self>) {
+    /// The open tabs and what you did last, as they are now (and the browser's history, read since).
+    pub fn set_known(&mut self, tabs: Vec<TabEntry>, last: Vec<LastRow>, cx: &mut Context<Self>) {
+        self.choosing.tabs = tabs;
+        self.choosing.model.set_last(last);
         if !self.choosing.model.query.is_empty() {
             self.choosing.relist(cx);
-            cx.notify();
         }
+        cx.notify();
     }
 
     /// The PATH answers for `commands` came.
@@ -199,9 +195,9 @@ impl Render for NewTabPage {
                 }),
             )
             // Its pane's size, never the window's, and known before anything is drawn.
-            .child(container_query(move |pane, _, cx| {
+            .child(container_query(move |pane, window, cx| {
                 let (width, height) = (f32::from(pane.width), f32::from(pane.height));
-                page.update(cx, |page, cx| page.draw(width, height, cx))
+                page.update(cx, |page, cx| page.draw(width, height, window, cx))
             }))
     }
 }

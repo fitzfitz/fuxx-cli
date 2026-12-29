@@ -1,17 +1,22 @@
 //! What the + menu and the New Tab page ask of the app: which agents are on your PATH (asked off the UI thread), every
-//! open tab, the browser's history, and an agent's logo. Must not: choose or open anything.
+//! open tab, the browser's history, what you did last, and an agent's logo. Must not: choose or open anything.
 
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use fuxx_agent::presets::MAX_PRESETS;
 use fuxx_browser_ui::history::{self, BrowserHistory};
 use fuxx_browser_ui::settings::BrowserSettings;
-use gpui::{AnyElement, App, Context, div, prelude::*, px};
+use fuxx_workspace::model::TabId;
+use gpui::{AnyElement, App, Context, Div, div, prelude::*, px};
 
+use super::last::{Known, LastRow, last_things, when};
 use super::menu::OpenNewTabMenu;
-use super::model::AgentRow;
+use super::model::{AgentRow, NewTabPlan};
+use super::page::tab_item::Origin;
 use super::results::{HISTORY_RESULTS, TabEntry};
 use crate::agent_detect::Found;
+use crate::agent_sessions;
 use crate::agent_settings::PresetSettings;
 use crate::tab_bar::TabIcon;
 use crate::workspace::Workspace;
@@ -90,24 +95,29 @@ const DISABLED_LOGO: f32 = 0.4;
 /// A preset's logo `size` square: its provider's logo, else its badge (an unknown provider's:
 /// "?"); faded while it isn't installed.
 pub(super) fn agent_logo(a: &AgentRow, size: f32, cx: &App) -> AnyElement {
-    let logo = a
-        .provider
+    logo_or_badge(a.provider, &a.name, size, cx)
+        .when(!a.enabled(), |d| d.opacity(DISABLED_LOGO))
+        .into_any_element()
+}
+
+/// Provider `name`'s logo `size` square, else its badge.
+pub(super) fn provider_logo(name: &str, size: f32, cx: &App) -> AnyElement {
+    logo_or_badge(Some(name), name, size, cx).into_any_element()
+}
+
+fn logo_or_badge(provider: Option<&str>, name: &str, size: f32, cx: &App) -> Div {
+    let logo = provider
         .and_then(fuxx_agent::providers::by_name)
         .and_then(|p| p.info().logo)
         .and_then(|logo| crate::logos::image(logo, size, cx));
     let mark = match logo {
         Some(image) => gpui::img(image).size(px(size)).into_any_element(),
         None => {
-            let (_, badge, rgb) = crate::workspace_agent::provider_look(&a.name);
+            let (_, badge, rgb) = crate::workspace_agent::provider_look(name);
             crate::workspace_agent::agent_badge(badge, rgb, size).into_any_element()
         }
     };
-    div()
-        .flex_none()
-        .size(px(size))
-        .when(!a.enabled(), |d| d.opacity(DISABLED_LOGO))
-        .child(mark)
-        .into_any_element()
+    div().flex_none().size(px(size)).child(mark)
 }
 
 /// The history's suggestions for `query` (address, title), only while history is kept and
@@ -172,6 +182,47 @@ impl Workspace {
         entries
     }
 
+    /// What to go on with from a New Tab page that came from `origin` (nothing in a workspace on another host).
+    pub(super) fn last_rows(&self, origin: &Origin, cx: &mut Context<Self>) -> Vec<LastRow> {
+        if !origin.local {
+            return Vec::new();
+        }
+        // An agent's own folder, else its pane's project: the chats are recorded by their tab's folder.
+        let project = match &origin.plan {
+            NewTabPlan::Agent { cwd, .. } => Some(cwd),
+            _ => origin.project.as_ref(),
+        };
+        let sessions = agent_sessions::entries(cx);
+        let mut open = agent_sessions::open_ids(cx);
+        // This window's are not in it: it is being updated.
+        open.extend(self.open_session_ids(cx));
+        let deleting = agent_sessions::deleting(cx);
+        let pages = self.model.tabs();
+        let open_urls: Vec<String> = pages
+            .filter_map(|t| {
+                fuxx_browser_ui::tab::browser_of(t.data.as_ref())?
+                    .url
+                    .clone()
+            })
+            .collect();
+        let kept = cx.global::<BrowserSettings>().keep_data && BrowserHistory::is_loaded(cx);
+        let known = Known {
+            sessions: &sessions,
+            open: &open,
+            deleting: &deleting,
+            visits: if kept { BrowserHistory::list(cx) } else { &[] },
+            open_urls: &open_urls,
+        };
+        let now = agent_sessions::now();
+        let offset = fuxx_base::clock::utc_offset(now * 1000);
+        let rows = last_things(project.map(PathBuf::as_path), &known).into_iter();
+        rows.map(|thing| LastRow {
+            when: when(thing.seen(), now, offset),
+            thing,
+        })
+        .collect()
+    }
+
     /// Ask whether the presets' `commands` are on your PATH, off the UI thread (the first ask
     /// can take seconds, as Welcome's): the answers kept meanwhile still show; the new ones go
     /// to the cache and an open menu.
@@ -230,8 +281,9 @@ impl Workspace {
                 if let Some(open) = ws.overlay.get::<OpenNewTabMenu>() {
                     open.menu.update(cx, |m, cx| m.relist(cx));
                 }
-                for page in ws.new_tab_pages() {
-                    page.update(cx, |p, cx| p.relist(cx));
+                let tabs: Vec<TabId> = ws.model.tabs().map(|t| t.id).collect();
+                for tab in tabs {
+                    ws.tell_new_tab_page(tab, cx);
                 }
             });
         })

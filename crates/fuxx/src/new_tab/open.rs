@@ -105,6 +105,7 @@ impl Workspace {
                 return self.new_preset_tab(pane, tab, window, cx);
             }
             Choice::Url(url) => self.new_browser_tab_at(pane, Some(url), window, cx),
+            Choice::Resume { agent, cwd, id } => self.resume_session(&agent, cwd, id, window, cx),
             Choice::Tab(tab) => {
                 self.select_tab(tab, window, cx);
                 if let Some(page) = page {

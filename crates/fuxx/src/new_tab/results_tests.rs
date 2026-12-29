@@ -1,3 +1,4 @@
+use super::super::last::{LastRow, LastThing};
 use super::super::model::tests::four;
 use super::super::model::{Choice, Lit, MenuModel, NewTabPlan};
 use super::*;
@@ -39,6 +40,7 @@ fn typing_lists_url_agents_new_tabs_history_and_files_in_that_order() {
         tabs: &tabs,
         history: &history,
         files: true,
+        last: &[],
         order: Order::Menu,
     };
     // Words: a web search; "c" matches claude, codex, opencode, cargo test and Claude; the
@@ -124,6 +126,7 @@ fn at_most_five_tabs_and_five_history_rows() {
         tabs: &tabs,
         history: &history,
         files: false,
+        last: &[],
         order: Order::Menu,
     };
     let got = results("z", &s);
@@ -146,6 +149,7 @@ fn typed_the_first_result_is_lit_and_up_down_skip_headings() {
         tabs: &tabs,
         history: &[],
         files: true,
+        last: &[],
         order: Order::Menu,
     };
     let mut m = MenuModel::new(agents.clone(), &NewTabPlan::Terminal);
@@ -190,6 +194,7 @@ fn a_native_only_preset_offers_run_in_terminal() {
             tabs: &[],
             history: &[],
             files: false,
+            last: &[],
             order: Order::Menu,
         },
     );
@@ -211,6 +216,7 @@ fn page_first(query: &str, agents: &[AgentRow]) -> Item {
         tabs: &tabs(),
         history: &[],
         files: true,
+        last: &[],
         order: Order::Page,
     };
     let first = results(query, &sources).into_iter().find_map(|l| match l {
@@ -250,6 +256,7 @@ fn on_the_page_enter_never_searches_the_web_first() {
         tabs: &tabs(),
         history: &[("https://codes.dev/".into(), "Codes".into())],
         files: true,
+        last: &[],
         order: Order::Page,
     };
     let headings = |s: &Sources| {
@@ -268,9 +275,88 @@ fn on_the_page_enter_never_searches_the_web_first() {
     assert_eq!(page[web + 1..], ["Files"]);
     // The + menu's order is as it was: the search first, under Open URL.
     let menu = headings(&Sources {
+        last: &[],
         order: Order::Menu,
         ..sources
     });
     assert_eq!(menu[0], "Open URL");
     assert!(!menu.contains(&"Web"));
+}
+
+#[test]
+fn typing_finds_what_you_did_last() {
+    let agents = four();
+    let tabs = tabs();
+    let resume = Choice::Resume {
+        agent: "claude".into(),
+        cwd: "/Users/me/code/my-app".into(),
+        id: "a".into(),
+    };
+    let last = [
+        LastRow {
+            thing: LastThing::Chat {
+                agent: "claude".into(),
+                cwd: "/Users/me/code/my-app".into(),
+                id: "a".into(),
+                title: "Terminal colours".into(),
+                seen: 10,
+            },
+            when: "12m ago".into(),
+        },
+        LastRow {
+            thing: LastThing::Page {
+                url: "https://docs.rs/gpui".into(),
+                title: "gpui".into(),
+                seen: 5,
+            },
+            when: "Yesterday".into(),
+        },
+    ];
+    let s = Sources {
+        agents: &agents,
+        tabs: &tabs,
+        history: &[],
+        files: false,
+        last: &last,
+        order: Order::Page,
+    };
+    let got = results("ter", &s);
+    let web = fuxx_browser_ui::history::search_label("ter");
+    assert_eq!(
+        rows(&got),
+        [
+            "# New",
+            "Terminal",
+            "# Continue",
+            "Terminal colours",
+            "# Web",
+            &web
+        ]
+    );
+    let Line::Row(row) = &got[3] else {
+        panic!("{got:?}")
+    };
+    assert_eq!(row.item, Item::Last(resume.clone()));
+    assert_eq!(row.icon, RowIcon::Provider("claude"));
+    assert_eq!(row.meta.as_deref(), Some("12m ago"));
+    assert_eq!(row.positions, [0, 1, 2]);
+    // Between New and Tabs.
+    let headings = |lines: Vec<Line>| -> Vec<String> {
+        rows(&lines)
+            .into_iter()
+            .filter(|r| r.starts_with('#'))
+            .collect()
+    };
+    let at = headings(results("r", &s));
+    let place = |h: &str| at.iter().position(|a| a == h);
+    assert!(
+        place("# New") < place("# Continue") && place("# Continue") < place("# Tabs"),
+        "{at:?}"
+    );
+    // Enter on it goes on with it.
+    let mut m = MenuModel::on_page(four(), &NewTabPlan::Browser);
+    m.set_results("ter", got);
+    m.step(1);
+    assert_eq!(m.lit, Some(Lit::Line(3)));
+    assert_eq!(m.chosen(), Some(resume));
 }

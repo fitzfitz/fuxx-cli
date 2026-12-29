@@ -173,6 +173,11 @@ pub(super) fn fill(root: &Path) {
             false,
         ),
     ];
+    write_record(&sessions);
+}
+
+/// Writes `sessions` as the scenes' record (`agent_sessions::init` reads it).
+pub(super) fn write_record(sessions: &[serde_json::Value]) {
     let record = serde_json::json!({ "sessions": sessions });
     let path = fuxx_base::test_temp::dir("agent-sessions").join("agent-sessions.json");
     std::fs::create_dir_all(path.parent().expect("a folder")).expect("the record's folder");

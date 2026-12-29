@@ -73,6 +73,7 @@ impl Choosing {
             tabs: &self.tabs,
             history: &history,
             files: self.files,
+            last: &self.model.last,
             order: self.order,
         };
         results(query, &sources)

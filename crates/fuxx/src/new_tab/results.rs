@@ -6,7 +6,8 @@ use fuxx_text::fuzzy::fuzzy;
 use fuxx_ui::icons::Icon;
 use fuxx_workspace::model::TabId;
 
-use super::model::{AgentRow, NOT_INSTALLED, NewKind};
+use super::last::{LastRow, LastThing};
+use super::model::{AgentRow, Choice, NOT_INSTALLED, NewKind};
 use crate::tab_bar::TabIcon;
 
 /// At most this many tab rows and history rows while typing.
@@ -32,6 +33,8 @@ pub enum Item {
     AgentInTerminal(usize),
     /// Open this address (a typed one, a web search, a history page) in a new browser tab.
     Url(String),
+    /// Going on with something you did last: what that does, so a list made again finds the same one.
+    Last(Choice),
     Tab(TabId),
     /// ⌘K on Files with the query.
     Files,
@@ -42,6 +45,8 @@ pub enum Item {
 pub enum RowIcon {
     Icon(Icon),
     Agent(usize),
+    /// A provider's logo, by its name.
+    Provider(&'static str),
     Tab(TabIcon),
 }
 
@@ -73,6 +78,8 @@ pub struct Sources<'a> {
     pub history: &'a [(String, String)],
     /// The workspace is on this Mac: its files can be searched.
     pub files: bool,
+    /// What you did last (none in the + menu).
+    pub last: &'a [LastRow],
     pub order: Order,
 }
 
@@ -86,7 +93,7 @@ pub enum Order {
 }
 
 /// The rows for `query` (not blank), under their headings, in this order: Open URL (the address,
-/// or a web search for the words), Agents, New, Tabs (at most 5), History (at most 5), Files. On the page a web search
+/// or a web search for the words), Agents, New, Continue, Tabs (at most 5), History (at most 5), Files. On the page a web search
 /// comes after History instead (`Order`).
 pub fn results(query: &str, s: &Sources) -> Vec<Line> {
     let q = query.trim();
@@ -141,6 +148,24 @@ pub fn results(query: &str, s: &Sources) -> Vec<Line> {
         })
         .collect();
     section("New", new);
+    let last = best(q, s.last, |l| l.thing.title(), usize::MAX)
+        .into_iter()
+        .map(|(l, positions)| Row {
+            item: Item::Last(l.thing.choice()),
+            icon: match &l.thing {
+                LastThing::Chat { agent, .. } => fuxx_agent::providers::by_name(agent)
+                    .map_or(RowIcon::Icon(Icon::Terminal), |p| {
+                        RowIcon::Provider(p.info().name)
+                    }),
+                LastThing::Page { .. } => RowIcon::Icon(Icon::Globe),
+            },
+            label: l.thing.title().to_string(),
+            positions,
+            meta: Some(l.when.clone()),
+            enabled: true,
+        })
+        .collect();
+    section("Continue", last);
     let tabs = best(q, s.tabs, |t| &t.title, TAB_RESULTS)
         .into_iter()
         .map(|(t, positions)| Row {
@@ -201,7 +226,7 @@ fn plain(item: Item, icon: Icon, label: String) -> Row {
 fn best<'a, T>(
     query: &str,
     items: &'a [T],
-    text: impl Fn(&T) -> &String,
+    text: impl Fn(&T) -> &str,
     max: usize,
 ) -> Vec<(&'a T, Vec<usize>)> {
     let mut hits: Vec<(i32, &'a T, Vec<usize>)> = items

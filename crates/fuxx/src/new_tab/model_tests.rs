@@ -1,3 +1,4 @@
+use super::super::last::LastThing;
 use super::*;
 use fuxx_terminal_ui::layout::TerminalData;
 use fuxx_text::row_map::FileMode;
@@ -301,4 +302,37 @@ fn blanks_are_not_a_query() {
     m.set_results("   ", Vec::new());
     assert_eq!(m.query, "");
     assert_eq!(m.chosen(), Some(Choice::Like));
+}
+
+fn page_row(url: &str) -> LastRow {
+    LastRow {
+        thing: LastThing::Page {
+            url: url.into(),
+            title: url.into(),
+            seen: 1,
+        },
+        when: "Just now".into(),
+    }
+}
+
+#[test]
+fn what_you_did_last_can_be_chosen() {
+    let mut m = MenuModel::on_page(four(), &like_claude());
+    assert!(!m.hover(Lit::Last(0)), "nothing to go on with");
+    m.set_last(vec![page_row("a"), page_row("b")]);
+    assert_eq!(m.lit, m.like, "it coming lights nothing else");
+    assert!(m.hover(Lit::Last(1)));
+    assert_eq!(m.chosen(), Some(Choice::Url("b".into())));
+    assert!(!m.can_light(&Lit::Last(2)));
+}
+
+#[test]
+fn the_light_stays_on_what_it_is_on_when_the_list_changes() {
+    let mut m = MenuModel::on_page(four(), &like_claude());
+    m.set_last(vec![page_row("a"), page_row("b")]);
+    m.hover(Lit::Last(0));
+    m.set_last(vec![page_row("new"), page_row("a")]);
+    assert_eq!(m.lit, Some(Lit::Last(1)), "the same one, further on");
+    m.set_last(vec![page_row("new")]);
+    assert_eq!(m.lit, m.like, "gone: ⌘T's again");
 }

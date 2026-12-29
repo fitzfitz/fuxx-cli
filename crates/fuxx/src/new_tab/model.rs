@@ -8,6 +8,7 @@ use fuxx_ui::icons::Icon;
 use fuxx_workspace::model::TabId;
 use fuxx_workspace::tab::TabData;
 
+use super::last::LastRow;
 use super::results::{Item, Line};
 use crate::agent_detect::Found;
 
@@ -131,6 +132,12 @@ pub enum Choice {
     Agent(usize),
     AgentInTerminal(usize),
     Url(String),
+    /// An agent chat fuxx recorded, gone on with.
+    Resume {
+        agent: String,
+        cwd: PathBuf,
+        id: String,
+    },
     Tab(TabId),
     /// ⌘K on Files with this query.
     Files(String),
@@ -142,6 +149,8 @@ pub enum Choice {
 pub struct MenuModel {
     pub agents: Vec<AgentRow>,
     pub like: Option<Lit>,
+    /// What you did last (the New Tab page's).
+    pub last: Vec<LastRow>,
     pub query: String,
     pub lines: Vec<Line>,
     pub lit: Option<Lit>,
@@ -159,6 +168,7 @@ impl MenuModel {
         let mut m = Self {
             agents,
             like: None,
+            last: Vec::new(),
             query: String::new(),
             lines: Vec::new(),
             lit: None,
@@ -211,7 +221,7 @@ impl MenuModel {
         match lit {
             Lit::Icon(_) => self.query.is_empty(),
             Lit::Agent(p) => self.query.is_empty() && self.agent(*p).is_some_and(AgentRow::enabled),
-            Lit::Last(_) => false,
+            Lit::Last(i) => self.query.is_empty() && *i < self.last.len(),
             Lit::Line(i) => matches!(self.lines.get(*i), Some(Line::Row(r)) if r.enabled),
         }
     }
@@ -273,6 +283,16 @@ impl MenuModel {
         });
         let same = at.map(Lit::Line).filter(|lit| self.can_light(lit));
         self.lit = same.or_else(|| self.first_row());
+    }
+
+    /// What there is to go on with now: the light stays on the one it is on, wherever that is now; gone, ⌘T's.
+    pub fn set_last(&mut self, last: Vec<LastRow>) {
+        if let Some(Lit::Last(at)) = self.lit {
+            let was = self.last.get(at).map(|row| row.thing.choice());
+            let now = last.iter().position(|row| Some(row.thing.choice()) == was);
+            self.lit = now.map(Lit::Last).or_else(|| self.home.clone());
+        }
+        self.last = last;
     }
 
     fn first_row(&self) -> Option<Lit> {
@@ -367,7 +387,8 @@ impl MenuModel {
                     .agent(*p)
                     .filter(|a| a.enabled())
                     .map(|_| Choice::Agent(*p)),
-                Lit::Last(_) | Lit::Line(_) => None,
+                Lit::Last(i) => self.last.get(*i).map(|row| row.thing.choice()),
+                Lit::Line(_) => None,
             };
         }
         let Some(Lit::Line(i)) = self.lit else {
@@ -382,6 +403,7 @@ impl MenuModel {
             Item::Agent(p) => Choice::Agent(*p),
             Item::AgentInTerminal(p) => Choice::AgentInTerminal(*p),
             Item::Url(url) => Choice::Url(url.clone()),
+            Item::Last(choice) => choice.clone(),
             Item::Tab(t) => Choice::Tab(*t),
             Item::Files => Choice::Files(self.query.trim().to_string()),
         })

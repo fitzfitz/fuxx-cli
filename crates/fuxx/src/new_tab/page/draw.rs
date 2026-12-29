@@ -13,14 +13,15 @@ use fuxx_ui::theme::{ActiveTheme, UiColors, hsla};
 use fuxx_ui::typeface::Typeface;
 use gpui::{
     Animation, AnimationExt, AnyElement, AnyView, Bounds, BoxShadow, ClickEvent, Context, Div,
-    FontWeight, HighlightStyle, Hsla, MouseMoveEvent, SharedString, StyledText, div, point,
+    FontWeight, HighlightStyle, Hsla, MouseMoveEvent, SharedString, StyledText, Window, div, point,
     prelude::*, px, size,
 };
 
 use super::NewTabPage;
 use super::layout::{self, PageLayout, Spot};
 use super::words::words;
-use crate::new_tab::agents::agent_logo;
+use crate::new_tab::agents::{agent_logo, provider_logo};
+use crate::new_tab::last::LastThing;
 use crate::new_tab::menu::{NOT_FOUND_TIP, PLACEHOLDER};
 use crate::new_tab::model::Lit;
 use crate::new_tab::results::Line;
@@ -32,6 +33,13 @@ const GLIDE: Duration = Duration::from_millis(220);
 const EDGE: f32 = 0.55;
 /// The search glyph.
 const GLASS: f32 = 16.0;
+/// Something you did last: its logo or globe, its title over its age, and the room between and beside them.
+const LAST_ICON: f32 = 17.0;
+const LAST_TITLE: f32 = 13.0;
+const LAST_WEIGHT: FontWeight = FontWeight(450.0);
+const LAST_WHEN: f32 = 11.5;
+const LAST_BETWEEN: f32 = 11.0;
+const LAST_PAD: f32 = 13.0;
 /// The results: under the field, at most this high, this far off the pane's foot, at least this high.
 const RESULTS_GAP: f32 = 10.0;
 const RESULTS_MAX: f32 = 350.0;
@@ -117,8 +125,15 @@ fn shadow(ui: &UiColors, down: f32, blur: f32, spread: f32) -> Vec<BoxShadow> {
 
 impl NewTabPage {
     /// The page in a pane `width` × `height`.
-    pub(super) fn draw(&mut self, width: f32, height: f32, cx: &mut Context<Self>) -> Div {
+    pub(super) fn draw(
+        &mut self,
+        width: f32,
+        height: f32,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> Div {
         let ui = cx.theme().ui();
+        let last = self.last_widths(window);
         let presets: Vec<usize> = self
             .choosing
             .model
@@ -130,7 +145,7 @@ impl NewTabPage {
             width,
             height,
             agents: &presets,
-            last: &[],
+            last: &last,
             lit: self.choosing.model.lit.as_ref(),
         });
         let typed = !self.choosing.model.query.is_empty();
@@ -270,7 +285,8 @@ impl NewTabPage {
                 let logo = agent_logo(a, l.icon, cx);
                 (("new-tab-agent", *p), a.name.clone(), logo, a.enabled())
             }
-            Lit::Last(_) | Lit::Line(_) => return None,
+            Lit::Last(at) => return self.last_spot(spot, *at, ui, cx),
+            Lit::Line(_) => return None,
         };
         let ink = if enabled { ink } else { ui.text_faint };
         let what = spot.lit.clone();
@@ -309,6 +325,76 @@ impl NewTabPage {
                 .tooltip(|_, cx| -> AnyView { cx.new(|_| Tip(NOT_FOUND_TIP.into())).into() })
                 .into_any_element()
         })
+    }
+
+    /// How wide each thing to go on with is by itself.
+    fn last_widths(&self, window: &Window) -> Vec<f32> {
+        let measure = |text: &str, size: f32, weight: FontWeight| {
+            // A line's text can't hold a break (a page's title may).
+            let text = text.replace(['\n', '\r'], " ");
+            let mut run = window.text_style().to_run(text.len());
+            run.font.weight = weight;
+            let line = window
+                .text_system()
+                .shape_line(text.into(), px(size), &[run], None);
+            f32::from(line.width()).ceil()
+        };
+        let last = self.choosing.model.last.iter();
+        last.map(|row| {
+            let title = measure(row.thing.title(), LAST_TITLE, LAST_WEIGHT);
+            let when = measure(&row.when, LAST_WHEN, FontWeight::NORMAL);
+            2.0 * LAST_PAD + LAST_ICON + LAST_BETWEEN + title.max(when) + 1.0
+        })
+        .collect()
+    }
+
+    /// Something you did last: its logo, its title and under it how long ago.
+    fn last_spot(
+        &self,
+        spot: &Spot,
+        at: usize,
+        ui: &UiColors,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let model = &self.choosing.model;
+        let row = model.last.get(at)?;
+        let lit = model.lit.as_ref() == Some(&spot.lit);
+        let ink = if lit { ui.text } else { ui.text_dim };
+        let mark = match &row.thing {
+            LastThing::Chat { agent, .. } => provider_logo(agent, LAST_ICON, cx),
+            LastThing::Page { .. } => {
+                icon(Icon::Globe, px(LAST_ICON), hsla(ink)).into_any_element()
+            }
+        };
+        let part = placed(div(), spot.bounds)
+            .id(("new-tab-last", at))
+            .flex()
+            .items_center()
+            .px(px(LAST_PAD))
+            .gap(px(LAST_BETWEEN))
+            .child(mark)
+            .child(
+                div()
+                    .flex_1()
+                    .min_w(px(0.0))
+                    .line_height(gpui::relative(1.32))
+                    .child(
+                        div()
+                            .truncate()
+                            .text_size(px(LAST_TITLE))
+                            .font_weight(LAST_WEIGHT)
+                            .text_color(hsla(ui.text))
+                            .child(SharedString::from(row.thing.title().to_string())),
+                    )
+                    .child(
+                        div()
+                            .truncate()
+                            .text_size(px(LAST_WHEN))
+                            .text_color(hsla(ui.text_dim))
+                            .child(row.when.clone()),
+                    ),
+            );
+        Some(self.choosable(part, spot.lit.clone(), cx))
     }
 
     /// `part` lights `lit` when the pointer moves on it (never one drawn under a still pointer) and picks it when clicked.

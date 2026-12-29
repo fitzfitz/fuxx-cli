@@ -25,13 +25,13 @@ use std::time::Duration;
 use gpui::App;
 
 use fuxx_agent::providers::Provider;
-use model::Entry;
-pub(crate) use model::{Keep, Why};
+pub(crate) use model::{Entry, Keep, Why};
 pub(crate) use scope::Scope;
 #[cfg(feature = "ui-shots")]
 pub(crate) use side::menu_case;
 pub(crate) use side::{Side, header_count};
 use store::Record;
+pub(crate) use tidy::date_label;
 #[cfg(test)]
 use views::EMPTY;
 pub(crate) use views::SessionsGroup;
@@ -184,7 +184,7 @@ pub(crate) fn is_deleting(id: &str, cx: &App) -> bool {
 }
 
 /// `ids` start (`on`) or stop being deleted.
-fn mark_deleting(ids: &[String], on: bool, cx: &mut App) {
+pub(crate) fn mark_deleting(ids: &[String], on: bool, cx: &mut App) {
     let set = &mut cx.default_global::<Deleting>().0;
     for id in ids {
         if on {

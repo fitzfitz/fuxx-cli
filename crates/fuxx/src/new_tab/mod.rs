@@ -2,6 +2,7 @@
 
 mod agents;
 mod choosing;
+mod last;
 mod menu;
 mod model;
 mod open;

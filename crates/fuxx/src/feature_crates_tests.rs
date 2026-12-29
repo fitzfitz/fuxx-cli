@@ -131,6 +131,7 @@ const FEATURES: &[Feature] = &[
             "fuxx/src/layout_test_kit.rs",
             "fuxx/src/main.rs",
             "fuxx/src/new_tab/agents.rs",
+            "fuxx/src/new_tab/last.rs",
             "fuxx/src/new_tab/model.rs",
             "fuxx/src/new_tab/results.rs",
             "fuxx/src/palette_items.rs",

@@ -5,7 +5,7 @@ use fuxx_ui::components::pick_rows;
 use fuxx_ui::theme::{UiColors, hsla};
 use gpui::{App, Div, div, prelude::*, px};
 
-use super::agents::agent_logo;
+use super::agents::{agent_logo, provider_logo};
 use super::model::AgentRow;
 use super::results::{Row, RowIcon};
 
@@ -62,6 +62,7 @@ pub fn row(
             Some(a) => agent_logo(a, look.icon, cx),
             None => div().size(px(look.icon)).into_any_element(),
         },
+        RowIcon::Provider(name) => provider_logo(name, look.icon, cx),
         RowIcon::Tab(icon) => crate::tab_bar::tile(icon, ui, cx).into_any_element(),
     };
     let ink = if row.enabled { ui.text } else { ui.text_faint };
