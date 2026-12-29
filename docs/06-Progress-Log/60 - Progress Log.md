@@ -14,8 +14,12 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-29):** **Browser 2 (the agent drives) planned** (note 126, 6 tasks), with two changes to the design,
-  and approved (your "setuju, commit dan push, lanjut bangun Browser 2"). Being built on `browser2-agent-drives`.
+- **Latest (2026-12-29):** **Browser 2 (the agent drives) built and reviewed** on branch `browser2-agent-drives`: any agent works
+  a page as a person would and hears what each step caused; you see its cursor and can take the page over. One review (Opus),
+  one fix pass; gate green, suite 4963/4963, screenshots 567/567. Not merged, not pushed: waiting for your word (note 126
+  "Your check").
+- **Before (2026-12-29):** **Browser 2 (the agent drives) planned** (note 126, 6 tasks), with two changes to the design,
+  and approved (your "setuju, commit dan push, lanjut bangun Browser 2").
 - **Before (2026-12-29):** **Chore after M11bo: a worktree is in use when an agent works in it** (your "kok … ada di 'Not In Use'
   ya padahal lagi masih berjalan?"), not only when a tab's own folder is there; Clean up can't take it from under the agent. On
   master, not released (note 125 "Chores").
@@ -313,6 +317,20 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-29 — Browser 2 built and reviewed: the agent drives
+
+- Two browser tools in every agent tab and 15 more commands for `fuxx browser`; each act says what it caused. A page's own questions are
+  shown, which fuxx dropped before. The cursor, who it is, **Take over** and **Give back**.
+- Tried with real agents in a hidden test copy: Claude, Codex, opencode and agy did the task; Gemini wasn't tested (it hangs on this Mac outside
+  fuxx too). The window stayed hidden, so how it looks and moves is yours to check.
+- The review's most serious finding: Take over didn't stop a click already on its way. Fixed, with ten more; three small ones are left (note 126).
+- **Learned:** two copies of an app can only be compared for CPU at the same priority: macOS puts one it thinks unseen in App Nap, and it
+  then looks almost twice as thrifty.
+- **Learned:** an app that crashes is opened again by macOS **without the environment it was started with**: my test copy came back once with the
+  real home folder. It wrote three small files there (`sessions-dev.json`, `agent-sessions-dev.json`, `agent-updates.json`) before I stopped it;
+  your own sessions weren't touched.
+- Next: your word to merge and push; your checks on the real Mac (notes 109–126); then Browser 3.
 
 ### 2026-12-29 — Browser 2 planned: the agent drives
 

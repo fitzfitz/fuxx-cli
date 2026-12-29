@@ -261,13 +261,14 @@ split beside it (`browser_place`, as a terminal's).
 
 ### Task 6: Real agents, and closing
 
-- [ ] **Step 1: Real agents** in a hidden test copy with its own home, a small local site: Claude, Codex, agy, opencode and Gemini each sign in,
+- [x] **Step 1: Real agents** in a hidden test copy with its own home, a small local site: Claude, Codex, agy, opencode and Gemini each sign in,
   find an error in the console and answer a question of the page. Then Take over and Give back in the middle, and a second Claude in a terminal
   through `fuxx browser`. What each could and couldn't do goes in the note.
-- [ ] **Step 2: Measure:** the two tools' tokens in a real Claude chat; the time a click adds before its answer; fuxx's CPU with a browser tab and no
+- [x] **Step 2: Measure:** the two tools' tokens in a real Claude chat; the time a click adds before its answer; fuxx's CPU with a browser tab and no
   agent for 2 minutes, against master.
-- [ ] **Step 3:** the full `scripts/ui-shots.sh`; one whole-branch review on the most capable model; one fix pass; the full run again.
-- [ ] **Step 4: Docs:** note 126 (built, seen, review, my calls, your check), Progress Log, tracker, roadmap, Scope, the design's status, the
+- [x] **Step 3:** the full `scripts/ui-shots.sh`; one whole-branch review on the most capable model; one fix pass; the full run again. *(Run once, on the final code: the
+  scenes a task touched were drawn and looked at in that task.)*
+- [x] **Step 4: Docs:** note 126 (built, seen, review, my calls, your check), Progress Log, tracker, roadmap, Scope, the design's status, the
   scripting note's command list. Delete the test copy, its chats, pictures and scripts.
 
 ## My calls, and what they cost

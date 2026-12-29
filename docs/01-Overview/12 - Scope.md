@@ -39,7 +39,8 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   - **SSH workspaces** (M10b): a session runs your local `ssh` (host picker from `~/.ssh/config`, connection reuse,
     reconnect, optional tmux on the host). A remote fuxx daemon stays out. See [[51 - Milestone 10b - SSH Workspaces]].
   - **The agent browser** (M10c, then inside a pane in M11b): a WebKit page agents drive through `fuxx browser …` and
-    MCP tools. See [[52 - Milestone 10c - Agent Browser]].
+    MCP tools, in every agent tab since Browser 2. See [[52 - Milestone 10c - Agent Browser]] and
+    [[126 - Milestone Browser 2 - The Agent Drives]].
 - **The UI/UX uplift, workspaces and pane tabs** (M11 and M11b, added 2026-10-27 and 2026-11-06 on request): the
   integrated titlebar, shaped status marks, light themes with a contrast floor; workspaces in the sidebar, split
   panes each with their own tab bar of terminal and browser tabs, the 🔔 list. See

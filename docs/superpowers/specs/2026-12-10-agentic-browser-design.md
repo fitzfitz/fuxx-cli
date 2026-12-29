@@ -5,6 +5,8 @@ plugin, we can put it inside fuxx-dev/fuxx-chromium"); for your approval. Not in
 (see "Where it goes"), and it takes over the two follow-ups Scope already names, **M11as Agent browser** (fuxx's
 browser tools in every agent tab) and **M11at Browser testing**.
 
+**Built so far (2026-12-29):** §1 and §2 (Browser 1); §3, §4, §5 and §7 (Browser 2, on its branch), with the changes named in §3. §6 is Browser 3.
+
 ## Intent
 
 Your words: "I'm planning to build an agentic browser inside fuxx, a browser … that can easily [be] controlled by the
