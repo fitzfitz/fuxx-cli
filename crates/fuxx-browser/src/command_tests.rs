@@ -3,9 +3,14 @@
 use serde_json::json;
 
 use super::*;
+use crate::drive::Scroll;
 
 fn parse(method: &str, p: Value) -> Result<BrowserCommand, ApiError> {
     BrowserCommand::parse(method, &p)
+}
+
+fn e(text: &str) -> Ref {
+    text.parse().unwrap()
 }
 
 #[test]
@@ -72,21 +77,16 @@ fn browser_methods_take_their_params() {
     );
     assert_eq!(
         parse("browser.click", json!({"ref": "e3"})),
-        Ok(BrowserCommand::Click {
-            r#ref: "e3".parse().unwrap()
-        })
+        Ok(BrowserCommand::Act(Act::Click(e("e3"))))
     );
     // Empty text clears a field.
     assert_eq!(
         parse("browser.fill", json!({"ref": "e5", "text": ""})),
-        Ok(BrowserCommand::Fill {
-            r#ref: "e5".parse().unwrap(),
-            text: s("")
-        })
+        Ok(BrowserCommand::Act(Act::Fill(e("e5"), s(""))))
     );
     assert_eq!(
         parse("browser.press", json!({"key": "Enter"})),
-        Ok(BrowserCommand::Press { key: s("Enter") })
+        Ok(BrowserCommand::Act(Act::Press(s("Enter"))))
     );
     assert_eq!(
         parse("browser.eval", json!({"js": "document.title"})),
@@ -125,6 +125,192 @@ fn browser_methods_take_their_params() {
 }
 
 #[test]
+fn an_agent_s_hands_take_their_params() {
+    let act = |a| Ok(BrowserCommand::Act(a));
+    let by = |on: Option<&str>, pages| {
+        act(Act::Scroll(Scroll::By {
+            on: on.map(e),
+            pages,
+        }))
+    };
+    let cases = [
+        ("hover", json!({"ref": "e2"}), act(Act::Hover(e("e2")))),
+        (
+            "scroll",
+            json!({"ref": "e2"}),
+            act(Act::Scroll(Scroll::To(e("e2")))),
+        ),
+        ("scroll", json!({}), by(None, 1.0)),
+        ("scroll", json!({"pages": -0.5}), by(None, -0.5)),
+        (
+            "scroll",
+            json!({"ref": "e2", "pages": 2}),
+            by(Some("e2"), 2.0),
+        ),
+        (
+            "select",
+            json!({"ref": "e2", "text": "Pro"}),
+            act(Act::Select(e("e2"), "Pro".into())),
+        ),
+        (
+            "check",
+            json!({"ref": "e2"}),
+            act(Act::Check(e("e2"), true)),
+        ),
+        (
+            "uncheck",
+            json!({"ref": "e2"}),
+            act(Act::Check(e("e2"), false)),
+        ),
+        (
+            "drag",
+            json!({"ref": "e2", "to": "e3"}),
+            act(Act::Drag {
+                from: e("e2"),
+                to: e("e3"),
+            }),
+        ),
+        (
+            "upload",
+            json!({"ref": "e2", "path": "/tmp/a.png"}),
+            Ok(BrowserCommand::Upload {
+                r#ref: e("e2"),
+                path: "/tmp/a.png".into(),
+            }),
+        ),
+        ("console", json!({}), Ok(BrowserCommand::Console)),
+        ("network", json!({}), Ok(BrowserCommand::Network)),
+        ("tabs", json!({}), Ok(BrowserCommand::Tabs)),
+        ("tab", json!({"n": 2}), Ok(BrowserCommand::Tab { n: 2 })),
+        (
+            "new_tab",
+            json!({}),
+            Ok(BrowserCommand::NewTab { url: None }),
+        ),
+        (
+            "new_tab",
+            json!({"url": "a.test"}),
+            Ok(BrowserCommand::NewTab {
+                url: Some("a.test".into()),
+            }),
+        ),
+    ];
+    for (word, p, command) in cases {
+        assert_eq!(
+            parse(&format!("browser.{word}"), p.clone()),
+            command,
+            "{word} {p}"
+        );
+    }
+}
+
+#[test]
+fn what_an_agent_s_hands_can_t_do_is_said() {
+    for (word, p, why) in [
+        (
+            "click",
+            json!({"ref": "Sign in"}),
+            "a ref is e and a number, as in e12 (take a snapshot to see them)",
+        ),
+        (
+            "scroll",
+            json!({"pages": "down"}),
+            "pages must be a number, 1 for what is in sight",
+        ),
+        (
+            "scroll",
+            json!({"pages": 1e9}),
+            "pages must be a number, 1 for what is in sight",
+        ),
+        (
+            "upload",
+            json!({"ref": "e2", "path": "a.png"}),
+            "path must be a full path: a.png",
+        ),
+        ("drag", json!({"ref": "e2"}), "to is missing"),
+        (
+            "tab",
+            json!({"n": 0}),
+            "n must be a tab's number, from 1 (see tabs)",
+        ),
+        (
+            "tab",
+            json!({}),
+            "n must be a tab's number, from 1 (see tabs)",
+        ),
+    ] {
+        let e = parse(&format!("browser.{word}"), p).unwrap_err();
+        assert_eq!((e.code, e.message.as_str()), ("bad_request", why), "{word}");
+    }
+}
+
+#[test]
+fn find_looks_for_one_thing() {
+    let find = |p| parse("browser.find", p);
+    let role = |name: Option<&str>| {
+        Ok(BrowserCommand::Find(Find::Role {
+            role: "button".into(),
+            name: name.map(str::to_string),
+        }))
+    };
+    assert_eq!(find(json!({"role": "button"})), role(None));
+    assert_eq!(
+        find(json!({"role": "button", "name": "Go", "text": ""})),
+        role(Some("Go"))
+    );
+    for (key, by) in [
+        ("text", Find::Text("x".into())),
+        ("label", Find::Label("x".into())),
+        ("testid", Find::TestId("x".into())),
+    ] {
+        assert_eq!(find(json!({ key: "x" })), Ok(BrowserCommand::Find(by)));
+    }
+    for (p, why) in [
+        (json!({}), "find needs one of role, text, label and testid"),
+        (
+            json!({"text": "a", "label": "b"}),
+            "find needs one of role, text, label and testid",
+        ),
+        (json!({"text": "a", "name": "b"}), "name goes with a role"),
+    ] {
+        assert_eq!(find(p).unwrap_err().message, why);
+    }
+}
+
+#[test]
+fn a_step_can_expect_its_page_and_say_why() {
+    let step = |method: &str, p| Step::parse(method, &p);
+    let click = step(
+        "browser.click",
+        json!({"ref": "e2", "expect_url": "/login", "why": "Sign in"}),
+    )
+    .unwrap();
+    assert_eq!(click.why.as_deref(), Some("Sign in"));
+    assert_eq!(click.expects("http://localhost:3000/login?next=/"), Ok(()));
+    assert_eq!(
+        click.expects("http://localhost:3000/home?token=abcdef0123456789"),
+        Err(
+            "the page is at http://localhost:3000/home?token=•••, not /login: nothing was done"
+                .into()
+        )
+    );
+    let plain = step("browser.click", json!({"ref": "e2", "expect_url": ""})).unwrap();
+    assert_eq!(plain.expects("http://a/"), Ok(()));
+    let look = step("browser.snapshot", json!({"expect_url": "/login"})).unwrap_err();
+    assert_eq!(look.message, "expect_url is for what acts on a page");
+    for (method, p) in [
+        ("browser.eval", json!({"js": "1"})),
+        ("browser.back", json!({})),
+        ("browser.reload", json!({})),
+        ("browser.upload", json!({"ref": "e1", "path": "/a"})),
+    ] {
+        let mut p = p;
+        p["expect_url"] = json!("x");
+        assert!(step(method, p).is_ok(), "{method}");
+    }
+}
+
+#[test]
 fn a_screenshot_goes_where_asked_or_to_a_temp_file() {
     let tmp = std::env::temp_dir();
     let shot = tmp.join("shot.png");
@@ -154,7 +340,7 @@ fn a_screenshot_goes_where_asked_or_to_a_temp_file() {
         e.message
     );
     assert_eq!(
-        screenshot_file(Path::new("/tmp/x"), 4, 1_700_000_000_123),
+        screenshot_file(Path::new("/tmp/x"), "s4", 1_700_000_000_123),
         PathBuf::from("/tmp/x/fuxx-browser-s4-1700000000123.png")
     );
 }

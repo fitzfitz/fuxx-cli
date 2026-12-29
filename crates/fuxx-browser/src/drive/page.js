@@ -70,6 +70,18 @@
     if (document.body) visit(document.body, false);
     return { url: location.href, title: clip(document.title, 200), nodes };
   };
+  // When anything in the page last changed, while an agent waits for what its act causes.
+  let changedAt = 0;
+  const watcher = new MutationObserver(() => { changedAt = performance.now(); });
+  const watch = (on) => {
+    watcher.disconnect();
+    if (!on) return;
+    changedAt = performance.now();
+    watcher.observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
+  };
+  const page = () => String(performance.timeOrigin);
+  const still = () => ({ page: page(), quiet: Math.round(performance.now() - changedAt) });
+  const see = () => { watch(false); return { page: page(), snapshot: outline() }; };
   const has = (text, what) => clip(text, 1000).toLowerCase().includes(clip(what, 1000).toLowerCase());
   // `el` found: a line of its own, with a ref whatever it is.
   const foundNode = (el) => {

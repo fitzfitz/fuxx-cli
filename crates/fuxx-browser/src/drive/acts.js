@@ -337,6 +337,7 @@
     drag,
   };
   const act = (name, what) => {
+    watch(true);
     if (name === 'press' || name === 'scroll') {
       over(null);
       return name === 'press' ? press(what) : scroll(what);

@@ -1,5 +1,5 @@
 //! The browser tab on the tab registry (Arch 3b): how its view is made, what the chrome shows for it (its page's title, a
-//! globe), where an agent's goes, and an agent's closing of it. Its data is the crate's (`fuxx_browser_ui::tab`).
+//! globe), and an agent's closing of it. Its data is the crate's (`fuxx_browser_ui::tab`).
 //! Must not: drive the page; the view and `pages` do.
 
 use fuxx_workspace::tab::{Kind, TabData, TabHandle, TabItem, TabRegistry, load_as};
@@ -8,10 +8,8 @@ use gpui::{Context, Focusable, Window};
 use crate::tab_bar::TabIcon;
 use crate::tab_facts::TabFacts;
 use crate::workspace::Workspace;
-use fuxx_browser_ui::state::{BrowserPlace, browser_place};
 use fuxx_browser_ui::tab::{BROWSER_TITLE, BrowserData, BrowserTab, browser_of};
-use fuxx_terminal_ui::layout::TerminalLayout;
-use fuxx_workspace::model::{Model, TabId};
+use fuxx_workspace::model::TabId;
 
 pub(crate) fn register(registry: &mut TabRegistry<Workspace>) {
     registry.register(Kind::new(
@@ -48,17 +46,6 @@ pub(crate) fn browser_facts(title: Option<&str>) -> TabFacts {
             crate::palette_items::Focused::Browser,
         )
     }
-}
-
-/// Where an agent's browser goes: `browser_place` in the workspace and pane of its terminal
-/// `sN`; none when no tab shows it.
-pub(super) fn agent_place(
-    model: &Model,
-    terminal: u64,
-    used: impl Fn(TabId) -> u64,
-) -> Option<BrowserPlace> {
-    let (ws, pane) = model.locate(model.terminal_tab(terminal)?)?;
-    Some(browser_place(model, ws, pane, used))
 }
 
 impl Workspace {

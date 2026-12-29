@@ -10,7 +10,7 @@ fn tests_make_their_folders_in_the_run_folder() {
         // This scan itself names `temp_dir()` (moved here from fuxx-base's test_temp in Arch 1).
         "src/test_temp_scan.rs", // (its `_tests.rs` file is checked as this name)
         // A screenshot's default spot, and its parse test.
-        "src/browser_host/commands.rs",
+        "src/browser_host/commands/run.rs",
         "fuxx-browser/src/command.rs",
         // The browser self-test's pictures, kept for a person to look at, and its page on disk.
         "fuxx-browser-ui/src/window/probe/mod.rs",

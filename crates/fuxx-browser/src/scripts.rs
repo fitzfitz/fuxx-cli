@@ -94,33 +94,41 @@ pub fn render_outline(s: &Snapshot) -> String {
     ];
     let mut depth = 0;
     for node in s.nodes.iter().take(MAX_NODES) {
-        let role = clipped(&node.role);
-        let mut line = String::new();
-        let level = (role == "heading").then(|| node.level.unwrap_or(2).clamp(1, 6) as usize);
+        let level = heading_level(node);
         if let Some(level) = level {
             depth = level;
         }
         let indent = level.map_or(depth, |l| l - 1);
-        line.push_str(&"  ".repeat(indent));
-        if let Some(r) = &node.r#ref {
-            line.push_str(&format!("[{}] ", clipped(r)));
-        }
-        line.push_str(&role);
-        if !node.name.is_empty() {
-            line.push_str(&format!(" {}", quoted(&node.name)));
-        }
-        if let Some(level) = level {
-            line.push_str(&format!(" [level={level}]"));
-        }
-        if let Some(value) = &node.value {
-            line.push_str(&format!(" = {}", quoted(value)));
-        }
-        lines.push(line);
+        lines.push("  ".repeat(indent) + &node_line(node));
     }
     if s.nodes.len() > MAX_NODES {
         lines.push(format!("… {} more not shown", s.nodes.len() - MAX_NODES));
     }
     lines.join("\n")
+}
+
+/// A heading's level.
+fn heading_level(node: &Node) -> Option<usize> {
+    (clipped(&node.role) == "heading").then(|| node.level.unwrap_or(2).clamp(1, 6) as usize)
+}
+
+/// One node as `render_outline` has it, without its indent.
+pub fn node_line(node: &Node) -> String {
+    let mut line = String::new();
+    if let Some(r) = &node.r#ref {
+        line.push_str(&format!("[{}] ", clipped(r)));
+    }
+    line.push_str(&clipped(&node.role));
+    if !node.name.is_empty() {
+        line.push_str(&format!(" {}", quoted(&node.name)));
+    }
+    if let Some(level) = heading_level(node) {
+        line.push_str(&format!(" [level={level}]"));
+    }
+    if let Some(value) = &node.value {
+        line.push_str(&format!(" = {}", quoted(value)));
+    }
+    line
 }
 
 /// `text` on one line, cut to `MAX_TEXT` characters (the last one an ellipsis).

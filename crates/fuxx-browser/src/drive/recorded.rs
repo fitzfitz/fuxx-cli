@@ -4,6 +4,7 @@
 
 use std::fmt;
 
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use fuxx_base::text::{cut, one_line};
@@ -22,14 +23,14 @@ pub struct Recorded {
 }
 
 /// A line of the console. `level`: `log`, `info`, `warn`, `error` or `debug`.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Line {
-    pub level: &'static str,
+    pub level: String,
     pub text: String,
 }
 
 /// A request a script of the page made. `ms` is there once it has ended, `status` when it had one.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Request {
     pub method: String,
     pub url: String,
@@ -51,6 +52,18 @@ impl Recorded {
     }
 }
 
+impl Request {
+    pub fn ended(&self) -> bool {
+        self.ms.is_some()
+    }
+}
+
+impl Line {
+    pub fn is_error(&self) -> bool {
+        self.level == "error"
+    }
+}
+
 fn newest<T>(list: &Value, read: impl Fn(&Value) -> Option<T>) -> Vec<T> {
     let list = list.as_array().map_or(&[][..], Vec::as_slice);
     let from = list.len().saturating_sub(KEPT);
@@ -65,7 +78,11 @@ fn line(value: &Value) -> Option<Line> {
     };
     let level = value["level"].as_str().unwrap_or_default();
     Some(Line {
-        level: LEVELS.into_iter().find(|l| *l == level).unwrap_or("log"),
+        level: LEVELS
+            .into_iter()
+            .find(|l| *l == level)
+            .unwrap_or("log")
+            .to_string(),
         text: short(&text),
     })
 }

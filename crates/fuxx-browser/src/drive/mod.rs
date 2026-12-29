@@ -12,9 +12,13 @@ use serde_json::{Map, Value, json};
 
 use crate::scripts::NAMES_JS;
 
+mod caused;
 mod recorded;
+mod upload;
 
+pub use caused::{Caused, PAGES_WORDS, Seen, caused};
 pub use recorded::{Line, Recorded, Request};
+pub use upload::Upload;
 
 /// A function's body, and its arguments by name: a page's or an agent's text is only ever one of these.
 #[derive(Clone, Debug, PartialEq)]
@@ -80,14 +84,6 @@ pub enum Scroll {
     By { on: Option<Ref>, pages: f64 },
 }
 
-/// A file for a page.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Upload {
-    pub name: String,
-    pub mime: String,
-    pub base64: String,
-}
-
 /// What to look for. Text, labels and names match in part, whatever their case.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Find {
@@ -108,6 +104,17 @@ pub enum Find {
 /// text of their inline content (200 characters). Same-origin frames and shadow roots are not entered.
 pub fn outline() -> Script {
     script("return globalThis.fuxxDrive.outline();", json!({}))
+}
+
+/// The page now: `{page, snapshot}`, `page` naming the document and `snapshot` as `outline` answers it. An act's watching
+/// ends with it.
+pub fn see() -> Script {
+    script("return globalThis.fuxxDrive.see();", json!({}))
+}
+
+/// Since an act: `{page, quiet}`, `quiet` the milliseconds since anything in the page last changed.
+pub fn still() -> Script {
+    script("return globalThis.fuxxDrive.still();", json!({}))
 }
 
 /// The elements in sight that are what `by` says, 50 at most; answers a list of `scripts::Node`, each with a ref.
@@ -193,7 +200,7 @@ fn script(run: &str, args: Value) -> Script {
         NAMES_JS,
         include_str!("page.js"),
         include_str!("acts.js"),
-        "globalThis.fuxxDrive = { outline, find, act };",
+        "globalThis.fuxxDrive = { outline, find, act, see, still };",
         "}",
         run,
     ]

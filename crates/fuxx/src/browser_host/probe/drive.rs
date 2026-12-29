@@ -5,11 +5,14 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
-use fuxx_browser::drive::{self, Act, Find, Recorded, Ref, Script, Scroll, Upload};
+use fuxx_browser::drive::{self, Act, Caused, Find, Recorded, Ref, Script, Scroll, Upload};
 use fuxx_browser::scripts::{Node, Snapshot};
 use fuxx_browser_ui::engine::{Engine, World};
+use fuxx_browser_ui::steps::{Reach, Steps};
+use fuxx_browser_ui::webkit::PaneWebView;
 use fuxx_browser_ui::window::probe::unused_port;
 use fuxx_ui::platform::web_answer::within;
+use fuxx_wire::scripting::ApiError;
 
 use super::ANSWER_LIMIT;
 use super::events::check;
@@ -31,6 +34,9 @@ pub(super) async fn steps(p: &mut Picker<'_>, home: &str) -> Result<Value, Strin
     check_and_select(p).await?;
     a_part_is_found(p).await?;
     let requests = requests_with_their_status(p).await?;
+    a_click_says_what_changed(p).await?;
+    let restless = a_restless_page_answers_in_time(p).await?;
+    a_click_that_leaves_waits_for_the_page(p, home).await?;
     // A new page has no refs of the old one's.
     let old = named(&outline(p).await?, "button", "Add a row")?;
     p.open(&format!("{home}two")).await?;
@@ -40,7 +46,100 @@ pub(super) async fn steps(p: &mut Picker<'_>, home: &str) -> Result<Value, Strin
         "a_new_page_has_no_refs",
         &gone,
     )?;
-    Ok(json!({ "requests": requests }))
+    Ok(json!({ "requests": requests, "restless_ms": restless }))
+}
+
+/// The page as an agent's tab reaches it.
+struct Driven<'a>(&'a PaneWebView);
+
+impl Reach for Driven<'_> {
+    fn page<R>(&self, f: impl FnOnce(&dyn Engine) -> R) -> Result<R, ApiError> {
+        Ok(f(self.0.page()))
+    }
+}
+
+/// What `act` causes, by the path every agent's act takes.
+async fn caused(p: &Picker<'_>, act: Act) -> Result<Caused, String> {
+    let steps = Steps {
+        page: &Driven(&p.web),
+        executor: p.ex,
+    };
+    steps.act(act).await.map_err(|e| e.message)
+}
+
+async fn a_click_says_what_changed(p: &Picker<'_>) -> Result<(), String> {
+    const STEP: &str = "a_click_says_what_changed";
+    let page = outline(p).await?;
+    let add = caused(p, Act::Click(named(&page, "button", "Add a row")?)).await?;
+    check(
+        add.lines.len() == 1
+            && add.lines[0].starts_with("+ [e")
+            && add.lines[0].ends_with("] button \"Remove\"")
+            && add.url.is_none()
+            && add.errors.is_empty(),
+        STEP,
+        &add,
+    )?;
+    // Nothing to see for a while, then all of it: the request is waited for.
+    let order = caused(p, Act::Click(named(&page, "button", "Order")?)).await?;
+    check(
+        order.lines.iter().any(|l| l.contains("Order placed"))
+            && order.errors == ["no receipt for order 7"],
+        STEP,
+        &order,
+    )
+}
+
+async fn a_restless_page_answers_in_time(p: &Picker<'_>) -> Result<u64, String> {
+    const STEP: &str = "a_restless_page_answers_in_time";
+    p.eval(
+        "window.clock = setInterval(() => { document.getElementById('echo').textContent = \
+         'tick ' + performance.now() }, 50); 1",
+    )
+    .await?;
+    let add = named(&outline(p).await?, "button", "Add a row")?;
+    let start = Instant::now();
+    let came = caused(p, Act::Click(add)).await?;
+    let took = start.elapsed();
+    p.eval("clearInterval(window.clock)").await?;
+    check(
+        took < Duration::from_millis(1300) && came.lines.iter().any(|l| l.contains("\"Remove\"")),
+        STEP,
+        &(took, &came),
+    )?;
+    Ok(took.as_millis() as u64)
+}
+
+async fn a_click_that_leaves_waits_for_the_page(
+    p: &mut Picker<'_>,
+    home: &str,
+) -> Result<(), String> {
+    const STEP: &str = "a_click_that_leaves_waits_for_the_page";
+    let leave = named(&outline(p).await?, "link", "Leave")?;
+    let left = caused(p, Act::Click(leave)).await?;
+    check(
+        left.url == Some(format!("{home}slow"))
+            && left.title.as_deref() == Some("page two")
+            && left.lines == ["+ heading \"Page two\" [level=1]"],
+        STEP,
+        &left,
+    )?;
+    // One that never comes is the act's error.
+    let dead = format!("http://127.0.0.1:{}/", unused_port()?);
+    p.open(&format!("{home}drive")).await?;
+    p.eval(&format!(
+        "document.querySelector('a[href=\"/slow\"]').href = '{dead}'"
+    ))
+    .await?;
+    let leave = named(&outline(p).await?, "link", "Leave")?;
+    let failed = caused(p, Act::Click(leave)).await;
+    check(
+        failed
+            .as_ref()
+            .is_err_and(|e| e.starts_with("the page failed to load: ")),
+        STEP,
+        &failed,
+    )
 }
 
 async fn the_console_from_the_first_line(p: &Picker<'_>) -> Result<(), String> {

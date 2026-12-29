@@ -42,6 +42,7 @@ use fuxx_workspace::model::TabId;
 mod bar;
 mod comments;
 mod data;
+mod driven;
 mod pick;
 mod source;
 mod suggest;
@@ -170,6 +171,7 @@ pub struct BrowserTab {
     picking: pick::Picking,
     /// The comments on its pages.
     notes: comments::Notes,
+    heard: driven::Heard,
     /// The page's address last recorded as a visit.
     recorded: Option<String>,
     events: UnboundedSender<EngineEvent>,
@@ -217,6 +219,7 @@ impl BrowserTab {
             since: Instant::now(),
             picking: pick::Picking::default(),
             notes: comments::Notes::default(),
+            heard: driven::Heard::default(),
             recorded: None,
             events,
             _events: task,

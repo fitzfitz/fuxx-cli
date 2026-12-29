@@ -56,7 +56,10 @@ pub fn serve_probe_pages() -> Result<u16, String> {
     Ok(port)
 }
 
-/// Answer one request: `/`, `/two`, `/drive`, `/locked` (with a no-script CSP), `/pick` (its own scripts and styles only), the
+/// How long `/slow` takes to answer.
+const SLOW: std::time::Duration = std::time::Duration::from_millis(600);
+
+/// Answer one request: `/`, `/two`, `/slow` (the same, later), `/drive`, `/locked` (with a no-script CSP), `/pick` (its own scripts and styles only), the
 /// script it names, or 404.
 fn serve_one(stream: TcpStream) -> std::io::Result<()> {
     let mut reader = BufReader::new(&stream);
@@ -73,6 +76,10 @@ fn serve_one(stream: TcpStream) -> std::io::Result<()> {
     let (status, extra, body) = match path {
         "/" => ("200 OK", "", PROBE_PAGE),
         "/two" => ("200 OK", "", PAGE_TWO),
+        "/slow" => {
+            std::thread::sleep(SLOW);
+            ("200 OK", "", PAGE_TWO)
+        }
         "/patched" => ("200 OK", "", PATCHED_PAGE),
         "/locked" => (
             "200 OK",

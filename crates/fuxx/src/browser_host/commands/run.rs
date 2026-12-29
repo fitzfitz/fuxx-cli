@@ -1,0 +1,196 @@
+//! A `browser.*` command on its tab's page, in a GPUI task; what acts goes through `fuxx_browser_ui::steps`.
+//! Must not: hold the UI thread for a page, or read one there.
+
+use std::path::PathBuf;
+use std::time::{Duration, Instant};
+
+use fuxx_browser::command::{BrowserCommand, screenshot_file};
+use fuxx_browser::drive::{self, Act, Script, Upload};
+use fuxx_browser::scripts::Snapshot;
+use fuxx_browser_ui::engine::{Engine, settled};
+use fuxx_browser_ui::steps::{Reach, SCRIPT_LIMIT, Steps, page_error};
+use fuxx_browser_ui::tab::BrowserTab;
+use fuxx_ui::platform::web_answer::{CLOSED, didnt_answer, within};
+use fuxx_wire::scripting::ApiError;
+use fuxx_workspace::model::TabId;
+use gpui::{AsyncApp, BackgroundExecutor, Context, Entity, WeakEntity};
+use serde_json::{Value, json};
+
+use super::Caller;
+use crate::workspace::Workspace;
+
+/// How often `open`, `back` and `reload` look at the page.
+const BROWSER_POLL: Duration = Duration::from_millis(200);
+/// How long `open`, `back` and `reload` wait for the page to load.
+const LOAD_LIMIT: Duration = Duration::from_secs(30);
+/// An agent's browser tab, as a command running in a GPUI task reaches it: one gone meanwhile
+/// (its tab closed or popped out) answers `browser closed`.
+pub(super) struct TabPage {
+    workspace: WeakEntity<Workspace>,
+    tab: TabId,
+    caller: Caller,
+    cx: AsyncApp,
+    executor: BackgroundExecutor,
+}
+
+impl Reach for TabPage {
+    fn page<R>(&self, f: impl FnOnce(&dyn Engine) -> R) -> Result<R, ApiError> {
+        self.view(|v| v.page().map(f))?
+            .ok_or_else(|| ApiError::refused(CLOSED))
+    }
+}
+
+impl TabPage {
+    pub(super) fn new(tab: TabId, caller: Caller, cx: &Context<Workspace>) -> Self {
+        Self {
+            workspace: cx.weak_entity(),
+            tab,
+            caller,
+            cx: cx.to_async(),
+            executor: cx.background_executor().clone(),
+        }
+    }
+
+    /// `command`'s reply; what needs no waiting has been answered in `browser_step`.
+    pub(super) async fn run(&self, command: BrowserCommand) -> Result<Value, ApiError> {
+        match command {
+            // `browser_step` has started the load.
+            BrowserCommand::Open { .. } | BrowserCommand::NewTab { .. } => self.loaded().await,
+            BrowserCommand::Back => {
+                self.page(|p| p.back())?;
+                self.loaded().await
+            }
+            BrowserCommand::Reload => {
+                self.page(|p| p.reload())?;
+                self.loaded().await
+            }
+            BrowserCommand::Snapshot => {
+                let value = self.steps().script(drive::outline()).await?;
+                let snapshot: Snapshot = serde_json::from_value(value).map_err(|e| {
+                    ApiError::refused(format!("the page's snapshot didn't parse ({e})"))
+                })?;
+                Ok(json!(snapshot))
+            }
+            BrowserCommand::Act(act) => Ok(json!(self.steps().act(act).await?)),
+            BrowserCommand::Upload { r#ref, path } => {
+                let file = self
+                    .executor
+                    .spawn(async move { Upload::read(&path) })
+                    .await
+                    .map_err(ApiError::refused)?;
+                Ok(json!(self.steps().act(Act::Upload(r#ref, file)).await?))
+            }
+            BrowserCommand::Find(by) => {
+                let found = self.steps().script(drive::find(&by)).await?;
+                Ok(json!({ "found": found }))
+            }
+            BrowserCommand::Console => {
+                let seen = self.view(|v| v.heard().console.get())?;
+                let new = self.steps().recorded(seen).await?;
+                self.view(|v| v.heard().console.set(new.last))?;
+                Ok(json!({ "lines": new.console }))
+            }
+            BrowserCommand::Network => {
+                let seen = self.view(|v| v.heard().requests.get())?;
+                let new = self.steps().recorded(seen).await?;
+                self.view(|v| v.heard().requests.set(new.last))?;
+                Ok(json!({ "requests": new.requests }))
+            }
+            BrowserCommand::Read => {
+                let text = self.steps().script(drive::read()).await?;
+                Ok(json!({ "text": text }))
+            }
+            BrowserCommand::Eval { js } => {
+                let answer = self.page(|p| p.eval(&js))?;
+                let value = within(answer, SCRIPT_LIMIT, &self.executor)
+                    .await
+                    .map_err(page_error)?;
+                Ok(json!({ "value": value }))
+            }
+            BrowserCommand::Wait {
+                text,
+                selector,
+                limit,
+            } => {
+                let check = drive::shows(text.as_deref(), selector.as_deref());
+                self.shows(check, limit).await
+            }
+            BrowserCommand::Screenshot { path } => self.screenshot(path).await,
+            BrowserCommand::Url
+            | BrowserCommand::Tabs
+            | BrowserCommand::Tab { .. }
+            | BrowserCommand::Close
+            | BrowserCommand::Comments { .. } => unreachable!("answered in browser_step"),
+        }
+    }
+
+    /// `f` of the tab's view, if it is still there.
+    fn view<R>(&self, f: impl FnOnce(&BrowserTab) -> R) -> Result<R, ApiError> {
+        self.workspace
+            .read_with(&self.cx, |this, cx| {
+                let view: Option<&Entity<BrowserTab>> = this.browser_tab(self.tab);
+                view.map(|v| f(v.read(cx)))
+            })
+            .ok()
+            .flatten()
+            .ok_or_else(|| ApiError::refused(CLOSED))
+    }
+
+    fn steps(&self) -> Steps<'_, Self> {
+        Steps {
+            page: self,
+            executor: &self.executor,
+        }
+    }
+
+    /// The address and title once the page has loaded (looked at every 200 ms, for at most
+    /// 30 s), or why it didn't.
+    async fn loaded(&self) -> Result<Value, ApiError> {
+        let deadline = Instant::now() + LOAD_LIMIT;
+        loop {
+            self.executor.timer(BROWSER_POLL).await;
+            if let Some(reply) = settled(&self.page(|p| p.state())?) {
+                return reply;
+            }
+            if Instant::now() >= deadline {
+                return Err(ApiError::timeout(didnt_answer(LOAD_LIMIT)));
+            }
+        }
+    }
+
+    /// `{}` once the wait script `check` answers true (asked every 200 ms, for at most
+    /// `limit`); its error (a bad selector) at once.
+    async fn shows(&self, check: Script, limit: Duration) -> Result<Value, ApiError> {
+        let deadline = Instant::now() + limit;
+        loop {
+            if self.steps().script(check.clone()).await? == json!(true) {
+                return Ok(json!({}));
+            }
+            if Instant::now() >= deadline {
+                return Err(ApiError::timeout("timed out waiting"));
+            }
+            self.executor.timer(BROWSER_POLL).await;
+        }
+    }
+
+    /// A PNG of the page, written to `path` (or a new temp file) off the UI thread; its path.
+    async fn screenshot(&self, path: Option<PathBuf>) -> Result<Value, ApiError> {
+        let answer = self.page(|p| p.screenshot(None))?;
+        let png = within(answer, SCRIPT_LIMIT, &self.executor)
+            .await
+            .map_err(page_error)?;
+        let path = path.unwrap_or_else(|| {
+            screenshot_file(
+                &std::env::temp_dir(),
+                &self.caller.name(),
+                fuxx_base::clock::now_unix_ms(),
+            )
+        });
+        let file = path.clone();
+        self.executor
+            .spawn(async move { std::fs::write(file, png) })
+            .await
+            .map_err(|e| ApiError::refused(format!("couldn't write {}: {e}", path.display())))?;
+        Ok(json!({ "path": path.display().to_string() }))
+    }
+}

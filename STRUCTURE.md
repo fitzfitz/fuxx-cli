@@ -183,7 +183,7 @@ src/
 ├── api_server.rs         M9 · private socket: same-user check, caps, per-connection threads
 ├── api_client.rs         M9 · the client side the `fuxx` command and `fuxx mcp` use
 ├── api_events.rs         M9 · event JSON and the wait rules (pure)
-├── cli.rs                M9 · `fuxx <command>` parsing, output and exit codes
+├── cli.rs                M9 · `fuxx <command>` parsing, output and exit codes; cli/web.rs: `fuxx browser` (Browser 2)
 ├── mcp.rs                M9 · `fuxx mcp`: Model Context Protocol server on stdio
 ├── workspace_api.rs      M9 · the workspace answering requests, waits, events, note/progress
 │

@@ -378,7 +378,7 @@ fn mcp_browser_tools_map() {
         serde_json::json!({"ref": "e1"}),
         serde_json::json!({}),
     );
-    assert_eq!(clicked["content"][0]["text"], "ok");
+    assert_eq!(clicked["content"][0]["text"], "nothing on the page changed");
     let snapshot = serde_json::json!({"url": "u", "title": "t", "nodes": [{"role": "button", "name": "Go", "ref": "e1"}]});
     let (_, outline) = call("browser_snapshot", serde_json::json!({}), snapshot);
     assert!(

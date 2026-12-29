@@ -36,6 +36,8 @@
 <div draggable="true" id="card" role="button" tabindex="0">Card</div>
 <div id="lane" role="button" tabindex="0">Lane</div>
 <div id="handle" role="button" tabindex="0">Handle</div>
+<button id="order">Order</button><p id="placed"></p>
+<a href="/slow">Leave</a>
 <div id="far">Far</div>
 <script>
   const el = (id) => document.getElementById(id);
@@ -69,6 +71,13 @@
   el('file').addEventListener('change', async (e) => {
     const file = e.target.files[0];
     seen.push('file ' + file.name + ' ' + file.type + ' ' + file.size + ' ' + (await file.text()));
+  });
+  // What a click causes comes in two steps, as an app's does: the answer, then what the page makes of it.
+  el('order').addEventListener('click', async () => {
+    el('order').disabled = true;
+    await (await fetch('/slow')).text();
+    el('placed').innerHTML = '<span role="heading" aria-level="2">Order placed</span>';
+    console.error('no receipt for order 7');
   });
   el('card').addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', 'card 7'));
   el('lane').addEventListener('dragover', (e) => e.preventDefault());

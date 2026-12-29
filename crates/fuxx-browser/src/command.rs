@@ -1,37 +1,72 @@
-//! A `browser.*` request read into a command, and the words of what one answers: a click's error, a
-//! screenshot's file. Must not: reach a page (`browser_host` runs a command on the tab's page).
+//! A `browser.*` request read into a command, and what one is refused or named with: a click's error, a screenshot's file.
+//! Must not: reach a page (`browser_host` runs a command on the tab's page), or word an answer (`crate::answer`).
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use serde_json::Value;
 
-use fuxx_wire::params::{opt_str, required_str};
+use fuxx_wire::params::required_str;
 use fuxx_wire::scripting::ApiError;
 
-use crate::drive::Ref;
+use fuxx_base::text::one_line;
 
-/// `wait`'s limit when none is given, and the longest it takes.
-const WAIT_DEFAULT: Duration = Duration::from_secs(30);
-const WAIT_MAX: Duration = Duration::from_secs(300);
+use crate::drive::{Act, Find, Ref};
+use crate::pick::redact;
+use params::*;
 
-/// A `browser.*` request, its parameters checked.
+mod params;
+
+/// A `browser.*` request: what it asks for, where the page must be for it, and why the agent does it, in its words.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Step {
+    pub command: BrowserCommand,
+    pub expect_url: Option<String>,
+    pub why: Option<String>,
+}
+
+impl Step {
+    pub fn parse(method: &str, p: &Value) -> Result<Self, ApiError> {
+        let command = BrowserCommand::parse(method, p)?;
+        let step = Self {
+            expect_url: given(p, "expect_url")?,
+            why: given(p, "why")?,
+            command,
+        };
+        if step.expect_url.is_some() && !step.command.acts() {
+            return Err(ApiError::bad_request(
+                "expect_url is for what acts on a page",
+            ));
+        }
+        Ok(step)
+    }
+
+    /// Whether the page at `url` is where this step means to act; what to say when it isn't.
+    pub fn expects(&self, url: &str) -> Result<(), String> {
+        match &self.expect_url {
+            Some(expected) if !url.contains(expected.as_str()) => Err(format!(
+                "the page is at {}, not {expected}: nothing was done",
+                redact::address(&one_line(url))
+            )),
+            _ => Ok(()),
+        }
+    }
+}
+
+/// A command, its parameters checked.
 #[derive(Debug, Clone, PartialEq)]
 pub enum BrowserCommand {
     Open {
         url: String,
     },
     Snapshot,
-    Click {
+    Act(Act),
+    /// The file at `path` for the field `ref`.
+    Upload {
         r#ref: Ref,
+        path: PathBuf,
     },
-    Fill {
-        r#ref: Ref,
-        text: String,
-    },
-    Press {
-        key: String,
-    },
+    Find(Find),
     Read,
     Eval {
         js: String,
@@ -47,7 +82,18 @@ pub enum BrowserCommand {
     Screenshot {
         path: Option<PathBuf>,
     },
+    /// What the page's console said, or its scripts asked for, since the last look.
+    Console,
+    Network,
     Url,
+    /// The workspace's browser tabs; the `n`th from 1, to be used from now on; another one, blank without an address.
+    Tabs,
+    Tab {
+        n: usize,
+    },
+    NewTab {
+        url: Option<String>,
+    },
     Back,
     Reload,
     Close,
@@ -61,17 +107,34 @@ impl BrowserCommand {
     /// The command `method` asks for, with its parameters from `p`.
     pub fn parse(method: &str, p: &Value) -> Result<Self, ApiError> {
         let text = |key: &str| required_str(p, key).map(str::to_string);
+        let on = |key: &str| reference(p, key);
         Ok(match method {
             "browser.open" => Self::Open { url: text("url")? },
             "browser.snapshot" => Self::Snapshot,
-            "browser.click" => Self::Click {
-                r#ref: reference(p, "ref")?,
+            "browser.click" => Self::Act(Act::Click(on("ref")?)),
+            "browser.fill" => Self::Act(Act::Fill(on("ref")?, text("text")?)),
+            "browser.press" => Self::Act(Act::Press(text("key")?)),
+            "browser.hover" => Self::Act(Act::Hover(on("ref")?)),
+            "browser.scroll" => Self::Act(Act::Scroll(scroll_params(p)?)),
+            "browser.select" => Self::Act(Act::Select(on("ref")?, text("text")?)),
+            "browser.check" => Self::Act(Act::Check(on("ref")?, true)),
+            "browser.uncheck" => Self::Act(Act::Check(on("ref")?, false)),
+            "browser.upload" => Self::Upload {
+                r#ref: on("ref")?,
+                path: full_path(required_str(p, "path")?)?,
             },
-            "browser.fill" => Self::Fill {
-                r#ref: reference(p, "ref")?,
-                text: text("text")?,
+            "browser.drag" => Self::Act(Act::Drag {
+                from: on("ref")?,
+                to: on("to")?,
+            }),
+            "browser.find" => Self::Find(find_params(p)?),
+            "browser.console" => Self::Console,
+            "browser.network" => Self::Network,
+            "browser.tabs" => Self::Tabs,
+            "browser.tab" => Self::Tab { n: tab_number(p)? },
+            "browser.new_tab" => Self::NewTab {
+                url: given(p, "url")?,
             },
-            "browser.press" => Self::Press { key: text("key")? },
             "browser.read" => Self::Read,
             "browser.eval" => Self::Eval { js: text("js")? },
             "browser.wait" => wait_params(p)?,
@@ -92,73 +155,18 @@ impl BrowserCommand {
             }
         })
     }
-}
 
-/// The ref in `key`.
-fn reference(p: &Value, key: &str) -> Result<Ref, ApiError> {
-    required_str(p, key)?.parse().map_err(ApiError::bad_request)
-}
-
-/// `browser.comments`' `resolve`: the number of the comment that is done, if one is.
-fn comment_number(p: &Value) -> Result<Option<u32>, ApiError> {
-    match p.get("resolve") {
-        None | Some(Value::Null) => Ok(None),
-        Some(number) => (number.as_u64())
-            .and_then(|n| u32::try_from(n).ok())
-            .map(Some)
-            .ok_or_else(|| ApiError::bad_request("resolve must be a comment's number")),
-    }
-}
-
-/// `browser.wait`'s `text` and `selector` (empty counts as absent; one is needed) and its
-/// `timeout_ms` (30 s when absent, at most 300 s).
-fn wait_params(p: &Value) -> Result<BrowserCommand, ApiError> {
-    let given = |key: &str| -> Result<Option<String>, ApiError> {
-        Ok(opt_str(p, key)?
-            .filter(|s| !s.is_empty())
-            .map(str::to_string))
-    };
-    let (text, selector) = (given("text")?, given("selector")?);
-    if text.is_none() && selector.is_none() {
-        return Err(ApiError::bad_request("wait needs text or selector"));
-    }
-    let limit = match p.get("timeout_ms") {
-        None | Some(Value::Null) => WAIT_DEFAULT,
-        Some(ms) => ms
-            .as_u64()
-            .map(Duration::from_millis)
-            .ok_or_else(|| {
-                ApiError::bad_request("timeout_ms must be a whole number of milliseconds")
-            })?
-            .min(WAIT_MAX),
-    };
-    Ok(BrowserCommand::Wait {
-        text,
-        selector,
-        limit,
-    })
-}
-
-/// `browser.screenshot`'s `path`: absent or empty is a temp file; else a full path in a
-/// folder that exists (the PNG is written as is, replacing any file there).
-fn screenshot_path(p: &Value) -> Result<Option<PathBuf>, ApiError> {
-    let Some(path) = opt_str(p, "path")?.filter(|s| !s.is_empty()) else {
-        return Ok(None);
-    };
-    let path = PathBuf::from(path);
-    if path.is_relative() {
-        return Err(ApiError::bad_request(format!(
-            "path must be a full path: {}",
-            path.display()
-        )));
-    }
-    match path.parent() {
-        Some(folder) if folder.is_dir() => Ok(Some(path)),
-        Some(folder) => Err(ApiError::not_found(format!(
-            "no folder {}",
-            folder.display()
-        ))),
-        None => Err(ApiError::bad_request("path must name a file")),
+    /// Whether it does something to a page that is there, and not only looks.
+    pub fn acts(&self) -> bool {
+        matches!(
+            self,
+            Self::Act(_)
+                | Self::Upload { .. }
+                | Self::Eval { .. }
+                | Self::Back
+                | Self::Reload
+                | Self::Close
+        )
     }
 }
 
@@ -181,9 +189,9 @@ pub fn action_answer(answer: &Value) -> Result<(), String> {
     }
 }
 
-/// A screenshot's file when none is named: `fuxx-browser-s<N>-<unix ms>.png` in `dir`.
-pub fn screenshot_file(dir: &Path, session: u64, ms: u64) -> PathBuf {
-    dir.join(format!("fuxx-browser-s{session}-{ms}.png"))
+/// A screenshot's file when none is named: `fuxx-browser-<who>-<unix ms>.png` in `dir`, `who` as in `s4`.
+pub fn screenshot_file(dir: &Path, who: &str, ms: u64) -> PathBuf {
+    dir.join(format!("fuxx-browser-{who}-{ms}.png"))
 }
 
 #[cfg(test)]

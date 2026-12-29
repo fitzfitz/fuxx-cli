@@ -168,14 +168,14 @@ An action that changed nothing says `nothing on the page changed`. New commands:
 `drag`, `find`, `console`, `network`, `tabs`, `tab N`, `new-tab [URL]`, `highlight`; `--expect-url` on every action (refused, with the
 page's address, when that isn't part of it) and `--why TEXT`.
 
-- [ ] **Step 1: Failing tests** (`caused_tests.rs`, snapshots): the text above; nothing changed; a new page (its outline isn't
+- [x] **Step 1: Failing tests** (`caused_tests.rs`, snapshots): the text above; nothing changed; a new page (its outline isn't
   compared line by line: the first 40 lines); 41 lines → `… 1 more`; `a_pages_words_stay_in_their_lines` (a heading
   whose text holds `\nconsole error:`). `cli_tests.rs`: every new command and what it refuses.
-- [ ] **Step 2: Implement** the one path: what is there, the act, quiet (a `MutationObserver` in fuxx's world), what is there now.
+- [x] **Step 2: Implement** the one path: what is there, the act, quiet (a `MutationObserver` in fuxx's world), what is there now.
   Comparing is off the UI thread.
-- [ ] **Step 3: Failing, then passing probe steps:** `a_click_says_what_changed`, `a_click_that_leaves_waits_for_the_page`,
+- [x] **Step 3: Failing, then passing probe steps:** `a_click_says_what_changed`, `a_click_that_leaves_waits_for_the_page`,
   `a_restless_page_answers_in_time` (a clock every 50 ms: an answer within 1.3 s).
-- [ ] **Step 4: Gate, commit** `feat: a browser step says what it caused (Browser 2)`
+- [x] **Step 4: Gate, commit** `feat: a browser step says what it caused (Browser 2)`
 
 ### Task 3: A page that asks
 
