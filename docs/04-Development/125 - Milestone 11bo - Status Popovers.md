@@ -4,8 +4,8 @@ tags: [milestone, status-bar]
 
 # 125 - Milestone 11bo - Status Popovers
 
-**Status:** 🟡 **built and reviewed 2026-12-29** on branch `m11bo-status-popovers` (your "oke gas, pakai cara ringan, kerjain
-Task 1 sampai 7"); not merged, not pushed: waiting for your word, then your check on the Mac (below). Design approved the same
+**Status:** 🟨 **built, reviewed, merged to master and pushed 2026-12-29** (`952a1e8e`, your "yes, merge dan push"; built on your
+"oke gas, pakai cara ringan, kerjain Task 1 sampai 7"). Not released. Waiting for your check (below). Design approved the same
 day (your "setuju, commit lalu lanjut tulis plan M11bo"). Plan: [[M11bo Plan - Status Popovers]] (7 tasks).
 
 - Design: `docs/superpowers/specs/2026-12-29-status-popovers-design.md`
@@ -105,5 +105,5 @@ On the real Mac, with a build of master:
 - [x] Plan ([[M11bo Plan - Status Popovers]], 7 tasks)
 - [x] Your OK on the plan
 - [x] Build, review, one fix wave
-- [ ] Your word to merge and push
+- [x] Your word to merge and push
 - [ ] Your check on the real Mac

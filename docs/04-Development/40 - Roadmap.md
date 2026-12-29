@@ -259,8 +259,8 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   **M11bn** make one and start an agent in it. Design
   `docs/superpowers/specs/2026-12-28-worktrees-tab-design.md`, mockup `mockups/worktrees-tab.html`. Scope: [[12 - Scope]] "The
   Worktrees tab".
-- **M11bo — Resources, Ports and Network, redrawn** — 🟨 **built and reviewed 2026-12-29 on branch
-  `m11bo-status-popovers`, not merged: waiting for your word** ([[125 - Milestone 11bo - Status Popovers]], plan [[M11bo Plan - Status Popovers]], 7 tasks); **after M11bn, before Browser 2**. Added 2026-12-29 by you ("make it
+- **M11bo — Resources, Ports and Network, redrawn** — 🟨 **built, merged and pushed
+  2026-12-29, not released: waiting for your check on the Mac** ([[125 - Milestone 11bo - Status Popovers]], plan [[M11bo Plan - Status Popovers]], 7 tasks); **after M11bn, before Browser 2**. Added 2026-12-29 by you ("make it
   more beautiful and informative"; "ports ini di taruh di kiri aja … kalau 0 ya 0"; "layout Network di percantik"; "1 milestone
   ngerjain ketiganya langsung"). The three popovers of the status bar become one design: **Resources** in cells, one per core
   and per GB, 100% being the whole Mac, without Energy; **Ports** on the left and always there, with an empty state; **Network**

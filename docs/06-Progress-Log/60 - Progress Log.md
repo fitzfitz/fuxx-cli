@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-29):** **M11bo (Resources, Ports and Network, redrawn) built and reviewed** on branch
+- **Latest (2026-12-29):** **M11bo merged to master and pushed** (your "yes, merge dan push") as `952a1e8e`; the merged tree
+  is the one the gate passed on, suite 4865/4865; not released. Your check on the Mac still open (note 125 "Your check").
+- **Before (2026-12-29):** **M11bo (Resources, Ports and Network, redrawn) built and reviewed** on branch
   `m11bo-status-popovers`. One review (Opus), one fix pass; gate green, suite 4865/4865, screenshots 558/558. Not merged, not
   pushed: waiting for your word (note 125 "Your check").
 - **Before (2026-12-29):** **v0.18.0 released** (your "langsung tag aja gw cek live langsung after update"): Arch 3c, M11bk,
@@ -304,6 +306,12 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-29 — M11bo merged to master and pushed
+
+- Merged as `952a1e8e` on your word. The branch already held the latest master, so the merged tree is exactly the one the
+  gate passed on.
+- Not released. Next: your checks on the real Mac (notes 109–125); Browser 2 on your word.
 
 ### 2026-12-29 — M11bo built and reviewed: the three popovers of the status bar
 
