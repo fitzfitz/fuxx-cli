@@ -42,6 +42,7 @@ use fuxx_workspace::actions::Copy;
 use events::*;
 use view::*;
 
+mod asks;
 mod comments;
 mod drive;
 mod events;

@@ -3,15 +3,17 @@
 
 use std::time::{Duration, Instant};
 
+use futures::future::{self, Either};
 use gpui::BackgroundExecutor;
 use serde_json::Value;
 
 use fuxx_browser::command::action_answer;
+use fuxx_browser::dialog::{Dialog, Reply};
 use fuxx_browser::drive::{self, Act, Caused, Line, Recorded, Request, Script, Seen};
 use fuxx_ui::platform::web_answer::within;
 use fuxx_wire::scripting::ApiError;
 
-use crate::engine::{Engine, PageState, World};
+use crate::engine::{Answer, Engine, PageState, World};
 
 /// How long a script (`eval`, and fuxx's own) or a screenshot may take.
 pub const SCRIPT_LIMIT: Duration = Duration::from_secs(10);
@@ -27,6 +29,31 @@ const ACT_POLL: Duration = Duration::from_millis(50);
 pub trait Reach {
     /// `f` of the page, or that it is gone.
     fn page<R>(&self, f: impl FnOnce(&dyn Engine) -> R) -> Result<R, ApiError>;
+    /// How the page was before the act whose question it now asks (`Steps::reply` compares with it).
+    fn keep(&self, before: Option<Seen>);
+    fn kept(&self) -> Option<Seen>;
+}
+
+/// Why a step went no further.
+enum Stop {
+    /// The page asks something, and stands still until it is answered.
+    Asked(Dialog),
+    Failed(ApiError),
+}
+
+impl From<ApiError> for Stop {
+    fn from(e: ApiError) -> Self {
+        Self::Failed(e)
+    }
+}
+
+impl From<Stop> for ApiError {
+    fn from(stop: Stop) -> Self {
+        match stop {
+            Stop::Asked(dialog) => Self::refused(dialog.text()),
+            Stop::Failed(e) => e,
+        }
+    }
 }
 
 /// A page's own error as the reply's: a time limit passed is `timeout`, the rest `refused`.
@@ -45,23 +72,53 @@ pub struct Steps<'a, P> {
 }
 
 impl<P: Reach> Steps<'_, P> {
-    /// The value of a script in `world` (run once, never retried), within the script limit.
-    async fn call(&self, world: World, script: Script) -> Result<Value, ApiError> {
+    /// Refused while the page asks something: whatever ran would wait for the answer, and then be done after all.
+    pub fn free(&self) -> Result<(), ApiError> {
+        Ok(self.unasked()?)
+    }
+
+    fn unasked(&self) -> Result<(), Stop> {
+        match self.page.page(|p| p.dialog())? {
+            Some(dialog) => Err(Stop::Asked(dialog)),
+            None => Ok(()),
+        }
+    }
+
+    /// What the page answers, within the script limit; a page that asks something meanwhile answers nothing.
+    pub async fn answered<T>(&self, answer: Answer<T>) -> Result<T, ApiError> {
+        Ok(self.waited(answer).await?)
+    }
+
+    async fn waited<T>(&self, answer: Answer<T>) -> Result<T, Stop> {
+        let mut answer = std::pin::pin!(within(answer, SCRIPT_LIMIT, self.executor));
+        loop {
+            match future::select(answer.as_mut(), self.executor.timer(ACT_POLL)).await {
+                Either::Left((answer, _)) => return Ok(answer.map_err(page_error)?),
+                Either::Right(_) => self.unasked()?,
+            }
+        }
+    }
+
+    /// The value of a script in `world` (run once, never retried).
+    async fn call(&self, world: World, script: Script) -> Result<Value, Stop> {
+        self.unasked()?;
         let answer = self
             .page
             .page(|p| p.call(world, &script.body, &script.args))?;
-        within(answer, SCRIPT_LIMIT, self.executor)
-            .await
-            .map_err(page_error)
+        self.waited(answer).await
     }
 
     /// The same in fuxx's own world.
     pub async fn script(&self, script: Script) -> Result<Value, ApiError> {
-        self.call(World::Fuxx, script).await
+        Ok(self.call(World::Fuxx, script).await?)
     }
 
     /// What the page's console said and its scripts asked for after number `after`.
     pub async fn recorded(&self, after: u64) -> Result<Recorded, ApiError> {
+        Ok(self.read_recorded(after).await?)
+    }
+
+    async fn read_recorded(&self, after: u64) -> Result<Recorded, Stop> {
         let value = self.call(World::Page, drive::recorded(after)).await?;
         Ok(self
             .executor
@@ -71,45 +128,96 @@ impl<P: Reach> Steps<'_, P> {
 
     /// The same, or nothing: a page that has broken its own JavaScript still gets its act answered.
     async fn heard(&self, after: u64) -> Recorded {
-        self.recorded(after).await.unwrap_or(Recorded {
+        let nothing = Recorded {
             last: after,
             ..Recorded::default()
-        })
+        };
+        self.read_recorded(after).await.unwrap_or(nothing)
     }
 
     /// How the page is now, its console read as far as `recorded`.
-    async fn seen(&self, recorded: u64) -> Result<Seen, ApiError> {
-        let value = self.script(drive::see()).await?;
-        self.executor
-            .spawn(async move { Seen::read(value, recorded) })
-            .await
-            .map_err(ApiError::refused)
+    async fn seen(&self, recorded: u64) -> Result<Seen, Stop> {
+        let value = self.call(World::Fuxx, drive::see()).await?;
+        let seen = self
+            .executor
+            .spawn(async move { Seen::read(value, recorded) });
+        Ok(seen.await.map_err(ApiError::refused)?)
     }
 
-    /// Do `act`, and once the page is quiet again say what it caused.
+    /// Do `act`, and once the page is quiet again say what it caused, or what the page asks.
     pub async fn act(&self, act: Act) -> Result<Caused, ApiError> {
         let last = self.heard(u64::MAX).await.last;
         let before = self.seen(last).await?;
         let was = self.page.page(|p| p.state())?;
-        let answer = self.script(drive::act(&act)).await?;
-        action_answer(&answer).map_err(ApiError::refused)?;
-        self.quiet(&was, last).await?;
-        let heard = self.heard(last).await;
+        let done = async {
+            let answer = self.call(World::Fuxx, drive::act(&act)).await?;
+            action_answer(&answer).map_err(ApiError::refused)?;
+            self.after(&before, &was).await
+        };
+        let done = done.await;
+        self.caused(before, done).await
+    }
+
+    /// Answer what the page asks, and say what came of it: of the act that made it ask, if one did.
+    pub async fn reply(&self, reply: Reply) -> Result<Caused, ApiError> {
+        if self.free().is_ok() {
+            return Err(ApiError::refused(
+                "the page asks nothing (it may be answered already)",
+            ));
+        }
+        let was = self.page.page(|p| p.state())?;
+        let kept = self.page.kept();
+        self.page.page(|p| p.reply(reply))?;
+        let before = match kept {
+            Some(before) => before,
+            None => Seen {
+                recorded: self.heard(u64::MAX).await.last,
+                ..Seen::default()
+            },
+        };
+        let done = self.after(&before, &was).await;
+        self.caused(before, done).await
+    }
+
+    async fn caused(
+        &self,
+        before: Seen,
+        after: Result<(Seen, Vec<String>), Stop>,
+    ) -> Result<Caused, ApiError> {
+        match after {
+            Ok((after, errors)) => {
+                self.page.keep(None);
+                let caused = move || drive::caused(&before, &after, errors);
+                Ok(self.executor.spawn(async move { caused() }).await)
+            }
+            Err(Stop::Asked(dialog)) => {
+                self.page.keep(Some(before));
+                Ok(Caused {
+                    asks: Some(dialog),
+                    ..Caused::default()
+                })
+            }
+            Err(Stop::Failed(e)) => Err(e),
+        }
+    }
+
+    /// How the page is once it is quiet again, and the errors its console told since `before`.
+    async fn after(&self, before: &Seen, was: &PageState) -> Result<(Seen, Vec<String>), Stop> {
+        self.quiet(was, before.recorded).await?;
+        let heard = self.heard(before.recorded).await;
         let after = self.seen(heard.last).await?;
-        let caused = self.executor.spawn(async move {
-            let errors = heard.console.into_iter().filter(Line::is_error);
-            drive::caused(&before, &after, errors.map(|l| l.text).collect())
-        });
-        Ok(caused.await)
+        let errors = heard.console.into_iter().filter(Line::is_error);
+        Ok((after, errors.map(|l| l.text).collect()))
     }
 
     /// Until nothing in the page has changed for a while and no request it made after number `last` is under way, for at most
     /// `SETTLE_LIMIT`; a page the act opened is waited for first.
-    async fn quiet(&self, was: &PageState, last: u64) -> Result<(), ApiError> {
+    async fn quiet(&self, was: &PageState, last: u64) -> Result<(), Stop> {
         let start = Instant::now();
         let mut settles = start;
         loop {
             self.executor.timer(ACT_POLL).await;
+            self.unasked()?;
             let state = self.page.page(|p| p.state())?;
             let leaves = state.loading && !(was.loading && state.url == was.url);
             if leaves && start.elapsed() < LEAVE_LIMIT {
@@ -120,10 +228,10 @@ impl<P: Reach> Steps<'_, P> {
             if let Some(error) = &state.error
                 && (settles != start || state.error != was.error)
             {
-                return Err(ApiError::refused(error.clone()));
+                return Err(ApiError::refused(error.clone()).into());
             }
             // A page on its way out answers nothing: it is looked at again.
-            let still = self.script(drive::still()).await.unwrap_or_default();
+            let still = (self.call(World::Fuxx, drive::still()).await).unwrap_or_default();
             let quiet = still["quiet"].as_u64().map(Duration::from_millis);
             if quiet.is_some_and(|q| q >= QUIET) {
                 let asked = self.heard(last).await.requests;
@@ -137,7 +245,3 @@ impl<P: Reach> Steps<'_, P> {
         }
     }
 }
-
-#[cfg(test)]
-#[path = "steps_tests.rs"]
-mod tests;

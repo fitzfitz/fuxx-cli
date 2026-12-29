@@ -38,6 +38,8 @@
 <div id="handle" role="button" tabindex="0">Handle</div>
 <button id="order">Order</button><p id="placed"></p>
 <a href="/slow">Leave</a>
+<button onclick="seen.push('deleted ' + confirm('Delete it?'))">Delete</button>
+<button onclick="seen.push('name ' + prompt('New name?', 'Ada')); el('placed').textContent = 'Called'">Call it</button>
 <div id="far">Far</div>
 <script>
   const el = (id) => document.getElementById(id);

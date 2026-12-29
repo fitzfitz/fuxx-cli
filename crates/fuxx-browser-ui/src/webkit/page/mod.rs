@@ -6,7 +6,7 @@
 //! from a GPUI task, so nothing ever blocks the run loop waiting for a page.
 //!
 //! `answers` is what WebKit's answers mean, `data` where pages keep cookies and logins, `delegate` what WebKit tells,
-//! `shot` a picture of one.
+//! `dialog` what a page asks, `shot` a picture of one.
 //! Must not: know who asked for the page (a tab, a window, an agent).
 
 use std::cell::{Cell, RefCell};
@@ -29,6 +29,7 @@ use objc2_web_kit::{
 };
 use serde_json::{Map, Value};
 
+use fuxx_browser::dialog::{Dialog, Reply};
 use fuxx_browser::drive;
 use fuxx_browser::pick::{self, PageRect};
 use fuxx_browser::scripts;
@@ -43,6 +44,7 @@ use delegate::{BrowserDelegate, navigate};
 pub(crate) mod answers;
 mod data;
 pub(crate) mod delegate;
+pub(crate) mod dialog;
 mod shot;
 
 pub use data::forget_saved_data;
@@ -139,6 +141,12 @@ impl Page {
         self.delegate.ivars().events.replace(events);
     }
 
+    /// It is about to go somewhere else, by a button or an agent.
+    fn leaves(&self) {
+        self.delegate.ivars().failure.take();
+        self.delegate.stop_asking(false);
+    }
+
     /// Keep `tx` where both its completion block and `drop` can answer it, first come first
     /// served.
     fn pend<T: 'static>(&self, tx: oneshot::Sender<Result<T, String>>) -> Slot<T> {
@@ -184,6 +192,14 @@ impl Engine for Page {
                 .evaluateJavaScript_completionHandler(&script, Some(&block))
         };
         rx
+    }
+
+    fn dialog(&self) -> Option<Dialog> {
+        self.delegate.dialog()
+    }
+
+    fn reply(&self, reply: Reply) {
+        self.delegate.reply(&reply);
     }
 
     fn state(&self) -> PageState {
@@ -250,24 +266,25 @@ impl Engine for Page {
     }
 
     fn back(&self) {
-        self.delegate.ivars().failure.take();
+        self.leaves();
         // SAFETY: main thread.
         unsafe { self.view.goBack() };
     }
 
     fn forward(&self) {
-        self.delegate.ivars().failure.take();
+        self.leaves();
         // SAFETY: main thread.
         unsafe { self.view.goForward() };
     }
 
     fn reload(&self) {
-        self.delegate.ivars().failure.take();
+        self.leaves();
         // SAFETY: main thread.
         unsafe { self.view.reload() };
     }
 
     fn stop(&self) {
+        self.delegate.stop_asking(false);
         // SAFETY: main thread.
         unsafe { self.view.stopLoading() };
     }
@@ -295,6 +312,7 @@ impl Drop for Page {
             }
         }
         self.delegate.ivars().events.take();
+        self.delegate.stop_asking(false);
         for key in WATCHED {
             let key = NSString::from_str(key);
             // SAFETY: main thread; the observation `new` added.

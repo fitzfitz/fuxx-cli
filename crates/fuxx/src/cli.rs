@@ -88,6 +88,8 @@ usage: fuxx [command]   (no command opens the app)
       upload REF PATH | drag REF TO | check REF | uncheck REF
       scroll [REF] [--by PAGES]        act on the page (refs from the latest snapshot or find); prints
                                        what it changed. --why TEXT: what it is for
+  browser dialog accept [TEXT] | dismiss
+                                       answer what the page asks
   browser find (--role R [--name N] | --text T | --label L | --testid ID)
                                        the elements like that, with refs
   browser read | url                   the page's visible text | its address and title

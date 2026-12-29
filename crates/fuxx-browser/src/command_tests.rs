@@ -3,6 +3,7 @@
 use serde_json::json;
 
 use super::*;
+use crate::dialog::Reply;
 use crate::drive::Scroll;
 
 fn parse(method: &str, p: Value) -> Result<BrowserCommand, ApiError> {
@@ -378,5 +379,26 @@ fn comments_are_listed_or_one_is_resolved() {
             (e.code, e.message.as_str()),
             ("bad_request", "resolve must be a comment's number")
         );
+    }
+}
+
+#[test]
+fn a_dialog_s_answer_is_yes_or_no() {
+    let dialog = |p| parse("browser.dialog", p);
+    let is = |r| Ok(BrowserCommand::Dialog(r));
+    assert_eq!(dialog(json!({"accept": true})), is(Reply::Accept(None)));
+    assert_eq!(
+        dialog(json!({"accept": true, "text": ""})),
+        is(Reply::Accept(Some(String::new())))
+    );
+    assert_eq!(dialog(json!({"accept": false})), is(Reply::Dismiss));
+    for (p, why) in [
+        (json!({}), "accept must be true or false"),
+        (
+            json!({"accept": false, "text": "x"}),
+            "text goes with accept",
+        ),
+    ] {
+        assert_eq!(dialog(p).unwrap_err().message, why);
     }
 }

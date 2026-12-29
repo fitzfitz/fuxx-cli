@@ -5,12 +5,12 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use fuxx_browser::command::{BrowserCommand, screenshot_file};
-use fuxx_browser::drive::{self, Act, Script, Upload};
+use fuxx_browser::drive::{self, Act, Script, Seen, Upload};
 use fuxx_browser::scripts::Snapshot;
 use fuxx_browser_ui::engine::{Engine, settled};
-use fuxx_browser_ui::steps::{Reach, SCRIPT_LIMIT, Steps, page_error};
+use fuxx_browser_ui::steps::{Reach, Steps};
 use fuxx_browser_ui::tab::BrowserTab;
-use fuxx_ui::platform::web_answer::{CLOSED, didnt_answer, within};
+use fuxx_ui::platform::web_answer::{CLOSED, didnt_answer};
 use fuxx_wire::scripting::ApiError;
 use fuxx_workspace::model::TabId;
 use gpui::{AsyncApp, BackgroundExecutor, Context, Entity, WeakEntity};
@@ -37,6 +37,15 @@ impl Reach for TabPage {
     fn page<R>(&self, f: impl FnOnce(&dyn Engine) -> R) -> Result<R, ApiError> {
         self.view(|v| v.page().map(f))?
             .ok_or_else(|| ApiError::refused(CLOSED))
+    }
+
+    fn keep(&self, before: Option<Seen>) {
+        // A tab closed meanwhile has nothing to keep.
+        let _ = self.view(|v| v.heard().before.replace(before));
+    }
+
+    fn kept(&self) -> Option<Seen> {
+        self.view(|v| v.heard().before.take()).ok().flatten()
     }
 }
 
@@ -96,15 +105,14 @@ impl TabPage {
                 self.view(|v| v.heard().requests.set(new.last))?;
                 Ok(json!({ "requests": new.requests }))
             }
+            BrowserCommand::Dialog(reply) => Ok(json!(self.steps().reply(reply).await?)),
             BrowserCommand::Read => {
                 let text = self.steps().script(drive::read()).await?;
                 Ok(json!({ "text": text }))
             }
             BrowserCommand::Eval { js } => {
                 let answer = self.page(|p| p.eval(&js))?;
-                let value = within(answer, SCRIPT_LIMIT, &self.executor)
-                    .await
-                    .map_err(page_error)?;
+                let value = self.steps().answered(answer).await?;
                 Ok(json!({ "value": value }))
             }
             BrowserCommand::Wait {
@@ -149,6 +157,8 @@ impl TabPage {
         let deadline = Instant::now() + LOAD_LIMIT;
         loop {
             self.executor.timer(BROWSER_POLL).await;
+            // One that asks something as it loads waits for the answer.
+            self.steps().free()?;
             if let Some(reply) = settled(&self.page(|p| p.state())?) {
                 return reply;
             }
@@ -176,9 +186,7 @@ impl TabPage {
     /// A PNG of the page, written to `path` (or a new temp file) off the UI thread; its path.
     async fn screenshot(&self, path: Option<PathBuf>) -> Result<Value, ApiError> {
         let answer = self.page(|p| p.screenshot(None))?;
-        let png = within(answer, SCRIPT_LIMIT, &self.executor)
-            .await
-            .map_err(page_error)?;
+        let png = self.steps().answered(answer).await?;
         let path = path.unwrap_or_else(|| {
             screenshot_file(
                 &std::env::temp_dir(),

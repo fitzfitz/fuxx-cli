@@ -194,15 +194,15 @@ fn reply(&self, reply: Reply);                     // nothing asked: nothing hap
 // EngineEvent::Asked
 ```
 
-- [ ] **Step 1: Failing probe steps:** `a_page_that_asks` (a click whose page asks answers within 1 s with `the page asks: confirm
+- [x] **Step 1: Failing probe steps:** `a_page_that_asks` (a click whose page asks answers within 1 s with `the page asks: confirm
   "Delete it?" (answer it with dialog)`; any other command says the same at once; `dialog accept` → the page got `true`);
   `a_prompt_gets_words`; `a_page_that_goes_while_asking` (reload, close and pop out while it asks: no crash, the block is called once).
-- [ ] **Step 2: Implement.** WebKit's block sits in a guard that answers No when dropped. A popped-out window asks with macOS's own box.
-- [ ] **Step 3: The strip**, as mockup 4: `⟨host⟩ asks:` and the words on at most 3 lines, a box for a prompt, `Cancel` and `OK` (an
+- [x] **Step 2: Implement.** WebKit's block sits in a guard that answers No when dropped. A popped-out window asks with macOS's own box.
+- [x] **Step 3: The strip**, as mockup 4: `⟨host⟩ asks:` and the words on at most 3 lines, a box for a prompt, `Cancel` and `OK` (an
   alert: `⟨host⟩ says:` and `OK`). Return and Esc answer while it has the keyboard; it takes it only if the page had it. A page that asks again
   within 1 s of an answer, 3 times over, gets a third button, `Stop asking`, that says No to that page until it loads again.
-- [ ] **Step 4: Scenes** `browser-asks`, `browser-asks-prompt`, `browser-says` in both themes; looked at.
-- [ ] **Step 5: Gate, commit** `feat: a page's questions are shown, and an agent can answer them (Browser 2)`
+- [x] **Step 4: Scenes** `browser-asks`, `browser-asks-prompt`, `browser-says` in both themes; looked at.
+- [x] **Step 5: Gate, commit** `feat: a page's questions are shown, and an agent can answer them (Browser 2)`
 
 ### Task 4: Seeing it, and taking over
 

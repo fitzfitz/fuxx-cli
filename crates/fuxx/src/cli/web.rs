@@ -22,6 +22,7 @@ pub(super) const COMMANDS: &[(&str, &str)] = &[
     ("browser uncheck", "browser.uncheck"),
     ("browser upload", "browser.upload"),
     ("browser drag", "browser.drag"),
+    ("browser dialog", "browser.dialog"),
     ("browser find", "browser.find"),
     ("browser console", "browser.console"),
     ("browser network", "browser.network"),
@@ -56,9 +57,8 @@ pub(super) fn flags(cmd: &str) -> &'static [&'static str] {
         "browser scroll" => &["session", "expect-url", "why", "by"],
         "browser click" | "browser fill" | "browser press" | "browser hover" | "browser select"
         | "browser check" | "browser uncheck" | "browser upload" | "browser drag"
-        | "browser eval" | "browser back" | "browser reload" | "browser close" => {
-            &["session", "expect-url", "why"]
-        }
+        | "browser dialog" | "browser eval" | "browser back" | "browser reload"
+        | "browser close" => &["session", "expect-url", "why"],
         _ => &["session"],
     }
 }
@@ -150,6 +150,7 @@ fn takes(cmd: &str) -> (&'static [&'static str], &'static [&'static str], usize)
         "browser fill" | "browser select" => (&["REF", "TEXT"], &["ref", "text"], 0),
         "browser press" => (&["KEY"], &["key"], 0),
         "browser scroll" => (&["REF"], &["ref"], 1),
+        "browser dialog" => (&["accept|dismiss", "TEXT"], &["accept", "text"], 1),
         "browser upload" => (&["REF", "PATH"], &["ref", "path"], 0),
         "browser drag" => (&["REF", "TO"], &["ref", "to"], 0),
         "browser eval" => (&["JS"], &["js"], 0),
@@ -169,6 +170,7 @@ fn positionals(cmd: &str, pos: &[String]) -> Result<Map<String, Value>, String> 
             &match (names, optional) {
                 ([], _) => "takes no arguments".to_string(),
                 (_, 0) => format!("expects {}", names.join(" ")),
+                _ if names.len() > 1 => format!("expects {}, and maybe {}", names[0], names[1]),
                 _ => format!("expects at most a {}", names.join(" ")),
             },
         ));
@@ -181,6 +183,11 @@ fn positionals(cmd: &str, pos: &[String]) -> Result<Map<String, Value>, String> 
                     .parse::<u32>()
                     .map_err(|_| usage_err(cmd, "expects N, a tab's number (see tabs)"))?
             ),
+            "accept" => match value.as_str() {
+                "accept" => json!(true),
+                "dismiss" => json!(false),
+                _ => return Err(usage_err(cmd, "expects accept or dismiss")),
+            },
             _ => json!(value),
         };
         params.insert(key.to_string(), value);

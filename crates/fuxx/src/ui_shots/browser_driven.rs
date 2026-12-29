@@ -1,0 +1,126 @@
+//! A browser tab whose page asks (Browser 2): the strip under its bar. What it answers is in the page: `fuxx
+//! __pane-browser-probe` drives it.
+
+use std::rc::Rc;
+
+use gpui::Entity;
+
+use super::chrome::settle_frames;
+use super::*;
+use fuxx_browser::dialog::{Asks, Dialog};
+use fuxx_browser_ui::tab::BrowserTab;
+
+/// This file, as `file!()` gives it (`registry::AREAS`).
+pub(super) const FILE: &str = file!();
+
+/// The files a scene here is made from.
+const SOURCES: &[&str] = &[
+    "crates/fuxx-browser-ui/src/tab/mod.rs",
+    "crates/fuxx-browser-ui/src/tab/bar.rs",
+    "crates/fuxx-browser-ui/src/tab/strip.rs",
+    "crates/fuxx-browser/src/dialog.rs",
+    "crates/fuxx-ui/src/components/name_input/mod.rs",
+];
+
+const fn scene(name: &'static str, run: fn()) -> Scene {
+    Scene {
+        name,
+        run,
+        themes: Themes::Both,
+        serial: false,
+        kind: Kind::Visual,
+        sources: SOURCES,
+    }
+}
+
+/// This area's scenes (`registry.rs` runs them in its `ORDER`).
+pub(super) const SCENES: &[Scene] = &[
+    scene("browser-asks", asks),
+    scene("browser-asks-prompt", prompt),
+    scene("browser-says", says),
+];
+
+const HOST: &str = "localhost:3000";
+
+/// The browser tab with `set` done to it, in both themes, then `check`ed.
+fn shoot(
+    scene: &str,
+    set: impl Fn(&mut BrowserTab, &mut Context<BrowserTab>) + 'static,
+    check: impl Fn(&mut VisualTestAppContext, AnyWindowHandle, &Entity<BrowserTab>) + 'static,
+) {
+    let dims = size(px(1240.0), px(420.0));
+    let (set, check) = (Rc::new(set), Rc::new(check));
+    for &(slug, name) in shot_themes() {
+        let theme = shot_theme(name);
+        let slot: Slot = Default::default();
+        let (keep, set, check) = (slot.clone(), set.clone(), check.clone());
+        let build = move |window: &mut Window, cx: &mut App| -> AnyView {
+            install_shot(theme, cx);
+            let ws = cx.new(|cx| browser_workspace(false, window, cx));
+            *keep.borrow_mut() = Some(ws.clone());
+            ws.into()
+        };
+        let act = move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
+            let ws = slotted(&slot);
+            let tab = cx.read(|cx| ws.read(cx).focused_browser_tab().cloned());
+            let tab = tab.expect("a browser tab");
+            cx.update(|cx| tab.update(cx, |tab, cx| set(tab, cx)));
+            settle_frames(cx, window);
+            check(cx, window, &tab);
+            slot.borrow_mut().take();
+        };
+        let path = shoot_with(scene, slug, &theme, dims, build, act);
+        println!("ui-shots: {}", path.display());
+    }
+}
+
+fn asked(words: &str, asks: Asks, insists: bool) -> Dialog {
+    Dialog::new(HOST, words, asks, insists)
+}
+
+/// A question longer than its three lines, from a page that keeps asking.
+fn asks() {
+    let words = format!(
+        "Delete this account?\n{}",
+        "Its projects, their files and everyone's comments on them go too, and nothing brings them back. ".repeat(4)
+    );
+    shoot(
+        "browser-asks",
+        move |tab, cx| tab.show_asked(Some(asked(&words, Asks::Confirm, true)), cx),
+        |_, _, _| {},
+    );
+}
+
+fn prompt() {
+    let text = "Untitled".to_string();
+    shoot(
+        "browser-asks-prompt",
+        move |tab, cx| {
+            let asks = Asks::Prompt { text: text.clone() };
+            tab.show_asked(
+                Some(asked("What is the new project called?", asks, false)),
+                cx,
+            );
+        },
+        |cx, window, tab| {
+            // The page had the keyboard, so its question has it now.
+            press_keys(cx, window, "M y");
+            let typed = cx.read(|cx| tab.read(cx).typed(cx));
+            assert_eq!(typed.as_deref(), Some("My"));
+        },
+    );
+}
+
+/// Only OK, for what a page only says.
+fn says() {
+    shoot(
+        "browser-says",
+        |tab, cx| {
+            tab.show_asked(
+                Some(asked("Your changes are saved.", Asks::Alert, false)),
+                cx,
+            )
+        },
+        |_, _, _| {},
+    );
+}

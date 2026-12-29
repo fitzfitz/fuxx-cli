@@ -9,6 +9,7 @@ use similar::{Algorithm, DiffOp, capture_diff_slices_deadline};
 
 use fuxx_base::text::one_line;
 
+use crate::dialog::Dialog;
 use crate::pick::redact;
 use crate::scripts::{Snapshot, node_line, quoted};
 
@@ -68,6 +69,9 @@ pub struct Caused {
     /// The errors its console told meanwhile.
     #[serde(default)]
     pub errors: Vec<String>,
+    /// The page stands still until this is answered.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub asks: Option<Dialog>,
 }
 
 pub fn caused(before: &Seen, after: &Seen, errors: Vec<String>) -> Caused {
@@ -85,6 +89,7 @@ pub fn caused(before: &Seen, after: &Seen, errors: Vec<String>) -> Caused {
         lines,
         more,
         errors,
+        asks: None,
     }
 }
 
@@ -102,6 +107,9 @@ fn changed(before: &[String], after: &[String]) -> Vec<String> {
 impl Caused {
     /// As the agent reads it.
     pub fn text(&self) -> String {
+        if let Some(asked) = &self.asks {
+            return format!("{PAGES_WORDS}\n{}", asked.text());
+        }
         let mut out = vec![];
         match (&self.url, &self.title) {
             (Some(url), Some(title)) if !title.is_empty() => {

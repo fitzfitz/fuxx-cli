@@ -1,11 +1,12 @@
 //! The self-test's driving (Browser 2): what an agent does to a page, in real WebKit, on a page that has replaced some of
 //! JavaScript's own. Must not: act on the page but through `fuxx_browser::drive`, except to look at what came of it.
 
+use std::cell::RefCell;
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
-use fuxx_browser::drive::{self, Act, Caused, Find, Recorded, Ref, Script, Scroll, Upload};
+use fuxx_browser::drive::{self, Act, Caused, Find, Recorded, Ref, Script, Scroll, Seen, Upload};
 use fuxx_browser::scripts::{Node, Snapshot};
 use fuxx_browser_ui::engine::{Engine, World};
 use fuxx_browser_ui::steps::{Reach, Steps};
@@ -50,18 +51,36 @@ pub(super) async fn steps(p: &mut Picker<'_>, home: &str) -> Result<Value, Strin
 }
 
 /// The page as an agent's tab reaches it.
-struct Driven<'a>(&'a PaneWebView);
+pub(super) struct Driven<'a> {
+    web: &'a PaneWebView,
+    kept: RefCell<Option<Seen>>,
+}
+
+impl<'a> Driven<'a> {
+    pub(super) fn new(web: &'a PaneWebView) -> Self {
+        let kept = RefCell::default();
+        Self { web, kept }
+    }
+}
 
 impl Reach for Driven<'_> {
     fn page<R>(&self, f: impl FnOnce(&dyn Engine) -> R) -> Result<R, ApiError> {
-        Ok(f(self.0.page()))
+        Ok(f(self.web.page()))
+    }
+
+    fn keep(&self, before: Option<Seen>) {
+        self.kept.replace(before);
+    }
+
+    fn kept(&self) -> Option<Seen> {
+        self.kept.take()
     }
 }
 
 /// What `act` causes, by the path every agent's act takes.
 async fn caused(p: &Picker<'_>, act: Act) -> Result<Caused, String> {
     let steps = Steps {
-        page: &Driven(&p.web),
+        page: &Driven::new(&p.web),
         executor: p.ex,
     };
     steps.act(act).await.map_err(|e| e.message)

@@ -573,7 +573,9 @@ impl Probe {
         // 11. An agent's hands (Browser 2).
         let mut driven = pick::Picker::over(&ns_window, &content, &gpui_view, self.mtm, &ex);
         let driving = drive::steps(&mut driven, &home).await?;
+        asks::steps(&mut driven, &home).await?;
         driven.web.remove();
+        drop(driven);
         // A closed tab's page leaves the window at once (and stops), whoever still holds it.
         self.web.remove();
         let removed =

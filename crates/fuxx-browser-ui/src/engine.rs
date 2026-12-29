@@ -5,6 +5,7 @@
 use futures::channel::oneshot;
 use serde_json::{Map, Value, json};
 
+use fuxx_browser::dialog::{Dialog, Reply};
 use fuxx_browser::pick::PageRect;
 use fuxx_wire::scripting::ApiError;
 
@@ -28,6 +29,8 @@ pub enum EngineEvent {
     Clicked,
     /// A navigation started, arrived, finished or failed (its address, title and buttons may have changed).
     Changed,
+    /// It asks something, or what it asked has been answered (`Engine::dialog`).
+    Asked,
     /// fuxx's own script in it said this (`World::Fuxx`; the page can't).
     Said(Value),
 }
@@ -56,6 +59,12 @@ pub trait Engine {
     fn reload(&self);
     /// Stop loading.
     fn stop(&self);
+
+    /// What the page asks, if it does: until `reply` nothing runs in it, and no script or screenshot answers. Going
+    /// somewhere else says No.
+    fn dialog(&self) -> Option<Dialog>;
+    /// Answer it (nothing asked: nothing happens).
+    fn reply(&self, reply: Reply);
 
     /// Where the page is and whether it is still loading. Polled: once loading stops, `error`
     /// tells whether the last navigation failed (connection refused, unknown host and so on).

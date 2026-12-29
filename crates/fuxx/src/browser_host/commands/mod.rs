@@ -75,6 +75,12 @@ impl Workspace {
     ) -> Result<Answered, ApiError> {
         let none = || caller.no_browser();
         let place = caller.place(&self.model, |t| self.browser_used(t, cx));
+        if let Some(BrowserPlace::Reuse(tab)) = place
+            && !step.command.goes_on_while_asked()
+            && let Some(asked) = self.tab_page(tab, cx).and_then(|p| p.dialog())
+        {
+            return Err(ApiError::refused(asked.text()));
+        }
         let tab = match (&step.command, place) {
             (BrowserCommand::Open { url }, Some(_)) => {
                 let url = normalize_url(url).map_err(ApiError::bad_request)?;

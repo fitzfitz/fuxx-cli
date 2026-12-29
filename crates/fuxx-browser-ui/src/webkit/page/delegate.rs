@@ -6,7 +6,7 @@ use std::ffi::c_void;
 
 use futures::channel::mpsc::UnboundedSender;
 use objc2::rc::Retained;
-use objc2::runtime::AnyObject;
+use objc2::runtime::{AnyObject, Bool};
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
 use objc2_app_kit::NSWindowDelegate;
 use objc2_foundation::{
@@ -14,13 +14,15 @@ use objc2_foundation::{
     NSURLRequest,
 };
 use objc2_web_kit::{
-    WKNavigation, WKNavigationAction, WKNavigationActionPolicy, WKNavigationDelegate,
+    WKFrameInfo, WKNavigation, WKNavigationAction, WKNavigationActionPolicy, WKNavigationDelegate,
     WKScriptMessage, WKScriptMessageHandler, WKUIDelegate, WKUserContentController, WKWebView,
     WKWebViewConfiguration, WKWindowFeatures,
 };
 
+use super::dialog::{Asking, Block};
 use crate::engine::EngineEvent;
 use crate::window::bar::TopBar;
+use fuxx_browser::dialog::Asks;
 
 /// Go to `url` (already normalised) in `view`, whose delegate is `page`: a `load`, or Enter in
 /// the address field. An address NSURL can't read loads nothing (the page stays) and is the
@@ -28,6 +30,7 @@ use crate::window::bar::TopBar;
 pub(crate) fn navigate(view: &WKWebView, page: &BrowserDelegate, url: &str) {
     page.ivars().requested.replace(Some(url.to_string()));
     page.ivars().failure.take();
+    page.stop_asking(false);
     match NSURL::URLWithString(&NSString::from_str(url)) {
         // SAFETY: main thread; the view copies the request.
         Some(address) => unsafe {
@@ -55,6 +58,8 @@ pub(crate) struct DelegateState {
     /// Why the last navigation failed (cleared when the browser starts a new one, and when a
     /// page arrives, however it was asked for).
     pub(crate) failure: RefCell<Option<String>>,
+    /// What the page asks, until it is answered.
+    pub(crate) asking: RefCell<Asking>,
 }
 
 define_class!(
@@ -130,6 +135,7 @@ define_class!(
         #[unsafe(method(webView:didCommitNavigation:))]
         fn did_commit_navigation(&self, _web_view: &WKWebView, _navigation: Option<&WKNavigation>) {
             self.ivars().failure.take();
+            self.stop_asking(true);
             self.changed();
         }
 
@@ -181,8 +187,8 @@ define_class!(
         }
     }
 
-    // SAFETY: the signature matches
-    // `webView:createWebViewWithConfiguration:forNavigationAction:windowFeatures:`.
+    // SAFETY: the signatures match
+    // `webView:createWebViewWithConfiguration:forNavigationAction:windowFeatures:` and the three panels' of JavaScript.
     unsafe impl WKUIDelegate for BrowserDelegate {
         // A page asks for a new window (a `target="_blank"` link or form, a `window.open` the
         // shim didn't see): load its http(s) address in this window instead, and make none.
@@ -208,6 +214,41 @@ define_class!(
                 unsafe { web_view.loadRequest(&request) };
             }
             None
+        }
+
+        #[unsafe(method(webView:runJavaScriptAlertPanelWithMessage:initiatedByFrame:completionHandler:))]
+        fn alert(
+            &self,
+            _web_view: &WKWebView,
+            words: &NSString,
+            frame: &WKFrameInfo,
+            done: &block2::DynBlock<dyn Fn()>,
+        ) {
+            self.asked(frame, words, Asks::Alert, Block::Alert(done.copy()));
+        }
+
+        #[unsafe(method(webView:runJavaScriptConfirmPanelWithMessage:initiatedByFrame:completionHandler:))]
+        fn confirm(
+            &self,
+            _web_view: &WKWebView,
+            words: &NSString,
+            frame: &WKFrameInfo,
+            done: &block2::DynBlock<dyn Fn(Bool)>,
+        ) {
+            self.asked(frame, words, Asks::Confirm, Block::Confirm(done.copy()));
+        }
+
+        #[unsafe(method(webView:runJavaScriptTextInputPanelWithPrompt:defaultText:initiatedByFrame:completionHandler:))]
+        fn prompt(
+            &self,
+            _web_view: &WKWebView,
+            words: &NSString,
+            text: Option<&NSString>,
+            frame: &WKFrameInfo,
+            done: &block2::DynBlock<dyn Fn(*mut NSString)>,
+        ) {
+            let text = text.map(ToString::to_string).unwrap_or_default();
+            self.asked(frame, words, Asks::Prompt { text }, Block::Prompt(done.copy()));
         }
     }
 );

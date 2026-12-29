@@ -12,7 +12,7 @@
 //! its zoom (`zoomed`, kept by the web view for the run). Everywhere else they stay fuxx's.
 //!
 //! `bar` draws the bar, `suggest` the rows under the field, `pick` points at parts of the page and `source` finds them
-//! in your code, `comments` keeps what you write on them, `zoom` is the page's zoom steps, `data` what the layout
+//! in your code, `comments` keeps what you write on them, `strip` asks what the page asks, `zoom` is the page's zoom steps, `data` what the layout
 //! keeps of the tab. Must not: know the workspace; it is told by `BrowserTabEvent`.
 
 use fuxx_ui::theme::ActiveTheme;
@@ -45,6 +45,7 @@ mod data;
 mod driven;
 mod pick;
 mod source;
+mod strip;
 mod suggest;
 mod zoom;
 
@@ -172,6 +173,8 @@ pub struct BrowserTab {
     /// The comments on its pages.
     notes: comments::Notes,
     heard: driven::Heard,
+    /// What its page asks.
+    strip: strip::Strip,
     /// The page's address last recorded as a visit.
     recorded: Option<String>,
     events: UnboundedSender<EngineEvent>,
@@ -220,6 +223,7 @@ impl BrowserTab {
             picking: pick::Picking::default(),
             notes: comments::Notes::default(),
             heard: driven::Heard::default(),
+            strip: strip::Strip::new(cx.focus_handle()),
             recorded: None,
             events,
             _events: task,
@@ -418,6 +422,7 @@ impl BrowserTab {
         match event {
             EngineEvent::Clicked => cx.emit(BrowserTabEvent::Clicked),
             EngineEvent::Changed => self.refresh(cx),
+            EngineEvent::Asked => self.on_asked(cx),
             EngineEvent::Said(said) => self.on_said(&said, cx),
         }
     }
@@ -466,6 +471,10 @@ impl BrowserTab {
         self.stop_picking(cx);
         // Nobody hears a card or a marker in a window of the page's own.
         self.tell_picker(fuxx_browser::pick::end_js(), &serde_json::Map::new());
+        // What it asked was asked here.
+        while let Some(page) = self.page().filter(|p| p.dialog().is_some()) {
+            page.reply(fuxx_browser::dialog::Reply::Dismiss);
+        }
         let web = self.web.take()?;
         match Rc::try_unwrap(web) {
             Ok(web) => Some(web.into_page()),
@@ -575,11 +584,12 @@ impl BrowserTab {
 }
 
 impl Render for BrowserTab {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = *cx.theme();
         let ui = theme.ui();
         let bar = self.bar(ui, cx);
         let popover = self.popover(ui, cx);
+        let strip = self.strip(ui, window, cx);
         let web = self.web.clone();
         let showing = self.showing.clone();
         let wants = self.wants_keyboard.clone();
@@ -633,6 +643,7 @@ impl Render for BrowserTab {
             .on_action(cx.listener(|this, _: &ResetZoom, _, _| this.zoom(Zoom::Reset)))
             .on_action(cx.listener(|this, _: &PointAt, window, cx| this.toggle_pick(window, cx)))
             .child(bar)
+            .children(strip)
             .child(page)
             .children(popover)
     }

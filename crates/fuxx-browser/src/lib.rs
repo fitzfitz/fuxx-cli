@@ -11,6 +11,7 @@ pub mod address;
 pub mod answer;
 pub mod command;
 pub mod comments;
+pub mod dialog;
 pub mod drive;
 pub mod message;
 pub mod open_shims;

@@ -48,6 +48,7 @@ pub const BROWSER_METHODS: &[&str] = &[
     "browser.uncheck",
     "browser.upload",
     "browser.drag",
+    "browser.dialog",
     "browser.find",
     "browser.console",
     "browser.network",

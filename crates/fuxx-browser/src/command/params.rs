@@ -10,6 +10,7 @@ use fuxx_wire::params::{opt_str, required_str};
 use fuxx_wire::scripting::ApiError;
 
 use super::BrowserCommand;
+use crate::dialog::Reply;
 use crate::drive::{Find, Ref, Scroll};
 
 /// `wait`'s limit when none is given, and the longest it takes.
@@ -74,6 +75,17 @@ pub(super) fn find_params(p: &Value) -> Result<Find, ApiError> {
             ));
         }
     })
+}
+
+/// `browser.dialog`'s `accept`, and the `text` typed.
+pub(super) fn dialog_reply(p: &Value) -> Result<Reply, ApiError> {
+    let text = opt_str(p, "text")?.map(str::to_string);
+    match (p.get("accept").and_then(Value::as_bool), text) {
+        (Some(true), text) => Ok(Reply::Accept(text)),
+        (Some(false), None) => Ok(Reply::Dismiss),
+        (Some(false), Some(_)) => Err(ApiError::bad_request("text goes with accept")),
+        (None, _) => Err(ApiError::bad_request("accept must be true or false")),
+    }
 }
 
 /// `browser.tab`'s `n`, from 1.

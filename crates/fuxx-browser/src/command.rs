@@ -11,6 +11,7 @@ use fuxx_wire::scripting::ApiError;
 
 use fuxx_base::text::one_line;
 
+use crate::dialog::Reply;
 use crate::drive::{Act, Find, Ref};
 use crate::pick::redact;
 use params::*;
@@ -94,6 +95,8 @@ pub enum BrowserCommand {
     NewTab {
         url: Option<String>,
     },
+    /// The answer to what the page asks.
+    Dialog(Reply),
     Back,
     Reload,
     Close,
@@ -142,6 +145,7 @@ impl BrowserCommand {
                 path: screenshot_path(p)?,
             },
             "browser.url" => Self::Url,
+            "browser.dialog" => Self::Dialog(dialog_reply(p)?),
             "browser.back" => Self::Back,
             "browser.reload" => Self::Reload,
             "browser.close" => Self::Close,
@@ -156,6 +160,20 @@ impl BrowserCommand {
         })
     }
 
+    /// Whether it can be done while the page stands still for an answer.
+    pub fn goes_on_while_asked(&self) -> bool {
+        matches!(
+            self,
+            Self::Dialog(_)
+                | Self::Url
+                | Self::Tabs
+                | Self::Tab { .. }
+                | Self::NewTab { .. }
+                | Self::Close
+                | Self::Comments { .. }
+        )
+    }
+
     /// Whether it does something to a page that is there, and not only looks.
     pub fn acts(&self) -> bool {
         matches!(
@@ -163,6 +181,7 @@ impl BrowserCommand {
             Self::Act(_)
                 | Self::Upload { .. }
                 | Self::Eval { .. }
+                | Self::Dialog(_)
                 | Self::Back
                 | Self::Reload
                 | Self::Close

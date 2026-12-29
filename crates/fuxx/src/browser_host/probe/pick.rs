@@ -10,6 +10,7 @@ use objc2_app_kit::{NSEvent, NSEventModifierFlags, NSEventType, NSView, NSWindow
 use objc2_foundation::NSPoint;
 use serde_json::{Value, json};
 
+use fuxx_browser::dialog::Dialog;
 use fuxx_browser::message;
 use fuxx_browser::pick::{self, Colors, Look, PageRect, Picked, Said, Target};
 use fuxx_browser_ui::engine::{Engine, EngineEvent, World};
@@ -235,6 +236,18 @@ impl<'a> Picker<'a> {
                 "the page never loaded",
                 &state.url,
             )?;
+            self.ex.timer(LOAD_POLL).await;
+        }
+    }
+
+    /// What the page asks, once it does.
+    pub(super) async fn asks(&self, step: &str) -> Result<Dialog, String> {
+        let deadline = Instant::now() + SAYS;
+        loop {
+            if let Some(dialog) = self.web.page().dialog() {
+                return Ok(dialog);
+            }
+            check(Instant::now() < deadline, step, &"nothing asked")?;
             self.ex.timer(LOAD_POLL).await;
         }
     }
