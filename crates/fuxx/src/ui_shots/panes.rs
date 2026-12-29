@@ -3296,7 +3296,8 @@ fn new_tab_menu_search_scene() {
 /// ⌘T makes a tab like the focused pane's active one (chore 2026-11-23): in a Claude tab, a
 /// Claude tab in its folder with its model and effort, in Auto; in an agy tab, agy; after a
 /// browser tab, a browser tab; after a file or a terminal, a terminal. ⇧⌘T in an agent tab is a
-/// terminal. Enter on the + menu with nothing typed does what ⌘T does.
+/// terminal. Enter on the + menu with nothing typed does what ⌘T does. Since 2026-12-29 ⌘T opens the
+/// New Tab page and Enter there (or ⌘T again) makes that tab in its place; Escape goes back.
 fn new_tab_like_last_scene() {
     use fuxx_text::row_map::FileMode;
     let name = "new-tab-like-last";
@@ -3351,16 +3352,23 @@ fn new_tab_like_last_scene() {
         Option<Box<dyn TabData>>,
     );
     let starts: Vec<Start> = vec![
-        ("claude", agent("claude"), "cmd-t", made("claude")),
-        ("agy", agent("agy"), "cmd-t", made("agy")),
+        ("claude", agent("claude"), "cmd-t enter", made("claude")),
+        ("agy", agent("agy"), "cmd-t enter", made("agy")),
         (
             "browser",
             fuxx_browser_ui::tab::BrowserData::new(None).boxed(),
-            "cmd-t",
+            "cmd-t enter",
             Some(fuxx_browser_ui::tab::BrowserData::new(None).boxed()),
         ),
-        ("file", file, "cmd-t", None),
-        ("terminal", TerminalData::boxed(0), "cmd-t", None),
+        ("file", file, "cmd-t enter", None),
+        ("terminal", TerminalData::boxed(0), "cmd-t enter", None),
+        (
+            "claude-twice",
+            agent("claude"),
+            "cmd-t cmd-t",
+            made("claude"),
+        ),
+        ("escape", agent("claude"), "cmd-t escape", None),
         ("claude-shift", agent("claude"), "cmd-shift-t", None),
         ("claude-menu", agent("claude"), "menu", made("claude")),
     ];
@@ -3379,6 +3387,7 @@ fn new_tab_like_last_scene() {
         });
         let n = format!("{name}-{case}");
         let said = n.clone();
+        let said_browser = case == "browser";
         render_with(&theme, dims, build, move |cx, window| {
             let ws = slotted(&slot);
             settle_frames(cx, window);
@@ -3395,6 +3404,24 @@ fn new_tab_like_last_scene() {
                 settle(cx, window);
                 assert!(menu_model(cx, &ws).is_some(), "{n}: the + menu");
                 press_keys(cx, window, "enter");
+            } else if let Some(then) = keys.strip_prefix("cmd-t ") {
+                let shown = |cx: &mut VisualTestAppContext| {
+                    cx.read(|cx| ws.read(cx).model.focused_tab())
+                        .expect("a tab")
+                };
+                let from = shown(cx);
+                press_keys(cx, window, "cmd-t");
+                let page = shown(cx);
+                assert_eq!(count(cx), before + 1, "{n}: one more tab, the page");
+                cx.read(|cx| {
+                    let facts = ws.read(cx).item_facts(page).expect("the page's facts");
+                    assert_eq!(facts.title.as_ref(), "New Tab", "{n}");
+                });
+                press_keys(cx, window, then);
+                if then == "escape" {
+                    assert_eq!((shown(cx), count(cx)), (from, before), "{n}: back, no page");
+                    return;
+                }
             } else {
                 press_keys(cx, window, keys);
             }
@@ -3413,6 +3440,20 @@ fn new_tab_like_last_scene() {
                     terminal_in(kind.as_ref()).is_some(),
                     "{n}: a terminal: {kind:?}"
                 ),
+            }
+            // It has the keyboard: a blank page's address field takes what is typed.
+            if said_browser {
+                press_keys(cx, window, "a b");
+                let typed = cx.read(|cx| {
+                    let ws = ws.read(cx);
+                    let tab = ws.model.focused_tab()?;
+                    ws.browser_tab(tab)?.read(cx).address_typed(cx)
+                });
+                assert_eq!(
+                    typed.as_deref(),
+                    Some("ab"),
+                    "{n}: typed in the address field"
+                );
             }
         });
         println!("ui-shots: {said} ok");

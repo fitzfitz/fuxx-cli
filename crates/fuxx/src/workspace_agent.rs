@@ -696,19 +696,17 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> Option<TabId> {
         let _ = window;
-        let session = self.pane_session(pane);
+        let origin = self.origin_of(pane);
         let folder = new_agent_folder(
-            session.and_then(|s| self.folder_now(s)),
+            origin.folder,
             self.active_folder_now(),
-            session
-                .and_then(|s| s.project.clone())
-                .or_else(|| self.active_project()),
+            origin.project.or_else(|| self.active_project()),
         );
         let kind = self.new_agent_kind(provider, folder, None, None, cx);
         self.add_agent_tab(pane, kind, None, cx)
     }
 
-    /// ⌘T after an agent tab (`new_tab::plan_like`): an agent tab of `provider` at the end
+    /// What ⌘T makes after an agent tab (`NewTabPlan::Agent`): an agent tab of `provider` at the end
     /// of `pane`'s bar, in `cwd` (that tab's folder), with its `model` and `effort`, in the
     /// provider's default mode.
     pub(crate) fn new_agent_like(
@@ -863,18 +861,19 @@ impl Workspace {
         id: String,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) {
+    ) -> Option<TabId> {
         // Not one a confirmed delete is taking now, from any list or menu (the review's finding 3).
         if crate::agent_sessions::is_deleting(&id, cx) {
-            return;
+            return None;
         }
         let (Some(provider), Some(pane)) = (providers::by_name(agent), self.model.focused_pane())
         else {
-            return;
+            return None;
         };
         let kind = self.new_agent_kind(provider.info().name, Some(cwd), None, None, cx);
-        self.add_agent_tab(pane, crate::agent_sessions::resume_kind(kind, id), None, cx);
+        let tab = self.add_agent_tab(pane, crate::agent_sessions::resume_kind(kind, id), None, cx);
         self.close_preferences(window, cx);
+        tab
     }
 
     /// Every agent tab's view.

@@ -325,6 +325,13 @@ impl BrowserTab {
         self.field_bounds.get()
     }
 
+    /// What is in the address field while it is open (the UI screenshots).
+    #[cfg(feature = "ui-shots")]
+    pub fn address_typed(&self, cx: &gpui::App) -> Option<String> {
+        let editing = self.editing.as_ref()?;
+        Some(editing.input.read(cx).text().to_string())
+    }
+
     /// Go to `url` (already normalised). `by_person`: the person asked (the page then takes the
     /// keyboard once it shows); an agent's leaves the keyboard where it is.
     pub fn load(&mut self, url: &str, by_person: bool, cx: &mut Context<Self>) {

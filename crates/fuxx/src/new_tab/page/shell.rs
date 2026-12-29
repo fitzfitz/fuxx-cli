@@ -1,0 +1,161 @@
+//! The New Tab page in the workspace: ⌘T opens it (one per pane), its picks and Escape, and what it is told while it is
+//! open. Must not: draw it (the view does).
+
+use std::collections::HashSet;
+use std::path::PathBuf;
+
+use fuxx_text::row_map::FileMode;
+use fuxx_workspace::model::{PaneId, TabId};
+use fuxx_workspace::tab::downcast;
+use gpui::{Context, Entity, Window, prelude::*};
+
+use super::tab_item::{NewTabData, Origin};
+use super::{NewTabPage, NewTabPageEvent, place};
+use crate::new_tab::agents::preset_commands;
+use crate::workspace::Workspace;
+
+impl Workspace {
+    /// ⌘T in `pane`: its New Tab page, with what the shown tab is already chosen. On the page itself it is Enter.
+    pub(crate) fn open_new_tab_page(
+        &mut self,
+        pane: PaneId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let shown = self.model.pane(pane).map(|p| p.active);
+        let page = place::page_in(&self.model, pane);
+        if page.is_some() && page == shown {
+            if let Some(view) = page.and_then(|tab| self.new_tab_page(tab)).cloned() {
+                view.update(cx, |view, cx| view.confirm(cx));
+            }
+            return;
+        }
+        let origin = self.origin_of(pane);
+        if let Some(page) = page {
+            place::retarget(&mut self.model, page, origin.clone());
+            if let Some(view) = self.new_tab_page(page).cloned() {
+                view.update(cx, |view, cx| view.retarget(origin, cx));
+            }
+            self.select_tab(page, window, cx);
+            return;
+        }
+        if self
+            .model
+            .add_tab(pane, NewTabData::new(origin).boxed())
+            .is_none()
+        {
+            return;
+        }
+        self.sync();
+        self.make_missing_views(window, cx);
+        self.activate(window, cx);
+        cx.notify();
+    }
+
+    /// New Tab page `tab`'s view, starting from `origin`.
+    pub(crate) fn make_new_tab_page(
+        &mut self,
+        tab: TabId,
+        origin: &Origin,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<NewTabPage> {
+        // Agents run only on this Mac: none in a workspace on another host.
+        let agents = if origin.local {
+            self.agent_rows(cx)
+        } else {
+            Vec::new()
+        };
+        let (commands, tabs) = (preset_commands(cx), self.tab_entries());
+        let view = cx.new(|cx| NewTabPage::new(origin.clone(), agents, commands, tabs, window, cx));
+        cx.subscribe_in(&view, window, move |this, _, event, window, cx| {
+            this.on_new_tab_page_event(tab, event, window, cx)
+        })
+        .detach();
+        if origin.local {
+            self.look_for_agents(cx);
+        }
+        self.load_history(cx);
+        view
+    }
+
+    fn on_new_tab_page_event(
+        &mut self,
+        page: TabId,
+        event: &NewTabPageEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match event {
+            NewTabPageEvent::Pick(choice) => {
+                if let Some((_, pane)) = self.model.locate(page) {
+                    self.run_new_tab_choice(pane, choice.clone(), Some(page), window, cx);
+                }
+            }
+            NewTabPageEvent::Back => {
+                if place::back(&mut self.model, page) {
+                    self.sync();
+                    self.save();
+                    self.activate(window, cx);
+                    cx.notify();
+                }
+            }
+            NewTabPageEvent::Looked => {
+                let tabs = self.tab_entries();
+                if let Some(view) = self.new_tab_page(page).cloned() {
+                    view.update(cx, |view, cx| view.set_tabs(tabs, cx));
+                }
+            }
+        }
+    }
+
+    /// What was picked on `page` opened as tab `opened`: it takes the page's place (`fresh`), or it was open before and
+    /// only the page goes. None: it didn't open, and the page takes picks again.
+    pub(crate) fn take_page_place(
+        &mut self,
+        page: TabId,
+        opened: Option<TabId>,
+        fresh: bool,
+        cx: &mut Context<Self>,
+    ) {
+        match opened {
+            None => place::give_back(&mut self.model, page),
+            Some(opened) => {
+                if place::take(&mut self.model, page, opened, fresh) {
+                    self.sync();
+                    self.save();
+                }
+            }
+        }
+        cx.notify();
+    }
+
+    /// Open file `path` (⌘K's pick): in the place of the New Tab page the focused pane shows, if it shows one.
+    pub(crate) fn open_picked_file(
+        &mut self,
+        path: PathBuf,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let page = self.model.focused_tab();
+        let page = page.filter(|&t| self.model.data_of::<NewTabData>(t).is_some());
+        let before: HashSet<TabId> = self.model.tabs().map(|t| t.id).collect();
+        self.open_file_tab(path, FileMode::Plain, window, cx);
+        let opened = self.model.focused_tab().filter(|&t| Some(t) != page);
+        if let (Some(page), Some(opened)) = (page, opened) {
+            self.take_page_place(page, Some(opened), !before.contains(&opened), cx);
+        }
+    }
+
+    /// New Tab page `tab`'s view, if it has one.
+    pub(crate) fn new_tab_page(&self, tab: TabId) -> Option<&Entity<NewTabPage>> {
+        downcast::<NewTabPage>(self.item_view(tab)?)
+    }
+
+    /// Every open New Tab page's view.
+    pub(crate) fn new_tab_pages(&self) -> Vec<Entity<NewTabPage>> {
+        let tabs = self.model.tabs();
+        tabs.filter_map(|t| self.new_tab_page(t.id).cloned())
+            .collect()
+    }
+}

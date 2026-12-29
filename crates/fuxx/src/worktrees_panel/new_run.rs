@@ -248,7 +248,15 @@ impl Workspace {
         // Right before its tab, which else starts in a group of its own: `sync` forgets those of folders without one.
         self.learn_homes(home.map(|home| (path.clone(), home)).into_iter().collect());
         match opens {
-            Opens::Agent(n) => self.new_preset_tab(pane, n, false, Some(path), window, cx),
+            Opens::Agent(n) => {
+                let tab = crate::new_tab::PresetTab {
+                    preset: n,
+                    in_terminal: false,
+                    folder: Some(path),
+                    page: None,
+                };
+                self.new_preset_tab(pane, tab, window, cx);
+            }
             Opens::Terminal => self.terminal_in_worktree(path, window, cx),
             Opens::Nothing => {}
         }

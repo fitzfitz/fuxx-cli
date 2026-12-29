@@ -15,7 +15,7 @@ use crate::session_words::extra_title;
 use crate::tab_bar::TabIcon;
 use crate::tab_facts::TabFacts;
 use crate::workspace::Workspace;
-use fuxx_terminal_ui::layout::{KIND, reads, terminal_in};
+use fuxx_terminal_ui::layout::{KIND, TerminalLayout, reads, terminal_in};
 use fuxx_workspace::model::TabId;
 
 pub(crate) fn register(registry: &mut TabRegistry<Workspace>) {
@@ -73,6 +73,11 @@ fn facts(workspace: &Workspace, _: TabId, data: &dyn TabData) -> TabFacts {
 }
 
 impl Workspace {
+    /// The tab terminal `id` is in, for a feature that doesn't name the terminal's crate.
+    pub(crate) fn tab_of_terminal(&self, id: u64) -> Option<TabId> {
+        self.model.terminal_tab(id)
+    }
+
     /// Close terminal tab `tab`: its session ends. (Asking first is the chrome's: `asks_while`.)
     fn close_terminal_tab(
         &mut self,

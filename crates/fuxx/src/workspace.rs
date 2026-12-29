@@ -1811,42 +1811,12 @@ impl Workspace {
         );
     }
 
-    /// ⌘T: a new tab at the end of the focused pane's bar like its active one
-    /// (`new_tab_like`): a terminal after a terminal, the same agent after an agent tab, a
-    /// browser tab after a browser tab. With no pane (no workspace open) it is a new workspace.
+    /// ⌘T: the focused pane's New Tab page (`open_new_tab_page`), what its shown tab is already chosen, so Enter or ⌘T
+    /// again makes one like it. With no pane (no workspace open) it is a new workspace.
     pub(crate) fn new_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         match self.model.focused_pane() {
-            Some(pane) => self.new_tab_like(pane, window, cx),
+            Some(pane) => self.open_new_tab_page(pane, window, cx),
             None => self.new_session(window, cx),
-        }
-    }
-
-    /// A new tab at the end of `pane`'s bar, like its active tab (`new_tab::plan_like`,
-    /// chore 2026-11-23): a terminal as its new-terminal button makes one (SSH: another
-    /// session to the host); an agent tab of the same provider in that tab's folder, with its
-    /// model and effort, in the provider's default mode; a blank browser tab.
-    pub(crate) fn new_tab_like(
-        &mut self,
-        pane: PaneId,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let shown = self
-            .model
-            .pane(pane)
-            .and_then(|p| self.model.tab(p.active))
-            .map(|t| t.data.as_ref());
-        match crate::new_tab::plan_like(shown, self.pane_is_local(pane)) {
-            crate::new_tab::NewTabPlan::Terminal => self.new_terminal_tab(pane, true, window, cx),
-            crate::new_tab::NewTabPlan::Browser => self.new_browser_tab(pane, window, cx),
-            crate::new_tab::NewTabPlan::Agent {
-                provider,
-                cwd,
-                model,
-                effort,
-            } => {
-                self.new_agent_like(pane, provider, cwd, model, effort, cx);
-            }
         }
     }
 

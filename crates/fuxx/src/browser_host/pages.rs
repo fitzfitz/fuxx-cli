@@ -269,11 +269,9 @@ impl Workspace {
         url: Option<String>,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) {
+    ) -> Option<TabId> {
         let blank = url.is_none();
-        let Some(opened) = self.model.add_tab(pane, BrowserData::new(url).boxed()) else {
-            return;
-        };
+        let opened = self.model.add_tab(pane, BrowserData::new(url).boxed())?;
         self.sync();
         self.make_missing_views(window, cx);
         self.save();
@@ -281,6 +279,7 @@ impl Workspace {
         if blank && let Some(view) = self.browser_tab(opened.tab).cloned() {
             view.update(cx, |view, cx| view.start_editing(window, cx));
         }
+        Some(opened.tab)
     }
 
     /// Put a browser in workspace `ws` for something in `pane` (`browser_place`), going to

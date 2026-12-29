@@ -488,6 +488,19 @@ pub(crate) fn key_bindings() -> Vec<KeyBinding> {
             new_tab::IconNext,
             Some("(NewTabMenu && icons) > NameInput"),
         ),
+        // The New Tab page, the same keys; ←→ are the caret's only once something is typed.
+        KeyBinding::new("up", new_tab::SelectPrev, Some("NewTabPage")),
+        KeyBinding::new("down", new_tab::SelectNext, Some("NewTabPage")),
+        KeyBinding::new(
+            "left",
+            new_tab::IconPrev,
+            Some("(NewTabPage && icons) > NameInput"),
+        ),
+        KeyBinding::new(
+            "right",
+            new_tab::IconNext,
+            Some("(NewTabPage && icons) > NameInput"),
+        ),
         // The branch switcher: its box is a NameInput too; these keys move through its list.
         KeyBinding::new("up", branch_switcher::SelectPrev, Some("BranchSwitcher")),
         KeyBinding::new("down", branch_switcher::SelectNext, Some("BranchSwitcher")),

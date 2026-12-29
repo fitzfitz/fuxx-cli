@@ -42,7 +42,7 @@ use crate::chrome_cache::BarPlace;
 use crate::restore::{Launch, SavedSession};
 use crate::tab_facts::{TabFacts, running_words};
 use crate::terminal_host::Place;
-use crate::workspace::{At, Workspace};
+use crate::workspace::{At, Opened, Workspace};
 use fuxx_term::blocks::BlockDrag;
 use fuxx_term::status::{self, Status};
 use fuxx_ui::components::tip::Tip;
@@ -67,6 +67,8 @@ pub const TAB_MAX_WIDTH: f32 = 220.0;
 pub enum TabIcon {
     Terminal,
     Globe,
+    /// The New Tab page's: the + it came from.
+    New,
     /// A file tab's (M11g): its kind's logo (the icons chore, 2026-12-04).
     File(fuxx_ui::icons::file_icons::FileLogo),
     /// An agent tab's (M11aa): its provider's badge, two letters in its colour.
@@ -321,7 +323,7 @@ pub fn icon_opacity(lit: bool, dark: bool) -> f32 {
 pub fn tile_ink(ui: &UiColors, icon: TabIcon) -> Rgb {
     match icon {
         TabIcon::Terminal | TabIcon::Globe => ui.accent,
-        TabIcon::File(_) => ui.text_dim,
+        TabIcon::File(_) | TabIcon::New => ui.text_dim,
         TabIcon::Agent { rgb, .. } => {
             let provider = Rgb {
                 r: (rgb >> 16) as u8,
@@ -342,6 +344,7 @@ pub(crate) fn tile(icon: TabIcon, ui: &UiColors, cx: &App) -> Div {
     let inside = match icon {
         TabIcon::Terminal => line(fuxx_ui::icons::Icon::Terminal),
         TabIcon::Globe => line(fuxx_ui::icons::Icon::Globe),
+        TabIcon::New => line(fuxx_ui::icons::Icon::Plus),
         TabIcon::File(logo) => fuxx_ui::icons::file_icons::file_logo(
             logo,
             TILE,
@@ -1276,8 +1279,8 @@ impl Workspace {
         self.close_kind_tab(tab, ask, window, cx);
     }
 
-    /// A bar's "new terminal tab": a plain terminal at the end of `pane`'s tabs, in the group of
-    /// the terminal the pane shows; or, for an SSH one, another session to its host.
+    /// A bar's "new terminal tab": a plain terminal at the end of `pane`'s tabs, where a new tab there starts
+    /// (`origin_of`): in the group of the terminal the pane shows; or, for an SSH one, another session to its host.
     /// With `follow`, it starts where the pane's terminal (else the active one) is now; without,
     /// fresh in the workspace's folder (⇧⌘T).
     pub(crate) fn new_terminal_tab(
@@ -1287,35 +1290,32 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let shown = self.pane_session(pane).map(|s| {
-            (
-                s.id,
-                s.project.clone(),
-                s.ssh.clone(),
-                follow.then(|| self.folder_now(s)).flatten(),
-            )
-        });
-        let (project, ssh, cwd) = match shown {
-            Some((id, project, ssh, cwd)) => (project, ssh.zip(self.index_of(id)), cwd),
-            None => (
-                self.active_project(),
-                None,
-                follow.then(|| self.active_folder_now()).flatten(),
-            ),
-        };
-        if let Some((target, of)) = ssh {
-            self.open_ssh(target, Place::Tab { of }, window, cx);
+        self.new_terminal_tab_then(pane, follow, None, window, cx);
+    }
+
+    /// `new_terminal_tab`, then `then` once it opened (or didn't).
+    pub(crate) fn new_terminal_tab_then(
+        &mut self,
+        pane: PaneId,
+        follow: bool,
+        then: Option<Opened>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let origin = self.origin_of(pane);
+        if let Some(target) = origin.ssh {
+            self.open_ssh_then(target, Place::InPane(pane), then, window, cx);
             return;
         }
         let launch = Launch {
             saved: SavedSession {
-                project,
-                cwd,
+                project: origin.project,
+                cwd: origin.folder.filter(|_| follow),
                 ..Default::default()
             },
             run_preset: false,
         };
-        self.open_session_then(launch, At::Tab(pane), None, window, cx);
+        self.open_session_then(launch, At::Tab(pane), then, window, cx);
     }
 
     /// Split `pane` (its bar's split buttons): it takes the focus, then splits as ⌘D / ⇧⌘D do.

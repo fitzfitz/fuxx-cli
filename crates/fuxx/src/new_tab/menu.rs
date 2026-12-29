@@ -14,9 +14,12 @@ use gpui::{
     ScrollHandle, SharedString, Subscription, Window, actions, canvas, div, point, prelude::*, px,
 };
 
-use super::agents::{agent_logo, history_for, preset_commands};
-use super::model::{AgentRow, Choice, Lit, MenuModel, NewKind, NewTabPlan, plan_like};
-use super::results::{Line, Row, RowIcon, Sources, TabEntry, results};
+use super::agents::{agent_logo, preset_commands};
+use super::choosing::Choosing;
+#[cfg(feature = "ui-shots")]
+use super::model::MenuModel;
+use super::model::{AgentRow, Choice, Lit, NewKind, NewTabPlan};
+use super::results::{Line, Row, RowIcon, TabEntry};
 use crate::agent_detect::Found;
 use crate::workspace::Workspace;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
@@ -57,17 +60,9 @@ pub enum NewTabMenuEvent {
     Close,
 }
 
-/// The + menu: its search box (a `NameInput`, as the palette's) and its model.
+/// The + menu: its search box (a `NameInput`, as the palette's) over its model.
 pub struct NewTabMenu {
-    input: Entity<NameInput>,
-    model: MenuModel,
-    /// The presets' commands its agent rows were made for (PATH answers for others are
-    /// dropped).
-    commands: Vec<String>,
-    /// The tabs, as they were at open.
-    tabs: Vec<TabEntry>,
-    /// The workspace is on this Mac: a files row.
-    files: bool,
+    choosing: Choosing,
     icons: ScrollHandle,
     agent_scroll: ScrollHandle,
     results_scroll: ScrollHandle,
@@ -81,7 +76,7 @@ impl EventEmitter<NewTabMenuEvent> for NewTabMenu {}
 
 impl Focusable for NewTabMenu {
     fn focus_handle(&self, cx: &App) -> FocusHandle {
-        self.input.focus_handle(cx)
+        self.choosing.input.focus_handle(cx)
     }
 }
 
@@ -114,13 +109,14 @@ impl NewTabMenu {
                 }
             }
         });
-        let input_changes = cx.observe(&input, |this, _, cx| this.query_changed(cx));
+        let input_changes = cx.observe(&input, |this, _, cx| {
+            if this.choosing.query_changed(cx) {
+                this.scroll_to_lit();
+                cx.notify();
+            }
+        });
         Self {
-            input,
-            model: MenuModel::new(agents, plan),
-            commands,
-            tabs,
-            files,
+            choosing: Choosing::new(input, agents, commands, plan, tabs, files),
             icons: ScrollHandle::new(),
             agent_scroll: ScrollHandle::new(),
             results_scroll: ScrollHandle::new(),
@@ -130,60 +126,31 @@ impl NewTabMenu {
         }
     }
 
-    /// The box changed: its rows again, only when the query did (a caret move notifies too).
-    fn query_changed(&mut self, cx: &mut Context<Self>) {
-        let text = self.input.read(cx).text().to_string();
-        let query = if text.trim().is_empty() { "" } else { &text };
-        if query != self.model.query {
-            self.relist_for(&text, cx);
-        }
-    }
-
     /// The rows again for what is typed (the browser history came).
     pub fn relist(&mut self, cx: &mut Context<Self>) {
-        let text = self.input.read(cx).text().to_string();
-        self.relist_for(&text, cx);
-    }
-
-    fn relist_for(&mut self, text: &str, cx: &mut Context<Self>) {
-        let lines = if text.trim().is_empty() {
-            Vec::new()
-        } else {
-            let history = history_for(text, cx);
-            results(
-                text,
-                &Sources {
-                    agents: &self.model.agents,
-                    tabs: &self.tabs,
-                    history: &history,
-                    files: self.files,
-                },
-            )
-        };
-        self.model.set_results(text, lines);
+        self.choosing.relist(cx);
         self.scroll_to_lit();
         cx.notify();
     }
 
     /// The PATH answers for `commands` came.
     pub fn set_found(&mut self, commands: &[String], found: &[Found], cx: &mut Context<Self>) {
-        if commands == self.commands {
-            self.model.set_found(found);
+        if self.choosing.set_found(commands, found) {
             cx.notify();
         }
     }
 
     /// Enter: the lit item (with nothing typed and nothing lit, ⌘T's).
     fn confirm(&mut self, cx: &mut Context<Self>) {
-        if let Some(choice) = self.model.chosen() {
+        if let Some(choice) = self.choosing.model.chosen() {
             cx.emit(NewTabMenuEvent::Pick(choice));
         }
     }
 
     /// A click: `lit` lights (if it can be chosen), then it's done.
     fn pick(&mut self, lit: Lit, cx: &mut Context<Self>) {
-        self.model.hover(lit.clone());
-        if self.model.lit == Some(lit) {
+        self.choosing.model.hover(lit.clone());
+        if self.choosing.model.lit == Some(lit) {
             self.confirm(cx);
         }
     }
@@ -191,27 +158,33 @@ impl NewTabMenu {
     /// The pointer moved onto `lit`: it lights (a redraw only if that changed). Only a move
     /// does it, so rows drawn again under a still pointer while you type never take the light.
     fn hover(&mut self, lit: Lit, cx: &mut Context<Self>) {
-        if self.model.hover(lit) {
+        if self.choosing.model.hover(lit) {
             cx.notify();
         }
     }
 
     fn select_by(&mut self, delta: i32, cx: &mut Context<Self>) {
-        self.model.step(delta);
+        self.choosing.model.step(delta);
         self.scroll_to_lit();
         cx.notify();
     }
 
     fn side(&mut self, delta: i32, cx: &mut Context<Self>) {
-        if self.model.side(delta) {
+        if self.choosing.model.side(delta) {
             cx.notify();
         }
     }
 
     fn scroll_to_lit(&self) {
-        match self.model.lit {
+        match self.choosing.model.lit {
             Some(Lit::Agent(p)) => {
-                if let Some(at) = self.model.agents.iter().position(|a| a.preset == p) {
+                if let Some(at) = self
+                    .choosing
+                    .model
+                    .agents
+                    .iter()
+                    .position(|a| a.preset == p)
+                {
                     self.agent_scroll.scroll_to_item(at);
                 }
             }
@@ -225,8 +198,8 @@ impl NewTabMenu {
         let buttons: Vec<AnyElement> = NewKind::ALL
             .iter()
             .map(|&k| {
-                let lit = self.model.lit == Some(Lit::Icon(k));
-                let tip: SharedString = self.model.tooltip(k).into();
+                let lit = self.choosing.model.lit == Some(Lit::Icon(k));
+                let tip: SharedString = self.choosing.model.tooltip(k).into();
                 let ink = if lit { ui.text } else { ui.text_dim };
                 div()
                     .id(("new-tab-menu-icon", k as usize))
@@ -249,7 +222,7 @@ impl NewTabMenu {
                     .into_any_element()
             })
             .collect();
-        let meta = self.model.icon_meta().map(|(name, key)| {
+        let meta = self.choosing.model.icon_meta().map(|(name, key)| {
             div()
                 .flex_none()
                 .flex()
@@ -276,6 +249,7 @@ impl NewTabMenu {
     /// overlay thumb).
     fn agent_list(&self, ui: &UiColors, cx: &mut Context<Self>) -> AnyElement {
         let rows: Vec<AnyElement> = self
+            .choosing
             .model
             .agents
             .iter()
@@ -331,7 +305,7 @@ impl NewTabMenu {
     fn agent_row(&self, a: &AgentRow, ui: &UiColors, cx: &mut Context<Self>) -> AnyElement {
         let enabled = a.enabled();
         let preset = a.preset;
-        let lit = enabled && self.model.lit == Some(Lit::Agent(preset));
+        let lit = enabled && self.choosing.model.lit == Some(Lit::Agent(preset));
         let ink = if enabled { ui.text } else { ui.text_faint };
         div()
             .id(("new-tab-menu-agent", preset))
@@ -354,7 +328,7 @@ impl NewTabMenu {
                     .text_color(hsla(ink))
                     .child(a.name.clone()),
             )
-            .children(self.model.agent_slot(a).map(|slot| {
+            .children(self.choosing.model.agent_slot(a).map(|slot| {
                 div()
                     .flex_none()
                     .text_size(px(text::KEYS))
@@ -378,7 +352,7 @@ impl NewTabMenu {
 
     /// The typed results under their headings, or one line when nothing matches.
     fn results_list(&self, ui: &UiColors, window: &Window, cx: &mut Context<Self>) -> AnyElement {
-        if self.model.lines.is_empty() {
+        if self.choosing.model.lines.is_empty() {
             return div()
                 .px(px(8.0))
                 .py(px(4.0))
@@ -386,11 +360,12 @@ impl NewTabMenu {
                 .text_color(hsla(ui.text_dim))
                 .child(format!(
                     "No matches for \u{2018}{}\u{2019}",
-                    self.model.query.trim()
+                    self.choosing.model.query.trim()
                 ))
                 .into_any_element();
         }
         let lines: Vec<AnyElement> = self
+            .choosing
             .model
             .lines
             .iter()
@@ -430,12 +405,12 @@ impl NewTabMenu {
         ui: &UiColors,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let lit = row.enabled && self.model.lit == Some(Lit::Line(at));
+        let lit = row.enabled && self.choosing.model.lit == Some(Lit::Line(at));
         let icon = match row.icon {
             RowIcon::Icon(icon) => {
                 fuxx_ui::icons::icon(icon, px(RESULT_ICON), hsla(ui.text_dim)).into_any_element()
             }
-            RowIcon::Agent(p) => match self.model.agents.iter().find(|a| a.preset == p) {
+            RowIcon::Agent(p) => match self.choosing.model.agents.iter().find(|a| a.preset == p) {
                 Some(a) => agent_logo(a, RESULT_ICON, cx),
                 None => div().size(px(RESULT_ICON)).into_any_element(),
             },
@@ -492,14 +467,14 @@ impl NewTabMenu {
 impl Render for NewTabMenu {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let ui = cx.theme().ui();
-        let empty = self.input.read(cx).text().is_empty();
-        let field = overlay_panel::filter_box(&ui, &self.input, empty, PLACEHOLDER);
-        let context = if matches!(self.model.lit, Some(Lit::Icon(_))) {
+        let empty = self.choosing.input.read(cx).text().is_empty();
+        let field = overlay_panel::filter_box(&ui, &self.choosing.input, empty, PLACEHOLDER);
+        let context = if matches!(self.choosing.model.lit, Some(Lit::Icon(_))) {
             "NewTabMenu icons"
         } else {
             "NewTabMenu"
         };
-        let blank = self.model.query.is_empty();
+        let blank = self.choosing.model.query.is_empty();
         let hairline = || {
             div()
                 .flex_none()
@@ -509,7 +484,7 @@ impl Render for NewTabMenu {
         };
         let body: Vec<AnyElement> = if blank {
             let mut body = vec![self.icon_row(&ui, cx)];
-            if !self.model.agents.is_empty() {
+            if !self.choosing.model.agents.is_empty() {
                 body.push(hairline().into_any_element());
                 body.push(self.agent_list(&ui, cx));
             }
@@ -541,7 +516,7 @@ impl Render for NewTabMenu {
 #[cfg(feature = "ui-shots")]
 impl NewTabMenu {
     pub fn model(&self) -> &MenuModel {
-        &self.model
+        &self.choosing.model
     }
 
     pub fn panel_bounds(&self) -> Option<Bounds<Pixels>> {
@@ -562,11 +537,11 @@ impl NewTabMenu {
     }
 
     pub fn box_text(&self, cx: &App) -> String {
-        self.input.read(cx).text().to_string()
+        self.choosing.input.read(cx).text().to_string()
     }
 
     pub fn input_focused(&self, window: &Window, cx: &App) -> bool {
-        self.input.focus_handle(cx).is_focused(window)
+        self.choosing.input.focus_handle(cx).is_focused(window)
     }
 }
 
@@ -617,7 +592,8 @@ impl Workspace {
             return;
         }
         self.close_overlay();
-        let local = self.pane_is_local(pane);
+        let origin = self.origin_of(pane);
+        let local = origin.local;
         let commands = preset_commands(cx);
         // Agents run only on this Mac: none in a workspace on another host.
         let agents = if local {
@@ -625,14 +601,9 @@ impl Workspace {
         } else {
             Vec::new()
         };
-        let shown = self
-            .model
-            .pane(pane)
-            .and_then(|p| self.model.tab(p.active))
-            .map(|t| t.data.as_ref());
-        let plan = plan_like(shown, local);
         let tabs = self.tab_entries();
-        let menu = cx.new(|cx| NewTabMenu::new(agents, commands, &plan, tabs, local, window, cx));
+        let menu =
+            cx.new(|cx| NewTabMenu::new(agents, commands, &origin.plan, tabs, local, window, cx));
         cx.subscribe_in(&menu, window, Self::on_new_tab_menu_event)
             .detach();
         menu.focus_handle(cx).focus(window, cx);
@@ -660,7 +631,7 @@ impl Workspace {
         match event {
             NewTabMenuEvent::Close => self.dismiss_new_tab_menu(window, cx),
             NewTabMenuEvent::Pick(choice) => {
-                self.run_new_tab_choice(pane, choice.clone(), window, cx)
+                self.run_new_tab_choice(pane, choice.clone(), None, window, cx)
             }
         }
     }

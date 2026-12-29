@@ -25,6 +25,7 @@ use fuxx_term::status::Status;
 use fuxx_terminal_ui::host_picker::{HostPicker, HostPickerEvent};
 use fuxx_terminal_ui::view::TerminalView;
 use fuxx_wire::events::{Event, Subject};
+use fuxx_workspace::model::PaneId;
 use fuxx_workspace::model::split_tree::Axis;
 
 /// A held SSH session (M10b): its screen stays, with the reconnect line.
@@ -46,8 +47,15 @@ pub(crate) struct Disconnected {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Place {
     New,
-    Split { of: usize, axis: Axis },
-    Tab { of: usize },
+    Split {
+        of: usize,
+        axis: Axis,
+    },
+    Tab {
+        of: usize,
+    },
+    /// At the end of this pane's bar (its terminals may be gone).
+    InPane(PaneId),
     Replace(usize),
 }
 
@@ -225,6 +233,7 @@ impl Workspace {
                 None,
             ),
             Place::Tab { of } => (self.pane_of(of).map_or(At::New, At::Tab), None),
+            Place::InPane(pane) => (At::Tab(pane), None),
             Place::Replace(index) => match self.sessions.items().get(index) {
                 Some(old) => (At::Replace(old.view.entity_id()), old.name.clone()),
                 None => return not_opened(self, then, window, cx),

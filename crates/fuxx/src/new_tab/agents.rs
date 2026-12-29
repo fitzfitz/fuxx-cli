@@ -13,6 +13,7 @@ use super::model::AgentRow;
 use super::results::{HISTORY_RESULTS, TabEntry};
 use crate::agent_detect::Found;
 use crate::agent_settings::PresetSettings;
+use crate::tab_bar::TabIcon;
 use crate::workspace::Workspace;
 
 /// The agents' PATH answers are asked again on open once they're this old.
@@ -156,7 +157,9 @@ impl Workspace {
         for w in self.model.workspaces() {
             let workspace = self.workspace_label(w.id).to_string();
             for p in &w.panes {
-                for t in self.pane_bar_tabs(p, now) {
+                let tabs = self.pane_bar_tabs(p, now).into_iter();
+                // Not the New Tab pages: there is nothing in one to go to.
+                for t in tabs.filter(|t| t.icon != TabIcon::New) {
                     entries.push(TabEntry {
                         tab: t.tab,
                         title: t.label().to_string(),
@@ -199,6 +202,9 @@ impl Workspace {
             open.menu
                 .update(cx, |m, cx| m.set_found(&commands, &found, cx));
         }
+        for page in self.new_tab_pages() {
+            page.update(cx, |p, cx| p.set_found(&commands, &found, cx));
+        }
         self.new_menu.found = Some(AgentsFound {
             commands,
             found,
@@ -223,6 +229,9 @@ impl Workspace {
                 BrowserHistory::set_loaded(list, cx);
                 if let Some(open) = ws.overlay.get::<OpenNewTabMenu>() {
                     open.menu.update(cx, |m, cx| m.relist(cx));
+                }
+                for page in ws.new_tab_pages() {
+                    page.update(cx, |p, cx| p.relist(cx));
                 }
             });
         })

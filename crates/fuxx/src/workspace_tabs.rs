@@ -30,6 +30,7 @@ pub(crate) fn kinds() -> &'static TabRegistry<Workspace> {
         crate::file_tab::tab_item::register(&mut registry);
         crate::browser_host::tab_item::register(&mut registry);
         crate::agent_tab::tab_item::register(&mut registry);
+        crate::new_tab::page::tab_item::register(&mut registry);
         registry
     })
 }

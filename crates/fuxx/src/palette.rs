@@ -40,7 +40,6 @@ use crate::switcher::{Entry, ROW_GAP, workspace_row};
 use crate::workspace::Workspace;
 use fuxx_term::status::Status;
 use fuxx_text::fuzzy::byte_ranges;
-use fuxx_text::row_map::FileMode;
 use fuxx_ui::components::figures::tabular;
 use fuxx_ui::components::list;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
@@ -1159,7 +1158,7 @@ impl Workspace {
                 }
                 self.focus_active(window, cx);
             }
-            Key::File(path) => self.open_file_tab(path, FileMode::Plain, window, cx),
+            Key::File(path) => self.open_picked_file(path, window, cx),
             // Preferences, on that setting's section.
             Key::Setting(name) => {
                 let settings = crate::preferences::palette_settings();

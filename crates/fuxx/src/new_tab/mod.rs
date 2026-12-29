@@ -1,14 +1,17 @@
-//! Making a new tab: the pane bar's + menu and what ⌘T makes. This file is the door. Must not: hold any of it.
+//! Making a new tab: the pane bar's + menu, ⌘T's New Tab page and what they open. This file is the door. Must not: hold any of it.
 
 mod agents;
+mod choosing;
 mod menu;
 mod model;
 mod open;
+pub(crate) mod page;
 mod results;
 
 pub(crate) use agents::MenuAgents;
 pub(crate) use menu::{IconNext, IconPrev, OpenNewTabMenu, SelectNext, SelectPrev};
-pub(crate) use model::{AgentRow, NewTabPlan, plan_like};
+pub(crate) use model::AgentRow;
+pub(crate) use open::PresetTab;
 
 #[cfg(feature = "ui-shots")]
 pub(crate) use menu::NewTabMenu;
