@@ -8,8 +8,9 @@ use fuxx_term::resources::{Breakdown, Cost, Owner, OwnerCost, Row};
 use fuxx_terminal_ui::layout::terminal_of;
 use gpui::SharedString;
 
-use super::resources_state::{Resources, steady};
+use super::resources_state::Resources;
 use fuxx_workspace::model::{Model, TabId, WorkspaceId};
+use fuxx_workspace::status::steady;
 
 /// A row you open or close (`toggled`: workspaces start open, the rest closed).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -152,7 +153,7 @@ pub(crate) fn pop_rows(
 }
 
 /// The workspaces' order in the popover: largest first, but one moves above another only
-/// once it's 10% bigger than in `prev` (`resources_state::steady`), so close ones don't swap
+/// once it's 10% bigger than in `prev` (`steady`), so close ones don't swap
 /// on every read.
 pub(crate) fn workspace_order(
     b: &Breakdown<TabId>,
@@ -193,7 +194,12 @@ fn workspaces(b: &Breakdown<TabId>, model: &Model, prev: &[WorkspaceId]) -> Vec<
         .filter(|(_, tabs, _)| !tabs.is_empty())
         .collect();
     workspaces.sort_by_key(|(_, _, line)| std::cmp::Reverse(line.cost.footprint));
-    steady(prev, &mut workspaces, |w| w.0, |w| w.2.cost.footprint);
+    steady(
+        prev,
+        &mut workspaces,
+        |w| w.0,
+        |w| w.2.cost.footprint as f64,
+    );
     workspaces
 }
 

@@ -7,12 +7,14 @@
 //! `sample` blocks: call it off the UI thread.
 
 mod mac;
+mod programs;
 mod rusage;
 mod sample;
 mod spent;
 mod tree;
 
 pub use mac::{MacRead, MacUse, cpu_text, mac_use, read_mac};
+pub use programs::{Program, fuxx_programs, program_label, programs};
 pub use rusage::read_usage;
 pub use sample::{Sample, sample};
 pub use tree::{breakdown, memory_text, process_label};

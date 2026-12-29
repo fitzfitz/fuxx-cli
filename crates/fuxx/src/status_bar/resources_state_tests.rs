@@ -161,17 +161,6 @@ fn order_holds_within_ten_percent() {
 }
 
 #[test]
-fn steady_keeps_rows_too() {
-    let prev = [1u32, 2];
-    let mut items = vec![(2u32, 105u64), (1, 100)];
-    steady(&prev, &mut items, |i| i.0, |i| i.1);
-    assert_eq!(items, vec![(1, 100), (2, 105)]);
-    let mut items = vec![(3u32, 50u64), (2, 120), (1, 100)];
-    steady(&prev, &mut items, |i| i.0, |i| i.1);
-    assert_eq!(items, vec![(2, 120), (1, 100), (3, 50)]);
-}
-
-#[test]
 fn bar_off_stops_reads_and_closes_popover() {
     let mut r = Resources::default();
     r.set_open(true);

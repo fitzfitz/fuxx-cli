@@ -124,7 +124,7 @@ pub fn process_label(args: &str) -> String {
 
 /// A path's last part that says something: build folders and entry files (`dist`, `index.js`,
 /// `cli.js`) skipped.
-fn telling_part(word: &str) -> Option<&str> {
+pub(super) fn telling_part(word: &str) -> Option<&str> {
     const FOLDERS: &[&str] = &["dist", "build", "bin", "lib", "src"];
     const FILES: &[&str] = &["index.", "cli.", "main."];
     word.rsplit('/').find(|part| {

@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 use fuxx_term::resources::{Breakdown, Roots, Sample, breakdown};
 
 use super::resources_rows::OpenKey;
+use fuxx_workspace::status::steady;
 
 /// The breakdown's tab key.
 pub type TabKey = fuxx_workspace::model::TabId;
@@ -20,8 +21,6 @@ pub const RESOURCES_REFRESH: Duration = Duration::from_secs(5);
 const STALE: Duration = Duration::from_secs(10);
 /// The read after such a base: soon, so the numbers come back quickly.
 const AFTER_BASE: Duration = Duration::from_secs(1);
-/// A row moves above the one before it only once it's this much bigger (no jumping on noise).
-const STEADY: f64 = 1.1;
 
 #[derive(Debug, Default)]
 pub struct Resources {
@@ -94,7 +93,7 @@ impl Resources {
     }
 
     /// A read answered `sample` (none: `ps` failed) at `now`, grouped under `roots`; the order
-    /// shown moves only past `STEADY`. The first, and one `STALE` after the last, is only kept as a
+    /// shown moves only past what `steady` allows. The first, and one `STALE` after the last, is only kept as a
     /// base (what was shown stays), and the next read comes `AFTER_BASE` later.
     pub fn take(&mut self, sample: Option<Sample>, roots: &Roots<TabKey>, now: Instant) {
         self.asking = false;
@@ -111,11 +110,16 @@ impl Resources {
         let mut b = breakdown(&sample, self.last.as_ref(), roots);
         if let Some(prev) = &self.shown {
             let owners: Vec<_> = prev.owners.iter().map(|o| o.owner).collect();
-            steady(&owners, &mut b.owners, |o| o.owner, |o| o.cost.footprint);
+            steady(
+                &owners,
+                &mut b.owners,
+                |o| o.owner,
+                |o| o.cost.footprint as f64,
+            );
             for o in &mut b.owners {
                 if let Some(was) = prev.owners.iter().find(|p| p.owner == o.owner) {
                     let pids: Vec<u32> = was.rows.iter().map(|r| r.pid).collect();
-                    steady(&pids, &mut o.rows, |r| r.pid, |r| r.footprint);
+                    steady(&pids, &mut o.rows, |r| r.pid, |r| r.footprint as f64);
                 }
             }
         }
@@ -173,27 +177,6 @@ pub fn unknown_sessions(asked: &HashSet<u64>, ids: &[u64], pids: &HashMap<u64, u
         .copied()
         .filter(|id| !pids.contains_key(id) && !asked.contains(id))
         .collect()
-}
-
-/// `items` (largest first) put back in `prev`'s order where sizes are close: known keys in
-/// their old order, new ones after (largest first), then an item moves above the one before
-/// it only while it's `STEADY` times bigger.
-pub fn steady<T, K: PartialEq>(
-    prev: &[K],
-    items: &mut [T],
-    key: impl Fn(&T) -> K,
-    size: impl Fn(&T) -> u64,
-) {
-    let place = |t: &T| prev.iter().position(|k| *k == key(t)).unwrap_or(usize::MAX);
-    // Stable: new items keep their largest-first order among themselves.
-    items.sort_by_key(|t| place(t));
-    for i in 1..items.len() {
-        let mut j = i;
-        while j > 0 && size(&items[j]) as f64 > size(&items[j - 1]) as f64 * STEADY {
-            items.swap(j, j - 1);
-            j -= 1;
-        }
-    }
 }
 
 #[cfg(test)]
