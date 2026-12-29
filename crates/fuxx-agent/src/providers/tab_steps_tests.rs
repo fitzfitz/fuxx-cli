@@ -124,7 +124,7 @@ fn a_call_with_nothing_to_name_says_only_what_it_does() {
     }
 }
 
-/// The browser's tools read the same way: why, in the agent's words, else what it does.
+/// The browser's tools read the same way: what it does, then why in the agent's words.
 #[test]
 fn every_agent_says_what_it_does_in_the_browser() {
     let why = || json!({"act": "click", "ref": "e3", "why": "sign in, then look"});
@@ -133,7 +133,7 @@ fn every_agent_says_what_it_does_in_the_browser() {
         (
             why(),
             "browser_do(act: click, ref: e3, why: sign in, then look)",
-            "sign in, then look",
+            "click e3 · sign in, then look",
         ),
         (tab(), "browser_do(act: tab, n: 2)", "tab 2"),
     ] {

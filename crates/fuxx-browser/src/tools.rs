@@ -190,17 +190,15 @@ fn milliseconds(seconds: &Value) -> Result<u64, String> {
         .ok_or_else(|| "timeout must be a number of seconds".into())
 }
 
-/// What a call of tool `name` is about, for its row in the chat: the agent's `why`, else what it does and to what. Empty
-/// before its arguments are written; None for a tool that isn't one of these.
+/// What a call of tool `name` is about, for its row in the chat and the card that asks to allow it: what it does and to
+/// what, then the agent's `why`. Never the `why` alone: nice words could hide what is run. Empty before its arguments are
+/// written; None for a tool that isn't one of these.
 pub fn about(name: &str, args: &Value) -> Option<String> {
     let (_, key, _) = tool(name)?;
     let said = |key: &str| {
         let text = args[key].as_str().map(one_line);
         text.map(|t| t.trim().to_string()).filter(|t| !t.is_empty())
     };
-    if let Some(why) = said("why").filter(|_| name == DO) {
-        return Some(why);
-    }
     let Some(word) = said(key) else {
         return Some(String::new());
     };
@@ -212,12 +210,19 @@ pub fn about(name: &str, args: &Value) -> Option<String> {
             .map(|t| quoted(&t)),
         "open" | "new_tab" => said("url").map(|url| redact::address(&url)),
         "press" => said("key"),
+        "eval" => said("js"),
+        "upload" => {
+            let both: Vec<_> = ["ref", "path"].into_iter().filter_map(said).collect();
+            (!both.is_empty()).then(|| both.join(" "))
+        }
+        "dialog" => (args["accept"].as_bool()).map(|yes| if yes { "yes" } else { "no" }.into()),
         "tab" | RESOLVE => args["n"].as_u64().map(|n| n.to_string()),
         _ => said("ref"),
     };
-    Some(match on {
-        Some(on) => format!("{word} {on}"),
-        None => word,
+    let does = on.map_or_else(|| word.clone(), |on| format!("{word} {on}"));
+    Some(match said("why").filter(|_| name == DO) {
+        Some(why) => format!("{does} · {why}"),
+        None => does,
     })
 }
 

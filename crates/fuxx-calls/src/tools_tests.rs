@@ -121,7 +121,11 @@ fn a_call_reads_as_a_step() {
             "browser_do",
             json!({"act": "click", "ref": "e3", "why": "sign in"})
         ),
-        got("Browser", "sign in", "Browser sign in")
+        got(
+            "Browser",
+            "click e3 · sign in",
+            "Browser click e3 · sign in"
+        )
     );
     assert!(is_step("Browser"));
     // Announced before its arguments are written.

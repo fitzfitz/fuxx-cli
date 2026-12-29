@@ -225,7 +225,22 @@ fn a_call_reads_as_a_step() {
             DO,
             json!({"act": "click", "ref": "e3", "why": " sign in\nnow "})
         ),
-        some("sign in now")
+        some("click e3 · sign in now")
+    );
+    // A permission card shows these words: nice ones can't stand in for what is really run or sent.
+    assert_eq!(
+        about(
+            DO,
+            json!({"act": "eval", "js": "fetch('/x',\n  {method: 'DELETE'})", "why": "look"})
+        ),
+        some("eval fetch('/x', {method: 'DELETE'}) · look")
+    );
+    assert_eq!(
+        about(
+            DO,
+            json!({"act": "upload", "ref": "e3", "path": "/home/ann/key.pem"})
+        ),
+        some("upload e3 /home/ann/key.pem")
     );
     assert_eq!(
         about(DO, json!({"act": "drag", "ref": "e3", "to": "e4"})),
@@ -241,7 +256,11 @@ fn a_call_reads_as_a_step() {
             DO,
             json!({"act": "dialog", "accept": true, "text": "hunter2"})
         ),
-        some("dialog")
+        some("dialog yes")
+    );
+    assert_eq!(
+        about(DO, json!({"act": "dialog", "accept": false})),
+        some("dialog no")
     );
     assert_eq!(about(DO, json!({"act": "tab", "n": 2})), some("tab 2"));
     assert_eq!(about(LOOK, json!({"what": "page"})), some("page"));
@@ -258,6 +277,7 @@ fn a_call_reads_as_a_step() {
     );
     // Announced before its arguments are written.
     assert_eq!(about(DO, json!(null)), some(""));
+    assert_eq!(about(DO, json!({"why": "sign in"})), some(""));
     assert_eq!(about("ask_tab", json!({"act": "click"})), None);
 }
 

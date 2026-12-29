@@ -258,7 +258,7 @@ fn agent_browser_steps() {
                 "Browser|open localhost:3000/login",
                 "Browser|page",
                 "Browser|fill e1",
-                "Browser|sign in with the test account",
+                "Browser|click e2 · sign in with the test account",
                 "Browser|console"
             ]
         );
