@@ -10,7 +10,7 @@ day (your "setuju, commit lalu lanjut tulis plan M11bo"). Plan: [[M11bo Plan - S
 
 - Design: `docs/superpowers/specs/2026-12-29-status-popovers-design.md`
 - Mockups: `mockups/resources-popover.html`, `mockups/ports-popover.html`, `mockups/network-popover.html`
-- Before it: [[124 - Milestone 11bn - New Worktree]]. After it: Browser 2. Scope: [[12 - Scope]] "Resources, Ports and
+- Before it: [[124 - Milestone 11bn - New Worktree]]. After it: [[126 - Milestone Browser 2 - The Agent Drives]]. Scope: [[12 - Scope]] "Resources, Ports and
   Network, redrawn".
 - It redraws [[109 - Milestone 11bb - Resource Manager]], [[110 - Milestone 11bc - Port Manager]] and
   [[111 - Milestone 11bd - Network Monitor]].

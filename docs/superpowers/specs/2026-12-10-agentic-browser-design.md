@@ -148,6 +148,15 @@ points below say otherwise, this wins:
 
 ### 3. The agent's tools (goal 3)
 
+**Changed 2026-12-29, on your word** ("setuju, commit dan push, lanjut bangun Browser 2"). Where this section and §5 say otherwise, this wins:
+
+- **Two tools instead of one per command:** `browser_look` reads and changes nothing, `browser_do` acts. About 28 descriptions would sit in every
+  chat on every turn. `fuxx browser …` keeps a command each; `fuxx mcp` gets the same two in place of its 14.
+- **Every agent tab has them, always,** with one switch to turn them off, in place of "when a browser is open". An agent's tools are fixed when it
+  starts, so a browser opened later would have found it without any.
+- **A page's questions are shown to you too:** fuxx drops them today, and while one is open nothing else in the page answers.
+- Not in it: hearing about downloads (fuxx takes none) and new windows (they open in the same tab).
+
 The existing 13 stay. Added (names follow today's `fuxx browser …` style; the same set as `fuxx mcp` tools):
 `hover`, `scroll` (page or element), `select` (an option), `check`/`uncheck`, `upload` (a file), `drag`, `dialog`
 (accept / dismiss), `tabs` (list / switch / new / close), `console` (messages and JS errors since the last call),

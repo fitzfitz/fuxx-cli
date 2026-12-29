@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-29):** **Chore after M11bo: a worktree is in use when an agent works in it** (your "kok … ada di 'Not In Use'
+- **Latest (2026-12-29):** **Browser 2 (the agent drives) planned** (note 126, 6 tasks), with two changes to the design,
+  and approved (your "setuju, commit dan push, lanjut bangun Browser 2"). Being built on `browser2-agent-drives`.
+- **Before (2026-12-29):** **Chore after M11bo: a worktree is in use when an agent works in it** (your "kok … ada di 'Not In Use'
   ya padahal lagi masih berjalan?"), not only when a tab's own folder is there; Clean up can't take it from under the agent. On
   master, not released (note 125 "Chores").
 - **Before (2026-12-29):** **Chore after M11bo: the Worktrees tab shows the left sidebar's status badge** (your "statusnya
@@ -311,6 +313,13 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-29 — Browser 2 planned: the agent drives
+
+- Plan (6 tasks) and a mockup of what you see. Tried in real WebKit first: a page's `confirm()` holds everything until it is answered, and fuxx
+  drops it today; `:hover` styles can't be made to show by a script; files, drags and the console can be done.
+- **Two changes to the design, both approved:** two browser tools instead of about 28, and in every agent tab always.
+- Next: Tasks 1 to 6.
 
 ### 2026-12-29 — Chore: a worktree is in use when an agent works in it
 

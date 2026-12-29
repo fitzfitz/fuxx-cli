@@ -21,7 +21,7 @@ below. Every task carries a status indicator, and every step is a checkbox.
 |---|---|
 | **Current milestone** | **M11bo — Resources, Ports and Network, redrawn**, merged to master and pushed 2026-12-29, not released; waiting for your check on the Mac. [[125 - Milestone 11bo - Status Popovers]] |
 | **Status** | **v0.18.0 released 2026-12-29** (Arch 3c, M11bk, Arch 3d, M11bf, Arch 4a, Arch 4b, M11bl, Browser 1, M11bm, M11bn). Merged and pushed since, not released: M11bo. Before it: v0.17.0, 2026-12-26 (M11bi, M11bb–M11be, Arch 3a, Arch 3b). Details per day: [[60 - Progress Log]]. |
-| **▶ Next action** | Browser 2, on your word. Yours: the "Your check" lists of notes 109–125. |
+| **▶ Next action** | Browser 2, Task 1: [[Browser2 Plan - The Agent Drives]] (note [[126 - Milestone Browser 2 - The Agent Drives]]). Yours: the "Your check" lists of notes 109–125. |
 | **Blocked on** | Nothing. |
 | **Last updated** | 2026-12-29 |
 
