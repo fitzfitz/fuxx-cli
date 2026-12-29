@@ -64,3 +64,41 @@ fn a_filtered_box_keeps_the_caret_where_you_typed() {
     assert_eq!(through(short, "abXc", 3), ("abX".into(), 3));
     assert_eq!(through(short, "abcd", 4), ("abc".into(), 3));
 }
+
+/// How often a box with the keyboard says `Cancel`: after Escape, then after its window goes to the back.
+fn cancels(stays: bool, cx: &mut gpui::TestAppContext) -> [usize; 2] {
+    use gpui::Focusable;
+    let (input, cx) = cx.add_window_view(|window, cx| {
+        let mut input = super::NameInput::new("typed".into(), window, cx);
+        if stays {
+            input.stays();
+        }
+        input
+    });
+    let said = std::rc::Rc::new(std::cell::Cell::new(0));
+    let count = said.clone();
+    cx.update(|window, cx| {
+        let cancel = |e: &super::NameInputEvent| matches!(e, super::NameInputEvent::Cancel);
+        cx.subscribe(&input, move |_, e, _| {
+            count.set(count.get() + usize::from(cancel(e)))
+        })
+        .detach();
+        window.activate_window();
+        input.focus_handle(cx).focus(window, cx);
+    });
+    cx.run_until_parked();
+    cx.dispatch_action(super::Cancel);
+    let escape = said.get();
+    cx.deactivate_window();
+    [escape, said.get()]
+}
+
+#[gpui::test]
+fn a_box_that_stays_says_cancel_only_on_escape(cx: &mut gpui::TestAppContext) {
+    assert_eq!(cancels(true, cx), [1, 1], "another app in front");
+}
+
+#[gpui::test]
+fn any_other_box_says_cancel_when_it_loses_the_keyboard(cx: &mut gpui::TestAppContext) {
+    assert_eq!(cancels(false, cx), [1, 2]);
+}

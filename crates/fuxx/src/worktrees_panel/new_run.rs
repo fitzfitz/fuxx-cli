@@ -49,16 +49,12 @@ impl Workspace {
         let input = cx.new(|cx| {
             let mut input = NameInput::new(String::new(), window, cx);
             input.bare();
+            input.stays();
             input
         });
-        let events = cx.subscribe_in(&input, window, |this, input, event, window, cx| {
-            // The box says Cancel when it loses the keyboard too: the form stays then.
-            let focused = input.focus_handle(cx).is_focused(window);
-            match event {
-                NameInputEvent::Confirm(_) => this.create_worktree(window, cx),
-                NameInputEvent::Cancel if focused => this.escape_new_worktree(window, cx),
-                NameInputEvent::Cancel => {}
-            }
+        let events = cx.subscribe_in(&input, window, |this, _, event, window, cx| match event {
+            NameInputEvent::Confirm(_) => this.create_worktree(window, cx),
+            NameInputEvent::Cancel => this.escape_new_worktree(window, cx),
         });
         let typed = cx.observe(&input, |this, input, cx| {
             let name = input.read(cx).text().trim().to_string();

@@ -250,6 +250,29 @@ impl MenuModel {
         }
     }
 
+    /// The page's agents are `agents` now: the light stays on the one it is on, by its name; gone, ⌘T's. What is typed is
+    /// to be listed again (its rows name agents by their place).
+    pub fn set_agents(&mut self, agents: Vec<AgentRow>, plan: &NewTabPlan) {
+        if self.agents == agents {
+            return;
+        }
+        let at_home = self.lit == self.home;
+        let was = match self.lit {
+            Some(Lit::Agent(p)) => self.agent(p).map(|a| a.name.clone()),
+            _ => None,
+        };
+        let now = Self::on_page(agents, plan);
+        (self.agents, self.like, self.home) = (now.agents, now.like, now.home);
+        self.lines.clear();
+        if at_home {
+            self.lit = self.home.clone();
+        } else if let Some(Lit::Agent(_)) = self.lit {
+            let mut agents = self.agents.iter().filter(|a| a.enabled());
+            let same = agents.find(|a| Some(&a.name) == was.as_ref());
+            self.lit = same.map(|a| Lit::Agent(a.preset)).or(self.home.clone());
+        }
+    }
+
     /// The query changed: its `lines` (none for a blank query, which shows the icon row and
     /// the agents again, lit on ⌘T's); typed, the first row that can be chosen is lit.
     pub fn set_results(&mut self, query: &str, lines: Vec<Line>) {
@@ -377,11 +400,19 @@ impl MenuModel {
     /// What Enter (or a click, once lit) does: blank, the lit button or agent row, the one ⌘T
     /// would make (or nothing lit) being ⌘T itself; typed, the lit row's.
     pub fn chosen(&self) -> Option<Choice> {
+        match &self.lit {
+            Some(lit) => self.choice_of(lit),
+            None => self.query.is_empty().then_some(Choice::Like),
+        }
+    }
+
+    /// What picking `lit` does.
+    pub fn choice_of(&self, lit: &Lit) -> Option<Choice> {
         if self.query.is_empty() {
-            if self.lit.is_none() || self.lit == self.like {
+            if self.like.as_ref() == Some(lit) {
                 return Some(Choice::Like);
             }
-            return match self.lit.as_ref()? {
+            return match lit {
                 Lit::Icon(k) => Some(Choice::New(*k)),
                 Lit::Agent(p) => self
                     .agent(*p)
@@ -391,11 +422,10 @@ impl MenuModel {
                 Lit::Line(_) => None,
             };
         }
-        let Some(Lit::Line(i)) = self.lit else {
+        let Lit::Line(i) = lit else {
             return None;
         };
-        let Some(Line::Row(row)) = self.lines.get(i).filter(|_| self.can_light(&Lit::Line(i)))
-        else {
+        let Some(Line::Row(row)) = self.lines.get(*i).filter(|_| self.can_light(lit)) else {
             return None;
         };
         Some(match &row.item {

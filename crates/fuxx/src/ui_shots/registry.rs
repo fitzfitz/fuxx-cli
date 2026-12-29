@@ -203,6 +203,7 @@ pub(super) const ORDER: &[&str] = &[
     "new-tab-page-continue",
     "new-tab-page-night",
     "new-tab-page-fits",
+    "new-tab-page-told",
     "tabs-minimal",
     "tab-drag",
     "browser-tab",

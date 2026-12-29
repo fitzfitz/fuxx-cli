@@ -50,12 +50,27 @@ pub struct PageLayout {
     pub scenery: Bounds<f32>,
 }
 
+impl PageLayout {
+    /// Where the results start, and how high they may be, in a pane `height` high.
+    pub fn results(&self, height: f32) -> (f32, f32) {
+        let top = self.field.origin.y + self.field.size.height + RESULTS_GAP;
+        let most = (height - top - RESULTS_FOOT).clamp(RESULTS_MIN, RESULTS_MAX);
+        (top, most)
+    }
+}
+
 /// The sign's own height, and what is under it.
 pub const SIGN: f32 = 28.0;
 pub const SIGN_GAP: f32 = 26.0;
 /// A name's line, and what is between it and its icon's plate.
 pub const NAME: f32 = 18.0;
 pub const NAME_GAP: f32 = 7.0;
+/// The results: under the box, no higher than this, and clear of the pane's foot (in a pane too low for that, as high as
+/// the least).
+const RESULTS_GAP: f32 = 10.0;
+const RESULTS_MAX: f32 = 350.0;
+const RESULTS_FOOT: f32 = 24.0;
+const RESULTS_MIN: f32 = 96.0;
 /// The landscape's share of the pane's height, on its foot.
 const SCENERY: f32 = 0.46;
 const COLUMN_MAX: f32 = 680.0;

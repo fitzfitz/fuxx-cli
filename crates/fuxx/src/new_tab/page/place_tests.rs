@@ -133,3 +133,15 @@ fn escape_keeps_a_panes_last_tab() {
     assert_eq!(bar(&m, gone.pane), [b]);
     ok(&m);
 }
+
+#[test]
+fn a_tab_closed_since_it_was_listed_keeps_the_page() {
+    let (mut m, pane, [a, p, b]) = three();
+    assert!(begin(&mut m, p));
+    m.close_tab(b);
+    assert!(!take(&mut m, p, b, false));
+    assert_eq!(bar(&m, pane), [a, p]);
+    assert_eq!(m.focused_tab(), Some(p));
+    assert!(begin(&mut m, p), "it takes picks again");
+    ok(&m);
+}

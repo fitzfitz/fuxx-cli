@@ -137,6 +137,16 @@ current tabnya jadi nanti tinggal di enter". Design: `docs/superpowers/specs/202
 - **What it costs:** a release build, two windows showing the page beside two showing a terminal, none of them in front, 48 s: 1.17 % CPU for the
   page, 1.19 % for the terminal. 100 resizes, each with a new picture: 62 MB after the first 50, 65 MB after the next 50, so old pictures are freed.
 
+### The review, and what was fixed
+
+1. Another app or the Settings window in front no longer closes the page or wipes what you typed. The browser's question box and the New Worktree
+   form had the same fault and are fixed with it.
+2. Presets changed in Settings are the open page's agents at once, so an icon can't open another agent.
+3. An open tab picked after it was closed leaves the page as it is, with the list made again.
+4. ⌘D and ⌘N from the page start in the folder, and on the host, you came from.
+5. A click opens what you pressed, even if the list changes before you let go.
+6. The results stop 24 points above the pane's foot, as designed (it was 14).
+
 ### What I decided on the way, and what it costs
 
 | Decided | If it is wrong |
@@ -155,6 +165,7 @@ current tabnya jadi nanti tinggal di enter". Design: `docs/superpowers/specs/202
 3. Drag a split narrow and short, and the window's edge: nothing jumps, and the landscape comes back at once.
 4. Continue: ↓ Enter on a chat. Is it the one you meant, in the page's place?
 5. Type `co` and Enter: codex. An address: it opens.
+6. Type something, ⌘Tab to another app and back: it is still there.
 
 - [x] Built, on branch `new-tab-page`
 - [ ] Your word to merge and push

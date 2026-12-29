@@ -7,7 +7,6 @@ use std::time::{Duration, Instant};
 use fuxx_agent::presets::MAX_PRESETS;
 use fuxx_browser_ui::history::{self, BrowserHistory};
 use fuxx_browser_ui::settings::BrowserSettings;
-use fuxx_workspace::model::TabId;
 use gpui::{AnyElement, App, Context, Div, div, prelude::*, px};
 
 use super::last::{Known, LastRow, last_things, when};
@@ -281,10 +280,7 @@ impl Workspace {
                 if let Some(open) = ws.overlay.get::<OpenNewTabMenu>() {
                     open.menu.update(cx, |m, cx| m.relist(cx));
                 }
-                let tabs: Vec<TabId> = ws.model.tabs().map(|t| t.id).collect();
-                for tab in tabs {
-                    ws.tell_new_tab_page(tab, cx);
-                }
+                ws.tell_new_tab_pages(cx);
             });
         })
         .detach();

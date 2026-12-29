@@ -140,18 +140,14 @@ impl BrowserTab {
         let input = cx.new(|cx| {
             let mut input = NameInput::new(text.to_string(), window, cx);
             input.bare();
+            // A click somewhere else doesn't answer it.
+            input.stays();
             input.select_all();
             input
         });
-        let events = cx.subscribe_in(&input, window, |this, input, event, window, cx| {
-            match event {
-                NameInputEvent::Confirm(_) => this.accept(cx),
-                // Esc, and not a click somewhere else.
-                NameInputEvent::Cancel if input.focus_handle(cx).is_focused(window) => {
-                    this.answer(Reply::Dismiss);
-                }
-                NameInputEvent::Cancel => {}
-            }
+        let events = cx.subscribe_in(&input, window, |this, _, event, _, cx| match event {
+            NameInputEvent::Confirm(_) => this.accept(cx),
+            NameInputEvent::Cancel => this.answer(Reply::Dismiss),
         });
         self.strip.typed = Some(Typed {
             input,

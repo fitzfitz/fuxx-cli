@@ -329,7 +329,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 - ⌘T opens a page: the + menu's choices, what you did last in the project, a landscape in the theme's colours. Enter or ⌘T again makes a tab like
   the one you came from, in the page's place. The + menu's 1,571-line file is split under `new_tab/`; menu and page share `Choosing`.
-- REVIEWED
+- One review of the whole branch, six findings, all fixed, each with a test that failed first. The two that mattered: another app coming to the
+  front closed the page or wiped what you typed (GPUI's blur also comes from the window; `NameInput::stays` now tells Escape apart, and the
+  browser's question and the New Worktree form had the same fault), and a page open while the presets changed could open another agent.
 - Measured in a release build: idle, the page costs what a terminal does (1.17 % and 1.19 % CPU); 100 resizes leave nothing behind.
 - Not seen by me: the real window. The look, the glide and ⌘T ⌘T are yours to check (note 126 "Chores").
 - Next: your word to merge and push; your checks on the real Mac (notes 109–126); then Browser 3.

@@ -13,13 +13,13 @@ use fuxx_ui::theme::{ActiveTheme, UiColors, hsla};
 use fuxx_ui::typeface::Typeface;
 use gpui::{
     Animation, AnimationExt, AnyElement, AnyView, Bounds, BoxShadow, ClickEvent, Context, Div,
-    FontWeight, HighlightStyle, Hsla, MouseMoveEvent, SharedString, StyledText, Window, div, point,
-    prelude::*, px, size,
+    FontWeight, HighlightStyle, Hsla, MouseButton, MouseMoveEvent, SharedString, StyledText,
+    Window, div, point, prelude::*, px, size,
 };
 
-use super::NewTabPage;
 use super::layout::{self, PageLayout, Spot};
 use super::words::words;
+use super::{NewTabPage, NewTabPageEvent};
 use crate::new_tab::agents::{agent_logo, provider_logo};
 use crate::new_tab::last::LastThing;
 use crate::new_tab::menu::{NOT_FOUND_TIP, PLACEHOLDER};
@@ -41,10 +41,6 @@ const LAST_WHEN: f32 = 11.5;
 const LAST_BETWEEN: f32 = 11.0;
 const LAST_PAD: f32 = 13.0;
 /// The results: under the field, at most this high, this far off the pane's foot, at least this high.
-const RESULTS_GAP: f32 = 10.0;
-const RESULTS_MAX: f32 = 350.0;
-const RESULTS_FOOT: f32 = 24.0;
-const RESULTS_MIN: f32 = 96.0;
 const RESULTS: RowLook = RowLook {
     row: 38.0,
     heading: 30.0,
@@ -409,10 +405,16 @@ impl NewTabPage {
                     cx.notify();
                 }
             }))
-            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                this.choosing.model.hover(lit.clone());
-                if this.choosing.model.lit.as_ref() == Some(&lit) {
-                    this.confirm(cx);
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(move |this, _, _, _| {
+                    this.choosing.model.hover(lit.clone());
+                    this.pressed = this.choosing.model.choice_of(&lit);
+                }),
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                if let Some(choice) = this.pressed.take() {
+                    cx.emit(NewTabPageEvent::Pick(choice));
                 }
             }))
             .into_any_element()
@@ -475,8 +477,7 @@ impl NewTabPage {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let model = &self.choosing.model;
-        let top = l.field.origin.y + l.field.size.height + RESULTS_GAP;
-        let most = (height - top + RESULTS_GAP - RESULTS_FOOT).clamp(RESULTS_MIN, RESULTS_MAX);
+        let (top, most) = l.results(height);
         let lines: Vec<AnyElement> = if model.lines.is_empty() {
             vec![rows::no_matches(&model.query, &RESULTS, ui).into_any_element()]
         } else {

@@ -910,7 +910,10 @@ impl Workspace {
         let previous = self.focus_to_give_back();
         if let Some(target) = ssh {
             let place = match (place, of) {
-                (NewPlace::Split(axis), Some(of)) => Place::Split { of, axis },
+                (NewPlace::Split(axis), Some(of)) => {
+                    let pane = self.pane_of(of);
+                    pane.map_or(Place::New, |of| Place::Split { of, axis })
+                }
                 (NewPlace::Tab, Some(of)) => Place::Tab { of },
                 _ => Place::New,
             };

@@ -33,11 +33,16 @@ pub fn give_back(model: &mut Model, page: TabId) {
 }
 
 /// `opened` takes `page`'s place, where the page is now, and the page goes. Not `fresh` (it was open before the pick): it
-/// stays where it is. False: the page is gone already, `opened` stays where it opened.
+/// stays where it is. False: the page is gone already, `opened` stays where it opened; or `opened` is (closed since the page
+/// listed it), and the page takes picks again.
 pub fn take(model: &mut Model, page: TabId, opened: TabId, fresh: bool) -> bool {
     let Some((_, pane)) = model.locate(page) else {
         return false;
     };
+    if model.locate(opened).is_none() {
+        give_back(model, page);
+        return false;
+    }
     if fresh {
         // As `move_tab` counts: with `opened` out of the bar.
         let bar = model.pane(pane).map(|p| p.tabs.as_slice());

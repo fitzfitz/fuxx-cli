@@ -280,3 +280,15 @@ fn the_keys_reach_a_row_not_shown() {
     let rows = first.spots.iter().map(|s| s.row).max().unwrap() + 1;
     assert_eq!(seen.len(), rows, "each row in turn, then round again");
 }
+
+#[test]
+fn the_results_stay_clear_of_the_foot() {
+    // As high as fits between the box and 24 points off the foot.
+    let l = at_size(860.0, 420.0);
+    let (top, most) = l.results(420.0);
+    assert_eq!(top, foot(&l.field) + 10.0);
+    assert_eq!(top + most, 420.0 - 24.0);
+    // With room to spare, no higher than they need to be; too low, still a row or two.
+    assert_eq!(at_size(860.0, 1400.0).results(1400.0).1, 350.0);
+    assert_eq!(at_size(420.0, 160.0).results(160.0).1, 96.0);
+}

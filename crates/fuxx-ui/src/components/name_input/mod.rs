@@ -83,6 +83,8 @@ pub struct NameInput {
     /// Drawn without its own edge and fill (the box it sits in has them: a browser tab's
     /// address field).
     bare: bool,
+    /// Losing the keyboard says nothing: only Escape is a `Cancel` (its owner stays open meanwhile).
+    stays: bool,
     /// What it makes of the text as you type (a tab's handle has only some characters).
     filter: Option<fn(&str) -> String>,
     /// Why Enter was refused, under the box until the next edit.
@@ -110,8 +112,10 @@ impl Focusable for NameInput {
 impl NameInput {
     pub fn new(text: String, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let focus_handle = cx.focus_handle();
-        let blur = cx.on_blur(&focus_handle, window, |_, _, cx| {
-            cx.emit(NameInputEvent::Cancel)
+        let blur = cx.on_blur(&focus_handle, window, |this, _, cx| {
+            if !this.stays {
+                cx.emit(NameInputEvent::Cancel)
+            }
         });
         let end = text.len();
         Self {
@@ -125,6 +129,7 @@ impl NameInput {
             last_origin: None,
             last_bounds: None,
             bare: false,
+            stays: false,
             filter: None,
             error: None,
             blink: crate::components::caret_blink::Blinker::new(std::time::Instant::now()),
@@ -139,6 +144,12 @@ impl NameInput {
     /// Without its own edge and fill: the box it is put in draws them.
     pub fn bare(&mut self) {
         self.bare = true;
+    }
+
+    /// For a box that is there whether it has the keyboard or not: another tab, window or app taking it is no `Cancel`,
+    /// only Escape is. (`is_focused` can't tell them apart: a window in the background keeps its focus.)
+    pub fn stays(&mut self) {
+        self.stays = true;
     }
 
     /// Whatever is typed or pasted from now on goes through `filter`, which reads left to right.

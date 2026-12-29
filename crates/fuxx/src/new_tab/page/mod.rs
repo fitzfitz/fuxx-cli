@@ -44,6 +44,9 @@ pub struct NewTabPage {
     glide: Glide,
     scenery: Entity<Scenery>,
     results_scroll: ScrollHandle,
+    /// What the button went down on: a click is for that, though the press gave the page the keyboard and it was told
+    /// what is new since.
+    pressed: Option<Choice>,
     _subscriptions: [Subscription; 3],
 }
 
@@ -66,21 +69,15 @@ impl NewTabPage {
         let input = cx.new(|cx| {
             let mut input = NameInput::new(String::new(), window, cx);
             input.bare();
+            input.stays();
             input
         });
-        let events = cx.subscribe_in(&input, window, |this, input, event, window, cx| {
-            match event {
-                NameInputEvent::Confirm(_) => this.confirm(cx),
-                // Only Escape: the box losing the keyboard (another tab, another app) sends it too, and the page stays.
-                NameInputEvent::Cancel if input.focus_handle(cx).is_focused(window) => {
-                    if input.read(cx).text().is_empty() {
-                        cx.emit(NewTabPageEvent::Back);
-                    } else {
-                        this.clear(cx);
-                    }
-                }
-                NameInputEvent::Cancel => {}
+        let events = cx.subscribe_in(&input, window, |this, input, event, _, cx| match event {
+            NameInputEvent::Confirm(_) => this.confirm(cx),
+            NameInputEvent::Cancel if input.read(cx).text().is_empty() => {
+                cx.emit(NewTabPageEvent::Back)
             }
+            NameInputEvent::Cancel => this.clear(cx),
         });
         let changes = cx.observe(&input, |this, _, cx| {
             if this.choosing.query_changed(cx) {
@@ -104,6 +101,7 @@ impl NewTabPage {
             glide: Glide::default(),
             scenery: cx.new(Scenery::new),
             results_scroll: ScrollHandle::new(),
+            pressed: None,
             _subscriptions: [events, changes, looked],
         }
     }
@@ -124,6 +122,12 @@ impl NewTabPage {
         self.choosing.model.set_last(last);
         self.origin = origin;
         cx.notify();
+    }
+
+    /// The agents, and their `commands`, as they are now (Settings can change them while it is open). `set_known` lists
+    /// what is typed again.
+    pub fn set_agents(&mut self, agents: Vec<AgentRow>, commands: Vec<String>) {
+        (self.choosing).set_agents(agents, commands, &self.origin.plan);
     }
 
     /// The open tabs and what you did last, as they are now (and the browser's history, read since).
@@ -221,3 +225,7 @@ impl NewTabPage {
         self.scenery.read(cx).is_shown()
     }
 }
+
+#[cfg(test)]
+#[path = "page_tests.rs"]
+mod tests;

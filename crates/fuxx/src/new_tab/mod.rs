@@ -18,6 +18,6 @@ pub(crate) use open::PresetTab;
 #[cfg(feature = "ui-shots")]
 pub(crate) use menu::NewTabMenu;
 #[cfg(feature = "ui-shots")]
-pub(crate) use model::{Lit, MenuModel, NOT_INSTALLED, NewKind, NewTabPlan};
+pub(crate) use model::{Choice, Lit, MenuModel, NOT_INSTALLED, NewKind, NewTabPlan};
 #[cfg(feature = "ui-shots")]
 pub(crate) use results::{Item, Line};

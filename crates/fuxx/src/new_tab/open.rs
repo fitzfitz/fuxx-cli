@@ -9,7 +9,7 @@ use gpui::{Context, Window};
 use super::menu::OpenNewTabMenu;
 use super::model::{Choice, NewKind, NewTabPlan};
 use super::page::place;
-use super::page::tab_item::{Origin, Whereabouts};
+use super::page::tab_item::{NewTabData, Origin, Whereabouts};
 use crate::agent_settings::PresetSettings;
 use crate::palette_items::Scope;
 use crate::restore::{Launch, SavedSession};
@@ -45,6 +45,12 @@ impl Workspace {
         };
         let shown = shown.map(|t| (t.id, t.data.as_ref()));
         Origin::at(shown, now, self.pane_is_local(pane))
+    }
+
+    /// Where the New Tab page with the focus came from: ⌘D, ⌘N and the like start there, as from the tab under it.
+    pub(crate) fn focused_page_origin(&self) -> Option<&Origin> {
+        let data = self.model.data_of::<NewTabData>(self.model.focused_tab()?);
+        data.map(|page| &page.origin)
     }
 
     /// Do `choice` for `pane` (the + menu closes): the pane takes the focus first, as the bar's
@@ -110,6 +116,8 @@ impl Workspace {
                 self.select_tab(tab, window, cx);
                 if let Some(page) = page {
                     self.take_page_place(page, Some(tab), false, cx);
+                    // Still there if the tab isn't: it lists what is open now.
+                    self.tell_new_tab_page(page, cx);
                 }
                 return;
             }

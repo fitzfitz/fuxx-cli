@@ -5,7 +5,7 @@ use fuxx_ui::components::name_input::NameInput;
 use gpui::{App, Entity};
 
 use super::agents::history_for;
-use super::model::MenuModel;
+use super::model::{AgentRow, MenuModel, NewTabPlan};
 use super::results::{Line, Order, Sources, TabEntry, results};
 use crate::agent_detect::Found;
 
@@ -61,6 +61,12 @@ impl Choosing {
             Order::Page if !lines.is_empty() => self.model.set_late_results(lines),
             _ => self.model.set_results(&query, lines),
         }
+    }
+
+    /// The presets are these now (the page's; `relist` after it).
+    pub fn set_agents(&mut self, agents: Vec<AgentRow>, commands: Vec<String>, plan: &NewTabPlan) {
+        self.commands = commands;
+        self.model.set_agents(agents, plan);
     }
 
     fn lines(&self, query: &str, cx: &mut App) -> Vec<Line> {

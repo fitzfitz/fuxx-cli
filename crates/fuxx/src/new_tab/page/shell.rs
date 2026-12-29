@@ -7,11 +7,12 @@ use std::path::PathBuf;
 use fuxx_text::row_map::FileMode;
 use fuxx_workspace::model::{PaneId, TabId};
 use fuxx_workspace::tab::downcast;
-use gpui::{Context, Entity, Window, prelude::*};
+use gpui::{App, Context, Entity, Window, prelude::*};
 
 use super::tab_item::{NewTabData, Origin};
 use super::{NewTabPage, NewTabPageEvent, place};
 use crate::new_tab::agents::preset_commands;
+use crate::new_tab::model::AgentRow;
 use crate::workspace::Workspace;
 
 impl Workspace {
@@ -61,13 +62,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Entity<NewTabPage> {
-        // Agents run only on this Mac: none in a workspace on another host.
-        let agents = if origin.local {
-            self.agent_rows(cx)
-        } else {
-            Vec::new()
-        };
-        let commands = preset_commands(cx);
+        let (agents, commands) = (self.agents_for(origin, cx), preset_commands(cx));
         let view = cx.new(|cx| NewTabPage::new(origin.clone(), agents, commands, window, cx));
         let (tabs, last) = (self.tab_entries(), self.last_rows(origin, cx));
         view.update(cx, |view, cx| view.set_known(tabs, last, cx));
@@ -80,6 +75,14 @@ impl Workspace {
         }
         self.load_history(cx);
         view
+    }
+
+    /// Agents run only on this Mac: none in a workspace on another host.
+    fn agents_for(&self, origin: &Origin, cx: &App) -> Vec<AgentRow> {
+        match origin.local {
+            true => self.agent_rows(cx),
+            false => Vec::new(),
+        }
     }
 
     fn on_new_tab_page_event(
@@ -107,13 +110,28 @@ impl Workspace {
         }
     }
 
-    /// New Tab page `page` is told what is open, and what you did last, now.
+    /// Every open New Tab page is told (Settings changed, the browser's history was read).
+    pub(crate) fn tell_new_tab_pages(&mut self, cx: &mut Context<Self>) {
+        let tabs: Vec<TabId> = self.model.tabs().map(|t| t.id).collect();
+        for tab in tabs {
+            self.tell_new_tab_page(tab, cx);
+        }
+    }
+
+    /// New Tab page `page` is told the agents, what is open, and what you did last, now.
     pub(crate) fn tell_new_tab_page(&mut self, page: TabId, cx: &mut Context<Self>) {
         let origin = self.model.data_of::<NewTabData>(page);
         let origin = origin.map(|data| data.origin.clone());
         if let (Some(origin), Some(view)) = (origin, self.new_tab_page(page).cloned()) {
+            let (agents, commands) = (self.agents_for(&origin, cx), preset_commands(cx));
             let (tabs, last) = (self.tab_entries(), self.last_rows(&origin, cx));
-            view.update(cx, |view, cx| view.set_known(tabs, last, cx));
+            view.update(cx, |view, cx| {
+                view.set_agents(agents, commands);
+                view.set_known(tabs, last, cx);
+            });
+            if origin.local {
+                self.look_for_agents(cx);
+            }
         }
     }
 

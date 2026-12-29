@@ -582,7 +582,10 @@ impl Workspace {
         let appearance = [
             cx.observe_global::<BrowserSettings>(|this, cx| this.browser_settings_changed(cx)),
             // Any setting: what the window shows of it.
-            cx.observe_global::<fuxx_ui::settings::SettingsRevision>(|_, cx| cx.notify()),
+            cx.observe_global::<fuxx_ui::settings::SettingsRevision>(|this, cx| {
+                this.tell_new_tab_pages(cx);
+                cx.notify()
+            }),
             cx.observe_global::<fuxx_ui::theme::GlobalTheme>(|this, cx| {
                 this.browser_look_changed(cx)
             }),
@@ -1759,6 +1762,10 @@ impl Workspace {
         if let Some(session) = self.sessions.active() {
             return session.project.clone();
         }
+        let page = self.focused_page_origin();
+        if let Some(project) = page.and_then(|page| page.project.clone()) {
+            return Some(project);
+        }
         self.workspace_project(self.model.focused_workspace()?)
     }
 
@@ -1784,14 +1791,17 @@ impl Workspace {
         )
     }
 
-    /// The folder a new terminal follows: the active session's, where it is now.
+    /// The folder a new terminal follows: the active session's, where it is now (a New Tab page's, where it came from).
     pub(crate) fn active_folder_now(&self) -> Option<PathBuf> {
-        self.sessions.active().and_then(|s| self.folder_now(s))
+        match self.sessions.active() {
+            Some(session) => self.folder_now(session),
+            None => self.focused_page_origin()?.folder.clone(),
+        }
     }
 
     pub(crate) fn new_session(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         // Another session to the same host, with the same option.
-        if let Some((_, target)) = self.active_ssh() {
+        if let Some(target) = self.active_ssh() {
             self.open_ssh(target, Place::New, window, cx);
             return;
         }
@@ -1901,8 +1911,10 @@ impl Workspace {
     /// A plain session in the active session's group, as a new pane beside or under it; or
     /// with an SSH session active, another session to its host.
     pub(crate) fn split(&mut self, axis: Axis, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some((of, target)) = self.active_ssh() {
-            self.open_ssh(target, Place::Split { of, axis }, window, cx);
+        if let Some(target) = self.active_ssh() {
+            let pane = self.model.focused_pane();
+            let place = pane.map_or(Place::New, |of| Place::Split { of, axis });
+            self.open_ssh(target, place, window, cx);
             return;
         }
         let saved = SavedSession {

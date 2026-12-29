@@ -11,7 +11,7 @@ use gpui::{
     TouchPhase, VisualTestAppContext, Window, point, prelude::*, px, size,
 };
 
-use super::harness::{keep_shot, press_keys};
+use super::harness::{adjust, keep_shot, press_keys};
 use super::panes::new_tab_menu_build;
 use super::processes::SCENE_CLOCK_MS;
 use super::{
@@ -19,12 +19,13 @@ use super::{
     shoot_with, shot_theme, shot_themes, slotted,
 };
 use crate::agent_detect::Found;
+use crate::agent_settings::PresetSettings;
 use crate::agent_tab::tab_item::AgentData;
 use crate::new_tab::page::NewTabPage;
 use crate::new_tab::page::layout::{PageLayout, Spot};
 use crate::new_tab::page::place;
 use crate::new_tab::page::tab_item::{Origin, Whereabouts};
-use crate::new_tab::{AgentRow, Lit, MenuModel, NewKind, NewTabPlan};
+use crate::new_tab::{AgentRow, Choice, Lit, MenuModel, NewKind, NewTabPlan};
 use crate::workspace::Workspace;
 
 const DAY: i64 = 24 * 60 * 60;
@@ -60,6 +61,14 @@ pub(super) const SCENES: &[Scene] = &[
     Scene {
         name: "new-tab-page-continue",
         run: new_tab_page_continue,
+        themes: Themes::One,
+        serial: false,
+        kind: Kind::State,
+        sources: SOURCES,
+    },
+    Scene {
+        name: "new-tab-page-told",
+        run: new_tab_page_told,
         themes: Themes::One,
         serial: false,
         kind: Kind::State,
@@ -297,6 +306,84 @@ fn new_tab_page_continue() {
         assert_eq!(titles, ["gpui - Rust", "Fix the failing tests"]);
     });
     println!("ui-shots: new-tab-page-continue ok");
+}
+
+/// While the page is open: presets changed in Settings are its agents at once, a tab closed since it was listed opens
+/// nothing and keeps the page, and ⌘D and ⌘N start where you came from, its host too.
+fn new_tab_page_told() {
+    let theme = shot_theme("Catppuccin Mocha");
+    let slot: Slot = Rc::default();
+    let build = from_claude(theme, slot.clone());
+    let dims = size(px(1100.0), px(760.0));
+    render_with(&theme, dims, build, move |cx, window| {
+        let ws = slotted(&slot);
+        settle_frames(cx, window);
+        press_keys(cx, window, "cmd-t");
+        settle_frames(cx, window);
+        let page = page_shown(cx, &ws).expect("the page");
+        let names = |cx: &mut VisualTestAppContext| -> Vec<String> {
+            let agents = look(cx, &page).0.agents;
+            agents.into_iter().map(|a| a.name).collect()
+        };
+        let before = names(cx);
+        cx.update(|cx| {
+            adjust(cx, |p: &mut PresetSettings| {
+                p.presets.retain(|p| p.name != "claude")
+            })
+        });
+        settle_frames(cx, window);
+        let now = names(cx);
+        assert_eq!(now.len(), before.len() - 1, "{before:?} to {now:?}");
+        assert!(!now.contains(&"claude".to_string()), "{now:?}");
+        let model = look(cx, &page).0;
+        assert_eq!((model.like, model.lit), (None, None), "claude has no row");
+        // A tab the page still lists, closed by now.
+        let (tab, pane, gone) = cx.update(|cx| {
+            ws.update(cx, |ws, _| {
+                let pane = ws.model.focused_pane().expect("a pane");
+                let tab = ws.model.focused_tab().expect("the page");
+                let mut tabs = ws.model.tabs();
+                let claude = tabs.find_map(|t| ws.model.data_of::<AgentData>(t.id));
+                let other = claude.expect("claude").clone();
+                drop(tabs);
+                let gone = ws.model.add_tab(pane, other.boxed()).expect("added").tab;
+                ws.model.close_tab(gone);
+                ws.model.select_tab(tab);
+                (tab, pane, gone)
+            })
+        });
+        for _ in 0..2 {
+            cx.update_window(window, |_, window, cx| {
+                ws.update(cx, |ws, cx| {
+                    ws.run_new_tab_choice(pane, Choice::Tab(gone), Some(tab), window, cx)
+                })
+            })
+            .expect("the window");
+            settle_frames(cx, window);
+            assert!(page_shown(cx, &ws).is_some(), "the page stays");
+        }
+        let devbox = SshTarget {
+            host: "devbox".into(),
+            tmux: false,
+            tmux_name: None,
+        };
+        cx.update(|cx| {
+            ws.update(cx, |ws, _| {
+                assert!(place::begin(&mut ws.model, tab), "it takes picks again");
+                let from = Whereabouts {
+                    project: Some("/Users/me/code/api".into()),
+                    folder: Some("/Users/me/code/api/src".into()),
+                    ssh: Some(devbox.clone()),
+                };
+                let origin = Origin::at(None, from, true);
+                place::retarget(&mut ws.model, tab, origin.clone());
+                assert_eq!(ws.active_project(), origin.project);
+                assert_eq!(ws.active_folder_now(), origin.folder);
+                assert_eq!(ws.active_ssh(), origin.ssh);
+            })
+        });
+    });
+    println!("ui-shots: new-tab-page-told ok");
 }
 
 fn typing(

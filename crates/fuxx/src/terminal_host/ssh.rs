@@ -48,7 +48,7 @@ pub(crate) struct Disconnected {
 pub enum Place {
     New,
     Split {
-        of: usize,
+        of: PaneId,
         axis: Axis,
     },
     Tab {
@@ -228,10 +228,7 @@ impl Workspace {
         };
         let (at, name) = match place {
             Place::New => (At::New, None),
-            Place::Split { of, axis } => (
-                self.pane_of(of).map_or(At::New, |p| At::Split(axis, p)),
-                None,
-            ),
+            Place::Split { of, axis } => (At::Split(axis, of), None),
             Place::Tab { of } => (self.pane_of(of).map_or(At::New, At::Tab), None),
             Place::InPane(pane) => (At::Tab(pane), None),
             Place::Replace(index) => match self.sessions.items().get(index) {
@@ -320,11 +317,12 @@ impl Workspace {
             .say(Some(format!("SSH session not started: {why}")));
     }
 
-    /// The active session's SSH target and index, if it is an SSH session.
-    pub(crate) fn active_ssh(&self) -> Option<(usize, SshTarget)> {
-        let index = self.sessions.active_index()?;
-        let target = self.sessions.items()[index].ssh.clone()?;
-        Some((index, target))
+    /// The active session's SSH target, if it is an SSH session (a New Tab page's: where it came from).
+    pub(crate) fn active_ssh(&self) -> Option<SshTarget> {
+        match self.sessions.active() {
+            Some(session) => session.ssh.clone(),
+            None => self.focused_page_origin()?.ssh.clone(),
+        }
     }
 
     /// SSH session `index`'s connection failed (ssh exited 255), or ssh failed early (`held`):

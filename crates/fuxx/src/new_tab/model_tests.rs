@@ -336,3 +336,64 @@ fn the_light_stays_on_what_it_is_on_when_the_list_changes() {
     m.set_last(vec![page_row("new")]);
     assert_eq!(m.lit, m.like, "gone: ⌘T's again");
 }
+
+/// The presets after a change in Settings: agy is gone, a new one is first.
+fn changed() -> Vec<AgentRow> {
+    vec![
+        row(0, "aider", None, Found::Checking),
+        row(1, "claude", Some("claude"), Found::Yes),
+        row(2, "codex", None, Found::Yes),
+    ]
+}
+
+#[test]
+fn changed_presets_keep_the_light_on_the_same_agent() {
+    let mut m = MenuModel::on_page(four(), &like_claude());
+    m.set_agents(changed(), &like_claude());
+    assert_eq!(m.agents, changed());
+    assert_eq!((&m.lit, &m.like), (&Some(Lit::Agent(1)), &m.lit), "claude");
+    assert_eq!(m.chosen(), Some(Choice::Like));
+    // One you moved to, by its name; gone, ⌘T's.
+    for (name_at, now) in [(3, Lit::Agent(2)), (1, Lit::Agent(1))] {
+        let mut m = MenuModel::on_page(four(), &like_claude());
+        m.hover(Lit::Agent(name_at));
+        m.set_agents(changed(), &like_claude());
+        assert_eq!(m.lit, Some(now));
+    }
+    // Any other kind of thing isn't touched.
+    let mut m = MenuModel::on_page(four(), &like_claude());
+    m.hover(Lit::Icon(NewKind::Browser));
+    m.set_agents(changed(), &like_claude());
+    assert_eq!(m.lit, Some(Lit::Icon(NewKind::Browser)));
+    // ⌘T's agent has a row only now: it is lit, as it would have been.
+    let mut m = MenuModel::on_page(Vec::new(), &like_claude());
+    m.set_agents(changed(), &like_claude());
+    assert_eq!(m.lit, Some(Lit::Agent(1)));
+}
+
+#[test]
+fn changed_presets_light_the_first_result_again() {
+    // The rows name agents by their place, so one of the old ones could be another agent now.
+    let mut m = MenuModel::on_page(four(), &like_claude());
+    m.set_results("c", vec![agent_line(0), agent_line(3)]);
+    m.step(1);
+    m.set_agents(changed(), &like_claude());
+    m.set_late_results(vec![agent_line(1), agent_line(3)]);
+    assert_eq!(m.lit, Some(Lit::Line(0)));
+    // The same agents again: what you went down to stays.
+    m.step(1);
+    m.set_agents(changed(), &like_claude());
+    m.set_late_results(vec![agent_line(1), agent_line(3)]);
+    assert_eq!(m.lit, Some(Lit::Line(1)));
+}
+
+fn agent_line(preset: usize) -> Line {
+    Line::Row(crate::new_tab::results::Row {
+        item: Item::Agent(preset),
+        icon: crate::new_tab::results::RowIcon::Icon(Icon::Globe),
+        label: "agent".into(),
+        positions: Vec::new(),
+        meta: None,
+        enabled: true,
+    })
+}
