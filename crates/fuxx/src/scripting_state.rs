@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use fuxx_base::config::{Entry, switch_from_entries};
 use fuxx_ui::settings::Setting;
 use fuxx_wire::events::WaitTable;
-use fuxx_wire::scripting::{ApiError, TAB_METHODS};
+use fuxx_wire::scripting::{ApiError, BROWSER_METHODS, Request, TAB_METHODS, of_a_tab};
 use gpui::Global;
 
 use crate::api_server::Conn;
@@ -73,9 +73,12 @@ impl Scripting {
         self.socket.as_deref()
     }
 
-    /// Why `method` isn't answered: scripting is off, and it isn't an agent tab's tool.
-    pub(crate) fn refuses(&self, method: &str) -> Option<ApiError> {
-        (!self.on && !TAB_METHODS.contains(&method))
+    /// Why `request` isn't answered: scripting is off, and it isn't an agent tab's tool (whose secret is looked at when it
+    /// is answered).
+    pub(crate) fn refuses(&self, request: &Request) -> Option<ApiError> {
+        let own = TAB_METHODS.contains(&request.method.as_str())
+            || BROWSER_METHODS.contains(&request.method.as_str()) && of_a_tab(request);
+        (!self.on && !own)
             .then(|| ApiError::refused("scripting is off (scripting = off in the settings)"))
     }
 

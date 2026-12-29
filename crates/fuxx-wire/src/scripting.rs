@@ -71,6 +71,12 @@ pub const BROWSER_METHODS: &[&str] = &[
 /// Not for scripts, so `system.version` doesn't list them.
 pub const TAB_METHODS: &[&str] = &["tab.list", "tab.ask", "tab.read"];
 
+/// Whether `request` says it is an agent tab's own tool's, by the tab's secret: a `browser.*` one is then for that tab's
+/// browser, not a terminal's.
+pub fn of_a_tab(request: &Request) -> bool {
+    !request.params["secret"].is_null()
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Request {
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -7,16 +7,18 @@ use fuxx_terminal_ui::layout::TerminalLayout;
 use fuxx_wire::scripting::ApiError;
 use fuxx_workspace::model::{Model, PaneId, TabId, WorkspaceId};
 
-/// The agent in a terminal (`sN`).
+/// The agent in a terminal (`sN`), or the one in an agent tab.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Caller {
     Terminal(u64),
+    AgentTab(TabId),
 }
 
 impl Caller {
     pub(super) fn tab(self, model: &Model) -> Option<TabId> {
         match self {
             Self::Terminal(session) => model.terminal_tab(session),
+            Self::AgentTab(tab) => Some(tab),
         }
     }
 
@@ -43,6 +45,7 @@ impl Caller {
     pub(super) fn name(self) -> String {
         match self {
             Self::Terminal(session) => format!("s{session}"),
+            Self::AgentTab(tab) => format!("a{}", tab.0),
         }
     }
 
@@ -52,6 +55,9 @@ impl Caller {
             Self::Terminal(session) => ApiError::not_found(format!(
                 "no browser for s{session} (fuxx browser open URL first)"
             )),
+            Self::AgentTab(_) => {
+                ApiError::not_found("no browser is open here (open a page's url first)")
+            }
         }
     }
 }

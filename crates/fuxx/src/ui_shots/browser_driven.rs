@@ -1,12 +1,16 @@
-//! A browser tab whose page asks, and one an agent uses (Browser 2): the strip under its bar. What it answers, and the
-//! agent's cursor, are in the page: `fuxx __pane-browser-probe` drives them.
+//! A browser tab whose page asks, and one an agent uses (Browser 2): the strip under its bar; and an agent's steps in its
+//! chat. What it answers, and the agent's cursor, are in the page: `fuxx __pane-browser-probe` drives them.
 
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use gpui::Entity;
+use serde_json::json;
 
+use super::agent_box::feed;
 use super::chrome::settle_frames;
+use super::tab_calls::{Stage, stage};
+use super::tab_chats::steps;
 use super::*;
 use crate::browser_host::provider_agent;
 use fuxx_browser::dialog::{Asks, Dialog};
@@ -26,6 +30,15 @@ const SOURCES: &[&str] = &[
     "crates/fuxx/src/browser_host/commands/mod.rs",
     "crates/fuxx-browser/src/dialog.rs",
     "crates/fuxx-ui/src/components/name_input/mod.rs",
+];
+
+/// The files an agent's steps in its chat are made from.
+const STEPS_SOURCES: &[&str] = &[
+    "crates/fuxx/src/browser_host/commands/",
+    "crates/fuxx/src/tab_calls/requests.rs",
+    "crates/fuxx-browser/src/tools.rs",
+    "crates/fuxx-calls/src/tools.rs",
+    "crates/fuxx-agent/src/providers/claude/tools.rs",
 ];
 
 const fn scene(name: &'static str, run: fn()) -> Scene {
@@ -48,6 +61,11 @@ pub(super) const SCENES: &[Scene] = &[
     scene("browser-taken", taken),
     scene("browser-typing", typing),
     scene("browser-driven-narrow", narrow),
+    Scene {
+        themes: Themes::One,
+        sources: STEPS_SOURCES,
+        ..scene("agent-browser-steps", agent_browser_steps)
+    },
 ];
 
 const HOST: &str = "localhost:3000";
@@ -187,4 +205,62 @@ fn narrow() {
         held(d, now);
     };
     shoot("browser-driven-narrow", 880.0, used(take), |_, _, _| {});
+}
+
+/// An agent at work in the browser (Browser 2): each call one row, why in its own words, else what it did. Its tools are
+/// answered with scripting off, and only under its tab's secret.
+fn agent_browser_steps() {
+    stage("agent-browser-steps", &["claude"], false, |s| {
+        let agent = s.view(0);
+        feed(s.cx, &agent, |t, cx| {
+            t.send("check that signing in works".into(), cx)
+        });
+        let hears = |s: &mut Stage, method: &str| {
+            let asked = s.tool(0, method, json!({ "wait": 50 }));
+            s.reply(&asked)
+        };
+        assert_eq!(hears(s, "browser.tabs")["result"], json!({ "tabs": [] }));
+        assert_eq!(
+            hears(s, "browser.url")["error"]["message"],
+            "no browser is open here (open a page's url first)"
+        );
+        assert_eq!(
+            hears(s, "session.list")["error"]["message"],
+            "scripting is off (scripting = off in the settings)"
+        );
+        let calls = [
+            (
+                "browser_do",
+                json!({ "act": "open", "url": "localhost:3000/login" }),
+                "url: http://localhost:3000/login\ntitle: Sign in",
+            ),
+            (
+                "browser_look",
+                json!({ "what": "page" }),
+                "[e1] textbox \"Email\"\n[e2] button \"Sign in\"",
+            ),
+            (
+                "browser_do",
+                json!({ "act": "fill", "ref": "e1", "text": "ann@example.com" }),
+                "[e1] textbox \"Email\" = \"ann@example.com\"",
+            ),
+            (
+                "browser_do",
+                json!({ "act": "click", "ref": "e2", "why": "sign in with the test account" }),
+                "url: http://localhost:3000/projects",
+            ),
+            ("browser_look", json!({ "what": "console" }), "nothing new"),
+        ];
+        let words = "Signing in works: it lands on **Projects**, with nothing in the console.";
+        assert_eq!(
+            steps(s, "agent-browser-steps", &calls, words),
+            [
+                "Browser|open localhost:3000/login",
+                "Browser|page",
+                "Browser|fill e1",
+                "Browser|sign in with the test account",
+                "Browser|console"
+            ]
+        );
+    });
 }

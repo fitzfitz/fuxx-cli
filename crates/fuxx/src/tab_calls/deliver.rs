@@ -48,7 +48,13 @@ impl Workspace {
         };
         let socket = self.scripting.tab_socket().map(PathBuf::from);
         if let (Some(socket), Ok(program)) = (socket, std::env::current_exe()) {
-            let server = crate::tab_tools::tool_server(&program, &socket, &secret, wait);
+            let server = crate::tab_tools::tool_server(
+                &program,
+                &socket,
+                &secret,
+                wait,
+                crate::browser_host::tools_in_agent_tabs(cx),
+            );
             view.update(cx, |view, _| view.set_tool_server(server));
         }
     }

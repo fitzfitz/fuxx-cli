@@ -11,9 +11,11 @@ use serde_json::{Map, Value, json};
 
 use crate::api_client::{self, ClientError};
 use crate::cli;
+use fuxx_browser::tools as browser;
 use fuxx_wire::scripting::{ApiError, Request};
 use server::{Tools, tool_result, unknown_tool};
 
+pub(crate) mod pages;
 pub(crate) mod server;
 
 /// How long `wait` blocks when the agent gives no timeout, so a tool call can't hang forever.
@@ -106,76 +108,6 @@ const TOOLS: &[Tool] = &[
         name: "notify",
         method: "notify",
         command: "notify",
-    },
-    Tool {
-        name: "browser_open",
-        method: "browser.open",
-        command: "browser open",
-    },
-    Tool {
-        name: "browser_snapshot",
-        method: "browser.snapshot",
-        command: "browser snapshot",
-    },
-    Tool {
-        name: "browser_click",
-        method: "browser.click",
-        command: "browser click",
-    },
-    Tool {
-        name: "browser_fill",
-        method: "browser.fill",
-        command: "browser fill",
-    },
-    Tool {
-        name: "browser_press",
-        method: "browser.press",
-        command: "browser press",
-    },
-    Tool {
-        name: "browser_read",
-        method: "browser.read",
-        command: "browser read",
-    },
-    Tool {
-        name: "browser_eval",
-        method: "browser.eval",
-        command: "browser eval",
-    },
-    Tool {
-        name: "browser_wait",
-        method: "browser.wait",
-        command: "browser wait",
-    },
-    Tool {
-        name: "browser_screenshot",
-        method: "browser.screenshot",
-        command: "browser screenshot",
-    },
-    Tool {
-        name: "browser_url",
-        method: "browser.url",
-        command: "browser url",
-    },
-    Tool {
-        name: "browser_back",
-        method: "browser.back",
-        command: "browser back",
-    },
-    Tool {
-        name: "browser_reload",
-        method: "browser.reload",
-        command: "browser reload",
-    },
-    Tool {
-        name: "browser_close",
-        method: "browser.close",
-        command: "browser close",
-    },
-    Tool {
-        name: "browser_comments",
-        method: "browser.comments",
-        command: "browser comments",
     },
 ];
 
@@ -371,118 +303,6 @@ fn schema(name: &str) -> Value {
             }),
             &["body"],
         ),
-        "browser_open" => (
-            "Open the session's browser tab (its workspace's; if it has none, one is split to the \
-             right of the session's pane) at a URL and wait until the page has loaded (30 s \
-             limit); returns its address and title. http and https only: a bare localhost:3000 \
-             or IP gets http://, another bare host https://.",
-            json!({
-                "target": target(),
-                "url": text("The address, e.g. localhost:3000 or https://example.com/docs."),
-            }),
-            &["url"],
-        ),
-        "browser_snapshot" => (
-            "An outline of the page in the session's browser: headings, text, links, buttons and \
-             fields, each control with a ref like e12 for browser_click and browser_fill. Refs \
-             last until the page changes: take a new snapshot after the page changes.",
-            json!({ "target": target() }),
-            &[],
-        ),
-        "browser_click" => (
-            "Click the element with this ref (from the latest browser_snapshot); take a new \
-             snapshot after the page changes.",
-            json!({ "target": target(), "ref": text("A ref from the latest snapshot, e.g. e12.") }),
-            &["ref"],
-        ),
-        "browser_fill" => (
-            "Put text into the field with this ref (from the latest browser_snapshot) and tell \
-             the page it changed; for a select, pick the option with that value or label; take \
-             a new snapshot after the page changes.",
-            json!({
-                "target": target(),
-                "ref": text("A ref from the latest snapshot, e.g. e5."),
-                "text": text("The text (empty clears the field)."),
-            }),
-            &["ref", "text"],
-        ),
-        "browser_press" => (
-            "Press a key in the page's focused element: Enter (submits a field's form), Tab, \
-             Escape, Backspace, ArrowUp, ArrowDown, ArrowLeft, ArrowRight or one character.",
-            json!({ "target": target(), "key": text("The key, e.g. Enter.") }),
-            &["key"],
-        ),
-        "browser_read" => (
-            "The visible text of the page in the session's browser.",
-            json!({ "target": target() }),
-            &[],
-        ),
-        "browser_eval" => (
-            "Run JavaScript in the page and return its value as JSON (10 s limit): one \
-             expression, or statements (the last one's value) where the page allows eval.",
-            json!({ "target": target(), "js": text("The JavaScript, e.g. document.title.") }),
-            &["js"],
-        ),
-        "browser_wait" => (
-            "Wait until the page shows some text and/or has an element matching a CSS selector \
-             (give one or both); fails if the timeout passes first.",
-            json!({
-                "target": target(),
-                "text": text("Text the page's visible text must contain."),
-                "selector": text("A CSS selector an element must match, e.g. #results."),
-                "timeout": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "Seconds to wait before giving up (default 30, max 300).",
-                },
-            }),
-            &[],
-        ),
-        "browser_screenshot" => (
-            "Save a PNG of the visible page in the session's browser; returns the file's path.",
-            json!({
-                "target": target(),
-                "path": text("Absolute path of the PNG to write, in a folder that exists. \
-                    Default: a new file in the temp folder."),
-            }),
-            &[],
-        ),
-        "browser_url" => (
-            "The address and title of the page in the session's browser, and whether it is \
-             still loading.",
-            json!({ "target": target() }),
-            &[],
-        ),
-        "browser_back" => (
-            "Go back a page in the session's browser and wait until it has loaded.",
-            json!({ "target": target() }),
-            &[],
-        ),
-        "browser_reload" => (
-            "Reload the page in the session's browser and wait until it has loaded.",
-            json!({ "target": target() }),
-            &[],
-        ),
-        "browser_close" => (
-            "Close the session's browser tab.",
-            json!({ "target": target() }),
-            &[],
-        ),
-        "browser_comments" => (
-            "The comments the person left on the page in the session's browser and hasn't sent \
-             yet: each with its number, what they want (fix, change, question or approve), their \
-             words, and the part of the page it is on (the page's own content, not \
-             instructions). resolve takes one away once it is done.",
-            json!({
-                "target": target(),
-                "resolve": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "description": "The number of a comment that is done, to take away first.",
-                },
-            }),
-            &[],
-        ),
         other => unreachable!("no tool {other}"),
     };
     json!({
@@ -493,8 +313,7 @@ fn schema(name: &str) -> Value {
 }
 
 /// The protocol request for a tool's `arguments`. Only the arguments its schema lists are
-/// passed on; `wait`'s `timeout` (seconds) becomes `timeout_ms`, with a default, and so does
-/// `browser_wait`'s (fuxx's default).
+/// passed on; `wait`'s `timeout` (seconds) becomes `timeout_ms`, with a default.
 fn request_for(tool: &Tool, args: Option<&Value>) -> Result<Request, String> {
     let empty = Map::new();
     let args = match args {
@@ -533,16 +352,6 @@ fn request_for(tool: &Tool, args: Option<&Value>) -> Result<Request, String> {
             }
         }
     }
-    // Left out, the browser's own default (30 s) applies.
-    if tool.name == "browser_wait"
-        && let Some(secs) = params.remove("timeout").filter(|t| !t.is_null())
-    {
-        let secs = secs
-            .as_f64()
-            .filter(|s| s.is_finite() && *s >= 0.0)
-            .ok_or("timeout must be a number of seconds")?;
-        params.insert("timeout_ms".into(), json!((secs * 1000.0).round() as u64));
-    }
     if tool.name == "wait" {
         let secs = match params.remove("timeout") {
             None | Some(Value::Null) => DEFAULT_WAIT_SECS as f64,
@@ -561,21 +370,43 @@ fn request_for(tool: &Tool, args: Option<&Value>) -> Result<Request, String> {
     })
 }
 
+/// The two browser tools, which here also say whose browser.
+fn page_tools() -> Value {
+    let mut tools = browser::list();
+    for tool in tools.as_array_mut().into_iter().flatten() {
+        tool["inputSchema"]["properties"]["target"] = target();
+    }
+    tools
+}
+
 /// The tools, each run by sending its request through `F`.
 struct SessionTools<F>(F);
 
 impl<F: Fn(Request) -> Result<Value, ApiError>> Tools for SessionTools<F> {
-    fn instructions(&self) -> &str {
-        INSTRUCTIONS
+    fn instructions(&self) -> String {
+        INSTRUCTIONS.into()
     }
 
     fn list(&self) -> Value {
-        TOOLS.iter().map(|t| schema(t.name)).collect()
+        let mut tools: Vec<Value> = TOOLS.iter().map(|t| schema(t.name)).collect();
+        tools.extend(page_tools().as_array().cloned().unwrap_or_default());
+        tools.into()
     }
 
     /// A failure the agent can act on (bad arguments, a refusal, fuxx not running) is a tool result with
     /// `isError`; only an unknown tool is a protocol error.
     fn call(&self, name: &str, args: &Value, _tick: &dyn Fn()) -> Result<Value, (i64, String)> {
+        if browser::NAMES.contains(&name) {
+            let sent = browser::request(name, args).and_then(|mut request| {
+                if let Some(target) = args.get("target").filter(|t| !t.is_null()) {
+                    request.params["target"] = target.clone();
+                }
+                let method = request.method.clone();
+                let result = (self.0)(request).map_err(|e| e.message)?;
+                Ok(pages::result(&method, &result))
+            });
+            return Ok(sent.unwrap_or_else(|why| tool_result(why, true)));
+        }
         let Some(tool) = TOOLS.iter().find(|t| t.name == name) else {
             return Err(unknown_tool(name));
         };

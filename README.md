@@ -237,6 +237,7 @@ cursor-fun = sparks
 session-restore = agents        # off | layout | agents
 persistent-sessions = on        # keep sessions running after quit
 open-links-in = split           # split | tab | browser
+browser-tools = on              # agents in tabs may use fuxx's browser
 agent-suggestions = on          # Claude's next-message guess in the box
 shell-cards = on                # chat-style shell tabs
 sound-enter = /System/Library/Sounds/Tink.aiff

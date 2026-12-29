@@ -1,0 +1,139 @@
+---
+source: crates/fuxx-browser/src/tools_tests.rs
+expression: "serde_json::to_string_pretty(&tools).unwrap()"
+---
+[
+  {
+    "name": "browser_look",
+    "description": "Look at the web page in fuxx's browser, beside your chat; changes nothing. page: its outline, each control with a ref like e12. text: all it says. find: by role (and name), text, label or testid. console, network: what is new since the last look. tabs: the open pages. comments: what the user left on the page for you. wait: until it has text or selector.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "what": {
+          "type": "string",
+          "enum": [
+            "page",
+            "text",
+            "find",
+            "console",
+            "network",
+            "screenshot",
+            "tabs",
+            "comments",
+            "wait"
+          ]
+        },
+        "role": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "testid": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string",
+          "description": "CSS."
+        },
+        "timeout": {
+          "type": "number",
+          "description": "Seconds, 30 by default."
+        }
+      },
+      "required": [
+        "what"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "browser_do",
+    "description": "Act on the page in fuxx's browser as a user would, while they watch. The answer says what it caused, so look again only for more. open: url (a new browser if none is open). click, hover, check, uncheck: ref. fill, select: ref, text. press: key, e.g. Enter. scroll: ref into view, or pages (-1 is up). upload: ref, path. drag: ref, to. dialog: answer what the page asks with accept (and text). tab: n, from tabs. new_tab: url. highlight: show the user ref. eval: js. resolve: comment n is done.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "act": {
+          "type": "string",
+          "enum": [
+            "open",
+            "click",
+            "fill",
+            "press",
+            "hover",
+            "scroll",
+            "select",
+            "check",
+            "uncheck",
+            "upload",
+            "drag",
+            "dialog",
+            "back",
+            "reload",
+            "tab",
+            "new_tab",
+            "close",
+            "highlight",
+            "eval",
+            "resolve"
+          ]
+        },
+        "ref": {
+          "type": "string",
+          "description": "From browser_look, e.g. e12."
+        },
+        "to": {
+          "type": "string",
+          "description": "A ref."
+        },
+        "text": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string",
+          "description": "Absolute."
+        },
+        "js": {
+          "type": "string"
+        },
+        "pages": {
+          "type": "number"
+        },
+        "n": {
+          "type": "integer"
+        },
+        "accept": {
+          "type": "boolean"
+        },
+        "why": {
+          "type": "string",
+          "description": "A few words the user sees beside your cursor."
+        },
+        "expect_url": {
+          "type": "string",
+          "description": "Do nothing unless the address contains this."
+        }
+      },
+      "required": [
+        "act"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false
+    }
+  }
+]

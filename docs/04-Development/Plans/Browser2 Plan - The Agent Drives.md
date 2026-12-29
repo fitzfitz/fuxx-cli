@@ -252,12 +252,12 @@ pub fn step(tool: &str, args: &Value) -> Option<Step>;           // "Browser" ·
 `browser_look` with `screenshot` gives the picture itself, not only its path. An agent tab's browser is the one in its workspace, else a new
 split beside it (`browser_place`, as a terminal's).
 
-- [ ] **Step 1: Failing tests** (`tools_tests.rs`): `the_two_tools_are_small` (≤ 2,800 bytes); each `what` and `act` gives its request; a
+- [x] **Step 1: Failing tests** (`tools_tests.rs`): `the_two_tools_are_small` (≤ 2,800 bytes); each `what` and `act` gives its request; a
   missing or unknown one says which there are; only `browser_look` is read-only and it makes no request that acts. `tab_calls`: a
   `browser.*` request without a tab's secret goes the shell's way, with one it is that tab's; it works with scripting off.
-- [ ] **Step 2: Implement**, with the switch **Browser tools in agent tabs** (`browser-tools`, on; for agent tabs started after).
-- [ ] **Step 3: The steps in the chat**: one row per call in every provider, as the tab tools have. Scene `agent-browser-steps`; looked at.
-- [ ] **Step 4: Gate, commit** `feat: every agent tab can use the browser (Browser 2)`
+- [x] **Step 2: Implement**, with the switch **Browser tools in agent tabs** (`browser-tools`, on; for agent tabs started after).
+- [x] **Step 3: The steps in the chat**: one row per call in every provider, as the tab tools have. Scene `agent-browser-steps`; looked at.
+- [x] **Step 4: Gate, commit** `feat: every agent tab can use the browser (Browser 2)`
 
 ### Task 6: Real agents, and closing
 

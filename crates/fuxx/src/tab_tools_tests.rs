@@ -43,6 +43,7 @@ impl Fuxx {
                 socket: self.dir.join("s.sock"),
                 secret: "s3cret".into(),
                 wait: 540,
+                browser: true,
             }),
             every,
         }
@@ -95,6 +96,54 @@ fn an_ask_goes_to_fuxx_with_the_tabs_secret_and_wait() {
     assert_eq!(lines.len(), 1);
     assert_eq!(lines[0]["result"]["content"][0]["text"], "42");
     assert_eq!(lines[0]["result"]["isError"], false);
+}
+
+#[test]
+fn a_step_on_a_page_goes_to_fuxx_the_same_way() {
+    let fuxx = Fuxx::new("tab-tools-page", json!({"result": {}}));
+    let (mut server, lines) = server(fuxx.tools(TICK));
+    let call = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {
+        "name": "browser_do", "arguments": {"act": "click", "ref": "e3"}}});
+    server.line(call.to_string().as_bytes());
+    let asked = fuxx.asked.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert_eq!(asked["method"], "browser.click");
+    assert_eq!(
+        asked["params"],
+        json!({"ref": "e3", "secret": "s3cret", "wait": 540})
+    );
+    fuxx.release.send(()).unwrap();
+    server.finish(Duration::from_secs(5));
+    let lines = lines.lock().unwrap();
+    assert_eq!(
+        lines[0]["result"]["content"][0]["text"],
+        "nothing on the page changed"
+    );
+}
+
+/// The switch is looked at when the tab opens: its server is told, or it isn't.
+#[test]
+fn a_tab_without_the_browser_tools_has_none() {
+    let server = |browser| {
+        let paths = (Path::new("/a/fuxx"), Path::new("/a/s.sock"));
+        tool_server(paths.0, paths.1, "s3cret", Duration::from_secs(60), browser)
+    };
+    for on in [true, false] {
+        let env = server(on).env;
+        let var = |name: &str| env.iter().find(|(n, _)| n == name).map(|(_, v)| v.clone());
+        let tools = TabTools {
+            link: Link::read(var),
+            every: TICK,
+        };
+        assert_eq!(
+            tools.list().as_array().unwrap().len(),
+            if on { 5 } else { 3 }
+        );
+        assert_eq!(tools.instructions().contains("browser_do"), on);
+        if !on {
+            let no = tools.call("browser_do", &json!({"act": "back"}), &|| ());
+            assert_eq!(no.unwrap_err().1, "unknown tool: browser_do");
+        }
+    }
 }
 
 #[test]
@@ -196,6 +245,7 @@ fn the_server_an_agent_is_given_reads_back_as_this_link() {
         Path::new("/tmp/f.sock"),
         "s3cret",
         Duration::from_secs(540),
+        true,
     );
     assert_eq!(made.name, "fuxx_tabs");
     assert_eq!(made.args, ["tab-tools"]);

@@ -5,9 +5,11 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish = false
-description = "Agent tabs calling each other (M11bf): handles, who may ask whom, the words, the three tools. Sans-IO, no GPUI."
+description = "Agent tabs calling each other (M11bf): handles, who may ask whom, the words, the tools. Sans-IO, no GPUI."
 
 [dependencies]
+# The browser tools an agent tab gets beside the tabs'.
+fuxx-browser = { workspace = true }
 fuxx-wire = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }

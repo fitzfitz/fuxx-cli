@@ -140,7 +140,7 @@ impl Stage<'_> {
     }
 
     /// Tab `i`'s tools send `method`.
-    fn tool(&mut self, i: usize, method: &str, mut params: Value) -> Asked {
+    pub(super) fn tool(&mut self, i: usize, method: &str, mut params: Value) -> Asked {
         let tab = self.tabs[i].0;
         let secret = self.cx.read(|cx| self.ws.read(cx).calls.shot_secret(tab));
         params["secret"] = json!(secret.expect("its secret"));

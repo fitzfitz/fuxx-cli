@@ -74,10 +74,34 @@ pub(crate) fn own_step(title: &str, _input: &dyn Fn() -> Value) -> Option<Step> 
     if tool.ends_with(' ') && own.strip_suffix(" MCP Server") != Some(SERVER) {
         return None;
     }
+    let tool = tool.trim_end();
+    if !fuxx_calls::tools::NAMES.contains(&tool) {
+        return step(tool, &arguments(own));
+    }
     // `tab` is a handle (no comma in it); a message before it may hold anything.
     let tab = own
         .strip_prefix("tab: ")
         .or_else(|| own.rsplit_once(", tab: ").map(|(_, rest)| rest))
         .map(|rest| rest.split_once(", ").map_or(rest, |(tab, _)| tab));
-    step(tool.trim_end(), &json!({ "tab": tab }))
+    step(tool, &json!({ "tab": tab }))
+}
+
+/// A title's `act: click, why: sign in, again` as arguments: a part that names none goes on with the one before it.
+fn arguments(title: &str) -> Value {
+    let mut args: Vec<(&str, String)> = Vec::new();
+    for part in title.split(", ") {
+        let named = part.split_once(": ").filter(|(name, _)| {
+            !name.is_empty() && name.chars().all(|c| c.is_ascii_lowercase() || c == '_')
+        });
+        match (named, args.last_mut()) {
+            (Some((name, value)), _) => args.push((name, value.to_string())),
+            (None, Some((_, before))) => *before = format!("{before}, {part}"),
+            (None, None) => {}
+        }
+    }
+    let value = |v: String| v.parse::<u64>().map_or_else(|_| json!(v), |n| json!(n));
+    (args.into_iter())
+        .map(|(name, v)| (name.to_string(), value(v)))
+        .collect::<serde_json::Map<_, _>>()
+        .into()
 }

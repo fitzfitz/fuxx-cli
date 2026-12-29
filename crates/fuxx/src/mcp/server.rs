@@ -26,7 +26,7 @@ pub(super) const INVALID_PARAMS: i64 = -32602;
 /// What a server offers.
 pub(crate) trait Tools {
     /// What it tells the agent about itself.
-    fn instructions(&self) -> &str;
+    fn instructions(&self) -> String;
     /// Its tools, as `tools/list` gives them.
     fn list(&self) -> Value;
     /// Run tool `name`: its result (`tool_result`), or a protocol error (code, message). A long call calls `tick`
@@ -44,7 +44,7 @@ pub(crate) fn unknown_tool(name: &str) -> (i64, String) {
     (INVALID_PARAMS, format!("unknown tool: {name}"))
 }
 
-fn initialize(params: &Value, instructions: &str) -> Value {
+fn initialize(params: &Value, instructions: String) -> Value {
     let asked = params["protocolVersion"].as_str();
     let version = asked
         .filter(|v| PROTOCOL_VERSIONS.contains(v))

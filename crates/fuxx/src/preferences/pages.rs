@@ -196,14 +196,20 @@ impl Section {
                     rows: &[Own(&own::STORAGE)],
                 },
             ],
-            Section::Browser => &[Group {
-                title: "Browsing",
-                rows: &[
-                    Set(&browser::OPEN_LINKS),
-                    Set(&browser::ADDRESS_BAR),
-                    Set(&browser::KEEP_DATA),
-                ],
-            }],
+            Section::Browser => &[
+                Group {
+                    title: "Browsing",
+                    rows: &[
+                        Set(&browser::OPEN_LINKS),
+                        Set(&browser::ADDRESS_BAR),
+                        Set(&browser::KEEP_DATA),
+                    ],
+                },
+                Group {
+                    title: "Agents",
+                    rows: &[Set(&browser::AGENT_TOOLS)],
+                },
+            ],
             Section::Sound => &[
                 Group {
                     title: "Keys",

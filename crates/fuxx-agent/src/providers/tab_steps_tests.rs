@@ -124,6 +124,50 @@ fn a_call_with_nothing_to_name_says_only_what_it_does() {
     }
 }
 
+/// The browser's tools read the same way: why, in the agent's words, else what it does.
+#[test]
+fn every_agent_says_what_it_does_in_the_browser() {
+    let why = || json!({"act": "click", "ref": "e3", "why": "sign in, then look"});
+    let tab = || json!({"act": "tab", "n": 2});
+    for (input, titled, about) in [
+        (
+            why(),
+            "browser_do(act: click, ref: e3, why: sign in, then look)",
+            "sign in, then look",
+        ),
+        (tab(), "browser_do(act: tab, n: 2)", "tab 2"),
+    ] {
+        let said = (
+            "Browser".to_string(),
+            about.to_string(),
+            format!("Browser {about}"),
+        );
+        let agy = json!({"Arguments": input, "ServerName": "fuxx_tabs", "ToolName": "browser_do"});
+        for (id, title, kind, input) in [
+            (
+                "claude+acp",
+                "fuxx_tabs: browser_do",
+                "other",
+                Some(input.clone()),
+            ),
+            ("agy+acp", "MCP Tool browser_do", "execute", Some(agy)),
+            (
+                "opencode",
+                "fuxx_tabs_browser_do",
+                "other",
+                Some(input.clone()),
+            ),
+            ("gemini", titled, "other", None),
+        ] {
+            assert_eq!(step(&native(id, title, kind, input)), said, "{id}");
+        }
+        let mut t = by_name("claude").unwrap().translator();
+        let line = json!({"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1",
+            "name": "mcp__fuxx_tabs__browser_do", "input": input}]}, "parent_tool_use_id": null});
+        assert_eq!(step(&t.decode(&line.to_string())), said);
+    }
+}
+
 /// Another server's tool, and a tool of an agent fuxx knows no naming of, stay as the agent said them.
 #[test]
 fn a_tool_of_yours_stays_as_it_is() {

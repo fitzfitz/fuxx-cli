@@ -6,24 +6,30 @@
 //! Must not: parse a command (`fuxx_browser::command`) or place a tab (`pages`).
 
 use std::rc::Rc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
+
+use futures::future::{self, Either};
 
 use fuxx_browser::address::normalize_url;
 use fuxx_browser::command::{BrowserCommand, Step};
 use fuxx_browser::drive::Who;
 use fuxx_browser_ui::engine::Engine;
+use fuxx_browser_ui::settings::BrowserSettings;
 use fuxx_browser_ui::state::BrowserPlace;
 use fuxx_browser_ui::tab::{Agent, MARK};
 use fuxx_term::term_colors::hex;
 use fuxx_ui::icons::{Icon, glyph_sized};
 use fuxx_ui::platform::web_answer::CLOSED;
+use fuxx_ui::settings::Setting;
 use fuxx_ui::theme::ActiveTheme;
 use fuxx_wire::scripting::{self as api, ApiError, Request};
 use fuxx_workspace::model::TabId;
-use gpui::{App, Context, IntoElement, Task, Window};
+use gpui::{App, BackgroundExecutor, Context, IntoElement, Task, Window};
 use serde_json::{Value, json};
 
+use crate::agent_tab::tab_item::AgentData;
 use crate::api_server::Conn;
+use crate::tab_calls::longest_wait;
 use crate::workspace::Workspace;
 use crate::workspace_agent::{UNKNOWN_RGB, agent_mark, provider_look};
 
@@ -58,14 +64,39 @@ pub(crate) fn provider_agent(id: u64, provider: &str, turns: bool) -> Agent {
     }
 }
 
+/// Whether an agent tab opened now gets the browser tools.
+pub(crate) fn tools_in_agent_tabs(cx: &App) -> bool {
+    BrowserSettings::get(cx).agent_tools
+}
+
 /// A command's answer: now, or once the page has loaded or answered.
 pub(crate) enum Answered {
     Now(Value),
     Later(Task<Result<Value, ApiError>>),
 }
 
+/// `answer`, or once the caller waits no longer (`limit`) that it isn't there: a step still held is then never done.
+async fn in_time(
+    answer: Task<Result<Value, ApiError>>,
+    limit: Option<Duration>,
+    executor: &BackgroundExecutor,
+) -> Result<Value, ApiError> {
+    let Some(limit) = limit else {
+        return answer.await;
+    };
+    match future::select(answer, executor.timer(limit)).await {
+        Either::Left((answer, _)) => answer,
+        Either::Right(_) => Err(ApiError::timeout(format!(
+            "no answer within {} s, as long as you may wait: look at the page, then try again (if the user has it, ask \
+             them to give it back)",
+            limit.as_secs()
+        ))),
+    }
+}
+
 impl Workspace {
-    /// A `browser.*` request for the target session (by default the caller's); `None`: it replies to `conn` later.
+    /// A `browser.*` request for the agent tab whose tool it is, else for the target session (by default the caller's);
+    /// `None`: it replies to `conn` later.
     pub(crate) fn browser_request(
         &mut self,
         request: &Request,
@@ -75,14 +106,23 @@ impl Workspace {
     ) -> Result<Option<Value>, ApiError> {
         // Its own words before whose browser it is.
         let step = Step::parse(&request.method, &request.params)?;
-        let index = self.target_index(&request.params, "target")?;
-        let caller = Caller::Terminal(self.sessions.items()[index].id);
+        let caller = if api::of_a_tab(request) {
+            Caller::AgentTab(self.calls.asker(request)?)
+        } else {
+            let index = self.target_index(&request.params, "target")?;
+            Caller::Terminal(self.sessions.items()[index].id)
+        };
+        let limit = longest_wait(request);
         match self.browser_step(caller, step, conn, window, cx)? {
             Answered::Now(value) => Ok(Some(value)),
             Answered::Later(answer) => {
                 let (conn, id) = (conn.clone(), request.id);
-                cx.spawn(async move |_, _| conn.send_line(&api::reply(id, answer.await)))
-                    .detach();
+                let executor = cx.background_executor().clone();
+                cx.spawn(async move |_, _| {
+                    let answer = in_time(answer, limit, &executor).await;
+                    conn.send_line(&api::reply(id, answer))
+                })
+                .detach();
                 Ok(None)
             }
         }
@@ -126,7 +166,13 @@ impl Workspace {
     /// `caller` as its browser tab draws it: its agent, else the terminal it runs in.
     fn browser_agent(&self, caller: Caller) -> Option<Agent> {
         let id = caller.tab(&self.model)?.0;
-        let Caller::Terminal(session) = caller;
+        let session = match caller {
+            Caller::Terminal(session) => session,
+            Caller::AgentTab(tab) => {
+                let data = self.model.data_of::<AgentData>(tab)?;
+                return Some(provider_agent(id, &data.provider, true));
+            }
+        };
         let Some(provider) = self.programs.agent(session).map(str::to_string) else {
             let who = Who {
                 id,

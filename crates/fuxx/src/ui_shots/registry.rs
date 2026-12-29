@@ -632,6 +632,7 @@ pub(super) const ORDER: &[&str] = &[
     "call-waiting-long",
     "call-received",
     "call-asked",
+    "agent-browser-steps",
     "agent-festive-snow",
     "agent-festive-off",
     "agent-box-mode-waits",

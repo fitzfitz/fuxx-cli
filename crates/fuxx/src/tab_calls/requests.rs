@@ -10,12 +10,27 @@ use fuxx_workspace::model::TabId;
 use gpui::Context;
 use serde_json::{Value, json};
 
-use super::Waiter;
+use super::{TabCalls, Waiter};
 use crate::api_server::Conn;
 use crate::workspace::Workspace;
 
 /// The longest a call may be waited for, whatever its request says.
 const LONGEST: u64 = 60 * 60;
+
+impl TabCalls {
+    /// The tab whose own tools ask this.
+    pub(crate) fn asker(&self, request: &Request) -> Result<TabId, ApiError> {
+        let tab = (request.params["secret"].as_str()).and_then(|secret| self.secrets.get(secret));
+        tab.copied()
+            .ok_or_else(|| ApiError::refused("only an agent tab's own tools may ask this"))
+    }
+}
+
+/// How long the caller waits for `request`'s answer, if it says so.
+pub(crate) fn longest_wait(request: &Request) -> Option<Duration> {
+    let wait = request.params["wait"].as_u64()?;
+    Some(Duration::from_secs(wait.min(LONGEST)))
+}
 
 impl Workspace {
     /// Answer `request` (one of `TAB_METHODS`); none: a call, answered when it ends.
@@ -26,11 +41,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> Result<Option<Value>, ApiError> {
         let p = &request.params;
-        let own = p["secret"]
-            .as_str()
-            .and_then(|secret| self.calls.secrets.get(secret))
-            .copied()
-            .ok_or_else(|| ApiError::refused("only an agent tab's own tools may ask this"))?;
+        let own = self.calls.asker(request)?;
         if request.method == "tab.list" {
             return Ok(Some(self.other_tabs(own)));
         }
@@ -77,14 +88,13 @@ impl Workspace {
                 "the message is over {MAX_CHARS} characters; put the long part in a file and say where it is"
             )));
         }
-        let wait = (p["wait"].as_u64())
+        let limit = longest_wait(request)
             .ok_or_else(|| ApiError::bad_request("wait is required, in seconds"))?;
         if !self.agents.slot(target).is_some_and(|s| s.attachable) {
             return Err(ApiError::unavailable("that tab's agent can't run"));
         }
         let id = (self.calls.calls.ask(own, target, message.to_string()))
             .map_err(|r| ApiError::refused(r.words(|tab| self.calls.name(tab))))?;
-        let limit = Duration::from_secs(wait.min(LONGEST));
         let limit = cx.spawn(async move |this, cx| {
             cx.background_executor().timer(limit).await;
             this.update(cx, |this, _| this.call_waited_out(id)).ok();

@@ -66,6 +66,27 @@ fn a_caller_sees_its_workspace_s_browser_tabs_in_reading_order() {
     assert!(Caller::Terminal(9).browser_tabs(&m).is_empty());
 }
 
+/// An agent tab's browser is found as a terminal's is: in its own workspace, else beside its pane.
+#[test]
+fn an_agent_tab_s_browser_is_its_workspace_s() {
+    let (mut m, pane, other) = two_workspaces();
+    let agent = Caller::AgentTab(m.terminal_tab(1).unwrap());
+    let never = |_| 0;
+    assert_eq!(agent.place(&m, never), Some(BrowserPlace::Split(pane)));
+    m.add_tab(other, browser()).unwrap();
+    assert_eq!(agent.place(&m, never), Some(BrowserPlace::Split(pane)));
+    let own = m.split(pane, Axis::Row, browser()).unwrap().tab;
+    assert_eq!(agent.place(&m, never), Some(BrowserPlace::Reuse(own)));
+    assert_eq!(agent.browser_tabs(&m), [own]);
+    assert_eq!(agent.name(), format!("a{}", agent.tab(&m).unwrap().0));
+    assert_eq!(
+        agent.no_browser().message,
+        "no browser is open here (open a page's url first)"
+    );
+    // A tab that is gone has nowhere.
+    assert_eq!(Caller::AgentTab(TabId(999)).place(&m, never), None);
+}
+
 #[test]
 fn a_command_without_a_browser_tab_errors_as_before() {
     let e = Caller::Terminal(3).no_browser();

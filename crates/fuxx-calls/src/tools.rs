@@ -1,6 +1,8 @@
-//! The three tools an agent tab gets, as its agent sees them, and the socket request each one is. Their words sit in
-//! every agent tab's context on every turn, so they are kept short. Must not: talk to the socket (`tab_tools` does).
+//! The tools an agent tab gets, as its agent sees them, and the socket request each one is: three for the other tabs, and
+//! `fuxx-browser`'s two for a page. Their words sit in every agent tab's context on every turn, so they are kept short.
+//! Must not: talk to the socket (`tab_tools` does).
 
+use fuxx_browser::tools as browser;
 use fuxx_wire::scripting::Request;
 use serde_json::{Value, json};
 
@@ -10,9 +12,33 @@ pub const NAMES: [&str; 3] = ["list_tabs", "ask_tab", "read_tab"];
 
 pub const INSTRUCTIONS: &str = "Other agent tabs open in fuxx, beside this one. A user's `@tab:<name>` names one. \
 Prefer read_tab when its chat already has what you need; it costs that tab nothing.";
+const BROWSER_INSTRUCTIONS: &str = "browser_look and browser_do work a web page in fuxx's own browser, where the user \
+sees it and can take over.";
 
-/// The tools, as `tools/list` gives them.
-pub fn list() -> Value {
+/// What the server says about itself; `browser`: with the browser tools.
+pub fn instructions(browser: bool) -> String {
+    match browser {
+        true => format!("{INSTRUCTIONS} {BROWSER_INSTRUCTIONS}"),
+        false => INSTRUCTIONS.into(),
+    }
+}
+
+/// Whether `name` is a tool of the server's.
+pub fn has(name: &str, browser: bool) -> bool {
+    NAMES.contains(&name) || (browser && browser::NAMES.contains(&name))
+}
+
+/// The tools, as `tools/list` gives them; `browser`: with the browser tools.
+pub fn list(browser: bool) -> Value {
+    let mut tools = tab_tools();
+    if let (true, Some(all), Value::Array(more)) = (browser, tools.as_array_mut(), browser::list())
+    {
+        all.extend(more);
+    }
+    tools
+}
+
+fn tab_tools() -> Value {
     let tab = json!({ "type": "string", "description": "Its name from list_tabs." });
     json!([
         {
@@ -54,13 +80,15 @@ pub fn list() -> Value {
 
 /// What a step of each tool is called, in `NAMES`' order.
 const STEPS: [&str; 3] = ["List tabs", "Ask tab", "Read tab"];
+/// What a step of either browser tool is called.
+const BROWSER_STEP: &str = "Browser";
 
 /// A call of one of the tools as a chat's row shows it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Step {
     /// "Ask tab".
     pub name: &'static str,
-    /// The tab it names; empty when it names none, or its arguments aren't written yet.
+    /// The tab it names, or what it does on the page; empty when it says neither, or its arguments aren't written yet.
     pub about: String,
 }
 
@@ -89,11 +117,17 @@ pub fn step_words(name: &str, line: &str) -> String {
 
 /// Whether a row called `name` is one of these steps.
 pub fn is_step(name: &str) -> bool {
-    STEPS.contains(&name)
+    STEPS.contains(&name) || name == BROWSER_STEP
 }
 
 /// The step a call of `tool` is; None for a tool that isn't one of these.
 pub fn step(tool: &str, args: &Value) -> Option<Step> {
+    if let Some(about) = browser::about(tool, args) {
+        return Some(Step {
+            name: BROWSER_STEP,
+            about,
+        });
+    }
     let at = NAMES.iter().position(|n| *n == tool)?;
     let tab = args["tab"].as_str().unwrap_or("").trim();
     Some(Step {
@@ -125,7 +159,7 @@ pub fn request(name: &str, args: &Value) -> Result<Request, String> {
             }
             ("tab.read", params)
         }
-        other => return Err(format!("unknown tool: {other}")),
+        other => return browser::request(other, args),
     };
     Ok(Request {
         id: None,

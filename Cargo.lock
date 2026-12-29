@@ -2226,6 +2226,7 @@ dependencies = [
 name = "fuxx-calls"
 version = "0.18.0"
 dependencies = [
+ "fuxx-browser",
  "fuxx-wire",
  "insta",
  "proptest 1.12.0",
