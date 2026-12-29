@@ -18,56 +18,25 @@ const SOURCES: &[&str] = &[
     "crates/fuxx-workspace/src/status/",
 ];
 
+const fn visual(name: &'static str, run: fn()) -> Scene {
+    Scene {
+        name,
+        run,
+        themes: Themes::Both,
+        serial: false,
+        kind: Kind::Visual,
+        sources: SOURCES,
+    }
+}
+
 /// This area's scenes (`registry.rs` runs them in its `ORDER`).
 pub(super) const SCENES: &[Scene] = &[
-    Scene {
-        name: "resources",
-        run: as_it_opens,
-        themes: Themes::Both,
-        serial: false,
-        kind: Kind::Visual,
-        sources: SOURCES,
-    },
-    Scene {
-        name: "resources-tab",
-        run: a_tab_opened,
-        themes: Themes::Both,
-        serial: false,
-        kind: Kind::Visual,
-        sources: SOURCES,
-    },
-    Scene {
-        name: "resources-folded",
-        run: titles_folded,
-        themes: Themes::Both,
-        serial: false,
-        kind: Kind::Visual,
-        sources: SOURCES,
-    },
-    Scene {
-        name: "resources-memory",
-        run: by_memory,
-        themes: Themes::Both,
-        serial: false,
-        kind: Kind::Visual,
-        sources: SOURCES,
-    },
-    Scene {
-        name: "resources-still",
-        run: nothing_busy,
-        themes: Themes::Both,
-        serial: false,
-        kind: Kind::Visual,
-        sources: SOURCES,
-    },
-    Scene {
-        name: "resources-pointed",
-        run: pointed_at,
-        themes: Themes::Both,
-        serial: false,
-        kind: Kind::Visual,
-        sources: SOURCES,
-    },
+    visual("resources", as_it_opens),
+    visual("resources-tab", a_tab_opened),
+    visual("resources-folded", titles_folded),
+    visual("resources-memory", by_memory),
+    visual("resources-still", nothing_busy),
+    visual("resources-pointed", pointed_at),
     Scene {
         name: "resources-redraw",
         run: resources_redraw,
@@ -105,6 +74,7 @@ fn as_it_opens() {
     popover_scene(
         "resources",
         1.0,
+        Workspace::toggle_resources,
         |_, _| (),
         |cx, window, ws| {
             let n = "resources";
@@ -157,6 +127,7 @@ fn a_tab_opened() {
     popover_scene(
         "resources-tab",
         1.0,
+        Workspace::toggle_resources,
         |ws, shown| ws.resources.folds.toggle(Fold::Tab(shown.tabs[1][1])),
         |_, _, _| (),
     );
@@ -167,6 +138,7 @@ fn titles_folded() {
     popover_scene(
         "resources-folded",
         1.0,
+        Workspace::toggle_resources,
         |ws, shown| {
             for key in [
                 Fold::Workspace(shown.spaces[0]),
@@ -185,6 +157,7 @@ fn by_memory() {
     popover_scene(
         "resources-memory",
         1.0,
+        Workspace::toggle_resources,
         |ws, _| ws.resources.sort_by(Sort::Second),
         |_, _, _| (),
     );
@@ -197,7 +170,13 @@ fn nothing_busy() {
             ws.resources.folds.toggle(Fold::Workspace(*space));
         }
     };
-    popover_scene("resources-still", 0.045, folded, |_, _, _| ());
+    popover_scene(
+        "resources-still",
+        0.045,
+        Workspace::toggle_resources,
+        folded,
+        |_, _, _| (),
+    );
 }
 
 /// The pointer on the first tab's row: Go to tab in its cells' place, the other workspaces dim in the gauges. Panics unless a
@@ -206,6 +185,7 @@ fn pointed_at() {
     popover_scene(
         "resources-pointed",
         1.0,
+        Workspace::toggle_resources,
         |_, _| (),
         |cx, window, ws| {
             let n = "resources-pointed";

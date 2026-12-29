@@ -354,6 +354,8 @@ pub(super) const ORDER: &[&str] = &[
     "resources-network-tab",
     "ports",
     "ports-empty",
+    "ports-folded",
+    "ports-stopping",
     "ports-count",
     "ports-open",
     "update-button",

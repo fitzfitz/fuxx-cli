@@ -34,14 +34,15 @@ impl Workspace {
         cx.notify();
     }
 
-    /// The ports' rows from `found` (one `lsof` with the sample just taken; none: it failed and
-    /// the last rows stay) over that sample.
+    /// The ports' rows from `found` (one `lsof` with the sample just taken; none: it failed) over that sample.
     pub(super) fn note_ports(&mut self, found: Option<Vec<Listener>>, cx: &App) {
-        let (Some(found), Some(sample)) = (found, self.resources.sample()) else {
+        let Some(sample) = self.resources.sample() else {
             return;
         };
-        let roots = self.resource_roots(cx);
-        let rows = port_rows(&found, sample, &roots, &self.agent_roots(cx));
-        self.ports.take(rows);
+        let rows = found.map(|found| {
+            let roots = self.resource_roots(cx);
+            port_rows(&found, sample, &roots, &self.agent_roots(cx))
+        });
+        self.ports.read(rows);
     }
 }

@@ -6,8 +6,7 @@
 use fuxx_term::resources::{Breakdown, Cost, Program, cpu_text, memory_text};
 use fuxx_term::status::Status;
 use fuxx_ui::components::popup;
-use fuxx_ui::theme::tokens::text;
-use fuxx_ui::theme::{UiColors, hsla};
+use fuxx_ui::theme::UiColors;
 use fuxx_workspace::model::TabId;
 use fuxx_workspace::status::{Gauge, row_cells};
 use gpui::{
@@ -17,8 +16,8 @@ use gpui::{
 use super::network_state::View;
 use super::owners::go_to;
 use super::popover::{
-    Block, Figures, Fold, Frame, SmallRow, Sort, TabRow, Title, Whose, above_bar, figures, fold,
-    frame, lift, note, padded, pips, quiet_line, small_row, tab_block, title,
+    Block, Button, Figures, Fold, Frame, SmallRow, Sort, TabRow, Title, Whose, above_bar, button,
+    figures, fold, frame, note, padded, pips, quiet_line, small_row, tab_block, title,
 };
 use super::resources_gauges::memory_gauge;
 use super::resources_rows::{Read, Space, Standing, TabLine, Tree, tree};
@@ -335,19 +334,8 @@ fn processes(program: &Program) -> String {
 }
 
 fn sleep_button(tab: TabId, ui: UiColors, cx: &Context<Workspace>) -> AnyElement {
-    div()
-        .id(("resources-sleep", tab.0 as usize))
-        .flex_none()
-        .px(px(8.0))
-        .rounded(px(7.0))
-        .border_1()
-        .border_color(hsla(ui.panel_border))
-        .bg(hsla(ui.panel))
-        .text_size(px(text::META))
-        .line_height(px(20.0))
-        .cursor_pointer()
-        .hover(move |s| s.bg(hsla(lift(&ui, 0.10))))
-        .child("Sleep")
+    let id = ("resources-sleep", tab.0 as usize);
+    button(id, "Sleep", Button::Bordered, ui)
         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
             cx.stop_propagation();
             this.sleep_resources_tab(tab, cx);

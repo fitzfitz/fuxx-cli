@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 
 use gpui::{Bounds, Pixels};
 
+use super::popover::Folds;
 use super::ports_rows::{PortRow, StopOffer};
 
 /// How long after Stop a port still listening offers Force Stop.
@@ -36,7 +37,9 @@ struct Stopping {
 
 #[derive(Default)]
 pub struct Ports {
-    rows: Vec<PortRow>,
+    /// None until the first read.
+    rows: Option<Vec<PortRow>>,
+    pub(crate) folds: Folds,
     open: bool,
     stopping: HashMap<u16, Stopping>,
     /// Where the chip was drawn: a press there isn't "outside" the popover.
@@ -44,8 +47,20 @@ pub struct Ports {
 }
 
 impl Ports {
-    pub(crate) fn rows(&self) -> &[PortRow] {
-        &self.rows
+    pub(crate) fn rows(&self) -> Option<&[PortRow]> {
+        self.rows.as_deref()
+    }
+
+    /// How many are listening.
+    pub(crate) fn count(&self) -> Option<usize> {
+        self.rows.as_ref().map(Vec::len)
+    }
+
+    /// A read: its rows, or none when it failed (the last ones stay).
+    pub(crate) fn read(&mut self, rows: Option<Vec<PortRow>>) {
+        if let Some(rows) = rows {
+            self.take(rows);
+        }
     }
 
     pub fn open(&self) -> bool {
@@ -54,6 +69,7 @@ impl Ports {
 
     pub fn set_open(&mut self, open: bool) {
         self.open = open;
+        self.folds.rest();
     }
 
     /// The status bar shown or not: off, the popover (drawn from it) closes.
@@ -68,7 +84,7 @@ impl Ports {
         self.stopping.retain(|port, s| {
             (rows.iter()).any(|r| r.port == *port && r.pid == s.pid && r.started == s.started)
         });
-        self.rows = rows;
+        self.rows = Some(rows);
     }
 
     /// Stop was sent to `pid` (started `started`) on `port` at `now`.
@@ -94,8 +110,8 @@ impl Ports {
         force: bool,
         now: Instant,
     ) -> bool {
-        let row =
-            (self.rows.iter()).find(|r| r.port == port && r.pid == pid && r.started == started);
+        let row = (self.rows.iter().flatten())
+            .find(|r| r.port == port && r.pid == pid && r.started == started);
         let want = match force {
             true => RowAction::ForceStop,
             false => RowAction::Stop,
@@ -154,7 +170,7 @@ impl Ports {
                 self.stopped(port, r.pid, r.started, since);
             }
         }
-        self.rows = rows;
+        self.rows = Some(rows);
     }
 }
 

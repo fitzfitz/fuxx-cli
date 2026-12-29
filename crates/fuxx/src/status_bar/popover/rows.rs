@@ -10,12 +10,12 @@ use fuxx_ui::icons::{Icon, icon};
 use fuxx_ui::theme::tokens::text;
 use fuxx_ui::theme::{UiColors, hsla};
 use gpui::{
-    AnyElement, App, ClickEvent, Div, ElementId, FontWeight, SharedString, Stateful, Window, div,
-    prelude::*, px,
+    AnyElement, App, ClickEvent, ElementId, FontWeight, SharedString, Window, div, prelude::*, px,
 };
 
 use super::frame::lift;
-use super::state::{Fold, Folds, Sort};
+use super::parts::one_line;
+use super::state::{Fold, Folds};
 
 const TITLE: f32 = 32.0;
 const ABOVE_TITLE: f32 = 6.0;
@@ -23,7 +23,6 @@ const TAB: f32 = 44.0;
 const BETWEEN_TABS: f32 = 2.0;
 const SMALL: f32 = 26.0;
 const QUIET: f32 = 28.0;
-const TILE: f32 = 28.0;
 /// What an opened tab lists starts under the tab's name.
 const INDENT: f32 = 46.0;
 const GO: f32 = 24.0;
@@ -38,7 +37,7 @@ pub(in crate::status_bar) struct Block {
 }
 
 impl Block {
-    fn new(height: f32, element: impl IntoElement) -> Self {
+    pub fn new(height: f32, element: impl IntoElement) -> Self {
         let element = element.into_any_element();
         Self { height, element }
     }
@@ -291,74 +290,4 @@ pub(in crate::status_bar) fn quiet_line(
         .children(end)
         .on_click(click);
     Block::new(height + above, row)
-}
-
-/// A row's two figures.
-pub(in crate::status_bar) struct Figures {
-    pub id: ElementId,
-    pub text: [String; 2],
-    pub widths: [f32; 2],
-    /// The one the rows go by stands out.
-    pub sort: Sort,
-    /// Not in an open title, whose tabs speak for themselves.
-    pub strong: bool,
-    /// What the first says on hover.
-    pub tip: Option<String>,
-}
-
-pub(in crate::status_bar) fn figures(f: Figures, ui: UiColors) -> AnyElement {
-    let key = usize::from(f.sort == Sort::Second);
-    let strong = f.strong;
-    let figure = |(i, (words, width)): (usize, (String, f32))| {
-        div()
-            .id(i)
-            .flex_none()
-            .w(px(width))
-            .flex()
-            .justify_end()
-            .whitespace_nowrap()
-            .text_color(hsla(ui.text_dim))
-            .when(i == key && strong, |d| {
-                d.text_color(hsla(ui.text))
-                    .font_weight(FontWeight::SEMIBOLD)
-            })
-            .child(words)
-    };
-    let all = f.text.into_iter().zip(f.widths).enumerate().map(figure);
-    let mut all: Vec<Stateful<Div>> = all.collect();
-    if let Some(tip) = f.tip.map(SharedString::from) {
-        let first = all.remove(0);
-        let first = first.tooltip(move |_, cx| cx.new(|_| Tip(tip.clone())).into());
-        all.insert(0, first);
-    }
-    div()
-        .id(f.id)
-        .flex_none()
-        .flex()
-        .children(all)
-        .into_any_element()
-}
-
-/// A tab's picture on its soft square.
-pub(in crate::status_bar) fn tile(picture: AnyElement, ui: UiColors) -> AnyElement {
-    div()
-        .flex_none()
-        .size(px(TILE))
-        .flex()
-        .items_center()
-        .justify_center()
-        .rounded(px(8.0))
-        .bg(hsla(lift(&ui, 0.08)))
-        .child(picture)
-        .into_any_element()
-}
-
-/// Words on one line, cut short with `…` when they don't fit.
-fn one_line(words: SharedString) -> Div {
-    div()
-        .min_w_0()
-        .overflow_hidden()
-        .whitespace_nowrap()
-        .text_ellipsis()
-        .child(words)
 }

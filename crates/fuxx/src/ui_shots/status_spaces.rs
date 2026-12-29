@@ -189,11 +189,12 @@ pub(super) fn shot_mac() -> fuxx_term::resources::MacUse {
 /// As tall as a scene may be: the popover gets 540 of it, and scrolls when its rows need more.
 const TALL: f32 = 900.0;
 
-/// The popover over the made-up Mac (`busy` times as busy) once `set` has had it, in both themes; `act`: what is done
+/// The popover `open` opens over the made-up Mac (`busy` times as busy) once `set` has had it, in both themes; `act`: what is done
 /// before the picture.
 pub(super) fn popover_scene(
     scene: &str,
     busy: f32,
+    open: fn(&mut Workspace, &mut Context<Workspace>),
     set: impl Fn(&mut Workspace, &Shown) + Copy + 'static,
     act: impl Fn(&mut VisualTestAppContext, AnyWindowHandle, &gpui::Entity<Workspace>) + Copy + 'static,
 ) {
@@ -209,7 +210,7 @@ pub(super) fn popover_scene(
             install_sidebar_shot(theme, cx);
             let ws = cx.new(|cx| {
                 let (mut ws, shown) = spaces_workspace(busy, window, cx);
-                ws.toggle_resources(cx);
+                open(&mut ws, cx);
                 set(&mut ws, &shown);
                 ws
             });

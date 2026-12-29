@@ -15,9 +15,11 @@ pub(crate) enum Fold {
     /// The line of a workspace's quiet tabs.
     QuietTabs(WorkspaceId),
     QuietWorkspaces,
+    /// fuxx's own ports, under its title.
+    OwnPorts,
 }
 
-/// The folds a click changed: a workspace's title starts open, the rest folded.
+/// The folds a click changed: a title starts open, the rest folded.
 #[derive(Debug, Default)]
 pub(crate) struct Folds {
     toggled: HashSet<Fold>,
@@ -28,7 +30,7 @@ pub(crate) struct Folds {
 
 impl Folds {
     pub fn is_open(&self, fold: Fold) -> bool {
-        let starts_open = matches!(fold, Fold::Workspace(_));
+        let starts_open = matches!(fold, Fold::Workspace(_) | Fold::OwnPorts);
         starts_open != self.toggled.contains(&fold)
     }
 

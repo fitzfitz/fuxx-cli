@@ -5,9 +5,9 @@
 use std::collections::HashSet;
 
 use fuxx_term::procs::{Listener, Proc, descendants, is_known_agent, program_name};
-use fuxx_term::resources::{Owner, Roots, Sample, breakdown, process_label};
+use fuxx_term::resources::{Owner, Roots, Sample, breakdown, program_label};
 
-use fuxx_workspace::model::TabId;
+use fuxx_workspace::model::{Model, TabId, WorkspaceId};
 
 /// Whether a row offers Stop.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -80,7 +80,7 @@ pub(crate) fn port_rows(
             port: l.port,
             pid: l.pid,
             started: usage.started,
-            label: process_label(&p.args),
+            label: program_label(&p.args),
             owner,
             stop: stop_offer(&sample.procs, l.pid, roots, agent_roots),
         });
@@ -163,15 +163,42 @@ pub(crate) fn force_targets(
         .collect()
 }
 
-/// The chip's words: `:3000` for one port, `3 ports` for several; for none, `0 ports` while the
-/// popover is `open` (the chip is what it hangs from), else none.
-pub(crate) fn chip_text(rows: &[PortRow], open: bool) -> Option<String> {
-    match rows {
-        [] if open => Some("0 ports".into()),
-        [] => None,
-        [one] => Some(format!(":{}", one.port)),
-        many => Some(format!("{} ports", many.len())),
-    }
+/// The ports of one workspace, or fuxx's own.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct PortGroup {
+    pub workspace: Option<WorkspaceId>,
+    /// By number.
+    pub rows: Vec<PortRow>,
+}
+
+/// `rows` under their tabs' workspaces, in the sidebar's order; fuxx's own last, with those whose tab is gone from `model`
+/// since the read.
+pub(crate) fn port_groups(rows: &[PortRow], model: &Model) -> Vec<PortGroup> {
+    let workspace = |row: &PortRow| match row.owner {
+        Owner::Tab(tab) => model.locate(tab).map(|(ws, _)| ws),
+        Owner::Fuxx => None,
+    };
+    let places = model.workspaces().iter().map(|w| Some(w.id));
+    places
+        .chain([None])
+        .filter_map(|place| {
+            let its = rows.iter().filter(|r| workspace(r) == place);
+            let mut its: Vec<PortRow> = its.cloned().collect();
+            its.sort_by_key(|r| r.port);
+            (!its.is_empty()).then_some(PortGroup {
+                workspace: place,
+                rows: its,
+            })
+        })
+        .collect()
+}
+
+/// The bar's words for `count` ports; none: not read yet.
+pub(crate) fn chip_text(count: Option<usize>) -> Option<String> {
+    count.map(|n| match n {
+        1 => "1 port".into(),
+        n => format!("{n} ports"),
+    })
 }
 
 #[cfg(test)]

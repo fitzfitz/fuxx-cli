@@ -102,6 +102,8 @@ icon_set! {
     Gauge => "lucide/gauge.svg",
     /// The status bar's ports chip (M11bc).
     EthernetPort => "lucide/ethernet-port.svg",
+    /// A cable out of its socket, 176 × 60: no port is listening (M11bo). Drawn with `picture`.
+    UnpluggedCable => "shapes/unplugged-cable.svg",
     /// The agent box's cost and context (the 2026-11-24 chores).
     Clock => "lucide/clock.svg",
     /// The agent box's plan tab (the 2026-11-24 chores).
@@ -176,6 +178,16 @@ impl AssetSource for Assets {
         }
         Ok(out)
     }
+}
+
+/// `kind` drawn `wide` by `tall`, for one that isn't a square.
+pub fn picture(kind: Icon, (wide, tall): (Pixels, Pixels), color: Hsla) -> Svg {
+    svg()
+        .path(kind.path())
+        .flex_none()
+        .w(wide)
+        .h(tall)
+        .text_color(color)
 }
 
 /// `icon` drawn `size` square in `color`.

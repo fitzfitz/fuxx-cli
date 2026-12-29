@@ -57,25 +57,36 @@ impl Workspace {
         }
     }
 
-    /// A tab's picture: its agent's logo (or letters), a terminal's prompt; none: fuxx's own gauge.
+    /// A tab's picture on its square.
     pub(super) fn bar_tile(&self, tab: Option<TabId>, ui: UiColors, cx: &App) -> AnyElement {
-        let line = |kind| icon(kind, px(14.0), hsla(ui.text_dim)).into_any_element();
+        tile(self.bar_picture(tab, 15.0, ui, cx), ui)
+    }
+
+    /// A tab's picture, `size` across: its agent's logo (or letters), a terminal's prompt; none: fuxx's own gauge.
+    pub(super) fn bar_picture(
+        &self,
+        tab: Option<TabId>,
+        size: f32,
+        ui: UiColors,
+        cx: &App,
+    ) -> AnyElement {
+        let line =
+            |kind| icon(kind, px((size - 1.0).max(11.0)), hsla(ui.text_dim)).into_any_element();
         let agent = tab.and_then(|tab| self.model.data_of::<AgentData>(tab));
-        let picture = match (tab, agent) {
+        match (tab, agent) {
             (None, _) => line(Icon::Gauge),
             (_, None) => line(Icon::Terminal),
             (_, Some(agent)) => {
                 let logo = by_name(&agent.provider).and_then(|p| p.info().logo);
-                match logo.and_then(|l| crate::logos::image(l, 15.0, cx)) {
-                    Some(image) => img(image).size(px(15.0)).into_any_element(),
+                match logo.and_then(|l| crate::logos::image(l, size, cx)) {
+                    Some(image) => img(image).size(px(size)).into_any_element(),
                     None => div()
                         .text_size(px(text::META))
                         .child(provider_look(&agent.provider).1)
                         .into_any_element(),
                 }
             }
-        };
-        tile(picture, ui)
+        }
     }
 
     /// A tab's name as its tab shows it: a terminal's label, an agent tab's title.

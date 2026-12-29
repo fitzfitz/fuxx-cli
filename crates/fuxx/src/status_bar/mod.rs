@@ -1,16 +1,15 @@
 //! The status bar (M11i): a `STATUS_BAR` bar along the window's bottom edge, on the canvas, about the
 //! followed terminal (`right_sidebar.followed`: the focused one, or the last one shown).
 //!
-//! Left (M11bb): a gauge and fuxx's total memory and CPU (`1.8 GB · 12%`); a click opens the
-//! resources popover. Right: the usage strip, the ports chip (M11bc: every TCP port listening
-//! under fuxx, `:3000` or `3 ports`; a click opens the ports popover), then the update pill
-//! (moved here from above the sidebar's footer).
+//! Left (M11bb): a gauge and fuxx's total memory and CPU (`1.8 GB · 12%`); a click opens the resources popover. Then the ports
+//! (M11bc, here since M11bo): how many TCP ports listen under fuxx, `3 ports`, `0 ports` too; a click opens the ports popover.
+//! Right: the usage strip, then the update pill (moved here from above the sidebar's footer).
 //!
-//! The items are a list (`ITEMS`, Arch 3c), each in a file of its own (`resources_item`, `usage_item`, `ports_item`,
+//! The items are a list (`ITEMS`, Arch 3c), each in a file of its own (`resources_item`, `ports_item`, `usage_item`,
 //! `update_item`). Short of room, one rule over them all (`fuxx_workspace::status::fit`) has pieces give way by their forms'
-//! numbers: the update pill's version (10), the ports chip down to its count (20), the usage strip's resets (30), the CPU
-//! (40), the usage strip down to one agent (50), the memory (60), the usage strip (70), the ports chip (80). The gauge and
-//! the update pill always show.
+//! numbers: the update pill's version (10), the ports down to their number (20), the usage strip's resets (30), the CPU (40),
+//! the usage strip down to one agent (50), the memory (60), the usage strip (70). The gauge, the ports' number and the update
+//! pill always show.
 //!
 //! The ports come with M11bb's read (`resources_watch`): one `lsof` over fuxx's processes every
 //! 5 s while the window is seen and the bar is on (`ports_rows`, `ports_state`).
@@ -18,6 +17,7 @@
 //! `status_word` and `word_text` are pure and tested here, with each item's forms; the drawing is
 //! checked by the `status-bar` ui-shots.
 
+mod left_end;
 mod network_lines;
 mod network_popover;
 pub(crate) mod network_rows;
@@ -28,6 +28,7 @@ mod owners;
 pub(crate) mod popover;
 mod ports_item;
 mod ports_popover;
+mod ports_row;
 pub(crate) mod ports_rows;
 pub(crate) mod ports_state;
 mod ports_stop;
@@ -52,8 +53,8 @@ pub(crate) use usage_state::UsageItem;
 /// The items' sizes and words, for the screenshots' pixel checks.
 #[cfg(feature = "ui-shots")]
 pub(crate) use {
-    ports_item::{PORT_GAP, PORT_ICON},
-    resources_item::{RESOURCE_GAP, RESOURCE_ICON, ResourcesShown, bar_text},
+    left_end::{LEFT_GAP, LEFT_ICON},
+    resources_item::{ResourcesShown, bar_text},
     update_item::{PILL, PILL_GAP, PILL_ICON, PILL_PAD, UPDATE_FILL, UPDATE_HOVER, UPDATE_TEXT},
 };
 
@@ -78,7 +79,7 @@ pub const PAD: f32 = 16.0;
 pub const ITEM_GAP: f32 = 14.0;
 /// The bar's text size (M11al §7; not `text::META`, plan-time call 8).
 pub const TEXT: f32 = 12.0;
-/// The bar's chips (the ports, the usage strip): height, side padding, corners.
+/// The bar's chips (the usage strip): height, side padding, corners.
 pub const CHIP: f32 = 16.0;
 pub const CHIP_PAD: f32 = 6.0;
 pub const CHIP_RADIUS: f32 = 4.0;
@@ -240,8 +241,8 @@ impl Workspace {
 static ITEMS: LazyLock<[StatusItem<Workspace>; 4]> = LazyLock::new(|| {
     [
         resources_item::item(),
-        usage_item::item(),
         ports_item::item(),
+        usage_item::item(),
         update_item::item(),
     ]
 });

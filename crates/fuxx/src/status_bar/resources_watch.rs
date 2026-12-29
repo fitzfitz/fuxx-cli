@@ -11,7 +11,6 @@ use std::time::Instant;
 
 use gpui::{App, Context};
 
-use super::ports_rows::chip_text;
 use super::resources_rows::busiest;
 use super::resources_state::TabKey;
 use crate::workspace::Workspace;
@@ -193,15 +192,15 @@ impl Workspace {
                         )
                     };
                     let before = said(&this.resources);
-                    let chip_before = chip_text(this.ports.rows(), this.ports.open());
+                    let ports_before = this.ports.count();
                     this.resources.take(sample, &roots, Instant::now());
                     this.note_sleepy(cx);
                     this.note_rows();
                     this.note_ports(found, cx);
                     this.note_network(flows, cx);
                     // Drawn again only when the bar's words change or a popover shows the rows.
-                    let words = said(&this.resources) != before
-                        || chip_text(this.ports.rows(), this.ports.open()) != chip_before;
+                    let words =
+                        said(&this.resources) != before || this.ports.count() != ports_before;
                     if this.resources.open() || this.ports.open() || words {
                         this.redraw_resources(cx);
                     }

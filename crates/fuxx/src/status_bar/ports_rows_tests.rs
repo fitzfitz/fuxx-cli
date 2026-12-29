@@ -5,7 +5,8 @@ use fuxx_term::procs::{Listener, Proc};
 use fuxx_term::resources::{Owner, Roots, Sample, Usage};
 
 use super::*;
-use fuxx_workspace::model::TabId;
+use crate::status_bar::resources_rows::tests::fixture;
+use fuxx_workspace::model::{TabId, WorkspaceId};
 
 fn proc(pid: u32, ppid: u32, pgid: u32, tpgid: u32, args: &str) -> Proc {
     Proc {
@@ -92,8 +93,8 @@ fn rows_sorted_with_owners() {
     assert_eq!(
         seen,
         [
-            (3000, Owner::Tab(TERMINAL), "node next"),
-            (5173, Owner::Tab(AGENT), "node vite"),
+            (3000, Owner::Tab(TERMINAL), "next dev"),
+            (5173, Owner::Tab(AGENT), "vite"),
             (7777, Owner::Fuxx, "fuxx"),
         ]
     );
@@ -198,20 +199,48 @@ fn stop_signal_gone_is_none() {
 }
 
 #[test]
-fn chip_text_words() {
-    assert_eq!(chip_text(&[], false), None);
-    let one = rows(&[on(12, 3000)]);
-    assert_eq!(chip_text(&one, false).as_deref(), Some(":3000"));
-    let three = rows(&[on(12, 3000), on(23, 5173), on(1, 7777)]);
-    assert_eq!(chip_text(&three, false).as_deref(), Some("3 ports"));
+fn the_chip_says_how_many_none_too() {
+    assert_eq!(chip_text(None), None, "not read yet: its icon alone");
+    assert_eq!(chip_text(Some(0)).as_deref(), Some("0 ports"));
+    assert_eq!(chip_text(Some(1)).as_deref(), Some("1 port"));
+    assert_eq!(chip_text(Some(3)).as_deref(), Some("3 ports"));
 }
 
-/// The popover open over no ports (its last server just stopped): the chip, its anchor, stays.
+/// The sidebar's workspaces in their order, fuxx's own last, each one's ports by number; a port whose tab was closed since
+/// the read goes with fuxx's.
 #[test]
-fn chip_text_while_open_with_none() {
-    assert_eq!(chip_text(&[], true).as_deref(), Some("0 ports"));
-    let one = rows(&[on(12, 3000)]);
-    assert_eq!(chip_text(&one, true).as_deref(), Some(":3000"));
+fn ports_stand_under_their_workspaces() {
+    let f = fixture();
+    let (a, b, c) = f.tabs;
+    let row = |port, owner| PortRow {
+        port,
+        pid: 1,
+        started: 1,
+        label: "vite".into(),
+        owner,
+        stop: StopOffer::Yes,
+    };
+    let gone = TabId(999);
+    let rows = [
+        row(9000, Owner::Fuxx),
+        row(8080, Owner::Tab(c)),
+        row(5173, Owner::Tab(b)),
+        row(4000, Owner::Tab(gone)),
+        row(3000, Owner::Tab(a)),
+    ];
+    let groups = port_groups(&rows, &f.model);
+    let seen: Vec<(Option<WorkspaceId>, Vec<u16>)> = (groups.iter())
+        .map(|g| (g.workspace, g.rows.iter().map(|r| r.port).collect()))
+        .collect();
+    assert_eq!(
+        seen,
+        [
+            (Some(f.ws.0), vec![3000, 5173]),
+            (Some(f.ws.1), vec![8080]),
+            (None, vec![4000, 9000]),
+        ]
+    );
+    assert_eq!(port_groups(&[], &f.model), []);
 }
 
 /// A reloader (40) under terminal 1's shell runs `sh -c` (41), which runs the worker (39, its pid

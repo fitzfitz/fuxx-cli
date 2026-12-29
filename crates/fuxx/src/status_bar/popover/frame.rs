@@ -109,6 +109,38 @@ pub(in crate::status_bar) fn above_bar(panel: impl IntoElement, anchor: Anchor) 
         .into_any_element()
 }
 
+/// What stands in place of the rows when there is nothing to list: a picture, what is so, and what would change it.
+pub(in crate::status_bar) fn empty(
+    art: AnyElement,
+    title: &'static str,
+    line: Option<&'static str>,
+    ui: UiColors,
+) -> Div {
+    let line = line.map(|line| {
+        div()
+            .mt(px(3.0))
+            .max_w(px(250.0))
+            .text_center()
+            .text_color(hsla(ui.text_dim))
+            .child(line)
+    });
+    div()
+        .flex()
+        .flex_col()
+        .items_center()
+        .pt(px(28.0))
+        .pb(px(24.0))
+        .child(art)
+        .child(
+            div()
+                .mt(px(16.0))
+                .text_size(px(13.0))
+                .font_weight(FontWeight::SEMIBOLD)
+                .child(title),
+        )
+        .children(line)
+}
+
 /// A line of dim words in place of the rows.
 pub(in crate::status_bar) fn note(words: &'static str, ui: UiColors) -> AnyElement {
     div()

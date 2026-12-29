@@ -4,15 +4,16 @@
 
 mod frame;
 mod gauge;
+mod parts;
 mod rows;
 mod state;
 
-pub(super) use frame::{Frame, above_bar, frame, lift, note};
+pub(super) use frame::{Frame, above_bar, empty, frame, lift, note};
 #[cfg(feature = "ui-shots")]
 pub(crate) use frame::{HEADER, WIDTH};
 pub(super) use gauge::{Head, Part, cells, gauge_box, pips};
+pub(super) use parts::{Button, Figures, button, figures, one_line, tile};
 pub(super) use rows::{
-    Block, Figures, Go, SmallRow, TabRow, Title, figures, fold, padded, quiet_line, small_row,
-    tab_block, tile, title,
+    Block, Go, SmallRow, TabRow, Title, fold, padded, quiet_line, small_row, tab_block, title,
 };
 pub(crate) use state::{Fold, Folds, Shades, Sort, Whose};

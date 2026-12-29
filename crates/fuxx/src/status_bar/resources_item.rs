@@ -1,21 +1,15 @@
 //! fuxx's total in the status bar (M11bb): a gauge, its memory and its CPU; a click opens the resources popover. Must not:
 //! read processes (`resources_watch` does).
 
-use gpui::{
-    ClickEvent, Context, FontWeight, MouseButton, MouseDownEvent, Window, div, prelude::*, px,
-};
+use gpui::{ClickEvent, Context, FontWeight, Window, prelude::*};
 
+use super::left_end::{left_item, left_width};
 use super::{SEPARATOR, text_width};
 use crate::workspace::Workspace;
 use fuxx_term::resources::{Breakdown, cpu_text, memory_text};
-use fuxx_ui::components::figures::tabular;
-use fuxx_ui::icons::{Icon, icon};
-use fuxx_ui::theme::{ActiveTheme, hsla};
+use fuxx_ui::icons::Icon;
+use fuxx_ui::theme::ActiveTheme;
 use fuxx_workspace::status::{Form, Popover, Side, StatusItem, StatusPiece};
-
-/// The resources' gauge (M11bb), and the space between it and the total.
-pub const RESOURCE_ICON: f32 = 12.0;
-pub const RESOURCE_GAP: f32 = 6.0;
 
 /// The resources' total as shown (M11bb).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,17 +40,10 @@ pub fn bar_text<T>(b: Option<&Breakdown<T>>, shown: ResourcesShown) -> Option<St
 /// The gauge with the whole total (`full` wide), with the memory alone (`memory`), and alone: that always shows.
 /// 0 wide: nothing read yet.
 pub(super) fn forms(full: f32, memory: f32) -> Vec<Form> {
-    let after_gauge = |words: f32| {
-        if words > 0.0 {
-            RESOURCE_ICON + RESOURCE_GAP + words
-        } else {
-            RESOURCE_ICON
-        }
-    };
     vec![
-        Form::until(40, after_gauge(full)),
-        Form::until(60, after_gauge(memory)),
-        Form::stays(RESOURCE_ICON),
+        Form::until(40, left_width(full)),
+        Form::until(60, left_width(memory)),
+        Form::stays(left_width(0.0)),
     ]
 }
 
@@ -104,41 +91,13 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let ui = cx.theme().ui();
-        div()
-            .id("status-resources")
-            .relative()
-            .flex_none()
-            .flex()
-            .items_center()
-            .gap(px(RESOURCE_GAP))
-            .cursor_pointer()
-            .text_color(hsla(ui.text_dim))
-            .hover(move |s| s.text_color(hsla(ui.text)))
-            .child(icon(Icon::Gauge, px(RESOURCE_ICON), hsla(ui.text_dim)))
-            // Where it is: a press on it isn't "outside" the popover.
-            .child({
-                let at = self.resources.gauge_at.clone();
-                gpui::canvas(move |b, _, _| at.set(Some(b)), |_, _, _, _| {})
-                    .absolute()
-                    .size_full()
-            })
-            .when_some(words, |d, words| {
-                d.child(
-                    div()
-                        .flex_none()
-                        .whitespace_nowrap()
-                        .font_features(tabular())
-                        .child(words),
-                )
-            })
-            .on_mouse_down(MouseButton::Left, |_: &MouseDownEvent, _, cx| {
-                cx.stop_propagation()
-            })
+        let (open, at) = (self.resources.open(), self.resources.gauge_at.clone());
+        left_item("status-resources", Icon::Gauge, words, open, at, ui)
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                 cx.stop_propagation();
                 this.toggle_resources(cx);
             }))
-            .when(self.resources.open(), |d| {
+            .when(open, |d| {
                 let window_h = f32::from(window.viewport_size().height);
                 d.child(self.resources_popover(ui, window_h, cx))
             })
