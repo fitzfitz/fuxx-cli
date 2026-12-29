@@ -14,8 +14,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-30):** **Chore: a restored agent tab starts when you open it**, built and reviewed on branch `restored-tabs-start-when-shown`
-  (note 126 "Chores (2026-12-30)"). Not merged, not pushed: waiting for your word.
+- **Latest (2026-12-30):** **Chore: a restored agent tab starts when you open it** (note 126 "Chores (2026-12-30)"), built, reviewed, merged to
+  master and pushed (your "yes, merge dan push"). Not released. Your check on the Mac is open.
 - **Before (2026-12-29):** **Chore: the New Tab page** built and reviewed on branch `new-tab-page` (note 126 "Chores"): ⌘T opens a page with the
   + menu's choices, the last tab's kind already chosen. Not merged, not pushed: waiting for your word.
 - **Before (2026-12-29):** **v0.19.0 released** (your "rilis dulu aja, nanti gw cek live"): M11bo with its two chores, and Browser 2; release
@@ -335,7 +335,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
   for the chat.
 - One review, four findings, all fixed with scenes that failed first (note 126).
 - Not seen by me: the real window with your own tabs.
-- Next: your word to merge and push; your checks on the real Mac (notes 109–126); then Browser 3.
+- Merged to master and pushed on your word, not released.
+- Next: your checks on the real Mac (notes 109–126); then Browser 3.
 
 ### 2026-12-29 — Chore: the New Tab page
 

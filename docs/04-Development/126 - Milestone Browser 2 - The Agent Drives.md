@@ -217,5 +217,5 @@ and `agent-rest-later` failed first.
 4. Worktrees right after a start: the worktree of a resting tab's agent is under **In use**.
 
 - [x] Built and reviewed, on branch `restored-tabs-start-when-shown`
-- [ ] Your word to merge and push
+- [x] Your word to merge and push (2026-12-30)
 - [ ] Your check on the real Mac
