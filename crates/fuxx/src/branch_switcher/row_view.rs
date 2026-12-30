@@ -12,7 +12,9 @@ use fuxx_ui::icons::{Icon, icon};
 use fuxx_ui::theme::tab_color::TabColor;
 use fuxx_ui::theme::tokens::{TEXT_MIN, ensure_contrast, text};
 use fuxx_ui::theme::{UiColors, hsla};
-use gpui::{Div, FontWeight, HighlightStyle, Hsla, StyledText, div, prelude::*, px};
+use gpui::{
+    AnyElement, Div, FontWeight, HighlightStyle, Hsla, IntoElement, StyledText, div, prelude::*, px,
+};
 
 use super::act::Mark;
 
@@ -79,10 +81,10 @@ pub(super) fn parts(name: &str, matched: &[usize]) -> Vec<(Range<usize>, Part)> 
 }
 
 /// `name` with its parts told apart.
-pub(super) fn name_text(name: &str, matched: &[usize], tone: Tone, ui: &UiColors) -> StyledText {
+pub(super) fn name_text(name: &str, matched: &[usize], ui: &UiColors) -> StyledText {
     let look = |part| match part {
         Part::Folder => HighlightStyle {
-            color: (tone != Tone::Off).then(|| hsla(ui.text_dim)),
+            color: Some(hsla(ui.text_dim)),
             ..Default::default()
         },
         Part::Typed => HighlightStyle {
@@ -105,8 +107,6 @@ fn ink(ui: &UiColors, color: TabColor) -> Hsla {
 pub(super) enum Tone {
     Plain,
     Lit,
-    /// It can't be chosen.
-    Off,
     /// The branch you are on.
     Here,
 }
@@ -114,9 +114,29 @@ pub(super) enum Tone {
 /// What a row shows.
 pub(super) struct Look {
     pub icon: Icon,
-    pub name: StyledText,
+    pub name: AnyElement,
     pub about: String,
     pub tone: Tone,
+    /// Its second line says why something can't be.
+    pub refused: bool,
+    /// It makes something new.
+    pub fresh: bool,
+    /// Its name is a box, which reaches out at the left.
+    pub editing: bool,
+}
+
+impl Look {
+    pub fn new(icon: Icon, name: impl IntoElement, about: String, tone: Tone) -> Self {
+        Self {
+            icon,
+            name: name.into_any_element(),
+            about,
+            tone,
+            refused: false,
+            fresh: false,
+            editing: false,
+        }
+    }
 }
 
 /// Two lines beside their icon; the caller adds what is at the right.
@@ -124,11 +144,16 @@ pub(super) fn frame(look: Look, ui: &UiColors) -> Div {
     let (ink, icon_ink, weight) = match look.tone {
         Tone::Plain => (ui.text, ui.text_faint, NAME_WEIGHT),
         Tone::Lit => (ui.text, ui.text, FontWeight::MEDIUM),
-        Tone::Off => (ui.text_faint, ui.text_faint, NAME_WEIGHT),
         Tone::Here => (ui.text, ui.accent, FontWeight::SEMIBOLD),
     };
+    let icon_ink = if look.fresh { ui.accent } else { icon_ink };
+    let about_ink = if look.refused {
+        ui.menu_danger
+    } else {
+        ui.text_dim
+    };
     let name = div()
-        .truncate()
+        .when(!look.editing, |d| d.truncate())
         .line_height(px(NAME_LINE))
         .font_weight(weight)
         .text_color(hsla(ink))
@@ -137,7 +162,7 @@ pub(super) fn frame(look: Look, ui: &UiColors) -> Div {
         .truncate()
         .line_height(px(ABOUT_LINE))
         .text_size(px(text::META))
-        .text_color(hsla(ui.text_dim))
+        .text_color(hsla(about_ink))
         .child(look.about);
     div()
         .relative()
@@ -166,12 +191,7 @@ pub(super) fn card(
     narrow: bool,
     ui: &UiColors,
 ) -> Div {
-    let look = Look {
-        icon: Icon::Branch,
-        name,
-        about,
-        tone: Tone::Here,
-    };
+    let look = Look::new(Icon::Branch, name, about, Tone::Here);
     let here = div()
         .text_color(hsla(ui.accent))
         .font_weight(FontWeight::MEDIUM)

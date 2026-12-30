@@ -150,14 +150,6 @@ fn detached_and_unborn_heads() {
     );
     assert_eq!(rows_d[0].label, "detached at abc1234");
     assert_eq!(rows_d[0].mark, Mark::Current);
-    assert!(!selectable(&rows_d[0]));
-    assert!(
-        rows_d
-            .iter()
-            .filter(|r| !r.origin_section)
-            .skip(1)
-            .all(selectable)
-    );
     assert_eq!(rows_d.iter().filter(|r| !r.origin_section).count(), 4);
 
     let rows_u = rows(
@@ -198,7 +190,6 @@ fn conflicts_disable_a_row_and_count_the_overlap() {
     );
     let old = rows.iter().find(|r| r.label == "feature/old").unwrap();
     assert_eq!(old.conflict, Some(4));
-    assert!(!selectable(old));
 }
 
 /// What a row says under its name, and where its branch is open.

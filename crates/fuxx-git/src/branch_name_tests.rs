@@ -33,3 +33,16 @@ fn a_name_that_clashes_says_with_what() {
     );
     assert_eq!(bad("feature", &["feat"]), None);
 }
+
+/// What needs no git is told without it.
+#[test]
+fn a_clash_is_told_from_the_names_alone() {
+    let there = ["feat/x".to_string(), "Fix".to_string()];
+    assert_eq!(clash("", &there), Some(BadName::Empty));
+    assert_eq!(clash("fix", &there), Some(BadName::Branch));
+    assert_eq!(
+        clash("feat", &there),
+        Some(BadName::Beside("feat/x".into()))
+    );
+    assert_eq!(clash("a..b", &there), None, "git's to say");
+}

@@ -11,6 +11,7 @@ use gpui::Context;
 use fuxx_git::branch_list::{self, InWay, Mark, Row, Target};
 use fuxx_git::branches::{self as branch_git, FetchMode, Snapshot};
 
+use super::subject::Subject;
 use super::{BranchSwitcher, BranchSwitcherEvent, Line, Step};
 
 /// How many conflict counts run at once.
@@ -31,7 +32,7 @@ pub(super) fn to_count(
         .filter(|(at, _)| view.contains(at))
         .filter_map(|(_, line)| match line {
             Line::Row(i) => Some(&rows[*i]),
-            Line::Heading(_) | Line::Typed(_) => None,
+            Line::Heading(_) | Line::New(_) | Line::Typed(_) => None,
         })
         .filter(|r| r.mark != Mark::Current && !asked.contains(r.target.name()))
         .map(|r| r.target.clone())
@@ -71,26 +72,47 @@ impl BranchSwitcher {
             return;
         };
         let fetch = first && snapshot.has_origin;
+        let renaming = self.rename.is_some();
         self.set_snapshot(snapshot);
+        if renaming && self.rename.is_none() {
+            // Its row is gone, and the box in it.
+            cx.emit(BranchSwitcherEvent::Refocus);
+        }
+        self.check_name(cx);
         self.look_around(cx);
-        // A confirmation showing is rebuilt from the new read (what comes along, commits on no
-        // branch, a conflict now); not while git works on it (a switch, a count: a count of the
-        // old read is counted again when it lands).
-        if self.busy.is_none()
-            && let Step::Ask(c) = &self.step
-        {
-            let (target, typed) = (c.target.clone(), c.typed);
-            if self.listed(&target) {
-                self.confirm_fresh(target, typed, cx);
-            } else {
-                self.step = Step::List;
-            }
+        // Not while git works on a choice (a count of the old read is counted again when it lands).
+        if self.busy.is_none() && self.opening.is_none() {
+            self.step_again(cx);
         }
         if fetch {
             self.start_fetch(FetchMode::Auto, cx);
         }
         // The counts start once the list is drawn (`render`): only rows in view are counted.
         cx.notify();
+    }
+
+    /// The step showing, from the new read: what comes along, what is in the way now. What it is about gone: the list.
+    fn step_again(&mut self, cx: &mut Context<Self>) {
+        let stays = match &self.step {
+            Step::List => true,
+            Step::Ask(ask) => return self.ask_again(ask.subject.clone(), cx),
+            Step::Way(way) => return self.ask_again(way.subject.clone(), cx),
+            Step::Tree(tree) => {
+                // Made meanwhile, elsewhere: its row says who is there.
+                let own = |s: &Subject| match s {
+                    Subject::There(target) => self.local(target)?.worktree.clone(),
+                    Subject::New { .. } => None,
+                };
+                tree.subject.stands(&self.rows) && (tree.there == own(&tree.subject).is_some())
+            }
+            Step::Delete(ask) => {
+                let b = self.local(&Target::Local(ask.name.clone()));
+                b.is_some_and(|b| b.commit == ask.commit)
+            }
+        };
+        if !stays {
+            self.step = Step::List;
+        }
     }
 
     /// Show `snapshot`. Its branches are counted again (with a dirty tree) as they come into
@@ -114,15 +136,28 @@ impl BranchSwitcher {
         self.snapshot = Some(snapshot);
         self.asked.clear();
         self.fresh.clear();
+        if self.live {
+            self.ahead.clear();
+        }
         self.rebuild_rows();
-        self.relist(true);
+        if let Some(target) = self.follow.take() {
+            self.light_target(&target);
+        }
+        let there = |target: &Target| self.rows.iter().any(|r| r.target == *target);
+        let menu = self.menu.take_if(|menu| !there(&menu.target));
+        let rename = self.rename.take_if(|rename| !there(&rename.target));
+        drop((menu, rename));
     }
 
+    /// The rows and the list, from what is known now; the lit branch stays lit.
     pub(super) fn rebuild_rows(&mut self) {
+        // By the rows it was lit among: a line only knows its row's place.
+        let lit = self.lit_target();
         let Some(s) = &self.snapshot else {
             return;
         };
         self.rows = branch_list::rows(&s.head, &s.local, &s.origin, &s.pushed, &self.conflicts);
+        self.relist(true, lit);
     }
 
     /// Whether counts may be wanted: live, a dirty tree, room for one, and a branch not yet
@@ -196,7 +231,6 @@ impl BranchSwitcher {
             };
             if before != count {
                 self.rebuild_rows();
-                self.relist(true);
             }
         }
         // Drawn again, the list counts the next rows in view (`render`).

@@ -2,7 +2,8 @@
 //! local branches and origin's that aren't local, newest first, and a foot. Text that names no branch offers it to
 //! check out from origin. Enter asks before a switch: what runs in the folder and what comes along; only then does
 //! `branch_git::switch` run, and only git's yes closes the popup. git's no is said in the foot, over a list read again.
-//! A branch that is checked out in a worktree is gone to, not switched to.
+//! A branch that is checked out in a worktree is gone to, not switched to; one in the changes' way shows them, and opens in a
+//! worktree. A row's menu copies its name, renames it and deletes it.
 //!
 //! All git runs on the background executor: the first read, a fetch and the read after it, the counts of files in the
 //! way (for the rows in view, `COUNTS_AT_ONCE` at a time), a typed name's fetch, the switch. A task holds a weak handle:
@@ -14,11 +15,16 @@
 
 mod act;
 mod around;
+mod create;
+mod edit;
 mod fetch;
 mod foot;
 mod job;
+mod line_view;
 mod list;
 mod measure;
+mod menu;
+mod menu_view;
 mod motion;
 mod open;
 mod read;
@@ -26,8 +32,12 @@ mod row_view;
 #[cfg(feature = "ui-shots")]
 mod shots;
 mod step_view;
+mod subject;
 mod switch;
+#[cfg(test)]
+mod test_kit;
 mod tree;
+mod tree_view;
 mod view;
 
 #[cfg(feature = "ui-shots")]
@@ -48,17 +58,35 @@ use gpui::{
 use crate::worktrees::Seat;
 use act::Facts;
 use around::{Around, Tabs};
+use edit::{Delete, Rename};
+use foot::Said;
 use fuxx_git::branch_list::{FileState, InWay, Row, Target};
 use fuxx_git::branches::{self as branch_git, Snapshot};
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use job::Job;
 use measure::Heights;
+use menu::Menu;
 use motion::Glide;
-use switch::Fact;
-use tree::Offers;
+use subject::Subject;
+use switch::{Ask, Way};
+use tree::{Offers, Tree};
 
 // Bound in main.rs with the "BranchSwitcher" key context; Enter and Escape are the box's own.
-actions!(branch_switcher, [SelectPrev, SelectNext]);
+actions!(
+    branch_switcher,
+    [
+        SelectPrev,
+        SelectNext,
+        /// Closes the menu; the one before in "Open with".
+        Left,
+        /// Opens the lit row's menu; the next in "Open with".
+        Right,
+        /// The other place a new branch may start.
+        Flip,
+        /// The lit row's branch in a worktree.
+        InWorktree,
+    ]
+);
 
 /// The repo a switcher opens on: git, the terminal's folder in it, and that folder as the
 /// sidebar shows it (home-relative).
@@ -90,11 +118,13 @@ pub enum Group {
     New,
 }
 
-/// A line of the list: a branch's row (a place in `rows`), a heading, or the typed name to check out from origin.
+/// A line of the list: a branch's row (a place in `rows`), a heading, or the typed name: to make, or to check out from
+/// origin.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Line {
     Row(usize),
     Heading(Group),
+    New(String),
     Typed(String),
 }
 
@@ -106,30 +136,31 @@ enum FetchState {
     Failed(String),
 }
 
-/// What the popup shows: the list, or the question before a switch.
+/// What the popup shows. The menu and a rename lie over the list.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Step {
     List,
+    /// The question before a switch.
     Ask(Ask),
+    /// The files in a branch's way.
+    Way(Way),
+    /// A branch in a worktree.
+    Tree(Tree),
+    /// The question before a branch goes.
+    Delete(Delete),
 }
 
 /// A choice that waits for the look round.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Wait {
-    /// The branch whose row was chosen: who is in its worktree decides.
-    Row(Target),
+    /// The branch whose row was chosen, or (true) wanted in a worktree: who is in its worktree decides.
+    Row(Target, bool),
+    /// A new branch of this name, or (true) one in a worktree: the default branch is where it starts.
+    New(String, bool),
     /// The question before a switch: who works here is part of it.
-    Question { target: Target, typed: bool },
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-struct Ask {
-    target: Target,
-    facts: Vec<Fact>,
-    /// Not for a typed branch that would conflict (only Cancel then).
-    can_switch: bool,
-    /// Reached from the typed name's row (a conflict then shows here, not on a row).
-    typed: bool,
+    Question(Subject),
+    /// Which folder: the project's main one is asked.
+    Tree(Subject),
 }
 
 /// What is on its way in the popup.
@@ -174,9 +205,18 @@ pub struct BranchSwitcher {
     busy: Option<String>,
     /// The box lost the keyboard while busy: it gets it back when git is done (`idle`).
     refocus: bool,
-    /// git's refusal, or a typed name not found, under the box (until the next choice or
-    /// typing).
-    note: Option<String>,
+    /// What just happened or didn't, in the foot (until the next choice or typing).
+    note: Option<Said>,
+    menu: Option<Menu>,
+    rename: Option<Rename>,
+    /// A new branch starts where you are, not on the default branch.
+    from_here: bool,
+    /// The last name git was asked about, and whether it takes it.
+    checked: Option<(String, bool)>,
+    /// How many commits up to this one the default branch lacks; none: git gave no answer.
+    ahead: HashMap<String, Option<u32>>,
+    /// The branch to light once the next read lands: it has a new name.
+    follow: Option<Target>,
     input: Entity<NameInput>,
     /// The box's text as last listed.
     query: String,
@@ -217,6 +257,10 @@ pub struct BranchSwitcher {
     /// Counts running (of any read).
     counting: usize,
     scroll: ScrollHandle,
+    way_scroll: ScrollHandle,
+    /// Where the lit row's ⋮ and the open menu were last drawn.
+    dots_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
+    menu_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
     /// Where the panel and the Fetch button were last drawn (the UI screenshots read them).
     panel_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
     fetch_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
@@ -232,7 +276,8 @@ impl EventEmitter<BranchSwitcherEvent> for BranchSwitcher {}
 
 impl Focusable for BranchSwitcher {
     fn focus_handle(&self, cx: &App) -> FocusHandle {
-        self.input.focus_handle(cx)
+        let input = self.rename.as_ref().map_or(&self.input, |r| &r.input);
+        input.focus_handle(cx)
     }
 }
 
@@ -282,11 +327,15 @@ impl BranchSwitcher {
         });
         let input_events = cx.subscribe_in(&input, window, |this, input, event, window, cx| {
             match event {
-                NameInputEvent::Confirm(_) => this.enter(cx),
+                NameInputEvent::Confirm(_) => this.enter(false, window, cx),
                 // Escape, or the box lost the keyboard (then the switcher closes, even from
                 // the confirmation).
                 NameInputEvent::Cancel => {
                     let blurred = !input.focus_handle(cx).is_focused(window);
+                    // To the box in a row.
+                    if blurred && this.rename.is_some() {
+                        return;
+                    }
                     if blurred && this.busy.is_some() {
                         this.refocus = true;
                     }
@@ -311,6 +360,12 @@ impl BranchSwitcher {
             busy: None,
             refocus: false,
             note: None,
+            menu: None,
+            rename: None,
+            from_here: false,
+            checked: None,
+            ahead: HashMap::new(),
+            follow: None,
             input,
             query: String::new(),
             snapshot: None,
@@ -334,6 +389,9 @@ impl BranchSwitcher {
             asked: HashSet::new(),
             counting: 0,
             scroll: ScrollHandle::new(),
+            way_scroll: ScrollHandle::new(),
+            dots_bounds: Rc::default(),
+            menu_bounds: Rc::default(),
             panel_bounds: Rc::default(),
             fetch_bounds: Rc::default(),
             cancel_bounds: Rc::default(),

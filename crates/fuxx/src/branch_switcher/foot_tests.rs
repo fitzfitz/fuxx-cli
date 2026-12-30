@@ -21,16 +21,32 @@ fn the_keys_say_what_they_do_on_the_lit_row() {
         all.map(|(key, word)| format!("{key} {word}"))
             .collect::<Vec<_>>()
     };
-    assert_eq!(words(Lit::Branch(Act::Ask)), ["↵ switch"]);
-    assert_eq!(words(Lit::Branch(Act::GoTo(0))), ["↵ go there"]);
+    let ask = words(Lit::Branch(Act::Ask));
+    assert_eq!(ask, ["↵ switch", "⌘↵ worktree", "→ more"]);
+    let way = words(Lit::Branch(Act::Way));
+    assert_eq!(way, ["↵ what's in the way", "⌘↵ worktree", "→ more"]);
+    let there = words(Lit::Branch(Act::GoTo(0)));
+    assert_eq!(there, ["↵ go there", "→ more"]);
     let at = PathBuf::from("/w");
-    assert_eq!(words(Lit::Branch(Act::OpenWith(at.clone()))), ["↵ open"]);
-    assert_eq!(words(Lit::Typed), ["↵ check out", "esc close"]);
-    for nothing in [
-        Lit::Nothing,
-        Lit::Branch(Act::Missing(at)),
-        Lit::Branch(Act::Wait),
-    ] {
-        assert_eq!(words(nothing), ["esc close"]);
+    let free = words(Lit::Branch(Act::OpenWith(at.clone())));
+    assert_eq!(free, ["↵ open", "→ more"]);
+    for nothing in [Act::Missing(at), Act::Wait] {
+        assert_eq!(words(Lit::Branch(nothing)), ["→ more", "esc close"]);
     }
+    assert_eq!(words(Lit::Typed), ["↵ check out", "esc close"]);
+    assert_eq!(words(Lit::Renaming), ["↵ rename", "esc cancel"]);
+    assert_eq!(words(Lit::Nothing), ["esc close"]);
+}
+
+#[test]
+fn a_new_name_says_where_it_can_go() {
+    let words = |both, bad| {
+        let all = hints(Lit::New { both, bad }).into_iter();
+        all.map(|(key, word)| format!("{key} {word}"))
+            .collect::<Vec<_>>()
+    };
+    let two = ["⇥ start from", "↵ create", "⌘↵ in a worktree"];
+    assert_eq!(words(true, false), two);
+    assert_eq!(words(false, false), two[1..]);
+    assert_eq!(words(true, true), ["esc close"]);
 }

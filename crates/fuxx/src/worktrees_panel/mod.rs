@@ -39,7 +39,7 @@ use gpui::ScrollHandle;
 use crate::restore::SavedFold;
 use crate::right_sidebar::{REFRESH, back_off, due};
 use crate::workspace::Workspace;
-pub(crate) use new::not_made;
+pub(crate) use new::{bad_name, not_made};
 use rows::Known;
 
 /// How the sessions file names it (`right_sidebar_panel`).

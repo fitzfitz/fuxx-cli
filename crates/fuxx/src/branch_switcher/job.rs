@@ -17,7 +17,6 @@ use crate::worktrees_panel::not_made;
 
 /// The branch it is on.
 #[derive(Clone, Debug, PartialEq, Eq)]
-#[allow(dead_code)] // Task 6 (M11bp) makes the first three.
 pub(crate) enum Start {
     /// A new one, from this whole ref (or HEAD).
     New {

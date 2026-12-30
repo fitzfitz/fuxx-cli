@@ -284,10 +284,6 @@ pub fn typed_name(rows: &[Row], query: &str) -> Option<String> {
     (!q.is_empty() && !rows.iter().any(|r| r.target.name() == q)).then(|| q.to_string())
 }
 
-pub fn selectable(row: &Row) -> bool {
-    row.mark != Mark::Current && row.conflict.unwrap_or(0) == 0
-}
-
 #[cfg(test)]
 #[path = "branch_list_tests.rs"]
 mod tests;

@@ -102,3 +102,22 @@ fn a_box_that_stays_says_cancel_only_on_escape(cx: &mut gpui::TestAppContext) {
 fn any_other_box_says_cancel_when_it_loses_the_keyboard(cx: &mut gpui::TestAppContext) {
     assert_eq!(cancels(false, cx), [1, 2]);
 }
+
+#[gpui::test]
+fn it_tells_whether_the_caret_is_at_the_end(cx: &mut gpui::TestAppContext) {
+    let (input, cx) =
+        cx.add_window_view(|window, cx| super::NameInput::new("typed".into(), window, cx));
+    let mut at_end = |range: Option<std::ops::Range<usize>>| {
+        input.update(cx, |input, _| {
+            match range {
+                Some(range) => input.select_range(range),
+                None => input.set_text(String::new()),
+            }
+            input.at_end()
+        })
+    };
+    assert!(at_end(Some(5..5)));
+    assert!(!at_end(Some(2..2)), "in the middle");
+    assert!(!at_end(Some(0..5)), "all of it is selected");
+    assert!(at_end(None), "an empty box");
+}

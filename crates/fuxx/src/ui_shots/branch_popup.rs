@@ -17,7 +17,7 @@ use crate::branch_switcher::{BranchSwitcher, Who};
 /// This file, as `file!()` gives it (`registry::AREAS`).
 pub(super) const FILE: &str = file!();
 
-const fn scene(name: &'static str, run: fn(), themes: Themes) -> Scene {
+pub(super) const fn scene(name: &'static str, run: fn(), themes: Themes) -> Scene {
     Scene {
         name,
         run,
@@ -46,71 +46,77 @@ pub(super) const SCENES: &[Scene] = &[
     scene("branch-popup-still", still, Themes::One),
 ];
 
-const DIMS: Size<Pixels> = size(px(1000.0), px(640.0));
+pub(super) const DIMS: Size<Pixels> = size(px(1000.0), px(640.0));
 /// A row's height, and its name's middle from its top.
 const ROW: f32 = 53.0;
 const NAME_MID: f32 = 18.0;
 
 /// The popup, open and with the keyboard.
-struct Popup<'a> {
-    cx: &'a mut VisualTestAppContext,
+pub(super) struct Popup<'a> {
+    pub(super) cx: &'a mut VisualTestAppContext,
     window: AnyWindowHandle,
-    sw: Entity<BranchSwitcher>,
+    pub(super) sw: Entity<BranchSwitcher>,
 }
 
 impl Popup<'_> {
-    fn read<R>(&mut self, look: impl FnOnce(&BranchSwitcher) -> R) -> R {
+    pub(super) fn read<R>(&mut self, look: impl FnOnce(&BranchSwitcher) -> R) -> R {
         self.cx.read(|cx| look(self.sw.read(cx)))
     }
 
-    fn press(&mut self, keys: &str) {
+    pub(super) fn press(&mut self, keys: &str) {
         press_keys(self.cx, self.window, keys);
     }
 
-    fn write(&mut self, text: &str) {
+    pub(super) fn write(&mut self, text: &str) {
         self.cx.simulate_input(self.window, text);
         settle(self.cx, self.window);
     }
 
-    fn lines(&mut self) -> Vec<String> {
+    pub(super) fn lines(&mut self) -> Vec<String> {
         self.read(BranchSwitcher::line_texts)
     }
 
-    fn lit(&mut self) -> Option<String> {
+    pub(super) fn lit(&mut self) -> Option<String> {
         self.read(BranchSwitcher::selected_label)
     }
 
-    fn row(&mut self, label: &str) -> Bounds<Pixels> {
+    pub(super) fn row(&mut self, label: &str) -> Bounds<Pixels> {
         self.read(|sw| sw.row_bounds(label))
             .unwrap_or_else(|| panic!("no row {label}"))
     }
 
     /// Where it is, its edge too.
-    fn panel(&mut self) -> Bounds<Pixels> {
+    pub(super) fn panel(&mut self) -> Bounds<Pixels> {
         let inside = self.read(BranchSwitcher::panel_bounds);
         inside.expect("the popup is drawn").dilate(px(1.0))
     }
 }
 
 /// What a picture is checked with.
-struct Seen<T> {
+pub(super) struct Seen<T> {
     shot: Shot,
     dims: Size<Pixels>,
-    ui: UiColors,
-    n: String,
+    pub(super) ui: UiColors,
+    pub(super) n: String,
     /// What `act` found.
-    at: T,
+    pub(super) at: T,
 }
 
 impl<T> Seen<T> {
     /// How many pixels are `color` at `y`, from `x0` to `x1`.
-    fn count(&self, color: alacritty_terminal::vte::ansi::Rgb, y: f32, x0: f32, x1: f32) -> usize {
+    pub(super) fn count(
+        &self,
+        color: alacritty_terminal::vte::ansi::Rgb,
+        y: f32,
+        x0: f32,
+        x1: f32,
+    ) -> usize {
         count_along(&self.shot, self.dims, color, y, x0, x1)
     }
 }
 
 /// Scene `name`: the popup `make` builds, after `act`, in each theme; `check` reads its picture.
-fn popup<T: 'static>(
+pub(super) fn popup<T: 'static>(
     name: &'static str,
     dims: Size<Pixels>,
     make: fn(&mut Window, &mut Context<BranchSwitcher>) -> BranchSwitcher,
@@ -143,7 +149,7 @@ fn popup<T: 'static>(
     }
 }
 
-fn local(name: &str, hours: i64, subject: &str) -> LocalRef {
+pub(super) fn local(name: &str, hours: i64, subject: &str) -> LocalRef {
     LocalRef {
         name: name.into(),
         upstream: None,
@@ -155,12 +161,12 @@ fn local(name: &str, hours: i64, subject: &str) -> LocalRef {
     }
 }
 
-fn folder(name: &str) -> PathBuf {
+pub(super) fn folder(name: &str) -> PathBuf {
     PathBuf::from("/Users/me/code/api.worktrees").join(name)
 }
 
 /// `snapshot`, seeded, fetched four minutes ago; feature/old has 3 files in the way.
-fn seeded(
+pub(super) fn seeded(
     snapshot: Snapshot,
     programs: &[&str],
     window: &mut Window,
@@ -176,7 +182,7 @@ fn seeded(
         .fetched_ago(Duration::from_secs(4 * 60 + 30))
 }
 
-fn plain(window: &mut Window, cx: &mut Context<BranchSwitcher>) -> BranchSwitcher {
+pub(super) fn plain(window: &mut Window, cx: &mut Context<BranchSwitcher>) -> BranchSwitcher {
     seeded(switcher_snapshot(), &[], window, cx)
 }
 
@@ -215,7 +221,7 @@ fn list() {
             (lit, row, list)
         };
         let mut seen = vec![names(p).0];
-        for _ in 0..7 {
+        for _ in 0..8 {
             p.press("down");
             let (lit, row, first) = names(p);
             let (by, tall) = p.read(BranchSwitcher::list_scrolled);
@@ -247,6 +253,7 @@ fn list() {
                 "On origin",
                 "fix-login",
                 "New",
+                "Create fix",
                 "Check out fix from origin",
             ]
         );
@@ -498,6 +505,13 @@ fn over_page() {
             let sw = branch_switcher_of(cx, ws).expect("the popup is open");
             let mut p = Popup { cx, window, sw };
             let whole = p.panel();
+            assert_eq!(drawn(), [(whole, 16.0)]);
+            // Its menu reaches out of it, over the page too.
+            p.press("up right");
+            let menu = p.read(BranchSwitcher::menu_bounds).expect("the menu");
+            assert!(menu.bottom() > whole.bottom(), "{menu:?}, {whole:?}");
+            assert_eq!(drawn(), [(whole, 16.0), (menu.dilate(px(1.0)), 12.0)]);
+            p.press("escape");
             assert_eq!(drawn(), [(whole, 16.0)]);
             p.write("zzz");
             let small = p.panel();

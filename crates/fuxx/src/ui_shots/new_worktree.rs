@@ -138,10 +138,11 @@ fn new_clicks() {
     render_with(&theme, dims, build(theme, slot, ALL), act);
 }
 
-/// A real repository, its `.env` ignored and to be copied into every worktree; none: no git on this Mac.
-fn repository() -> Option<PathBuf> {
+/// A real repository in a folder of its `name`, its `.env` ignored and to be copied into every worktree; none: no git
+/// on this Mac.
+pub(super) fn repository(name: &str) -> Option<PathBuf> {
     let git = fuxx_git::run::find_git()?;
-    let repo = fuxx_base::test_temp::dir("fuxx-ui-shots-new-worktree");
+    let repo = fuxx_base::test_temp::dir(name);
     let _ = std::fs::remove_dir_all(&repo);
     std::fs::create_dir_all(repo.join("src")).expect("make the repo");
     let repo = std::fs::canonicalize(&repo).expect("just made");
@@ -169,7 +170,7 @@ fn new_made() {
     use fuxx_workspace::model::split_tree::Axis;
 
     let n = "worktrees-new-made";
-    let Some(repo) = repository() else {
+    let Some(repo) = repository("fuxx-ui-shots-new-worktree") else {
         println!("ui-shots: {n} skipped (no git on this Mac)");
         return;
     };

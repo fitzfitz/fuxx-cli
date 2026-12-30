@@ -182,7 +182,7 @@ pub(super) fn some_of(files: &[PathBuf]) -> String {
 }
 
 /// Why `name` can't be.
-fn bad_name(bad: &BadName, name: &str) -> String {
+pub(crate) fn bad_name(bad: &BadName, name: &str) -> String {
     match bad {
         BadName::Empty => "Type a name".into(),
         BadName::Refused => "git doesn't take this name".into(),

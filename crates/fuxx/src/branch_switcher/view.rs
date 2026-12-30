@@ -6,8 +6,6 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use fuxx_base::clock::now_unix;
-use fuxx_git::branch_list::Row;
 use fuxx_git::branches::FetchMode;
 use fuxx_ui::components::cursor_look::PLACEHOLDER_IN;
 use fuxx_ui::components::overlay_panel::shell_edged;
@@ -17,20 +15,20 @@ use fuxx_ui::components::tip::Tip;
 use fuxx_ui::icons::{Icon, icon};
 use fuxx_ui::theme::tokens::text;
 use fuxx_ui::theme::{ActiveTheme, UiColors, hsla};
+use fuxx_ui::typeface::Typeface;
 use gpui::{
-    Animation, AnimationExt, AnyElement, Bounds, ClickEvent, Context, Div, FontWeight, Hsla,
-    IntoElement, MouseDownEvent, MouseMoveEvent, Pixels, StyledText, Transformation, Window,
-    canvas, div, linear_color_stop, linear_gradient, percentage, prelude::*, px,
+    Animation, AnimationExt, AnyElement, App, Bounds, ClickEvent, Context, Div, Hsla, IntoElement,
+    MouseButton, MouseDownEvent, Pixels, Transformation, Window, canvas, div, linear_color_stop,
+    linear_gradient, percentage, prelude::*, px,
 };
 
-use super::act::mark;
-use super::fetch::typed_text;
-use super::foot::{Said, hints};
-use super::measure::{HEADING, ROW, list_most};
+use super::foot::{Lit, Said, hints};
+use super::measure::{ROW, list_most};
 use super::motion::{ASIDE, Follow, GLIDE, STEP};
-use super::row_view::{self, Look, RADIUS, Tone, about, frame, mark_view, name_text};
+use super::row_view::{self, RADIUS, name_text};
 use super::{
-    BranchSwitcher, BranchSwitcherEvent, FetchState, Group, Line, SelectNext, SelectPrev, Step,
+    BranchSwitcher, BranchSwitcherEvent, FetchState, Flip, InWorktree, Left, Right, SelectNext,
+    SelectPrev, Step,
 };
 
 const PLACEHOLDER: &str = "Search, or name a new branch";
@@ -45,16 +43,6 @@ const FADE_ABOVE: f32 = 22.0;
 const FADE_BELOW: f32 = 40.0;
 /// The light doesn't glide further than this: it would cross the whole list.
 const NEAR: f32 = 130.0;
-
-impl Group {
-    pub(super) fn words(self) -> &'static str {
-        match self {
-            Group::Local => "Local",
-            Group::Origin => "On origin",
-            Group::New => "New",
-        }
-    }
-}
 
 /// An unseen child that tells where its parent is drawn (the screenshots read it).
 pub(super) fn bounds_of(cell: Rc<Cell<Option<Bounds<Pixels>>>>) -> impl IntoElement {
@@ -71,15 +59,6 @@ pub(super) fn headline(words: String) -> Div {
 }
 
 impl BranchSwitcher {
-    fn row_about(&self, row: &Row) -> String {
-        about(
-            row.author.as_deref(),
-            &row.subject,
-            row.date,
-            now_unix() as i64,
-        )
-    }
-
     fn find_row(&self, narrow: bool, ui: &UiColors, cx: &mut Context<Self>) -> Div {
         let empty = self.input.read(cx).text().is_empty();
         let has_origin = self.snapshot.as_ref().is_some_and(|s| s.has_origin);
@@ -158,81 +137,6 @@ impl BranchSwitcher {
             })
             .child(sign)
             .child(bounds_of(self.fetch_bounds.clone()))
-            .into_any_element()
-    }
-
-    fn line_view(
-        &self,
-        at: usize,
-        line: &Line,
-        narrow: bool,
-        ui: &UiColors,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let place = self.places.get(at).copied().flatten();
-        let tone = match place {
-            Some(place) if place == self.selected => Tone::Lit,
-            Some(_) => Tone::Plain,
-            None => Tone::Off,
-        };
-        let row = match line {
-            Line::Heading(group) => {
-                return div()
-                    .flex_none()
-                    .h(px(HEADING))
-                    .pt(px(14.0))
-                    .pl(px(12.0))
-                    .text_size(px(text::GROUP_HEADER))
-                    .line_height(px(16.0))
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(hsla(ui.text_faint))
-                    .child(group.words())
-                    .into_any_element();
-            }
-            Line::Typed(name) => {
-                let look = Look {
-                    icon: Icon::Cloud,
-                    name: StyledText::new(typed_text(name)),
-                    about: "If someone pushed it since the last fetch".into(),
-                    tone,
-                };
-                frame(look, ui)
-            }
-            Line::Row(i) => {
-                let row = &self.rows[*i];
-                let matched = self.matches.get(at).map_or(&[][..], Vec::as_slice);
-                let icon = match (&row.worktree, row.origin_section) {
-                    (Some(_), _) => Icon::Fork,
-                    (None, true) => Icon::Cloud,
-                    (None, false) => Icon::Branch,
-                };
-                let look = Look {
-                    icon,
-                    name: name_text(&row.label, matched, tone, ui),
-                    about: self.row_about(row),
-                    tone,
-                };
-                let mark = mark(row, self.facts.as_ref(), &self.around.seats());
-                frame(look, ui).children(mark.map(|m| mark_view(&m, narrow, ui)))
-            }
-        };
-        let row = row.h(px(ROW));
-        let Some(place) = place else {
-            return row.into_any_element();
-        };
-        // The pointer lights it when it moves there, never a row drawn under a still one; a click does what Enter does.
-        row.id(("branch-row", at))
-            .cursor_pointer()
-            .on_mouse_move(cx.listener(move |this, _: &MouseMoveEvent, _, cx| {
-                this.point_at(place, cx);
-            }))
-            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                if this.busy.is_some() || this.step != Step::List {
-                    return;
-                }
-                this.selected = place;
-                this.choose(cx);
-            }))
             .into_any_element()
     }
 
@@ -318,6 +222,7 @@ impl BranchSwitcher {
         let refused = matches!(said, Some(Said::Refused(_)));
         let left = match said {
             Some(Said::Refused(why)) => headline(why).text_color(hsla(ui.menu_danger)),
+            Some(Said::News(what)) => headline(what).text_color(hsla(ui.text)),
             Some(Said::Quiet(what)) => headline(what),
             None => headline(String::new()),
         };
@@ -357,7 +262,7 @@ impl BranchSwitcher {
         if let Some(row) = self.card.map(|i| &self.rows[i]) {
             let matched = fuxx_text::fuzzy::fuzzy(self.query.trim(), &row.label);
             let matched = matched.map(|m| m.positions).unwrap_or_default();
-            let name = name_text(&row.label, &matched, Tone::Here, ui);
+            let name = name_text(&row.label, &matched, ui);
             let (about, dirty) = (self.row_about(row), self.dirty.len());
             parts.push(row_view::card(name, about, dirty, narrow, ui));
         }
@@ -376,6 +281,32 @@ impl BranchSwitcher {
     }
 }
 
+impl BranchSwitcher {
+    /// A step, and the box: it keeps the keyboard, unseen, and its keys answer the step.
+    fn with_box(&self, step: Div) -> Vec<Div> {
+        let unseen = div().absolute().size(px(1.0)).overflow_hidden();
+        vec![unseen.opacity(0.0).child(self.input.clone()), step]
+    }
+
+    /// What the arrows and ⇥ are for now (`main.rs` binds them by these words); else they are the caret's.
+    fn context(&self, cx: &App) -> &'static str {
+        if self.menu.is_some() {
+            return "BranchSwitcher menu";
+        }
+        if matches!(self.step, Step::Tree(_)) {
+            return "BranchSwitcher tree";
+        }
+        if !self.on_list() {
+            return "BranchSwitcher";
+        }
+        match self.lit() {
+            Lit::New { both: true, .. } => "BranchSwitcher naming",
+            Lit::Branch(_) if self.input.read(cx).at_end() => "BranchSwitcher atend",
+            _ => "BranchSwitcher",
+        }
+    }
+}
+
 impl Render for BranchSwitcher {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let ui = cx.theme().ui();
@@ -391,6 +322,8 @@ impl Render for BranchSwitcher {
             &self.note_bounds,
             &self.cancel_bounds,
             &self.switch_bounds,
+            &self.dots_bounds,
+            &self.menu_bounds,
         ] {
             cell.set(None);
         }
@@ -407,15 +340,29 @@ impl Render for BranchSwitcher {
         let step = self.step.clone();
         let parts = match &step {
             Step::List => self.list_step(narrow, still, now, &ui, cx),
-            // The box keeps the keyboard, unseen: its keys answer the step.
-            Step::Ask(ask) => {
-                let unseen = div().absolute().size(px(1.0)).overflow_hidden();
-                vec![
-                    unseen.opacity(0.0).child(self.input.clone()),
-                    self.ask_view(ask, &ui, cx),
-                ]
+            Step::Ask(ask) => self.with_box(self.ask_view(ask, &ui, cx)),
+            Step::Way(way) => {
+                let mono = Typeface::get(cx).font.family.clone();
+                self.with_box(self.way_view(way, mono, &ui, cx))
             }
+            Step::Tree(tree) => self.with_box(self.tree_view(tree, &ui, cx)),
+            Step::Delete(ask) => self.with_box(self.delete_view(ask, &ui, cx)),
         };
+        let context = self.context(cx);
+        let menu = self.menu_view(&ui, window, cx);
+        // Under the menu: a press closes it, and nothing else answers.
+        let cover = menu.is_some().then(|| {
+            let close = |this: &mut Self,
+                         _: &MouseDownEvent,
+                         _: &mut Window,
+                         cx: &mut Context<Self>| { this.close_menu(cx) };
+            div()
+                .absolute()
+                .inset_0()
+                .occlude()
+                .on_mouse_down(MouseButton::Left, cx.listener(close))
+                .on_mouse_down(MouseButton::Right, cx.listener(close))
+        });
         // After this frame is laid out (deferred past the draw), count the rows it shows.
         if step == Step::List && self.may_count() {
             cx.defer_in(window, |this, _, cx| this.count_conflicts(cx));
@@ -439,18 +386,32 @@ impl Render for BranchSwitcher {
             .p_0()
             .gap_0()
             .relative()
-            .key_context("BranchSwitcher")
+            .key_context(context)
             .on_action(cx.listener(|this, _: &SelectPrev, _, cx| this.select_by(-1, cx)))
             .on_action(cx.listener(|this, _: &SelectNext, _, cx| this.select_by(1, cx)))
+            .on_action(cx.listener(|this, _: &Left, _, cx| match this.menu {
+                Some(_) => this.close_menu(cx),
+                None => this.turn(-1, cx),
+            }))
+            .on_action(cx.listener(|this, _: &Right, _, cx| match this.step {
+                Step::Tree(_) => this.turn(1, cx),
+                _ => this.open_menu(cx),
+            }))
+            .on_action(cx.listener(|this, _: &Flip, _, cx| this.flip(cx)))
+            .on_action(cx.listener(|this, _: &InWorktree, window, cx| this.enter(true, window, cx)))
             // The terminal under the panel gets neither its clicks nor its hover.
             .occlude()
-            // A click outside closes it, except while git works on a choice.
-            .on_mouse_down_out(cx.listener(|this, _: &MouseDownEvent, _, cx| {
-                if this.busy.is_none() {
+            // A click outside closes it, except while git works on a choice. Its menu may reach out of it.
+            .on_mouse_down_out(cx.listener(|this, e: &MouseDownEvent, _, cx| {
+                let menu = this.menu_bounds.get();
+                let in_menu = menu.is_some_and(|menu| menu.contains(&e.position));
+                if this.busy.is_none() && !in_menu {
                     cx.emit(BranchSwitcherEvent::Cancel)
                 }
             }))
             .child(Follow::new(content, width - 2.0, height, still || !opened))
             .child(bounds_of(self.panel_bounds.clone()))
+            .children(cover)
+            .children(menu)
     }
 }

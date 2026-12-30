@@ -71,7 +71,8 @@ pub fn washes(ui: &UiColors) -> Washes {
     }
 }
 
-fn is_dark(ui: &UiColors) -> bool {
+/// Whether the panels are dark.
+pub fn is_dark(ui: &UiColors) -> bool {
     relative_luminance(ui.panel) < relative_luminance(ui.text)
 }
 

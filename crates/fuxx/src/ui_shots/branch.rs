@@ -121,15 +121,14 @@ pub(super) fn open_switcher_with(
 
 /// The branch switcher (M11o Task 3) over `switcher_workspace` (shell's terminal focused), in
 /// both themes: `branch-switcher`, opened seeded on `switcher_snapshot` with feature/old
-/// conflicting (3 files), then ↓ ↓ ↑ (on spike) and a click on Fetch (`Fetching…` beside it).
+/// conflicting (3 files), then ↓ ↓ ↓ ↑ ↑ (on spike) and a click on Fetch (`Fetching…` beside it).
 ///
 /// Panics unless: the panel is where the ⌘K palette is (same left, top and width); the repo
 /// is read; the lines are main (the card), `Local`, feature/rows (↑2 ↓1), spike (local only),
 /// feature/old (3 files in the way), `On origin`, fix-login; feature/rows is chosen first; ↓ goes to
-/// spike, ↓ again skips feature/old (and the heading) to fix-login, ↑ skips it back to
-/// spike; feature/old's text is drawn in `text_faint` (none in `text`) while spike's name is in
-/// `text`; a click on Fetch leaves it open with the box's keyboard and shows `Fetching…` (a
-/// seeded switcher runs no git). And (not shot): typing `zzz` leaves exactly one row, `Check out zzz from origin`;
+/// spike, then to feature/old, which can be chosen as any other (M11bp), and over the heading to
+/// fix-login; both names are in `text`; a click on Fetch leaves it open with the box's keyboard and shows `Fetching…` (a
+/// seeded switcher runs no git). And (not shot): typing `zzz` leaves two rows, `Create zzz` (chosen) and `Check out zzz from origin`;
 /// Escape closes it, the active terminal with the keyboard; a switcher closed, or replaced,
 /// before its read lands drops that read (no panic, nothing reopens, the replacement keeps its
 /// own list) and is gone.
@@ -219,14 +218,12 @@ fn branch_switcher_scene() {
                     assert_eq!(chosen(cx).as_deref(), Some("feature/rows"), "{n}: first");
                     press_keys(cx, window, "down");
                     assert_eq!(chosen(cx).as_deref(), Some("spike"), "{n}: ↓");
-                    press_keys(cx, window, "down");
-                    assert_eq!(
-                        chosen(cx).as_deref(),
-                        Some("fix-login"),
-                        "{n}: ↓ skips feature/old"
-                    );
-                    press_keys(cx, window, "up");
-                    assert_eq!(chosen(cx).as_deref(), Some("spike"), "{n}: ↑ skips it back");
+                    for to in ["feature/old", "fix-login"] {
+                        press_keys(cx, window, "down");
+                        assert_eq!(chosen(cx).as_deref(), Some(to), "{n}: ↓ again");
+                    }
+                    press_keys(cx, window, "up up");
+                    assert_eq!(chosen(cx).as_deref(), Some("spike"), "{n}: ↑ ↑");
                     // A click on Fetch: the box mustn't lose the keyboard (that closes it).
                     let fetch = cx
                         .read(|cx| sw.read(cx).fetch_bounds())
@@ -259,13 +256,13 @@ fn branch_switcher_scene() {
                     settle(cx, window);
                     assert_eq!(
                         lines(cx),
-                        ["Check out zzz from origin"],
+                        ["Create zzz", "Check out zzz from origin"],
                         "{n}: zzz offers only the typed name"
                     );
                     assert_eq!(
                         chosen(cx).as_deref(),
-                        Some("Check out zzz from origin"),
-                        "{n}: the typed row can be chosen"
+                        Some("Create zzz"),
+                        "{n}: to make it is chosen first"
                     );
                     press_keys(cx, window, "escape");
                     assert!(branch_switcher_of(cx, &ws).is_none(), "{n}: Escape closes");
@@ -358,38 +355,26 @@ fn branch_switcher_scene() {
             // Glyph pixels exactly in a colour: about as many per point as the scale (the shot's
             // pixels per point), so the least is 5 at 1x and 10 at 2x.
             let least = (5.0 * shot.width as f32 / f32::from(dims.width)).round() as usize;
-            let faint = count_along(
-                &shot,
-                dims,
-                ui.text_faint,
-                f32::from(old.top()) + NAME_MID,
-                f32::from(old.left()) + NAME_LEFT,
-                f32::from(old.right()) - 4.0,
-            );
-            let bright = count_along(
-                &shot,
-                dims,
-                ui.text,
-                f32::from(old.top()) + NAME_MID,
-                f32::from(old.left()) + NAME_LEFT,
-                f32::from(old.right()) - 4.0,
-            );
-            assert!(
-                faint >= least && bright == 0,
-                "{slug}: feature/old is faint ({faint} faint, {bright} in text, {least} needed)"
-            );
-            let spike_text = count_along(
-                &shot,
-                dims,
-                ui.text,
-                f32::from(spike.top()) + NAME_MID,
-                f32::from(spike.left()) + NAME_LEFT,
-                f32::from(spike.right()) - 4.0,
-            );
-            assert!(
-                spike_text >= least,
-                "{slug}: spike's name is in text ({spike_text}, {least} needed)"
-            );
+            for (name, row) in [("feature/old", old), ("spike", spike)] {
+                // Its last part: a few lines of it, thin letters have little ink on one.
+                let inked: usize = [-2.0, 0.0, 2.0]
+                    .map(|by| {
+                        count_along(
+                            &shot,
+                            dims,
+                            ui.text,
+                            f32::from(row.top()) + NAME_MID + by,
+                            f32::from(row.left()) + NAME_LEFT,
+                            f32::from(row.right()) - 4.0,
+                        )
+                    })
+                    .iter()
+                    .sum();
+                assert!(
+                    inked >= least,
+                    "{slug}: {name}'s name is in text ({inked}, {least} needed)"
+                );
+            }
         }
     }
 }
@@ -879,7 +864,7 @@ fn branch_switcher_confirm_scene() {
                             settle(cx, window);
                             cx.simulate_input(window, "zzz");
                             settle(cx, window);
-                            press_keys(cx, window, "enter");
+                            press_keys(cx, window, "down enter");
                             assert_eq!(
                                 cx.read(|cx| s.read(cx).busy_text()).as_deref(),
                                 Some("Looking for zzz on origin\u{2026}"),
@@ -996,7 +981,7 @@ pub(super) fn scratch_git(git: &std::path::Path, dir: &std::path::Path, args: &[
 ///   view, never counted): choosing `other` while a read of a clean tree lands drops that
 ///   count (never shown) and counts again on the new read (`trunk → other`, nothing
 ///   carried); with the dirty read back, choosing `other` counts it first (busy meanwhile),
-///   then ends on the list with `other · 1 file in the way` (disabled), no confirmation,
+///   then shows the file in its way, and back on the list `other · 1 file in the way`;
 ///   nothing switched;
 /// - with `a.txt` back and an untracked `notes.txt`, choosing `other` shows `trunk → other`
 ///   and `1 uncommitted file comes along`; a read landing with a second untracked file
@@ -1105,7 +1090,7 @@ fn branch_switcher_real_scene() {
             };
 
         // A conflicting change, and other out of view (b00…b19 on its commit list first: same
-        // date, by name): chosen before any count, it is counted first, then disabled.
+        // date, by name): chosen before any count, it is counted first, then its file is shown.
         for i in 0..20 {
             scratch_git(&git, &clone, &["branch", &format!("b{i:02}"), "other"]);
         }
@@ -1173,9 +1158,13 @@ fn branch_switcher_real_scene() {
         );
         assert_eq!(
             cx.read(|cx| sw.read(cx).confirm_texts()),
-            None,
-            "{n}: no confirmation"
+            Some(vec![
+                "1 file is in the way of other".to_string(),
+                "a.txt modified".to_string()
+            ]),
+            "{n}: the file in its way"
         );
+        press_keys(cx, window, "escape");
         assert!(
             settle_until(cx, window, 10, |cx| cx
                 .read(|cx| sw.read(cx).line_texts())

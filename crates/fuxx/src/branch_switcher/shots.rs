@@ -16,10 +16,11 @@ use fuxx_ui::components::name_input::NameInputEvent;
 use fuxx_workspace::model::TabId;
 
 use super::act::{Facts, There, mark};
-use super::fetch::typed_text;
+use super::foot::Said;
 use super::measure::ROW;
 use super::row_view::{HERE, uncommitted};
-use super::step_view::{CANCEL, SWITCH};
+use super::step_view::{CANCEL, ask_word, state_word, way_title};
+use super::subject::Subject;
 use super::switch::Fact;
 use super::{BranchSwitcher, Line, RepoAt, Step};
 use crate::worktrees::{Look, Seat};
@@ -46,6 +47,14 @@ fn seat(agent: Option<&'static str>, status: Status) -> Seat {
         start: None,
         turns: Vec::new(),
     }
+}
+
+fn new_text(name: &str) -> String {
+    format!("Create {name}")
+}
+
+fn typed_text(name: &str) -> String {
+    format!("Check out {name} from origin")
 }
 
 /// The UI screenshots' look inside.
@@ -90,7 +99,7 @@ impl BranchSwitcher {
         Some(name.to_string_lossy().into_owned())
     }
 
-    /// The card, then each line as it reads: a row's name and its mark (` · ` between), a heading, the typed name's row.
+    /// The card, then each line as it reads: a row's name and its mark (` · ` between), a heading, the typed name's rows.
     pub fn line_texts(&self) -> Vec<String> {
         let card = self.card.map(|i| {
             let left = uncommitted(self.dirty.len());
@@ -106,23 +115,30 @@ impl BranchSwitcher {
                 }
             }
             Line::Heading(group) => group.words().to_string(),
+            Line::New(name) => new_text(name),
             Line::Typed(name) => typed_text(name),
         });
         card.into_iter().chain(lines).collect()
     }
 
-    /// The chosen row's name (the typed name's row: its whole text).
-    pub fn selected_label(&self) -> Option<String> {
-        match self.lines.get(*self.selectable.get(self.selected)?)? {
+    /// What a line that can be chosen is called.
+    fn label_of(&self, line: &Line) -> Option<String> {
+        match line {
             Line::Row(i) => Some(self.rows[*i].label.clone()),
+            Line::New(name) => Some(new_text(name)),
             Line::Typed(name) => Some(typed_text(name)),
             Line::Heading(_) => None,
         }
     }
 
+    /// The chosen row's name (a typed name's row: its whole text).
+    pub fn selected_label(&self) -> Option<String> {
+        self.label_of(self.lines.get(*self.selectable.get(self.selected)?)?)
+    }
+
     /// Where the row named `label` was last drawn.
     pub fn row_bounds(&self, label: &str) -> Option<Bounds<Pixels>> {
-        let named = |line: &Line| matches!(line, Line::Row(i) if self.rows[*i].label == label);
+        let named = |line: &Line| self.label_of(line).as_deref() == Some(label);
         let at = self.lines.iter().position(named)?;
         let list = self.scroll.bounds();
         let top = list.top() + self.scroll.offset().y + px(self.heights.tops[at]);
@@ -130,6 +146,16 @@ impl BranchSwitcher {
             point(list.left() + px(8.0), top),
             size(list.size.width - px(16.0), px(ROW)),
         ))
+    }
+
+    /// How far the files in the way are scrolled.
+    pub fn way_scrolled(&self) -> f32 {
+        -f32::from(self.way_scroll.offset().y)
+    }
+
+    /// Enter, with nothing of what it began done yet.
+    pub fn press_enter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.enter(false, window, cx);
     }
 
     /// It last fetched so long before now.
@@ -200,33 +226,94 @@ impl BranchSwitcher {
         self.status()
     }
 
-    /// The confirmation's lines while it shows; none on the list.
+    /// The step's lines while one shows; none on the list.
     pub fn confirm_texts(&self) -> Option<Vec<String>> {
-        match &self.step {
+        Some(match &self.step {
+            Step::List => return None,
             Step::Ask(ask) => {
                 let from = &self.rows.first()?.label;
-                let mut all = vec![format!("{from} \u{2192} {}", ask.target.name())];
-                all.extend(ask.facts.iter().map(Fact::words));
-                Some(all)
+                let title = format!("{from} \u{2192} {}", ask.subject.name());
+                let facts = ask.facts.iter().map(Fact::words);
+                [title].into_iter().chain(facts).collect()
             }
-            Step::List => None,
-        }
+            Step::Way(way) => {
+                let files = way.files.iter();
+                let files = files.map(|(at, s)| format!("{} {}", at.display(), state_word(*s)));
+                [way_title(way)].into_iter().chain(files).collect()
+            }
+            Step::Tree(tree) => {
+                let from = match &tree.subject {
+                    Subject::New { from, .. } => Some(format!("from {}", from.name())),
+                    Subject::There(_) => None,
+                };
+                let who = self.offers.all.iter().map(|(opens, name)| {
+                    let on = if *opens == tree.opens { "*" } else { "" };
+                    format!("{name}{on}")
+                });
+                let title = [tree.subject.name().to_string()].into_iter().chain(from);
+                title
+                    .chain([self.folder_words(&tree.at)])
+                    .chain(who)
+                    .collect()
+            }
+            Step::Delete(ask) => vec![format!("Delete {}? All in {}", ask.name, ask.main)],
+        })
     }
 
-    /// The confirmation's buttons and whether each can be pressed; none on the list.
+    /// The step's buttons and whether each can be pressed; none on the list.
     pub fn buttons(&self) -> Vec<(&'static str, bool)> {
-        match &self.step {
-            Step::Ask(c) => {
-                let idle = self.busy.is_none();
-                vec![(CANCEL, idle), (SWITCH, idle && c.can_switch)]
-            }
-            Step::List => Vec::new(),
+        let idle = self.busy.is_none();
+        let (no, yes) = match &self.step {
+            Step::List => return Vec::new(),
+            Step::Ask(ask) => (CANCEL, ask_word(&ask.subject)),
+            Step::Way(_) => ("Back", "Open in a worktree"),
+            Step::Tree(_) => (CANCEL, "Open"),
+            Step::Delete(_) => (CANCEL, "Delete"),
+        };
+        vec![(no, idle), (yes, idle)]
+    }
+
+    /// git's refusal, or why nothing came of a choice.
+    pub fn note(&self) -> Option<String> {
+        match &self.note {
+            Some(Said::Refused(why)) => Some(why.clone()),
+            _ => None,
         }
     }
 
-    /// git's refusal or a typed name not found, under the box.
-    pub fn note(&self) -> Option<String> {
-        self.note.clone()
+    /// What the foot says.
+    pub fn foot(&self) -> Option<String> {
+        self.said(Instant::now()).map(|s| s.words().to_string())
+    }
+
+    /// The open menu's items, a greyed one with its reason.
+    pub fn menu_texts(&self) -> Option<Vec<String>> {
+        self.menu.as_ref()?;
+        Some(self.menu_items().iter().map(|item| item.said()).collect())
+    }
+
+    pub fn menu_bounds(&self) -> Option<Bounds<Pixels>> {
+        self.menu_bounds.get()
+    }
+
+    pub fn dots_bounds(&self) -> Option<Bounds<Pixels>> {
+        self.dots_bounds.get()
+    }
+
+    /// The default branch lacks so many commits of these branches (a seeded popup asks nothing).
+    pub fn lacking(mut self, counts: &[(&str, u32)]) -> Self {
+        let locals = self.snapshot.iter().flat_map(|s| &s.local);
+        let commit = |name: &str| {
+            locals
+                .clone()
+                .find(|b| b.name == name)
+                .map(|b| b.commit.clone())
+        };
+        let counts = counts
+            .iter()
+            .filter_map(|(name, n)| Some((commit(name)?, Some(*n))));
+        self.ahead = counts.collect();
+        self
     }
 
     /// Whether git is working on a choice (input ignored).
@@ -255,7 +342,7 @@ impl BranchSwitcher {
             return false;
         };
         self.selected = place;
-        self.choose(cx);
+        self.choose(false, cx);
         true
     }
 

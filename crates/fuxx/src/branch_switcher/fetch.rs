@@ -9,6 +9,7 @@ use gpui::Context;
 use fuxx_git::branch_list::{self, InWay, Target};
 use fuxx_git::branches::{self as branch_git, FetchMode, Snapshot};
 
+use super::subject::Subject;
 use super::{BranchSwitcher, FetchState};
 
 pub(super) const FETCHING: &str = "Fetching\u{2026}";
@@ -25,11 +26,6 @@ pub(super) enum Typed {
     NotFound(String),
     /// git's first line.
     Failed(String),
-}
-
-/// The typed name's row.
-pub(super) fn typed_text(name: &str) -> String {
-    format!("Check out {name} from origin")
 }
 
 pub(super) fn not_found(name: &str) -> String {
@@ -168,12 +164,13 @@ impl BranchSwitcher {
                         self.fresh.insert(name.clone());
                     }
                     self.rebuild_rows();
-                    self.relist(true);
                 }
-                self.confirm(Target::Origin(name), count.map(|files| files.len()), true);
+                // The look round is of the read before.
+                self.look_around(cx);
+                self.confirm_fresh(Subject::There(Target::Origin(name)), cx);
             }
-            Typed::NotFound(name) => self.note = Some(not_found(&name)),
-            Typed::Failed(why) => self.note = Some(fetch_failed(&why)),
+            Typed::NotFound(name) => self.refuse(not_found(&name)),
+            Typed::Failed(why) => self.refuse(fetch_failed(&why)),
         }
         cx.notify();
     }

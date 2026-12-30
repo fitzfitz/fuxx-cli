@@ -740,6 +740,32 @@ fn the_branch_switchers_keys_work_in_its_box() {
     );
 }
 
+/// M11bp: ⌘Enter anywhere in it; ← → and ⇥ only where they are its own, else the caret's.
+#[test]
+fn the_branch_popups_arrows_are_the_carets_unless_it_says() {
+    use crate::branch_switcher::{Flip, InWorktree, Left, Right};
+    use fuxx_ui::components::name_input::{MoveLeft, MoveRight};
+    let keymap = keymap();
+    let runs = |key: &str, says: &str| {
+        let popup = format!("BranchSwitcher {says}");
+        runs(&keymap, key, &["Workspace", popup.trim(), "NameInput"])
+    };
+    for says in ["", "naming", "atend", "tree", "menu"] {
+        assert!(runs("cmd-enter", says).partial_eq(&InWorktree), "{says}");
+        let left = runs("left", says);
+        match says {
+            "tree" | "menu" => assert!(left.partial_eq(&Left), "{says}"),
+            _ => assert!(left.partial_eq(&MoveLeft), "{says}"),
+        }
+        let right = runs("right", says);
+        match says {
+            "tree" | "atend" => assert!(right.partial_eq(&Right), "{says}"),
+            _ => assert!(right.partial_eq(&MoveRight), "{says}"),
+        }
+    }
+    assert!(runs("tab", "naming").partial_eq(&Flip));
+}
+
 #[test]
 fn option_command_backslash_toggles_the_right_sidebar_wherever_the_focus_is() {
     let keymap = keymap();

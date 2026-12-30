@@ -24,11 +24,16 @@ pub enum BadName {
 
 /// Why no branch can be called `name` beside these `branches`; none: one can.
 pub fn bad_branch(git: &Path, root: &Path, name: &str, branches: &[String]) -> Option<BadName> {
+    if !name.is_empty() && !valid_branch(git, root, name) {
+        return Some(BadName::Refused);
+    }
+    clash(name, branches)
+}
+
+/// `bad_branch` but for what only git can say of the name (`Refused`).
+pub fn clash(name: &str, branches: &[String]) -> Option<BadName> {
     if name.is_empty() {
         return Some(BadName::Empty);
-    }
-    if !valid_branch(git, root, name) {
-        return Some(BadName::Refused);
     }
     if branches.iter().any(|b| same(b, name)) {
         return Some(BadName::Branch);

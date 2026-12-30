@@ -12,7 +12,7 @@ use fuxx_workspace::model::TabId;
 use gpui::{App, AppContext, Context, WeakEntity};
 
 use super::act::{Facts, runs_here, there};
-use super::{BranchSwitcher, Wait};
+use super::{BranchSwitcher, Step, Wait};
 use crate::workspace::Workspace;
 use crate::worktrees::{Look, Making, Seat, look, seats_everywhere};
 
@@ -46,7 +46,7 @@ impl Around {
 }
 
 /// `folders`: the worktrees the branches are checked out in. Off the UI thread.
-fn gather(
+pub(super) fn gather(
     git: &Path,
     root: &Path,
     folders: Vec<PathBuf>,
@@ -85,7 +85,7 @@ impl BranchSwitcher {
     }
 
     /// The worktrees the branches of the current read are checked out in.
-    fn folders(&self) -> Vec<PathBuf> {
+    pub(super) fn folders(&self) -> Vec<PathBuf> {
         let local = self.snapshot.iter().flat_map(|s| &s.local);
         local.filter_map(|b| b.worktree.clone()).collect()
     }
@@ -125,11 +125,20 @@ impl BranchSwitcher {
         if let Some(wait) = self.waits.take() {
             self.idle(cx);
             match wait {
-                Wait::Row(target) => self.choose_target(&target, cx),
-                Wait::Question { target, typed } => self.confirm_fresh(target, typed, cx),
+                Wait::Row(target, tree) => self.choose_target(&target, tree, cx),
+                Wait::New(name, tree) => self.choose_new(name, tree, cx),
+                Wait::Question(subject) => self.ask_again(subject, cx),
+                Wait::Tree(subject) if subject.stands(&self.rows) => self.start_tree(subject, cx),
+                Wait::Tree(_) => self.step = Step::List,
             }
         }
+        self.count_ahead(cx);
         cx.notify();
+    }
+
+    /// Whether it looks round after a read.
+    pub(super) fn looks_round(&self) -> bool {
+        self.tabs.is_some() && self.live
     }
 
     /// Whether the look is of the current read.
@@ -139,7 +148,7 @@ impl BranchSwitcher {
 
     /// Keys and clicks wait for the look. False: it is here, or none will come.
     pub(super) fn waits_for_look(&mut self, wait: Wait) -> bool {
-        if self.knows_who() || self.tabs.is_none() || !self.live {
+        if self.knows_who() || !self.looks_round() {
             return false;
         }
         self.busy = Some(super::switch::CHECKING.to_string());

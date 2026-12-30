@@ -3,6 +3,7 @@ use std::collections::HashSet;
 use fuxx_git::branch_list::{Mark, Row, Target};
 
 use super::*;
+use crate::branch_switcher::test_kit::{Kit, snapshot};
 use crate::branch_switcher::{Group, Line};
 
 fn row(name: &str, mark: Mark, origin: bool) -> Row {
@@ -59,4 +60,21 @@ fn only_rows_in_view_are_counted_and_each_once() {
     // Room for one more count: one.
     assert_eq!(names(&to_count(&lines, &rows, 0..=6, &none, 1)), ["a"]);
     assert!(to_count(&lines, &rows, 0..=6, &none, 0).is_empty());
+}
+
+/// A read with fewer branches, or others before it: the lit branch stays lit; one that is gone leaves the light in the
+/// list.
+#[test]
+fn the_light_stays_on_its_branch() {
+    let read = |kit: &mut Kit, all: &[&str]| {
+        let read = snapshot("main", all);
+        kit.update(|p, cx| p.got_snapshot(Some(read), false, cx));
+        kit.lit()
+    };
+    let mut kit = Kit::seeded(snapshot("main", &["main", "a", "b", "c"]));
+    kit.keys("down");
+    assert_eq!(kit.lit().as_deref(), Some("b"));
+    assert_eq!(read(&mut kit, &["main", "b", "c"]).as_deref(), Some("b"));
+    kit.keys("down");
+    assert_eq!(read(&mut kit, &["main", "b"]).as_deref(), Some("b"));
 }
