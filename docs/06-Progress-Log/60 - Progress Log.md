@@ -15,7 +15,7 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ## Current status snapshot
 
 - **Latest (2026-12-30):** **The branch popup, redrawn (M11bp): design approved (your "setuju, commit dan lanjut tulis plannya").** Scope and roadmap changed for it (your
-  "lanjut, ubah Scope dan tulis desainnya"). No code yet.
+  "lanjut, ubah Scope dan tulis desainnya"). The plan is written ([[M11bp Plan - Branch Popup]], 7 tasks) and waits for your review. No code yet.
 - **Before (2026-12-30):** **Chore: what fuxx draws over a page** (note 126), built, reviewed, merged to master and pushed (your "yes, merge dan push,
   jangan rilis dulu"): popups and tooltips show in front of a browser tab, and the divider beside one drags from both sides. Not released. Your check on
   the Mac is open.
@@ -343,6 +343,13 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-30 — The branch popup, redrawn: the plan
+
+- [[M11bp Plan - Branch Popup]]: seven tasks. Split first with nothing changed, then git's side, the look, the five additions, and the real app.
+- Tried on throwaway repositories first (deleted): git's plain delete also removes a branch an agent is rebasing, and those stacked on it. The plan
+  has fuxx look for that itself, right before deleting. Reading 2,000 branches takes 0.05 s.
+- No code. Next: your review of the plan, then the build.
 
 ### 2026-12-30 — The branch popup, redrawn: the design
 
