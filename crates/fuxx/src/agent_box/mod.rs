@@ -26,7 +26,7 @@ use crate::palette_items::FileHit;
 pub use crate::shared_commands::{SlashRow, slash_rows};
 use fuxx_agent::providers::{
     AgentCommand, Applies, Catalog, ChangeKind, CommandKind, LimitState, ModeChoice, ModelChoice,
-    Provider, RateLimit, Reset, Start, UsageGroup, UsageLimit,
+    Provider, RateLimit, Start, UsageGroup, UsageLimit,
 };
 use fuxx_text::fuzzy::fuzzy;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
@@ -444,15 +444,6 @@ pub fn resets_in(secs: i64) -> String {
     format!("Resets in {words}")
 }
 
-/// A limit's reset line at `now_unix`: a moment counts down (`resets_in`); the agent's own words
-/// (Claude's `Nov 17 at 8:10pm`) stay its words.
-pub fn reset_text(reset: &Reset, now_unix: i64) -> String {
-    match reset {
-        Reset::At(at) => resets_in(at - now_unix),
-        Reset::Words(words) => format!("Resets {words}"),
-    }
-}
-
 /// What the agent said of a limit that is close or reached (`Fine`: nothing), the time of day
 /// (24-hour) at `utc_offset` seconds east of UTC.
 pub fn limit_line(limit: &RateLimit, utc_offset: i64) -> Option<String> {
@@ -501,25 +492,6 @@ pub enum UsageRow {
     Quiet(String),
 }
 
-/// A "Top …" line of the agent's usage text (`Top skills: a 8%, b 3%, …`) as its title and its
-/// first three items, each a name and its percentage; none for any other line.
-pub fn top_list(text: &str) -> Option<(String, Vec<(String, String)>)> {
-    let (title, rest) = text.split_once(':')?;
-    if !title.starts_with("Top ") {
-        return None;
-    }
-    let items: Vec<(String, String)> = rest
-        .split(", ")
-        .filter_map(|item| {
-            let (name, pct) = item.trim().rsplit_once(' ')?;
-            pct.ends_with('%')
-                .then(|| (name.trim().to_string(), pct.to_string()))
-        })
-        .take(3)
-        .collect();
-    (!items.is_empty()).then(|| (title.trim().to_string(), items))
-}
-
 /// The View Usage panel's lines (§5). `found` is the reading (none: not asked yet, as loading);
 /// `limits` what the agent said of its limits while it ran, shown under the limit of that name,
 /// or on their own when the reading has none of that name (or none was read).
@@ -545,11 +517,6 @@ pub fn usage_rows(
                     rows.push(UsageRow::Heading(group.name.clone()));
                 }
                 for limit in &group.limits {
-                    // Claude's "Top skills / subagents / plugins …" lists: not limits; left out
-                    // (your words, 2026-11-22: "i dont need that").
-                    if matches!(limit, UsageLimit::Text(text) if top_list(text).is_some()) {
-                        continue;
-                    }
                     rows.push(match limit {
                         UsageLimit::Text(text) => UsageRow::Text(text.clone()),
                         UsageLimit::Read {
@@ -560,7 +527,7 @@ pub fn usage_rows(
                             let told = said(name).filter(|l| is_live(l, now_unix));
                             shown.push(name);
                             let resets = match resets {
-                                Some(reset) => Some(reset_text(reset, now_unix)),
+                                Some(at) => Some(resets_in(at - now_unix)),
                                 None => told.and_then(ahead).map(|at| resets_in(at - now_unix)),
                             };
                             UsageRow::Limit {

@@ -1,5 +1,5 @@
 //! How full Claude's context is (its windows, learned per model) and its usage limits, from a turn's
-//! result and `rate_limit_event`s.
+//! result and `rate_limit_event`s, and from its answer to `get_usage`.
 
 use super::*;
 
@@ -86,36 +86,33 @@ pub(super) fn context_pct(result: &Value, model: Option<&str>) -> Option<u8> {
     Some(share(tokens_in(last), window))
 }
 
-/// `name: N% used · resets Nov 17 at 8:09pm (UTC)` as a limit with the percent left
-/// (the `· resets …` part may be missing); any other line stays text.
-pub(super) fn usage_line(line: &str) -> UsageLimit {
-    let read = || {
-        let (name, rest) = line.split_once(": ")?;
-        let (used, rest) = rest.split_once("% used")?;
-        let used: u8 = used.trim().parse().ok().filter(|u| *u <= 100)?;
-        let resets = match rest.trim().strip_prefix("· resets ") {
-            Some(when) => Some(Reset::Words(strip_zone(when.trim()).to_string())),
-            None if rest.trim().is_empty() => None,
-            None => return None,
-        };
-        Some(UsageLimit::Read {
-            name: name.to_string(),
-            left_pct: 100 - used,
-            resets,
-        })
-    };
-    read().unwrap_or_else(|| UsageLimit::Text(line.to_string()))
+/// A row of Claude's usage (`SDKUsageReport`'s `limits`) as a limit; none without a percent (never a made-up number).
+pub(super) fn usage_row(row: &Value) -> Option<UsageLimit> {
+    let used = row["percent"].as_f64()?.round().clamp(0.0, 100.0) as u8;
+    Some(UsageLimit::Read {
+        name: row_name(row),
+        left_pct: 100 - used,
+        resets: row["resets_at"]
+            .as_str()
+            .and_then(fuxx_base::dates::rfc3339_unix),
+    })
 }
 
-/// `Nov 17 at 8:09pm (UTC)` without its trailing zone.
-pub(super) fn strip_zone(when: &str) -> &str {
-    match when.rsplit_once(" (") {
-        Some((time, zone)) if zone.ends_with(')') => time,
-        _ => when,
+/// A row's name: the session and the week as a turn's windows are named (`Catalogs::live_usage` matches them by it), a
+/// model's or a surface's week by its label; any other kind keeps its raw name.
+fn row_name(row: &Value) -> String {
+    let scope = ["model", "surface"]
+        .iter()
+        .find_map(|of| row["scope"][*of]["display_name"].as_str());
+    match (row["kind"].as_str().unwrap_or_default(), scope) {
+        ("session", _) => limit_name("five_hour"),
+        ("weekly_all", _) => limit_name("seven_day"),
+        ("weekly_scoped", Some(of)) => format!("Current week ({of})"),
+        (other, _) => other.to_string(),
     }
 }
 
-/// A `rate_limit_event`'s limit as `/usage` names it (any other type keeps its raw name).
+/// A `rate_limit_event`'s limit as Claude's `/usage` names it (any other type keeps its raw name).
 pub(super) fn limit_name(kind: &str) -> String {
     match kind {
         "five_hour" => "Current session",

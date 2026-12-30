@@ -778,24 +778,6 @@ fn resets_in_words() {
 }
 
 #[test]
-fn reset_text_counts_a_moment_down_and_keeps_the_agents_words() {
-    assert_eq!(
-        reset_text(&Reset::At(1_000 + 7_500), 1_000),
-        "Resets in 2h 5m"
-    );
-    assert_eq!(reset_text(&Reset::At(1_000), 1_000), "Resets now");
-    assert_eq!(
-        reset_text(&Reset::At(500), 1_000),
-        "Resets now",
-        "a past time"
-    );
-    assert_eq!(
-        reset_text(&Reset::Words("Nov 17 at 8:10pm".into()), 0),
-        "Resets Nov 17 at 8:10pm"
-    );
-}
-
-#[test]
 fn limit_lines() {
     assert_eq!(limit_line(&rate("s", LimitState::Fine, None), 0), None);
     assert_eq!(
@@ -847,7 +829,7 @@ fn a_limit_past_its_reset_says_nothing() {
     );
 }
 
-fn read(name: &str, left: u8, resets: Option<Reset>) -> UsageLimit {
+fn read(name: &str, left: u8, resets: Option<i64>) -> UsageLimit {
     UsageLimit::Read {
         name: name.into(),
         left_pct: left,
@@ -870,34 +852,6 @@ fn limit_row(name: &str, left: Option<u8>, resets: Option<&str>, note: Option<&s
         resets: resets.map(String::from),
         note: note.map(String::from),
     }
-}
-
-/// The usage view's "Top …" lines (the designer's details: a heading, then up to 3 rows,
-/// each a name and its percentage, nothing wrapping): read from the agent's text.
-#[test]
-fn a_top_line_becomes_a_short_list() {
-    let (title, items) = top_list(
-        "Top skills: /superpowers:executing-plans 8%, /superpowers:writing-plans 3%, \
-             /superpowers:systematic-debugging 2%, /ecc:frontend-design-direction 1%",
-    )
-    .expect("a top line");
-    assert_eq!(title, "Top skills");
-    assert_eq!(
-        items,
-        [
-            ("/superpowers:executing-plans".to_string(), "8%".to_string()),
-            ("/superpowers:writing-plans".to_string(), "3%".to_string()),
-            (
-                "/superpowers:systematic-debugging".to_string(),
-                "2%".to_string()
-            ),
-        ],
-        "the first three"
-    );
-    let (_, one) = top_list("Top plugins: superpowers 16%").expect("one item");
-    assert_eq!(one, [("superpowers".to_string(), "16%".to_string())]);
-    assert_eq!(top_list("Current session 38% left"), None, "not a top line");
-    assert_eq!(top_list("Top skills:"), None, "nothing listed");
 }
 
 #[test]
@@ -923,8 +877,6 @@ fn usage_rows_say_checking_failed_and_unavailable() {
     );
 }
 
-/// Your words (2026-11-22): "why it show everything including the top skills etc? i dont
-/// need that" — Claude's "Top …" lists after its limits are left out.
 /// The model menu (the lead designer's spec, 2026-11-22): each family's first model in the
 /// catalog is "Latest", the rest "Older"; a short list (under 7) isn't grouped.
 #[test]
@@ -977,43 +929,16 @@ fn an_older_current_model_shows_after_its_familys_newest() {
 }
 
 #[test]
-fn usage_rows_leave_out_the_top_lists() {
-    let found = Lookup::Ready(vec![UsageGroup {
-        name: String::new(),
-        about: None,
-        limits: vec![
-            UsageLimit::Read {
-                name: "Current session".into(),
-                left_pct: 50,
-                resets: None,
-            },
-            UsageLimit::Text("Top skills: /a 8%, /b 6%".into()),
-            UsageLimit::Text("Top plugins: x 24%".into()),
-        ],
-    }]);
-    let rows = usage_rows(Some(&found), &[], None, 0, 0);
-    assert_eq!(rows.len(), 1, "{rows:?}");
-    assert!(matches!(&rows[0], UsageRow::Limit { name, .. } if name == "Current session"));
-}
-
-#[test]
 fn usage_rows_list_each_group_and_limit() {
     let found = Lookup::Ready(vec![
         group(
             "Pro models",
             vec![
-                read("Daily", 63, Some(Reset::At(10_000 + 316_800))),
+                read("Daily", 63, Some(10_000 + 316_800)),
                 UsageLimit::Text("Mystery".into()),
             ],
         ),
-        group(
-            "",
-            vec![read(
-                "Session",
-                100,
-                Some(Reset::Words("Nov 17 at 8:10pm".into())),
-            )],
-        ),
+        group("", vec![read("Session", 100, Some(10_000 - 500))]),
     ]);
     assert_eq!(
         usage_rows(Some(&found), &[], None, 10_000, 0),
@@ -1021,7 +946,7 @@ fn usage_rows_list_each_group_and_limit() {
             UsageRow::Heading("Pro models".into()),
             limit_row("Daily", Some(63), Some("Resets in 3d 16h"), None),
             UsageRow::Text("Mystery".into()),
-            limit_row("Session", Some(100), Some("Resets Nov 17 at 8:10pm"), None),
+            limit_row("Session", Some(100), Some("Resets now"), None),
         ]
     );
 }

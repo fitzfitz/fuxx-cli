@@ -28,8 +28,8 @@ use fuxx_agent::agent_conversation::Item;
 use fuxx_agent::providers::agy::AGY;
 use fuxx_agent::providers::claude::CLAUDE;
 use fuxx_agent::providers::{
-    Catalog, ChangeKind, EffortChoice, Event, LimitState, ModelChoice, Provider, RateLimit, Reset,
-    Start, UsageGroup, UsageLimit,
+    Catalog, ChangeKind, EffortChoice, Event, LimitState, ModelChoice, Provider, RateLimit, Start,
+    UsageGroup, UsageLimit,
 };
 use fuxx_term::status::Status;
 use fuxx_ui::components::cursor_prefs::CursorPrefs;
@@ -4028,12 +4028,16 @@ pub(super) fn agent_box_model_effort_composes() {
 
 // ---- View Usage (Task 9) ----
 
-/// A limit read, Claude's way: the agent's own words for when it resets.
-fn claude_limit(name: &str, left_pct: u8, resets: &str) -> UsageLimit {
+/// How long until Claude's session and its week reset in these scenes: 4h 23m, 4d 4h.
+const SESSION_LEFT: i64 = 4 * 3600 + 23 * 60;
+const WEEK_LEFT: i64 = 4 * 86_400 + 4 * 3600;
+
+/// A limit that resets `secs` from now (and half a minute, so the minute shown holds while the scene runs).
+fn claude_limit(name: &str, left_pct: u8, secs: i64) -> UsageLimit {
     UsageLimit::Read {
         name: name.into(),
         left_pct,
-        resets: Some(Reset::Words(resets.into())),
+        resets: Some(fuxx_base::clock::now_unix() as i64 + secs + 30),
     }
 }
 
@@ -4042,8 +4046,8 @@ fn claude_usage() -> Lookup<Vec<UsageGroup>> {
         name: String::new(),
         about: None,
         limits: vec![
-            claude_limit("Current session", 100, "Nov 17 at 8:10pm"),
-            claude_limit("Current week (all models)", 63, "Nov 22 at 10pm"),
+            claude_limit("Current session", 100, SESSION_LEFT),
+            claude_limit("Current week (all models)", 63, WEEK_LEFT),
         ],
     }])
 }
@@ -4110,7 +4114,7 @@ fn assert_usage_panel(n: &str, cx: &VisualTestAppContext, tab: &Entity<AgentTab>
 }
 
 /// §5, Claude: `View Usage ▸` opens the panel beside the menu: each limit's name, `N% left` with
-/// its ring, and `Resets …` in Claude's own words. Opening reads nothing from the screen.
+/// its ring, and `Resets in …`. Opening reads nothing from the screen.
 pub(super) fn agent_box_usage_claude() {
     model_scene(
         "agent-box-usage-claude",
@@ -4123,16 +4127,11 @@ pub(super) fn agent_box_usage_claude() {
             assert_eq!(
                 usage_rows_of(cx, tab),
                 [
-                    limit_row(
-                        "Current session",
-                        Some(100),
-                        Some("Resets Nov 17 at 8:10pm"),
-                        None
-                    ),
+                    limit_row("Current session", Some(100), Some("Resets in 4h 23m"), None),
                     limit_row(
                         "Current week (all models)",
                         Some(63),
-                        Some("Resets Nov 22 at 10pm"),
+                        Some("Resets in 4d 4h"),
                         None
                     ),
                 ],
@@ -4170,7 +4169,7 @@ pub(super) fn agent_box_usage_agy() {
         start(None, Some("example-pro-high")),
         Lookup::Ready(agy_example_catalog()),
         |n, cx, window, tab| {
-            let at = |secs: i64| Some(Reset::At((fuxx_base::clock::now_unix() as i64) + secs + 30));
+            let at = |secs: i64| Some((fuxx_base::clock::now_unix() as i64) + secs + 30);
             let read = |name: &str, left: u8, resets| UsageLimit::Read {
                 name: name.into(),
                 left_pct: left,
@@ -4276,7 +4275,7 @@ pub(super) fn agent_box_usage_text_line() {
                 name: String::new(),
                 about: None,
                 limits: vec![
-                    claude_limit("Current session", 87, "Nov 17 at 8:10pm"),
+                    claude_limit("Current session", 87, SESSION_LEFT),
                     UsageLimit::Text("Extra usage: off".into()),
                 ],
             }]);
@@ -4285,12 +4284,7 @@ pub(super) fn agent_box_usage_text_line() {
             assert_eq!(
                 usage_rows_of(cx, tab),
                 [
-                    limit_row(
-                        "Current session",
-                        Some(87),
-                        Some("Resets Nov 17 at 8:10pm"),
-                        None
-                    ),
+                    limit_row("Current session", Some(87), Some("Resets in 4h 23m"), None),
                     UsageRow::Text("Extra usage: off".into()),
                 ],
                 "{n}"
@@ -4348,7 +4342,7 @@ pub(super) fn agent_box_usage_limit_close() {
                 limit_row(
                     "Current session",
                     Some(100),
-                    Some("Resets Nov 17 at 8:10pm"),
+                    Some("Resets in 4h 23m"),
                     Some("Close to limit")
                 ),
                 "{n}"
@@ -4389,10 +4383,9 @@ pub(super) fn agent_box_usage_cached() {
         "agent-box-usage-cached",
         Lookup::Ready(model_catalog()),
         |n, cx, window, tab| {
-            feed(cx, tab, |t, cx| {
-                t.shot_usage(claude_usage(), Vec::new(), cx)
-            });
-            let ready = Some(claude_usage());
+            let found = claude_usage();
+            let ready = Some(found.clone());
+            feed(cx, tab, |t, cx| t.shot_usage(found, Vec::new(), cx));
             for round in 0..2 {
                 open_usage(n, cx, window, tab);
                 assert_eq!(

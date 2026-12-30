@@ -26,3 +26,24 @@ fn a_local_day_moves_with_the_offset() {
     assert_eq!(local_day(secs, -3600), 20_767);
     assert_eq!(local_day(secs - 3600, 3600), 20_768);
 }
+
+#[test]
+fn rfc3339_reads_offsets_and_fractions() {
+    for t in [
+        "2026-11-22T14:59:00Z",
+        "2026-11-22T21:59:00+07:00",
+        "2026-11-22T14:59:00.123456+00:00",
+    ] {
+        assert_eq!(rfc3339_unix(t), Some(1795359540), "{t}");
+    }
+    assert_eq!(rfc3339_unix("1970-01-01T00:00:00Z"), Some(0));
+    assert_eq!(rfc3339_unix("2026-11-22T09:59:00-05:00"), Some(1795359540));
+    for t in [
+        "nonsense",
+        "",
+        "2026-13-22T14:59:00Z",
+        "2026-11-22T14:59:00",
+    ] {
+        assert_eq!(rfc3339_unix(t), None, "{t}");
+    }
+}

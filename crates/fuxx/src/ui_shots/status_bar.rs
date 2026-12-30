@@ -294,12 +294,12 @@ fn status_bar_hidden_scenes() {
 /// The usage the M11ap scenes show: Claude 37 % used this session, Antigravity's two groups.
 pub(super) fn usage_catalogs() -> crate::agent_catalog::Catalogs {
     use crate::agent_catalog::{Catalogs, Lookup};
-    use fuxx_agent::providers::{Reset, UsageGroup, UsageLimit};
+    use fuxx_agent::providers::{UsageGroup, UsageLimit};
     let now = fuxx_base::clock::now_unix() as i64;
     let read = |name: &str, left: u8, secs: i64| UsageLimit::Read {
         name: name.into(),
         left_pct: left,
-        resets: Some(Reset::At(now + secs)),
+        resets: Some(now + secs),
     };
     let group = |name: &str, limits| UsageGroup {
         name: name.into(),

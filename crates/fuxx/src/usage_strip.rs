@@ -4,13 +4,13 @@
 
 use crate::agent_catalog::{Catalogs, Lookup};
 use crate::logos::Logo;
-use fuxx_agent::providers::{Reset, UsageGroup, UsageLimit};
+use fuxx_agent::providers::{UsageGroup, UsageLimit};
 
 /// What the strip shows for one agent.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum StripValue {
-    /// Its tightest limit: how much is used, and how long until it resets (none: unknown, or
-    /// said in words).
+    /// Its tightest limit: how much is used, and how long until it resets (none:
+    /// unknown).
     Used { used: u8, reset_in: Option<i64> },
     /// Read for the first time, nothing to show yet.
     Reading,
@@ -35,10 +35,7 @@ pub fn tightest(groups: &[UsageGroup], now_unix: i64) -> Option<(u8, Option<i64>
             UsageLimit::Read {
                 left_pct, resets, ..
             } => {
-                let reset_in = match resets {
-                    Some(Reset::At(at)) => Some((*at - now_unix).max(0)),
-                    _ => None,
-                };
+                let reset_in = resets.map(|at| (at - now_unix).max(0));
                 Some((100 - (*left_pct).min(100), reset_in))
             }
             UsageLimit::Text(_) => None,

@@ -1,7 +1,7 @@
 use super::*;
 use std::time::Instant;
 
-fn read(name: &str, left: u8, resets: Option<Reset>) -> UsageLimit {
+fn read(name: &str, left: u8, resets: Option<i64>) -> UsageLimit {
     UsageLimit::Read {
         name: name.into(),
         left_pct: left,
@@ -21,9 +21,9 @@ fn one(limits: Vec<UsageLimit>) -> Vec<UsageGroup> {
 fn the_tightest_limit_is_the_most_used_then_the_soonest_reset() {
     let now = 1_000;
     let groups = one(vec![
-        read("Session", 60, Some(Reset::At(now + 7_200))),
-        read("Week", 23, Some(Reset::At(now + 86_400))),
-        read("Fable", 23, Some(Reset::At(now + 3_600))),
+        read("Session", 60, Some(now + 7_200)),
+        read("Week", 23, Some(now + 86_400)),
+        read("Fable", 23, Some(now + 3_600)),
         UsageLimit::Text("Couldn't read".into()),
     ]);
     assert_eq!(
@@ -31,16 +31,8 @@ fn the_tightest_limit_is_the_most_used_then_the_soonest_reset() {
         Some((77, Some(3_600))),
         "77% used, the sooner"
     );
-    let words = one(vec![read(
-        "Session",
-        10,
-        Some(Reset::Words("Nov 17".into())),
-    )]);
-    assert_eq!(
-        tightest(&words, now),
-        Some((90, None)),
-        "a reset in words: none shown"
-    );
+    let unknown = one(vec![read("Session", 10, None)]);
+    assert_eq!(tightest(&unknown, now), Some((90, None)));
     assert_eq!(tightest(&one(vec![]), now), None);
 }
 
@@ -59,7 +51,7 @@ fn the_strip_shows_agents_read_or_being_read() {
     let mut c = Catalogs::default();
     c.set_usage(
         "claude",
-        Lookup::Ready(one(vec![read("Session", 23, Some(Reset::At(4_600)))])),
+        Lookup::Ready(one(vec![read("Session", 23, Some(4_600))])),
         now,
     );
     c.set_usage("agy", Lookup::Failed("agy: not found".into()), now);

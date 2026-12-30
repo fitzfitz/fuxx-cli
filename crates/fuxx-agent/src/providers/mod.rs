@@ -179,7 +179,7 @@ pub struct FileRewind {
     pub deletions: Option<u64>,
 }
 
-/// One group of usage limits (agy names its groups; Claude's lines make one nameless group).
+/// One group of usage limits (agy names its groups; Claude's rows make one nameless group).
 #[derive(Clone, Debug, PartialEq)]
 pub struct UsageGroup {
     pub name: String,
@@ -189,22 +189,14 @@ pub struct UsageGroup {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum UsageLimit {
-    /// A limit fuxx could read: how much is left, and when it resets.
+    /// A limit fuxx could read: how much is left, and when it resets (unix seconds).
     Read {
         name: String,
         left_pct: u8,
-        resets: Option<Reset>,
+        resets: Option<i64>,
     },
     /// A line fuxx couldn't read, kept as the agent wrote it (never turned into a number).
     Text(String),
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub enum Reset {
-    /// Unix seconds.
-    At(i64),
-    /// The agent's own words (`Nov 17 at 8:09pm`).
-    Words(String),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

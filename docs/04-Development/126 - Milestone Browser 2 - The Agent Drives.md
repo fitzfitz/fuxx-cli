@@ -453,4 +453,32 @@ Left for later:
 
 - [x] Built and reviewed, on branch `m11bp-branch-popup`
 - [x] Your word to merge and push ("yes, merge dan push, jangan rilis dulu"): merged (`8a9b816e`) and pushed, 2026-12-30; not released
+
+## Chores (2026-12-30): Claude's usage read as data
+
+Your report, with a picture: Claude's session and week showed as raw sentences ("8% used · 30m of 5h · resets …") in the chat box's usage panel and
+the status bar's popover, with only the Fable week as a bar.
+
+**The cause.** fuxx read the sentences of `claude -p /usage`. Claude Code 2.1.358 puts how far the window is (`37m of 5h`, `day 3 of 7`) between the
+percent and the reset; a sentence fuxx can't read is shown as it is. The Fable line has no such part, so it still read. The status bar's percent was
+wrong too: it takes the tightest limit it could read, so it could say 34% with the week at 54%.
+
+**The fix.** Claude Code's `get_usage` request answers with rows (`limits`: kind, percent, reset time, model), documented as `SDKUsageReport` in the
+Agent SDK. fuxx asks that, with no turn and no cost, and reads no sentences any more.
+
+**Why not ACP.** It has a draft for this, `quota/status` (in v1's unstable schema). Tried on 2026-12-30: `claude-agent-acp` 0.120.1 answers it with
+every limit, but with none before a session is open, and `agy acp` 1.6.6 doesn't know it. The bottom row shows usage with no agent tab open.
+
+- **Resets count down** ("Resets in 4h 23m"), as Antigravity's do; they were Claude's words ("Resets Jan 3, 2027 at 10pm").
+- **The other agents** don't have this fault: Antigravity answers with data, Codex tells its windows as data, opencode shows its own stats (cost,
+  tokens, sessions), Gemini has none.
+- **An older Claude Code** that doesn't know `get_usage` says "Couldn't read usage". There is no way back to the sentences.
+
+### Your check
+
+1. Hover the usage button in a Claude tab, and the usage in the bottom row: three bars, each with "Resets in …".
+2. The percent in the bottom row is the highest of the three.
+
+- [x] Built, on branch `fix-claude-usage`
+- [x] Your word to merge and push ("yes, commit, merge dan push, jangan rilis dulu"), 2026-12-30; not released
 - [ ] Your check on the real Mac

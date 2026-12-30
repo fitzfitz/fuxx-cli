@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-30):** **The branch popup, redrawn (M11bp): built and reviewed** as a chore (note 126 "Chores"), merged
+- **Latest (2026-12-30):** **Chore: Claude's usage read as data** (note 126), built, merged to master and pushed (your "yes, commit, merge dan push, jangan rilis dulu"). Not released. Your check on the Mac is open. Claude's
+  session and week are bars again, not sentences.
+- **Before (2026-12-30):** **The branch popup, redrawn (M11bp): built and reviewed** as a chore (note 126 "Chores"), merged
   to master (`8a9b816e`) and pushed (your "yes, merge dan push, jangan rilis dulu"). Not released. Your check on the Mac is open.
 - **Before (2026-12-30):** **The branch popup, redrawn (M11bp): design approved (your "setuju, commit dan lanjut tulis plannya").** Scope and roadmap changed for it (your
   "lanjut, ubah Scope dan tulis desainnya"). The plan is written ([[M11bp Plan - Branch Popup]], 7 tasks).
@@ -345,6 +347,15 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-30 — Chore: Claude's usage read as data
+
+- Your report: Claude's limits as raw sentences in both usage panels. A newer Claude Code (seen in 2.1.358) words `/usage` differently; fuxx read those words.
+- fuxx now asks Claude Code's `get_usage` for rows, and the reading of sentences is gone, with what only it needed.
+- The bottom row's percent was wrong while this lasted: the tightest limit was among the ones it couldn't read.
+- Not seen by me: the real window.
+- Merged to master and pushed (your word); not released.
+- Next: your check on the real Mac (note 126); then Rewind, Fork and live limits in Native tabs.
 
 ### 2026-12-30 — The branch popup, redrawn: built (M11bp)
 

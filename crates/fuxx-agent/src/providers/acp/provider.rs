@@ -178,7 +178,7 @@ impl Provider for AcpProvider {
         self.client.program()
     }
 
-    /// Its twin's (`claude -p /usage`, agy's): read outside any conversation, the same CLI and login.
+    /// Its twin's (Claude's `get_usage`, agy's `/usage`): read outside any conversation, the same CLI and login.
     fn usage_probe(&self) -> Option<Probe> {
         match &self.look {
             Look::Twin(twin) => twin.usage_probe(),
