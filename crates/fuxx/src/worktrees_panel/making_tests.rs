@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::time::Instant;
 
-use fuxx_git::worktrees::{BadName, Lock, NotMade, Start};
+use fuxx_git::worktrees::{BadName, Listed, Lock, NotMade, Start};
 
 use super::super::delete::live;
 use super::super::new::{Form, words};
@@ -126,49 +126,6 @@ fn a_second_create_waits() {
     assert_eq!(panel.being_made(), Some("x"));
 }
 
-/// Two windows, one name: the one refused must not unhide the other's.
-#[gpui::test]
-fn one_made_twice_is_hidden_till_both_are_over(cx: &mut gpui::TestAppContext) {
-    cx.update(|cx| {
-        let hidden = |cx: &App| {
-            let listed = vec![listed(AT, false)];
-            (Making::now(cx).leave_out(listed, &|p| p.to_path_buf())).is_empty()
-        };
-        Making::begin(AT.into(), cx);
-        Making::begin(AT.into(), cx);
-        Making::end(Path::new(AT), cx);
-        assert!(hidden(cx));
-        Making::end(Path::new(AT), cx);
-        assert!(!hidden(cx));
-    });
-}
-
-#[test]
-fn one_being_made_has_no_row() {
-    let making = Making([PathBuf::from(AT), PathBuf::from("/r")].into());
-    let as_it_is = |p: &Path| p.to_path_buf();
-    let all = vec![listed("/r", true), listed("/r/a", false), listed(AT, false)];
-    let left = making.leave_out(all, &as_it_is);
-    let left: Vec<_> = left.iter().map(|l| l.path.as_path()).collect();
-    assert_eq!(
-        left,
-        [Path::new("/r"), Path::new("/r/a")],
-        "nor the main folder left out"
-    );
-    // As the disk has it.
-    let real = |p: &Path| PathBuf::from("/private").join(p.strip_prefix("/").unwrap_or(p));
-    let through_link = Making([PathBuf::from("/private/r/b")].into());
-    let real = |p: &Path| match p.starts_with("/private") {
-        true => p.to_path_buf(),
-        false => real(p),
-    };
-    assert!(
-        through_link
-            .leave_out(vec![listed("/r/b", false)], &real)
-            .is_empty()
-    );
-}
-
 /// What isn't in the pass is taken for used, so neither Delete nor Clean up takes one being made.
 #[test]
 fn clean_up_leaves_one_being_made() {
@@ -280,4 +237,72 @@ fn what_went_wrong_beside_it_is_said_once() {
     panel.question = None;
     read(&mut panel, "/r", &["/r/a", AT]);
     assert_eq!(notice(&panel), None);
+}
+
+/// The branch popup makes one, whatever this tab shows.
+#[test]
+fn one_at_a_time_with_the_popup() {
+    let mut panel = filled();
+    assert!(panel.begin_job("feat/x"));
+    assert_eq!(panel.being_made(), Some("feat/x"), "the + is dim");
+    assert!(!panel.can_create());
+    assert_eq!(panel.attempt(), None);
+    assert!(!panel.begin_job("other"));
+    panel.end_job(Path::new("/r"), "feat/x", Ok(&whole()), false);
+    assert_eq!(panel.being_made(), None);
+    // The other way round.
+    assert!(panel.attempt().is_some());
+    assert!(!panel.begin_job("feat/x"));
+}
+
+#[test]
+fn a_popups_worktree_leaves_the_form() {
+    let mut panel = filled();
+    panel.begin_job("feat/x");
+    panel.end_job(Path::new("/r"), "feat/x", Ok(&whole()), false);
+    assert_eq!(paths(&panel), ["/r", "/r/a", AT].map(Path::new));
+    let form = panel.form_shown().expect("half typed, and still there");
+    assert_eq!((form.name.as_str(), form.from), ("x", 1));
+}
+
+/// The popup is closed by then; `told`: it isn't, and says it itself.
+#[test]
+fn a_popups_failure_is_said_here_once_it_is_closed() {
+    let no = NotMade::Git("fatal: no".into());
+    let fail = |panel: &mut WorktreesPanel, told| {
+        panel.begin_job("feat/x");
+        panel.end_job(Path::new("/r"), "feat/x", Err(&no), told);
+    };
+    let said = Some(("feat/x has no worktree", "fatal: no\nNothing was made."));
+    let mut panel = filled();
+    fail(&mut panel, true);
+    assert_eq!((notice(&panel), panel.being_made()), (None, None));
+    fail(&mut panel, false);
+    assert_eq!(notice(&panel), said);
+    // Another project is shown, or none yet: once its own is.
+    let mut panel = WorktreesPanel::new();
+    fail(&mut panel, false);
+    read(&mut panel, "/other", &[]);
+    assert_eq!(notice(&panel), None);
+    read(&mut panel, "/r", &["/r/a"]);
+    assert_eq!(notice(&panel), said);
+}
+
+/// The tab is closed while git is at it, and next opened from another project: what came of it waits for its own.
+#[test]
+fn what_nobody_saw_waits_for_its_project() {
+    let no = NotMade::Git("no space left".into());
+    let mut panel = filled();
+    assert!(panel.begin_job("x"));
+    panel.end_job(Path::new("/r"), "x", Err(&no), false);
+    read(&mut panel, "/other", &[]);
+    assert_eq!(notice(&panel), None);
+    // Another one meanwhile, of a third project.
+    assert!(panel.begin_job("y"));
+    panel.end_job(Path::new("/third"), "y", Err(&no), false);
+    read(&mut panel, "/r", &["/r/a"]);
+    let title = |panel: &WorktreesPanel| notice(panel).map(|(title, _)| title.to_string());
+    assert_eq!(title(&panel).as_deref(), Some("x has no worktree"));
+    read(&mut panel, "/third", &[]);
+    assert_eq!(title(&panel).as_deref(), Some("y has no worktree"));
 }

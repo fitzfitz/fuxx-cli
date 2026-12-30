@@ -8,12 +8,18 @@ fn local(name: &str, up: Option<&str>, track: Track, date: i64) -> LocalRef {
         upstream: up.map(String::from),
         track,
         date,
+        subject: format!("{name} did it"),
+        commit: name.into(),
+        worktree: None,
+        linked: false,
     }
 }
 fn remote(name: &str, date: i64) -> RemoteRef {
     RemoteRef {
         name: name.into(),
         date,
+        subject: format!("{name} did it"),
+        author: "Ann".into(),
     }
 }
 fn labels(rows: &[Row]) -> Vec<&str> {
@@ -145,14 +151,6 @@ fn detached_and_unborn_heads() {
     );
     assert_eq!(rows_d[0].label, "detached at abc1234");
     assert_eq!(rows_d[0].mark, Mark::Current);
-    assert!(!selectable(&rows_d[0]));
-    assert!(
-        rows_d
-            .iter()
-            .filter(|r| !r.origin_section)
-            .skip(1)
-            .all(selectable)
-    );
     assert_eq!(rows_d.iter().filter(|r| !r.origin_section).count(), 4);
 
     let rows_u = rows(
@@ -169,16 +167,21 @@ fn detached_and_unborn_heads() {
 
 #[test]
 fn conflicts_disable_a_row_and_count_the_overlap() {
-    let dirty: HashSet<PathBuf> = ["src/a.rs", "notes.txt", "new.rs"]
-        .map(PathBuf::from)
-        .into();
+    let dirty = [
+        ("src/a.rs", FileState::Staged),
+        ("notes.txt", FileState::Modified),
+        ("new.rs", FileState::New),
+    ];
+    let dirty = HashMap::from(dirty.map(|(path, state)| (PathBuf::from(path), state)));
     let changed: HashSet<PathBuf> = ["src/a.rs", "new.rs", "src/b.rs"].map(PathBuf::from).into();
-    assert_eq!(conflict_count(&dirty, &changed), 2);
+    let hit = in_way(&dirty, &changed);
+    let want = [("new.rs", FileState::New), ("src/a.rs", FileState::Staged)];
+    assert_eq!(hit, want.map(|(path, state)| (PathBuf::from(path), state)));
     let l = vec![
         local("main", None, Track::None, 2),
         local("feature/old", None, Track::None, 1),
     ];
-    let conflicts = HashMap::from([("feature/old".to_string(), 3usize)]);
+    let conflicts = HashMap::from([("feature/old".to_string(), [hit.clone(), hit].concat())]);
     let rows = rows(
         &Head::Branch("main".into()),
         &l,
@@ -187,9 +190,25 @@ fn conflicts_disable_a_row_and_count_the_overlap() {
         &conflicts,
     );
     let old = rows.iter().find(|r| r.label == "feature/old").unwrap();
-    assert_eq!(old.conflict, Some(3));
-    assert!(!selectable(old));
-    assert_eq!(conflict_text(3), "conflict 3 file(s)");
+    assert_eq!(old.conflict, Some(4));
+}
+
+/// What a row says under its name, and where its branch is open.
+#[test]
+fn rows_carry_their_last_commit() {
+    let out = "refs/heads/feat\0\0\x005\0Fix\ta \u{1f980}\0Ann\0/w/feat\0abc\n\
+               refs/remotes/origin/fix\0\0\x006\0Mend it\0Ben\0\0def\n";
+    let (local, origin) = parse_refs(out);
+    let head = Head::Branch("main".into());
+    let rows = rows(&head, &local, &origin, &HashMap::new(), &HashMap::new());
+    let feat = &rows[1];
+    assert_eq!((feat.subject.as_str(), feat.date), ("Fix\ta \u{1f980}", 5));
+    assert_eq!(feat.author, None);
+    assert_eq!(feat.worktree, Some(PathBuf::from("/w/feat")));
+    assert_eq!(local[0].commit, "abc");
+    let fix = &rows[2];
+    assert_eq!((fix.subject.as_str(), fix.date), ("Mend it", 6));
+    assert_eq!(fix.author.as_deref(), Some("Ben"));
 }
 
 #[test]
@@ -212,51 +231,4 @@ fn the_box_filters_and_offers_a_typed_name() {
     assert_eq!(typed_name(&rows, "rows").as_deref(), Some("rows"));
     assert_eq!(typed_name(&rows, "fix-login"), None);
     assert_eq!(typed_name(&rows, "  "), None);
-}
-
-#[test]
-fn marks_and_confirmation_copy() {
-    assert_eq!(
-        mark_text(&Mark::Diverged {
-            ahead: 2,
-            behind: 1
-        })
-        .as_deref(),
-        Some("↑2 ↓1")
-    );
-    assert_eq!(
-        mark_text(&Mark::Diverged {
-            ahead: 2,
-            behind: 0
-        })
-        .as_deref(),
-        Some("↑2")
-    );
-    assert_eq!(mark_text(&Mark::Even).as_deref(), Some("✓"));
-    assert_eq!(mark_text(&Mark::LocalOnly).as_deref(), Some("local only"));
-    assert_eq!(
-        mark_text(&Mark::UpstreamGone).as_deref(),
-        Some("upstream gone")
-    );
-    assert_eq!(mark_text(&Mark::Current).as_deref(), Some("current"));
-    assert_eq!(mark_text(&Mark::None), None);
-    assert_eq!(
-        running_line(&["Claude Code".into()]).as_deref(),
-        Some("Claude Code is running in this folder")
-    );
-    assert_eq!(
-        running_line(&["a".into(), "b".into()]).as_deref(),
-        Some("2 programs are running in this folder")
-    );
-    assert_eq!(running_line(&[]), None);
-    assert_eq!(
-        confirm_lines("feature/rows", &["Claude Code".into()], 3, 2),
-        [
-            "Switch to feature/rows?",
-            "Claude Code is running in this folder",
-            "3 uncommitted file(s) come along",
-            "2 commit(s) on no branch: after switching they are only in the reflog"
-        ]
-    );
-    assert_eq!(confirm_lines("main", &[], 0, 0), ["Switch to main?"]);
 }

@@ -19,6 +19,7 @@ pub(super) const FILE: &str = file!();
 
 pub(super) const SOURCES: &[&str] = &[
     "crates/fuxx/src/worktrees_panel/",
+    "crates/fuxx/src/worktrees/",
     "crates/fuxx/src/right_sidebar/",
     "crates/fuxx-ui/src/components/fold_group.rs",
     "crates/fuxx-ui/src/components/panel_kit.rs",

@@ -10,10 +10,9 @@ use gpui::{App, Context};
 
 use super::KEY;
 use super::delete::{clean_up, live};
-use super::making::Making;
-use super::refresh::look;
-use super::seats::seats_everywhere;
+use super::rows::Known;
 use crate::workspace::Workspace;
+use crate::worktrees::{Making, look, seats_everywhere};
 
 impl Workspace {
     /// Asks about the worktree at `path`, or says what stands in the way.
@@ -68,8 +67,10 @@ impl Workspace {
             let at = job.clone();
             let gone = cx.background_executor().spawn(async move {
                 let git = find_git().ok_or_else(|| Refused::Git("git isn't installed".into()))?;
-                let now = look(&git, &at.project, seats, &making)
-                    .ok_or(Refused::Blocked(Block::Unread))?;
+                let now = Known::from(
+                    look(&git, &at.project, seats, &making)
+                        .ok_or(Refused::Blocked(Block::Unread))?,
+                );
                 remove(&git, &at.project, &at.asked, at.said, &|l| {
                     live(&now, l, at.many)
                 })

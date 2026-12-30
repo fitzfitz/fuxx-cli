@@ -155,6 +155,9 @@ Added 2026-11-13 by you; see [[79 - Milestone 11aa - Agent Tabs]] and [[93 - Mil
   Work is never deleted. A worktree's tabs stay in their project's sidebar group. *(M11bm.)* **+** makes a new one on a
   branch of its own, with the files `.worktreeinclude` lists (such as `.env`), and starts an agent or a terminal in it; if a
   step fails, nothing is left of it. *(M11bn.)*
+- The **branch popup**: search, switch, or type a new name to create a branch; open one in a worktree with an agent or a terminal;
+  who works in which, and ↵ goes there; the files in the way of a switch and a way out; copy, rename or delete from a row's menu.
+  A branch goes only when the default branch has all of it. *(M11o, redrawn in M11bp.)*
 
 ## I. Distribution & platform
 

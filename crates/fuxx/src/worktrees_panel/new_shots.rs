@@ -8,8 +8,9 @@ use fuxx_git::worktrees::{NotMade, Offer, Start};
 use fuxx_ui::components::cursor_prefs::CursorPrefs;
 use gpui::{App, Context, Window};
 
-use super::new::{Menu, Said, choices, words};
+use super::new::{Menu, Said, words};
 use crate::workspace::Workspace;
+use crate::worktrees::choices;
 
 /// How far the new worktree form is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

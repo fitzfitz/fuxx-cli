@@ -4,8 +4,8 @@ use fuxx_agent::providers::Event;
 use gpui::WindowHandle;
 
 use super::*;
-use crate::worktrees_panel::seats::tests::seat;
-use crate::worktrees_panel::steps::{Turn, turns as turns_of};
+use crate::worktrees::seats::tests::seat;
+use crate::worktrees::steps::{Turn, turns as turns_of};
 
 const SESSION: &str = "claude session b (pid 70 start Mon Dec 28 09:37:21 2026)";
 

@@ -43,6 +43,19 @@ impl Placement {
         }
     }
 
+    /// Its seats that are still there, the one that speaks for it first: an agent before a terminal, the more urgent
+    /// before the less. `live`: every seat as it is now; none: closed since.
+    pub(crate) fn seats(&self, live: &[Option<Seat>]) -> Vec<usize> {
+        let Held::Fuxx(seats) = &self.held else {
+            return Vec::new();
+        };
+        let seat = |n: &usize| live.get(*n).and_then(Option::as_ref);
+        let mut seats: Vec<usize> = seats.clone();
+        seats.retain(|n| seat(n).is_some());
+        seats.sort_by_key(|n| Reverse(seat(n).map(|s| (s.agent.is_some(), urgency(s.status)))));
+        seats
+    }
+
     /// Whether a tab is in a delete's way: one whose agent worked there and is done isn't. `status`: a seat's; none:
     /// closed since.
     pub(crate) fn busy(&self, status: impl Fn(usize) -> Option<Status>) -> bool {

@@ -24,8 +24,8 @@ use super::detail::{Detail, detail};
 use super::new_view::no_worktrees;
 use super::row_view::{Inks, ROW, tip, worktree_row};
 use super::rows::{Known, Section, Seen, count, sections};
-use super::seats::Seat;
 use crate::workspace::Workspace;
+use crate::worktrees::Seat;
 
 /// The list's room above, beside and below its groups.
 const LIST_TOP: f32 = 2.0;
@@ -45,16 +45,6 @@ struct Shown {
 }
 
 impl Workspace {
-    /// The last pass's tabs as they are now: this window's read again, another window's as last seen; none: closed.
-    fn live_seats(&self, known: &Known, cx: &App) -> Vec<Option<Seat>> {
-        let own = self.worktree_seats(None, cx);
-        let now = |seat: &Seat| match seat.window {
-            Some(_) => Some(seat.clone()),
-            None => own.iter().find(|s| s.tab == seat.tab).cloned(),
-        };
-        known.seats.iter().map(now).collect()
-    }
-
     fn worktree_sections(&self, known: &Known, live: &[Option<Seat>]) -> Vec<Section> {
         let panel = &self.panels.worktrees;
         let sizes = panel.sizes.iter();
@@ -73,7 +63,7 @@ impl Workspace {
     pub(super) fn worktrees_now(&self, cx: &App) -> Vec<Section> {
         let known = self.panels.worktrees.known.as_ref();
         known.map_or_else(Vec::new, |known| {
-            self.worktree_sections(known, &self.live_seats(known, cx))
+            self.worktree_sections(known, &self.seats_now(&known.seats, cx))
         })
     }
 
@@ -98,7 +88,7 @@ impl Workspace {
             return column.into_any_element();
         };
         let inks = Inks::of(cx.theme());
-        let live = self.live_seats(known, cx);
+        let live = self.seats_now(&known.seats, cx);
         let shown: Vec<Shown> = self
             .worktree_sections(known, &live)
             .into_iter()

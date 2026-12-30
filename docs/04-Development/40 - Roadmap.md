@@ -178,8 +178,8 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   fingerprints). Design `docs/superpowers/specs/2026-12-09-architecture-cleanup-design.md`. Scope: [[12 - Scope]]
   "Architecture cleanup". Each part is a milestone of 4–7 tasks, run alone (no other branch in flight); the parts
   interleave with the feature milestones in this order: Arch 1 → Arch 2a → Arch 2b → **Arch 2c (`fuxx-agent`)** → **M11bg (usage ping)** →
-  **M11bj (one door)** → **M11bh → M11bi (Flying fuxx: Telegram, Discord)** → M11bb–M11be → Arch 3a → Arch 3b → **Arch 3c** → **M11bk (agent updates)** → **Arch 3d** → M11bf → Arch 4a → Arch 4b → **M11bl (background work you can see)** → **Browser 1** → **M11bm → M11bn (the Worktrees tab)** → **M11bo (Resources, Ports and Network, redrawn)** → **Browser 2 → Browser 3 (the agentic browser)**
-  → Arch 4c → Arch 4d → Arch 4e. *(M11bg–M11bi slotted in 2026-12-10, your "go with your pick"; M11bg moved after Arch 2b the same day — "after Arch 2b, it can wait" — since Arch 2a was already being built.)* *(M11bj slotted in 2026-12-10, before M11bh, with its design's approval.)* *(M11bl slotted in 2026-12-28, before Browser 1 — your "setuju".)* *(M11bm and M11bn slotted in 2026-12-28, after Browser 1 — your "setuju, update scope dan roadmap".)* *(M11bo slotted in 2026-12-29, after M11bn — your "masukkan ke roadmap sebagai milestone setelah M11bn".)* *(Arch 2c slotted in 2026-12-13, right after Arch 2b — your "2c right after 2b"; it holds `fuxx-agent`, split off Arch 2b on 2026-12-11.)*
+  **M11bj (one door)** → **M11bh → M11bi (Flying fuxx: Telegram, Discord)** → M11bb–M11be → Arch 3a → Arch 3b → **Arch 3c** → **M11bk (agent updates)** → **Arch 3d** → M11bf → Arch 4a → Arch 4b → **M11bl (background work you can see)** → **Browser 1** → **M11bm → M11bn (the Worktrees tab)** → **M11bo (Resources, Ports and Network, redrawn)** → **Browser 2** → **M11bp (the branch popup, redrawn)** → **Browser 3 (the agentic browser)**
+  → Arch 4c → Arch 4d → Arch 4e. *(M11bg–M11bi slotted in 2026-12-10, your "go with your pick"; M11bg moved after Arch 2b the same day — "after Arch 2b, it can wait" — since Arch 2a was already being built.)* *(M11bj slotted in 2026-12-10, before M11bh, with its design's approval.)* *(M11bl slotted in 2026-12-28, before Browser 1 — your "setuju".)* *(M11bm and M11bn slotted in 2026-12-28, after Browser 1 — your "setuju, update scope dan roadmap".)* *(M11bo slotted in 2026-12-29, after M11bn — your "masukkan ke roadmap sebagai milestone setelah M11bn".)* *(M11bp slotted in 2026-12-30, before Browser 3 — my pick, approved with its design.)* *(Arch 2c slotted in 2026-12-13, right after Arch 2b — your "2c right after 2b"; it holds `fuxx-agent`, split off Arch 2b on 2026-12-11.)*
 - **Arch 1 — Groundwork** — ✅ **built, reviewed and merged 2026-12-09** (`3234a17`); the screenshot references
   refreshed after it (469 → 20 scenes differing, all `agent-box`). Note [[101 - Milestone Arch 1 - Groundwork]], plan [[Arch1 Plan - Groundwork]]. Root `src/` →
   `crates/fuxx/` (virtual manifest); tests out of code files into `*_tests.rs`; `#[path]` children into folders;
@@ -267,6 +267,11 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   with the last two minutes as bars. Design `docs/superpowers/specs/2026-12-29-status-popovers-design.md`, mockups
   `mockups/resources-popover.html`, `mockups/ports-popover.html`, `mockups/network-popover.html`. Scope: [[12 - Scope]]
   "Resources, Ports and Network, redrawn".
+- **M11bp — The branch popup, redrawn** — 🟨 **built and reviewed 2026-12-30** on branch `m11bp-branch-popup`, as a chore (note 126 "Chores", your
+  "kerjakan sebagai chore aja biar cepet"); not merged, waiting for your word and your check. Plan [[M11bp Plan - Branch Popup]] (7/7). **After Browser 2, before Browser 3**. Added 2026-12-30 by you ("redesign popup branch dong, bikin jadi sangat cantik"; "setuju,
+  masukin semua paket yang lu saranin ke mockup"). Two-line rows and a calmer look; create a branch, open one in a worktree, who works
+  where, a way out of a conflict, and copy, rename and delete. Design `docs/superpowers/specs/2026-12-30-branch-popup-design.md`,
+  mockup `mockups/branch-popup.html`. Scope: [[12 - Scope]] "The branch popup, redrawn".
 - **M11bg — Usage ping** — ✅ **done 2026-12-14**: built, reviewed, fixed, your check passed, merged, pushed, released in
   v0.15.0; the
   Worker live and the site shipped ([[105 - Milestone 11bg - Usage Ping]]). Design approved

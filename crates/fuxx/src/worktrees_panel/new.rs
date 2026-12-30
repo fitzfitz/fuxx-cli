@@ -11,15 +11,7 @@ use gpui::{Entity, Subscription};
 
 use super::WorktreesPanel;
 use crate::new_tab::AgentRow;
-
-/// What opens in the new worktree.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Opens {
-    /// The agent of this preset.
-    Agent(usize),
-    Terminal,
-    Nothing,
-}
+use crate::worktrees::{Opens, choices, first_choice};
 
 /// One of the form's lists.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,6 +27,15 @@ pub(super) enum Said {
     Name(String),
     /// In the form; `left`: what couldn't be taken back.
     Form { line: String, left: Option<PathBuf> },
+}
+
+impl Said {
+    /// It in one piece, where there is no form to say it in.
+    pub(super) fn line(self) -> String {
+        match self {
+            Said::Name(line) | Said::Form { line, .. } => line,
+        }
+    }
 }
 
 /// The box the name is typed in, with what listens to it.
@@ -160,25 +161,6 @@ impl WorktreesPanel {
     }
 }
 
-/// What Open offers: the agents you have, in the presets' order, then a terminal, then nothing.
-pub(super) fn choices(agents: &[AgentRow]) -> Vec<(Opens, String)> {
-    let there = agents.iter().filter(|a| a.enabled());
-    let mut all: Vec<_> = there
-        .map(|a| (Opens::Agent(a.preset), a.name.clone()))
-        .collect();
-    all.push((Opens::Terminal, "Terminal".into()));
-    all.push((Opens::Nothing, "Nothing".into()));
-    all
-}
-
-/// The agent `last` (used last), else the first you have, else a terminal.
-pub(super) fn first_choice(agents: &[AgentRow], last: &str) -> Opens {
-    let mut there = agents.iter().filter(|a| a.enabled());
-    let used = there.clone().find(|a| a.provider == Some(last));
-    used.or_else(|| there.next())
-        .map_or(Opens::Terminal, |a| Opens::Agent(a.preset))
-}
-
 /// Where it goes, and what is copied into it.
 pub(super) fn hint(name: &str, copies: &[PathBuf]) -> String {
     let name = if name.is_empty() { "\u{2026}" } else { name };
@@ -199,18 +181,28 @@ pub(super) fn some_of(files: &[PathBuf]) -> String {
     }
 }
 
+/// Why `name` can't be.
+pub(crate) fn bad_name(bad: &BadName, name: &str) -> String {
+    match bad {
+        BadName::Empty => "Type a name".into(),
+        BadName::Refused => "git doesn't take this name".into(),
+        BadName::Branch => "A branch has this name".into(),
+        BadName::Beside(other) => format!("Branch {other} is in the way"),
+        BadName::Folder => format!("{FOLDER}/{name} is there already"),
+        BadName::Inside(other) => format!("{other} is a worktree: this would go inside it"),
+    }
+}
+
+/// Why there is no worktree on `branch`, in one piece.
+pub(crate) fn not_made(no: &NotMade, branch: &str) -> String {
+    words(no, branch).line()
+}
+
 /// Why `name` wasn't made.
 pub(super) fn words(no: &NotMade, name: &str) -> Said {
     let form = |line: String| Said::Form { line, left: None };
     match no {
-        NotMade::Name(bad) => Said::Name(match bad {
-            BadName::Empty => "Type a name".into(),
-            BadName::Refused => "git doesn't take this name".into(),
-            BadName::Branch => "A branch has this name".into(),
-            BadName::Beside(other) => format!("Branch {other} is in the way"),
-            BadName::Folder => format!("{FOLDER}/{name} is there already"),
-            BadName::Inside(other) => format!("{other} is a worktree: this would go inside it"),
-        }),
+        NotMade::Name(bad) => Said::Name(bad_name(bad, name)),
         NotMade::NoCommit => {
             form("Commit something first: a worktree starts from a commit.".into())
         }

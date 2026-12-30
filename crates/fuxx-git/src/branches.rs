@@ -3,9 +3,11 @@
 //! fuxx feature that changes a user's repo, so every command is spelled out and a name typed
 //! by the user is never put where git could read it as an option.
 
-use crate::branch_list::{Head, LocalRef, RemoteRef, Target, parse_refs};
+use crate::branch_list::{FileState, Head, LocalRef, RemoteRef, Target, parse_refs};
 use crate::run::{FETCH_CAP, SWITCH_CAP, run_git, run_git_bytes, run_git_checked};
-use crate::status::parse_porcelain;
+use crate::status::{Mark, parse_sides};
+use crate::track::track;
+use crate::worktrees::{Base, list};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -20,14 +22,90 @@ pub struct Snapshot {
     /// Local branches with no upstream but a same-named origin ref: (ahead, behind) of it.
     pub pushed: HashMap<String, (u32, u32)>,
     pub has_origin: bool,
-    /// Changed or untracked paths, root-relative.
-    pub dirty: HashSet<PathBuf>,
+    /// Changed or untracked paths, root-relative, and what each is.
+    pub dirty: HashMap<PathBuf, FileState>,
     /// Commits only HEAD reaches; counted only when detached.
     pub orphans: usize,
 }
 
-const REFS_FORMAT: &str =
-    "--format=%(refname)%00%(upstream)%00%(upstream:track)%00%(committerdate:unix)";
+const REFS_FORMAT: &str = "--format=%(refname)%00%(upstream)%00%(upstream:track)%00%(committerdate:unix)\
+    %00%(contents:subject)%00%(authorname)%00%(worktreepath)%00%(objectname)%00%(symref)";
+
+/// The repository's local branches and origin's.
+pub(crate) fn refs(git: &Path, root: &Path) -> Option<(Vec<LocalRef>, Vec<RemoteRef>)> {
+    let args = [
+        "for-each-ref",
+        REFS_FORMAT,
+        "refs/heads",
+        "refs/remotes/origin",
+    ];
+    // Lossy: a commit's first line may be in any encoding.
+    let out = run_git_bytes(git, root, &args).success()?;
+    Some(parse_refs(&String::from_utf8_lossy(&out)))
+}
+
+/// git names the repository's own folder for a branch checked out in the main one, where that is elsewhere (a
+/// submodule's): the folder you work in instead, where git can tell it.
+fn in_their_folders(git: &Path, root: &Path, local: &mut [LocalRef]) {
+    let own = |at: &Path| at.exists() && !at.join(".git").exists();
+    let theirs = local.iter_mut().filter_map(|b| b.worktree.as_mut());
+    let mut theirs = theirs.filter(|at| own(at)).peekable();
+    if theirs.peek().is_none() {
+        return;
+    }
+    let Some(listing) = list(git, root) else {
+        return;
+    };
+    if let Some(main) = listing.worktrees.iter().find(|l| l.main) {
+        theirs
+            .filter(|at| **at == listing.home)
+            .for_each(|at| *at = main.path.clone());
+    }
+}
+
+/// The local branches' names.
+pub(crate) fn names(git: &Path, root: &Path) -> Option<Vec<String>> {
+    let format = "--format=%(refname:lstrip=2)";
+    let out = run_git(git, root, &["for-each-ref", format, "refs/heads"])?;
+    Some(out.lines().map(str::to_string).collect())
+}
+
+/// The local branches one of `base`'s refs has all of.
+pub fn merged(git: &Path, root: &Path, base: &Base) -> Option<HashSet<String>> {
+    let mut found = HashSet::new();
+    for full in &base.refs {
+        let within = format!("--merged={full}");
+        let format = "--format=%(refname:lstrip=2)";
+        let out = run_git(git, root, &["for-each-ref", &within, format, "refs/heads"])?;
+        found.extend(out.lines().map(str::to_string));
+    }
+    Some(found)
+}
+
+/// What each file `git status --porcelain=v1 -z` lists is: one that is gone, then a new one, then one with changes not
+/// staged says so before the rest.
+fn states(z: &[u8]) -> HashMap<PathBuf, FileState> {
+    let rank = |s: &FileState| match s {
+        FileState::Deleted => 3,
+        FileState::New => 2,
+        FileState::Modified => 1,
+        FileState::Staged => 0,
+    };
+    let mut found: HashMap<PathBuf, FileState> = HashMap::new();
+    for (path, mark, staged, _) in parse_sides(z) {
+        let state = match (mark, staged) {
+            (Mark::Deleted, _) => FileState::Deleted,
+            (Mark::Added, _) => FileState::New,
+            (Mark::Modified, false) => FileState::Modified,
+            (Mark::Modified, true) => FileState::Staged,
+        };
+        let had = found.entry(path).or_insert(state);
+        if rank(&state) > rank(had) {
+            *had = state;
+        }
+    }
+    found
+}
 
 /// `None` outside a repo (or when git fails).
 pub fn read(git: &Path, dir: &Path) -> Option<Snapshot> {
@@ -48,17 +126,8 @@ pub fn read(git: &Path, dir: &Path) -> Option<Snapshot> {
                 .to_string(),
         ),
     };
-    let refs = run_git(
-        git,
-        &root,
-        &[
-            "for-each-ref",
-            REFS_FORMAT,
-            "refs/heads",
-            "refs/remotes/origin",
-        ],
-    )?;
-    let (local, origin) = parse_refs(&refs);
+    let (mut local, origin) = refs(git, &root)?;
+    in_their_folders(git, &root, &mut local);
     let mut pushed = HashMap::new();
     for branch in local.iter().filter(|b| b.upstream.is_none()) {
         if origin.iter().any(|o| o.name == branch.name) {
@@ -85,7 +154,7 @@ pub fn read(git: &Path, dir: &Path) -> Option<Snapshot> {
         &["status", "--porcelain=v1", "-z", "-uall", "--no-renames"],
     )
     .success()
-    .map(|z| parse_porcelain(&z).into_iter().map(|(p, _)| p).collect())?;
+    .map(|z| states(&z))?;
     let orphans = if matches!(head, Head::Detached(_)) {
         run_git(
             git,
@@ -119,10 +188,11 @@ pub fn read(git: &Path, dir: &Path) -> Option<Snapshot> {
 /// The files that differ between HEAD and `target` (root-relative): where a switch could
 /// collide with the working tree's changes. `None` if git fails.
 pub fn changed(git: &Path, root: &Path, target: &Target) -> Option<HashSet<PathBuf>> {
-    let reference = match target {
-        Target::Local(name) => format!("refs/heads/{name}"),
-        Target::Origin(name) => format!("refs/remotes/origin/{name}"),
-    };
+    changed_at(git, root, &target.full())
+}
+
+/// `changed`, for any whole ref.
+pub fn changed_at(git: &Path, root: &Path, full: &str) -> Option<HashSet<PathBuf>> {
     let out = run_git_bytes(
         git,
         root,
@@ -132,7 +202,7 @@ pub fn changed(git: &Path, root: &Path, target: &Target) -> Option<HashSet<PathB
             "-z",
             "--no-renames",
             "HEAD",
-            &reference,
+            full,
             "--",
         ],
     )
@@ -219,14 +289,8 @@ pub fn fetch_branch(git: &Path, root: &Path, name: &str, mode: FetchMode) -> Res
 /// it. A name that could be read as an option is refused here (branch names from refs can't
 /// start with `-`).
 ///
-/// An origin branch is first made into a local one, as `--track` would make it, by commands
-/// that never touch the tree: `branch --no-track <name> refs/remotes/origin/<name>` (which
-/// refuses cleanly if a local branch has the name, or clashes with it as a folder:
-/// `feature` against `feature/x`), then its upstream (`branch.<name>.remote` = origin,
-/// `branch.<name>.merge` = `refs/heads/<name>`), which works whatever origin's fetch refspecs
-/// are. Then the switch. If the upstream can't be written, or git refuses the switch, what was
-/// just made is taken back (`unmake`): the repo is as it was, and git's first refusal is the
-/// answer.
+/// An origin branch is first made into a local one that tracks it (`track`). Then the switch. If git refuses that, what
+/// was just made is taken back: the repo is as it was, and git's first refusal is the answer.
 pub fn switch(git: &Path, root: &Path, target: &Target) -> Result<(), String> {
     let name = target.name();
     if name.starts_with('-') {
@@ -237,66 +301,10 @@ pub fn switch(git: &Path, root: &Path, target: &Target) -> Result<(), String> {
     if matches!(target, Target::Local(_)) {
         return switch_to();
     }
-    let local = format!("refs/heads/{name}");
-    let remote = format!("refs/remotes/origin/{name}");
-    run_git_checked(
-        git,
-        root,
-        &["branch", "--no-track", name, &remote],
-        SWITCH_CAP,
-        &[],
-    )?;
-    // The commit it was made at: only a branch still there is taken back.
-    let Some(made_at) = run_git(git, root, &["rev-parse", "--verify", "-q", &local])
-        .map(|oid| oid.trim().to_string())
-    else {
-        return Err("git could not read the branch it made".to_string());
-    };
-    let mut written = Vec::new();
-    for (key, value) in [("remote", "origin"), ("merge", local.as_str())] {
-        let key = format!("branch.{name}.{key}");
-        let before = run_git(git, root, &["config", "--get", &key]).map(|v| v.trim().to_string());
-        match run_git_checked(git, root, &["config", &key, value], SWITCH_CAP, &[]) {
-            Ok(_) => written.push((key, before)),
-            Err(e) => {
-                unmake(git, root, name, &made_at, &written);
-                return Err(e);
-            }
-        }
-    }
-    switch_to().inspect_err(|_| unmake(git, root, name, &made_at, &written))
-}
-
-/// Take back the branch `switch` just made (and the upstream keys it wrote, to their values
-/// before): the branch is deleted only while it still points at `made_at` (git checks, in the
-/// same step) and HEAD isn't on it; nothing else is ever deleted.
-fn unmake(
-    git: &Path,
-    root: &Path,
-    name: &str,
-    made_at: &str,
-    written: &[(String, Option<String>)],
-) {
-    let local = format!("refs/heads/{name}");
-    let on_it = run_git(git, root, &["symbolic-ref", "-q", "HEAD"])
-        .is_some_and(|head| head.trim() == local);
-    if on_it {
-        return;
-    }
-    for (key, before) in written.iter().rev() {
-        let args: Vec<&str> = match before {
-            Some(value) => vec!["config", key, value],
-            None => vec!["config", "--unset", key],
-        };
-        let _ = run_git_checked(git, root, &args, SWITCH_CAP, &[]);
-    }
-    let _ = run_git_checked(
-        git,
-        root,
-        &["update-ref", "-d", &local, made_at],
-        SWITCH_CAP,
-        &[],
-    );
+    let made = track(git, root, name)?;
+    switch_to().inspect_err(|_| {
+        made.undo(git, root);
+    })
 }
 
 #[cfg(test)]

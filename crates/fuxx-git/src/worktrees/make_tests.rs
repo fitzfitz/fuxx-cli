@@ -4,12 +4,16 @@ use super::super::repo_tests::Repo;
 use super::*;
 
 const MAIN: &str = "refs/heads/main";
+const NEW: On = On::New {
+    name: "new",
+    from: MAIN,
+};
 
 fn go(repo: &Repo, name: &str) -> Result<Made, NotMade> {
     make(&repo.git, &repo.root, name, MAIN)
 }
 
-fn at(repo: &Repo, name: &str) -> PathBuf {
+pub(super) fn at(repo: &Repo, name: &str) -> PathBuf {
     repo.root.join(FOLDER).join(name)
 }
 
@@ -25,13 +29,13 @@ fn exclude(repo: &Repo) -> String {
 }
 
 /// All a failed attempt must leave as it was.
-fn state(repo: &Repo) -> (String, String) {
+pub(super) fn state(repo: &Repo) -> (String, String) {
     let worktrees = repo.run(&repo.root, &["worktree", "list", "--porcelain"]);
     (worktrees, repo.run(&repo.root, &["for-each-ref"]))
 }
 
 /// A `post-checkout` hook that runs `lines`.
-fn hook(repo: &Repo, lines: &str) {
+pub(super) fn hook(repo: &Repo, lines: &str) {
     let folder = repo.root.join(".git/hooks");
     fs::create_dir_all(&folder).unwrap();
     let hook = folder.join("post-checkout");
@@ -40,7 +44,7 @@ fn hook(repo: &Repo, lines: &str) {
 }
 
 /// `.env`, ignored and listed, both in a commit; `mode` its rights.
-fn env_file(repo: &Repo, mode: u32) {
+pub(super) fn env_file(repo: &Repo, mode: u32) {
     for list in [".gitignore", ".worktreeinclude"] {
         repo.commit(&repo.root, list, ".env");
     }
@@ -244,7 +248,7 @@ fn a_branch_made_meanwhile_stays() {
     let theirs = || {
         repo.run(&repo.root, &["branch", "new"]);
     };
-    let no = make_checked(&repo.git, &repo.root, "new", MAIN, &theirs);
+    let no = make_checked(&repo.git, &repo.root, &NEW, None, &theirs);
     assert_eq!(no, Err(NotMade::Name(BadName::Branch)));
     assert!(repo.has_ref("refs/heads/new"));
     assert!(!at(&repo, "new").exists());
@@ -324,7 +328,7 @@ fn a_worktree_made_there_meanwhile_stays() {
         let add = ["worktree", "add", "-q", "-b", "theirs"];
         repo.run(&repo.root, &[&add[..], &[path.to_str().unwrap()]].concat());
     };
-    let no = make_checked(&repo.git, &repo.root, "new", MAIN, &theirs).unwrap_err();
+    let no = make_checked(&repo.git, &repo.root, &NEW, None, &theirs).unwrap_err();
     assert!(matches!(&no, NotMade::Left { why, .. } if why.contains("already exists")));
     assert_eq!(repo.listed(&path).branch.as_deref(), Some("theirs"));
     assert!(!repo.has_ref("refs/heads/new"));

@@ -10,8 +10,8 @@ use fuxx_git::worktrees::{Block, Branch, Listed, Lock, Refused, Verdict};
 use fuxx_term::status::Status;
 
 use super::WorktreesPanel;
-use super::place::Held;
 use super::rows::{Known, Row, Section, count, name};
+use crate::worktrees::Held;
 
 /// What a question says.
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -6,6 +6,7 @@ use fuxx_workspace::model::TabId;
 use gpui::SharedString;
 
 use super::*;
+use crate::worktrees::Held;
 
 const MB: u64 = 1024 * 1024;
 

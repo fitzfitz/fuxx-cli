@@ -141,6 +141,7 @@ mod workspace_menu;
 mod workspace_panels;
 mod workspace_sessions;
 mod workspace_tabs;
+mod worktrees;
 mod worktrees_panel;
 
 use crate::agent_settings::PresetSettings;
@@ -504,6 +505,27 @@ pub(crate) fn key_bindings() -> Vec<KeyBinding> {
         // The branch switcher: its box is a NameInput too; these keys move through its list.
         KeyBinding::new("up", branch_switcher::SelectPrev, Some("BranchSwitcher")),
         KeyBinding::new("down", branch_switcher::SelectNext, Some("BranchSwitcher")),
+        // M11bp: ← → and ⇥ are the box's but where the popup says so (`BranchSwitcher::context`).
+        KeyBinding::new(
+            "cmd-enter",
+            branch_switcher::InWorktree,
+            Some("BranchSwitcher"),
+        ),
+        KeyBinding::new(
+            "tab",
+            branch_switcher::Flip,
+            Some("(BranchSwitcher && naming) > NameInput"),
+        ),
+        KeyBinding::new(
+            "left",
+            branch_switcher::Left,
+            Some("(BranchSwitcher && (menu || tree)) > NameInput"),
+        ),
+        KeyBinding::new(
+            "right",
+            branch_switcher::Right,
+            Some("(BranchSwitcher && (atend || tree)) > NameInput"),
+        ),
         // The Help panel: its box is a NameInput too; these keys scroll its list a row.
         KeyBinding::new("up", help_panel::ScrollUp, Some("HelpPanel")),
         KeyBinding::new("down", help_panel::ScrollDown, Some("HelpPanel")),

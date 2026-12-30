@@ -83,6 +83,8 @@ mod agent_updates;
 mod args;
 mod ask;
 mod branch;
+mod branch_popup;
+mod branch_popup_steps;
 mod browser_driven;
 mod browser_pick;
 mod changed;
@@ -988,46 +990,59 @@ fn switcher_repo() -> crate::branch_switcher::RepoAt {
     }
 }
 
-/// The branch switcher scenes' repo: on main; local main, feature/rows (↑2 ↓1), spike (local
-/// only) and feature/old, newest first; origin has main, feature/rows and fix-login; one file is
-/// dirty.
+/// `hours` before the scenes' time, in seconds since 1970.
+fn hours_ago(hours: i64) -> i64 {
+    (SCENE_CLOCK_MS / 1000) as i64 - hours * 3600
+}
+
+/// The branch switcher scenes' repo: on main; local main, feature/rows (↑2 ↓1), spike (local only)
+/// and feature/old, newest first; origin has main, feature/rows and fix-login; one file is dirty.
 fn switcher_snapshot() -> fuxx_git::branches::Snapshot {
-    use fuxx_git::branch_list::{Head, LocalRef, RemoteRef, Track};
-    let local = |name: &str, upstream: Option<&str>, track: Track, date: i64| LocalRef {
+    use fuxx_git::branch_list::{FileState, Head, LocalRef, RemoteRef, Track};
+    let local = |name: &str, on_origin: bool, track: Track, hours: i64, subject: &str| LocalRef {
         name: name.into(),
-        upstream: upstream.map(String::from),
+        upstream: on_origin.then(|| format!("origin/{name}")),
         track,
-        date,
+        date: hours_ago(hours),
+        subject: subject.into(),
+        commit: name.into(),
+        worktree: None,
+        linked: false,
     };
-    let remote = |name: &str, date: i64| RemoteRef {
+    let remote = |name: &str, hours: i64, subject: &str| RemoteRef {
         name: name.into(),
-        date,
+        date: hours_ago(hours),
+        subject: subject.into(),
+        author: "Ann".into(),
     };
+    let rows = Track::Diverged {
+        ahead: 2,
+        behind: 1,
+    };
+    let (merge, table) = ("Merge the new rows", "Rows for the usage table");
     fuxx_git::branches::Snapshot {
         root: PathBuf::from(API),
         head: Head::Branch("main".into()),
         local: vec![
-            local("main", Some("origin/main"), Track::Even, 50),
+            local("main", true, Track::Even, 1, merge),
+            local("feature/rows", true, rows, 5, table),
+            local("spike", false, Track::None, 50, "Try a second cache"),
             local(
-                "feature/rows",
-                Some("origin/feature/rows"),
-                Track::Diverged {
-                    ahead: 2,
-                    behind: 1,
-                },
-                40,
+                "feature/old",
+                false,
+                Track::None,
+                700,
+                "The table, first try",
             ),
-            local("spike", None, Track::None, 30),
-            local("feature/old", None, Track::None, 20),
         ],
         origin: vec![
-            remote("main", 50),
-            remote("feature/rows", 40),
-            remote("fix-login", 10),
+            remote("main", 1, merge),
+            remote("feature/rows", 5, table),
+            remote("fix-login", 26, "Keep the session after a login"),
         ],
         pushed: std::collections::HashMap::new(),
         has_origin: true,
-        dirty: [PathBuf::from("src/main.rs")].into_iter().collect(),
+        dirty: [(PathBuf::from("src/main.rs"), FileState::Modified)].into(),
         orphans: 0,
     }
 }

@@ -172,6 +172,11 @@ impl NameInput {
         &self.text
     }
 
+    /// Whether the caret is after the last letter, and → does nothing.
+    pub fn at_end(&self) -> bool {
+        self.marked.is_none() && self.selected == (self.text.len()..self.text.len())
+    }
+
     /// Put `text` in the box, the caret at its end (the ⌘K palette drops a `>` it no longer
     /// means).
     pub fn set_text(&mut self, text: String) {

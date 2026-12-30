@@ -1,9 +1,11 @@
 //! The branch switcher's pure model (note 66 §2-§3): parse `git for-each-ref`, build and filter
-//! the rows, and the copy shown in the modal. No git, no GPUI.
+//! the rows, and what may be chosen. No git, no GPUI.
 
 use fuxx_text::fuzzy as palette_match;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
+
+pub use crate::in_way::{FileState, InWay, in_way};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Head {
@@ -29,6 +31,13 @@ pub struct LocalRef {
     pub upstream: Option<String>,
     pub track: Track,
     pub date: i64,
+    /// Its last commit's first line, and that commit.
+    pub subject: String,
+    pub commit: String,
+    /// The worktree it is checked out in, the project's main folder too; its folder may be gone.
+    pub worktree: Option<PathBuf>,
+    /// One branch under two names: it is only another name for one (`git symbolic-ref`), or one has it for another name.
+    pub linked: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,6 +45,9 @@ pub struct RemoteRef {
     /// Without the `origin/` prefix.
     pub name: String,
     pub date: i64,
+    pub subject: String,
+    /// Who wrote its last commit.
+    pub author: String,
 }
 
 pub(crate) fn parse_track(s: &str) -> Track {
@@ -62,10 +74,10 @@ pub(crate) fn parse_track(s: &str) -> Track {
     }
 }
 
-/// Parse `git for-each-ref --format='%(refname)%00%(upstream)%00%(upstream:track)%00%(committerdate:unix)'
-/// refs/heads refs/remotes/origin`. `refs/remotes/origin/HEAD` is dropped.
+/// Parse `git for-each-ref` in `branches::REFS_FORMAT`. `refs/remotes/origin/HEAD` is dropped.
 pub fn parse_refs(out: &str) -> (Vec<LocalRef>, Vec<RemoteRef>) {
-    let (mut locals, mut remotes) = (Vec::new(), Vec::new());
+    let (mut locals, mut remotes) = (Vec::<LocalRef>::new(), Vec::new());
+    let mut led_to = HashSet::new();
     for line in out.lines() {
         let mut f = line.split('\0');
         let (Some(refname), Some(upstream), Some(track), Some(date)) =
@@ -74,6 +86,9 @@ pub fn parse_refs(out: &str) -> (Vec<LocalRef>, Vec<RemoteRef>) {
             continue;
         };
         let date = date.trim().parse::<i64>().unwrap_or(0);
+        let mut text = || f.next().unwrap_or_default().to_string();
+        let (subject, author, worktree, commit) = (text(), text(), text(), text());
+        let leads_to = text();
         if let Some(name) = refname.strip_prefix("refs/heads/") {
             let (upstream, track) = if upstream.is_empty() {
                 (None, Track::None)
@@ -86,15 +101,25 @@ pub fn parse_refs(out: &str) -> (Vec<LocalRef>, Vec<RemoteRef>) {
                 upstream,
                 track,
                 date,
+                subject,
+                commit,
+                worktree: (!worktree.is_empty()).then(|| worktree.into()),
+                linked: !leads_to.is_empty(),
             });
+            led_to.extend(leads_to.strip_prefix("refs/heads/").map(String::from));
         } else if let Some(name) = refname.strip_prefix("refs/remotes/origin/")
             && name != "HEAD"
         {
             remotes.push(RemoteRef {
                 name: name.into(),
                 date,
+                subject,
+                author,
             });
         }
+    }
+    for b in &mut locals {
+        b.linked |= led_to.contains(&b.name);
     }
     (locals, remotes)
 }
@@ -109,6 +134,14 @@ impl Target {
     pub fn name(&self) -> &str {
         match self {
             Target::Local(n) | Target::Origin(n) => n,
+        }
+    }
+
+    /// The whole ref.
+    pub fn full(&self) -> String {
+        match self {
+            Target::Local(name) => format!("refs/heads/{name}"),
+            Target::Origin(name) => format!("refs/remotes/origin/{name}"),
         }
     }
 }
@@ -131,6 +164,11 @@ pub struct Row {
     /// Files the switch would clobber (`Some(n)` only when the branch has a conflict entry).
     pub conflict: Option<usize>,
     pub origin_section: bool,
+    /// Its last commit: the first line, when, and (origin's rows) who.
+    pub subject: String,
+    pub date: i64,
+    pub author: Option<String>,
+    pub worktree: Option<PathBuf>,
 }
 
 fn diverged_or_even(ahead: u32, behind: u32) -> Mark {
@@ -149,17 +187,23 @@ pub fn rows(
     local: &[LocalRef],
     origin: &[RemoteRef],
     pushed: &HashMap<String, (u32, u32)>,
-    conflicts: &HashMap<String, usize>,
+    conflicts: &HashMap<String, InWay>,
 ) -> Vec<Row> {
     let mut out = Vec::new();
+    let in_way = |name: &str| conflicts.get(name).map(Vec::len);
     let current_name = match head {
         Head::Branch(n) | Head::Unborn(n) => {
+            let own = local.iter().find(|l| &l.name == n);
             out.push(Row {
                 target: Target::Local(n.clone()),
                 label: n.clone(),
                 mark: Mark::Current,
                 conflict: None,
                 origin_section: false,
+                subject: own.map(|l| l.subject.clone()).unwrap_or_default(),
+                date: own.map_or(0, |l| l.date),
+                author: None,
+                worktree: own.and_then(|l| l.worktree.clone()),
             });
             Some(n.as_str())
         }
@@ -170,6 +214,10 @@ pub fn rows(
                 mark: Mark::Current,
                 conflict: None,
                 origin_section: false,
+                subject: String::new(),
+                date: 0,
+                author: None,
+                worktree: None,
             });
             None
         }
@@ -196,8 +244,12 @@ pub fn rows(
             target: Target::Local(l.name.clone()),
             label: l.name.clone(),
             mark,
-            conflict: conflicts.get(&l.name).copied(),
+            conflict: in_way(&l.name),
             origin_section: false,
+            subject: l.subject.clone(),
+            date: l.date,
+            author: None,
+            worktree: l.worktree.clone(),
         });
     }
     let have: HashSet<&str> = local
@@ -215,8 +267,12 @@ pub fn rows(
             target: Target::Origin(r.name.clone()),
             label: r.name.clone(),
             mark: Mark::None,
-            conflict: conflicts.get(&r.name).copied(),
+            conflict: in_way(&r.name),
             origin_section: true,
+            subject: r.subject.clone(),
+            date: r.date,
+            author: Some(r.author.clone()),
+            worktree: None,
         });
     }
     out
@@ -235,70 +291,6 @@ pub fn visible(rows: &[Row], query: &str) -> Vec<usize> {
 pub fn typed_name(rows: &[Row], query: &str) -> Option<String> {
     let q = query.trim();
     (!q.is_empty() && !rows.iter().any(|r| r.target.name() == q)).then(|| q.to_string())
-}
-
-pub fn selectable(row: &Row) -> bool {
-    row.mark != Mark::Current && row.conflict.unwrap_or(0) == 0
-}
-
-/// Uncommitted files that the target branch also changes.
-pub fn conflict_count(dirty: &HashSet<PathBuf>, changed: &HashSet<PathBuf>) -> usize {
-    dirty.intersection(changed).count()
-}
-
-pub fn mark_text(mark: &Mark) -> Option<String> {
-    match mark {
-        Mark::Current => Some("current".into()),
-        Mark::Even => Some("✓".into()),
-        Mark::Diverged { ahead, behind } => {
-            let mut parts = Vec::new();
-            if *ahead > 0 {
-                parts.push(format!("↑{ahead}"));
-            }
-            if *behind > 0 {
-                parts.push(format!("↓{behind}"));
-            }
-            Some(parts.join(" "))
-        }
-        Mark::LocalOnly => Some("local only".into()),
-        Mark::UpstreamGone => Some("upstream gone".into()),
-        Mark::None => None,
-    }
-}
-
-pub fn conflict_text(n: usize) -> String {
-    format!("conflict {n} file(s)")
-}
-
-pub fn running_line(programs: &[String]) -> Option<String> {
-    match programs {
-        [] => None,
-        [one] => Some(format!("{one} is running in this folder")),
-        many => Some(format!(
-            "{} programs are running in this folder",
-            many.len()
-        )),
-    }
-}
-
-/// The confirmation: the title, then each warning that applies.
-pub fn confirm_lines(
-    name: &str,
-    programs: &[String],
-    carried: usize,
-    orphans: usize,
-) -> Vec<String> {
-    let mut lines = vec![format!("Switch to {name}?")];
-    lines.extend(running_line(programs));
-    if carried > 0 {
-        lines.push(format!("{carried} uncommitted file(s) come along"));
-    }
-    if orphans > 0 {
-        lines.push(format!(
-            "{orphans} commit(s) on no branch: after switching they are only in the reflog"
-        ));
-    }
-    lines
 }
 
 #[cfg(test)]

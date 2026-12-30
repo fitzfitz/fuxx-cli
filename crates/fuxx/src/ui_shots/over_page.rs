@@ -48,7 +48,7 @@ pub(super) const SCENES: &[Scene] = &[
 ];
 
 /// What is drawn over the pages: each area's place and its corners' radius.
-fn drawn() -> Vec<(Bounds<Pixels>, f32)> {
+pub(super) fn drawn() -> Vec<(Bounds<Pixels>, f32)> {
     let look = |a: Area| match a.gives {
         Gives::All { radius } => Some((a.bounds, f32::from(radius))),
         Gives::Presses => None,
@@ -67,7 +67,7 @@ fn pressed() -> Vec<Bounds<Pixels>> {
 }
 
 /// A terminal, and beside it a browser tab, focused; `set` done to the workspace first.
-fn beside_a_page(
+pub(super) fn beside_a_page(
     name: &'static str,
     set: impl Fn(&mut Workspace, &mut Context<Workspace>) + 'static,
     act: impl Fn(&mut VisualTestAppContext, AnyWindowHandle, &Entity<Workspace>) + 'static,

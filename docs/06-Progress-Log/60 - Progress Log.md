@@ -14,7 +14,11 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-30):** **Chore: what fuxx draws over a page** (note 126), built, reviewed, merged to master and pushed (your "yes, merge dan push,
+- **Latest (2026-12-30):** **The branch popup, redrawn (M11bp): built and reviewed** on branch `m11bp-branch-popup`, as a chore (note 126 "Chores").
+  Not merged, not pushed: waiting for your word. Your check on the Mac is open.
+- **Before (2026-12-30):** **The branch popup, redrawn (M11bp): design approved (your "setuju, commit dan lanjut tulis plannya").** Scope and roadmap changed for it (your
+  "lanjut, ubah Scope dan tulis desainnya"). The plan is written ([[M11bp Plan - Branch Popup]], 7 tasks).
+- **Before (2026-12-30):** **Chore: what fuxx draws over a page** (note 126), built, reviewed, merged to master and pushed (your "yes, merge dan push,
   jangan rilis dulu"): popups and tooltips show in front of a browser tab, and the divider beside one drags from both sides. Not released. Your check on
   the Mac is open.
 - **Before (2026-12-30):** **Chore: every new tab and workspace starts on the New Tab page, and the project popup** (note 126), built, reviewed,
@@ -341,6 +345,31 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-30 — The branch popup, redrawn: built (M11bp)
+
+- All seven tasks, as a chore (your "kerjakan sebagai chore aja biar cepet"); the record is note 126 "Chores". Two-line rows, a new branch, one in a
+  worktree, who works where, a way out of a conflict, and copy, rename and delete.
+- One review (Opus), one fix pass, five fixes, a failing test first for each. The worst: deleting a second name of a branch (`git symbolic-ref`)
+  deleted the branch.
+- Found on the way, in the released app too: a read with fewer branches could crash the popup.
+- The gate is green; the popup's 23 scenes pass, 37 pictures as their references. Learned: a list has to draw only what is in view; 2,000 rows cost 315 ms a key.
+- Next: your word to merge and push, your check, then Browser 3.
+
+### 2026-12-30 — The branch popup, redrawn: the plan
+
+- [[M11bp Plan - Branch Popup]]: seven tasks. Split first with nothing changed, then git's side, the look, the five additions, and the real app.
+- Tried on throwaway repositories first (deleted): git's plain delete also removes a branch an agent is rebasing, and those stacked on it. The plan
+  has fuxx look for that itself, right before deleting. Reading 2,000 branches takes 0.05 s.
+- No code. Next: your review of the plan, then the build.
+
+### 2026-12-30 — The branch popup, redrawn: the design
+
+- Three rounds of a mockup you could click, now `mockups/branch-popup.html`: two-line rows, five things more to do, then a calmer look and motion.
+- Scope: the branch switcher may create, rename and delete a branch, and open one in a worktree. Never stash, reset or force stays.
+- A second reader found seven gaps in the design; all settled in it. The two that matter: git refuses to push a branch renamed after it went to origin
+  (tried), so only one that isn't there can be renamed; and today's question before a switch misses an agent tab at work in the folder.
+- Approved the same day, with its place before Browser 3. No code. Next: the plan.
 
 ### 2026-12-30 — Chore: what fuxx draws over a page
 

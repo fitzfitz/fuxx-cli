@@ -19,8 +19,8 @@ use gpui::{
 
 use super::detail::{Detail, draw};
 use super::rows::{Row, State, Tile};
-use super::seats::Seat;
 use crate::workspace::Workspace;
+use crate::worktrees::Seat;
 
 /// A row's height folded, and its corners.
 pub(super) const ROW: f32 = 48.0;

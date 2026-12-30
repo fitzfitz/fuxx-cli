@@ -1,9 +1,8 @@
 //! The right sidebar's Worktrees panel (M11bm): every working folder of the open git project, who works in each and what
 //! it holds that the default branch doesn't.
 //!
-//! Here: its record in the sidebar's list and what it keeps between frames. `refresh` reads, `seats` are the tabs, `steps`
-//! says where their agents worked and `place` who is where, `rows` puts it in words, `view`, `row_view`, `detail` and
-//! `question_view` draw, `actions` does what a click asks, `delete` asks before one goes and `delete_run` lets it go; `new`
+//! Here: its record in the sidebar's list and what it keeps between frames. `refresh` reads (who is where: `crate::worktrees`),
+//! `rows` puts it in words, `view`, `row_view`, `detail` and `question_view` draw, `actions` does what a click asks, `delete` asks before one goes and `delete_run` lets it go; `new`
 //! is the form for a new one (M11bn), `new_view` draws it, `new_run` runs it and `making` is what is kept meanwhile.
 //!
 //! Must not: judge what may be deleted, or run git's deletes itself (`fuxx_git::worktrees`).
@@ -19,17 +18,13 @@ mod new_run;
 #[cfg(feature = "ui-shots")]
 pub(crate) mod new_shots;
 mod new_view;
-mod place;
 mod question_view;
 mod refresh;
 mod row_view;
 mod rows;
-mod seats;
 #[cfg(feature = "ui-shots")]
 pub(crate) mod shots;
-mod steps;
 mod view;
-mod worked;
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
@@ -44,6 +39,7 @@ use gpui::ScrollHandle;
 use crate::restore::SavedFold;
 use crate::right_sidebar::{REFRESH, back_off, due};
 use crate::workspace::Workspace;
+pub(crate) use new::{bad_name, not_made};
 use rows::Known;
 
 /// How the sessions file names it (`right_sidebar_panel`).
@@ -110,8 +106,10 @@ pub(crate) struct WorktreesPanel {
     question: Option<delete::Question>,
     /// The new worktree forms that are open, one a project.
     forms: Vec<new::Form>,
-    /// What to say of a worktree made while another project was shown, and its project.
-    untold: Option<(PathBuf, delete::Question)>,
+    /// The branch whose worktree the branch popup's job is making.
+    job: Option<String>,
+    /// What to say once its project is shown (again), the oldest first.
+    untold: Vec<(PathBuf, delete::Question)>,
     /// It changed between the question and the delete: asked about anew once it is read.
     again: Option<PathBuf>,
     /// On their way out: those of `jobs`, and the one git is at (`at_work`).
@@ -150,7 +148,8 @@ impl WorktreesPanel {
             look_over: false,
             question: None,
             forms: Vec::new(),
-            untold: None,
+            job: None,
+            untold: Vec::new(),
             again: None,
             deleting: HashSet::new(),
             jobs: VecDeque::new(),
@@ -189,14 +188,16 @@ impl WorktreesPanel {
         for form in &mut self.forms {
             form.menu = None;
         }
-        self.project = None;
+        // Said, but not answered: the tab may not have been shown since.
+        let said = self.question.take();
+        let said = said.filter(|q| matches!(q, delete::Question::Refused { .. }));
+        self.untold.extend(self.project.take().zip(said));
         self.known = None;
         self.pass += 1;
         self.reading = false;
         self.refreshed = None;
         self.wait = REFRESH;
         self.open = None;
-        self.question = None;
         self.again = None;
         self.turned = [0; 2];
         self.scroll = ScrollHandle::new();
@@ -248,10 +249,11 @@ impl WorktreesPanel {
         let changed = self.known.as_ref() != Some(&found);
         self.known = Some(found);
         self.settle_question();
-        let told = self
-            .untold
-            .take_if(|(p, _)| Some(&*p) == self.project.as_ref());
-        self.question = told.map(|(_, notice)| notice).or(self.question.take());
+        let mut untold = self.untold.iter();
+        let next = untold.position(|(p, _)| Some(p) == self.project.as_ref());
+        if let Some(i) = next.filter(|_| self.question.is_none()) {
+            self.question = Some(self.untold.remove(i).1);
+        }
         changed
     }
 

@@ -7,10 +7,13 @@
 use std::path::Path;
 use std::time::Duration;
 
-use super::make::{placed, vacant};
+use super::spot::{placed, vacant};
 use super::{Block, Branch, Facts, Listed, Lock, Verdict, base, inside, judge, list, read};
+use crate::branch_list::LocalRef;
+use crate::branches::refs;
 use crate::run::{SWITCH_CAP, run_git, run_git_checked, run_git_checked_all};
 use crate::sync::refusal;
+use crate::track::delete_ref;
 
 /// How long git may take to delete a folder (many gigabytes of build output): only for a git that has
 /// truly hung, never for a big one, which would be left half deleted.
@@ -127,15 +130,21 @@ pub(super) enum Rest {
     Folder,
 }
 
-/// Takes back what `make` just made: the worktree at `path`, if it came to one on branch `name` (else it is someone
-/// else's), and that branch, while it is still at `commit`. git keeps a folder with work in it (a hook's), and then the
-/// branch too.
-pub(super) fn take_back(git: &Path, home: &Path, path: &Path, name: &str, commit: &str) -> Rest {
+/// Takes back what `make_on` just made: the worktree at `path`, if it came to one on branch `on` (else it is someone
+/// else's), and that branch, while it is still at `made`: the commit this attempt made it at. None: the branch was there
+/// before, or goes another way, and stays. git keeps a folder with work in it (a hook's), and then the branch too.
+pub(super) fn take_back(
+    git: &Path,
+    home: &Path,
+    path: &Path,
+    on: &str,
+    made: Option<&str>,
+) -> Rest {
     let run = |args: &[&str], cap| run_git_checked(git, home, args, cap, &[]).is_ok();
     let Some(listing) = list(git, home) else {
         return Rest::Folder;
     };
-    let ours = |l: &&Listed| l.branch.as_deref() == Some(name);
+    let ours = |l: &&Listed| l.branch.as_deref() == Some(on);
     if let Some(at) = placed(&listing, path).filter(ours) {
         let shown = at.path.to_string_lossy();
         // git's own lock while it fills one; the git that did has ended.
@@ -147,7 +156,7 @@ pub(super) fn take_back(git: &Path, home: &Path, path: &Path, name: &str, commit
             return Rest::Folder;
         }
     }
-    let gone = delete_ref(git, home, name, commit);
+    let gone = made.is_none_or(|commit| delete_ref(git, home, on, commit));
     match (vacant(path), gone) {
         (false, _) => Rest::Folder,
         (true, false) => Rest::Branch,
@@ -155,9 +164,12 @@ pub(super) fn take_back(git: &Path, home: &Path, path: &Path, name: &str, commit
     }
 }
 
-/// Deletes branch `name` with its settings, if it still points at `head`. Whether it went.
-fn drop_branch(git: &Path, home: &Path, name: &str, head: &str) -> bool {
-    if !delete_ref(git, home, name, head) {
+/// Deletes branch `name` with its settings, if it still points at `head` and is no other's name, nor has one
+/// (`LocalRef::linked`). Whether it went.
+pub(crate) fn drop_branch(git: &Path, home: &Path, name: &str, head: &str) -> bool {
+    let local = refs(git, home).map(|(local, _)| local);
+    let alone = |b: &LocalRef| b.name == name && !b.linked;
+    if !local.is_some_and(|all| all.iter().any(alone)) || !delete_ref(git, home, name, head) {
         return false;
     }
     // No settings of its own is git's error too: nothing to do.
@@ -165,13 +177,6 @@ fn drop_branch(git: &Path, home: &Path, name: &str, head: &str) -> bool {
     let args = ["config", "--remove-section", &section];
     let _ = run_git_checked(git, home, &args, SWITCH_CAP, &[]);
     true
-}
-
-/// Deletes branch `name` if it still points at `head` (git checks that in the same step). Whether it went.
-fn delete_ref(git: &Path, home: &Path, name: &str, head: &str) -> bool {
-    let full = format!("refs/heads/{name}");
-    let args = ["update-ref", "-d", &full, head];
-    run_git_checked(git, home, &args, SWITCH_CAP, &[]).is_ok()
 }
 
 #[cfg(test)]

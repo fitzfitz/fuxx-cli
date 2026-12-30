@@ -3,7 +3,7 @@
 //!
 //! Must not: draw, or make a worktree but through `fuxx_git::worktrees::make`.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use fuxx_git::run::find_git;
 use fuxx_git::worktrees::{BadName, Home, Made, NotMade, home_of, make, offer};
@@ -13,10 +13,11 @@ use fuxx_workspace::overlay::Refocus;
 use gpui::{App, AppContext, AsyncApp, Context, Focusable, Window};
 
 use super::KEY;
-use super::making::{Attempt, Making};
-use super::new::{Form, Menu, NameBox, Opens, Said, words};
+use super::making::Attempt;
+use super::new::{Form, Menu, NameBox, Said, words};
 use crate::workspace::Workspace;
 use crate::workspace_agent::ask_agent;
+use crate::worktrees::{Making, Opens};
 
 /// The new worktree, and what its tabs' group goes by.
 type There = (Made, Option<Home>);
@@ -185,13 +186,18 @@ impl Workspace {
                 let path = made.at.path.clone();
                 let show = opens == Opens::Nothing;
                 (self.panels.worktrees).made(&attempt.project, &attempt.name, &made, show);
-                self.open_made(opens, path, home, pane, window, cx);
+                self.open_in_worktree(opens, path, home, pane, window, cx);
             }
         }
+        self.refresh_shown_worktrees(cx);
+        cx.notify();
+    }
+
+    /// Reads the panel again where it shows: a worktree came or went.
+    pub(crate) fn refresh_shown_worktrees(&mut self, cx: &mut Context<Self>) {
         if self.right_panel_works(KEY, cx) {
             self.refresh_worktrees(cx);
         }
-        cx.notify();
     }
 
     /// Says why there is none, in `project`'s form; a bad name under Name, which has the keyboard again.
@@ -216,45 +222,6 @@ impl Workspace {
         let kept = self.overlay.keeps_keyboard(Refocus::Any, window, cx);
         if seen && kept.is_none() {
             input.focus_handle(cx).focus(window, cx);
-        }
-    }
-
-    /// Opens what was asked for in the worktree at `path`: in `pane`, else, that one closed, the focused one.
-    fn open_made(
-        &mut self,
-        opens: Opens,
-        path: PathBuf,
-        home: Option<Home>,
-        pane: Option<PaneId>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if opens == Opens::Nothing {
-            // The section it unfolded.
-            self.save_soon(cx);
-            return;
-        }
-        if pane.is_some_and(|pane| self.model.focus_pane(pane)) {
-            self.sync();
-        }
-        let Some(pane) = self.model.focused_pane() else {
-            return;
-        };
-        self.focus_active(window, cx);
-        // Right before its tab, which else starts in a group of its own: `sync` forgets those of folders without one.
-        self.learn_homes(home.map(|home| (path.clone(), home)).into_iter().collect());
-        match opens {
-            Opens::Agent(n) => {
-                let tab = crate::new_tab::PresetTab {
-                    preset: n,
-                    in_terminal: false,
-                    folder: Some(path),
-                    page: None,
-                };
-                self.new_preset_tab(pane, tab, window, cx);
-            }
-            Opens::Terminal => self.terminal_in_worktree(path, window, cx),
-            Opens::Nothing => {}
         }
     }
 

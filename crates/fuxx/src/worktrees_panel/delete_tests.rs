@@ -7,9 +7,9 @@ use fuxx_workspace::model::TabId;
 
 use super::*;
 use crate::right_sidebar::REFRESH;
-use crate::worktrees_panel::place::{Held, Placement};
+use crate::worktrees::Seat;
+use crate::worktrees::{Held, Placement};
 use crate::worktrees_panel::rows::{Known, State, Tile};
-use crate::worktrees_panel::seats::Seat;
 
 const GB: u64 = 1_000_000_000;
 

@@ -11,9 +11,10 @@ use fuxx_ui::theme::{ActiveTheme, UiColors, hsla};
 use gpui::{AnyElement, ClickEvent, Context, Div, FontWeight, Stateful, div, prelude::*, px};
 
 use super::buttons::{button_shape, plain_button};
-use super::new::{Form, Menu, choices, hint};
+use super::new::{Form, Menu, hint};
 use crate::workspace::Workspace;
 use crate::workspace_agent::ask_agent;
+use crate::worktrees::choices;
 
 const NEW: &str = "New worktree";
 /// The form's room beside it, and inside its edge.

@@ -270,7 +270,7 @@ src/
 ├── git_status.rs         M11g · repo root, status marks, ignore checks, per-file line changes (git, capped, last good kept)
 ├── branch_list.rs        M11o · the branch switcher's model: rows, marks (current, local only, ↑↓), filter, typed-name row, conflict count, copy (pure)
 ├── branch_git.rs         M11o · the switcher's git: refs, dirty files, files a branch would change, fetch (auto and button), switch (background, capped)
-├── branch_switcher.rs    M11o · the branch switcher modal: list, box, Fetch, confirm step, switch, refresh after; opened from the row's branch, the status bar, ⌘K
+├── branch_switcher/      M11o, M11bp · the branch popup. What it knows: read (the repository, the counts), fetch, around (who works where), act (what a row says and does), subject. What it does: list (lines, keys), switch, create, tree and job (a worktree), menu, edit (rename, delete), open (the window's side). Drawn by: view, row_view, line_view, step_view, menu_view, tree_view, foot, measure, motion; shots
 ├── file_tree.rs          M11g · the Files panel's lazy tree model: rows (cached), marks, filter, keyboard selection (pure)
 ├── right_sidebar/       M11g · the right sidebar's frame: toggle, resize (`edge`), panel tabs (`strip`), what it follows and when it looks again (`follow`); names no panel since Arch 3c
 ├── files_panel/         M11g · the Files panel: header, filter, rows, keys, refresh, follow   M11i · type icons, guides, root header, collapse all   (the sizes and pieces the panels share: since Arch 4a `crates/fuxx-ui/src/components/panel_kit.rs`)
@@ -278,7 +278,8 @@ src/
 ├── status_bar/          M11i · the status bar: a list of items (Arch 3c: `resources_item`, `usage_item`, `ports_item`, `update_item`) with their popovers and watches, fitted by one rule (`fuxx_workspace::status::fit`). M11bo: popover/ (what the three popovers share: frame, gauge, bars, rows, state, keys), `groups` and `groups_list` (tabs under workspaces, for Resources and Network), `keyboard` and `spots` (the cursor), `network_bars` (the last two minutes)
 ├── diff_view.rs          M11h · a file's whole diff against the last commit as rows, the dimmed inks, the copy (pure)
 ├── changes_panel.rs      M11h · the right sidebar's Changes panel: files changed since the last commit, counts, click → diff
-├── worktrees_panel/      M11bm · the right sidebar's Worktrees panel: refresh (one pass at a time), seats (which tab works where), rows (the words), view, row_view, detail, buttons, question_view; delete (the questions, Clean up), delete_run (lets them go one by one), actions, shots; M11bn: new (the form), new_view, new_run (runs it, opens the tab), making (what is kept while git is at it), new_shots
+├── worktrees/            M11bp · who works in which worktree, and going there; the Worktrees panel's and the branch popup's: look (one look), seats (the tabs), steps, worked, place, making, opens
+├── worktrees_panel/      M11bm · the right sidebar's Worktrees panel: refresh (one pass at a time), rows (the words), view, row_view, detail, buttons, question_view; delete (the questions, Clean up), delete_run (lets them go one by one), actions, shots; M11bn: new (the form), new_view, new_run (runs it, opens the tab), making (what is kept while git is at it), new_shots
 ├── workspace_homes.rs    M11bm · a worktree's tabs in their project's sidebar group: which folders are worktrees, looked up off the UI thread; the row's branch
 ├── activity.rs           M11h · each terminal's activity log: status changes, notes, progress (in memory, last 200; pure)
 ├── activity_panel.rs     M11h · the right sidebar's Activity panel: header, the waiting question, the timeline

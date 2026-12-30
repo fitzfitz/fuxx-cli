@@ -381,3 +381,76 @@ One review, seven findings; the last was these notes.
 - [x] Built and reviewed, on branch `popups-over-pages`
 - [x] Your word to merge and push ("yes, merge dan push, jangan rilis dulu"), 2026-12-30; not released
 - [ ] Your check on the real Mac
+
+## Chores (2026-12-30): the branch popup, redrawn (M11bp)
+
+Built as a chore on your word ("kerjakan sebagai chore aja biar cepet"), so it has no note of its own. Design:
+`docs/superpowers/specs/2026-12-30-branch-popup-design.md`; plan: [[M11bp Plan - Branch Popup]] (7 tasks); mockup: `mockups/branch-popup.html`.
+
+- **The look:** two lines a branch (its name; its last commit and how old it is), your own branch in a card on top, one light that glides from row
+  to row, a soft edge with a shadow, and a foot that says what the keys do.
+- **A new branch:** type a name that isn't there and ↵. ⇥ starts it from the branch you are on instead of the default one. Spaces become `-`.
+- **In a worktree:** ⌘↵ on any branch, a new one or one only origin has. You choose the agent or a terminal, and it opens there with the files
+  `.worktreeinclude` lists. You can close the popup meanwhile.
+- **Who works where:** a row says "Claude working", "Terminal open", "Worktree". ↵ goes to that tab.
+- **Your changes are in the way:** the popup lists the files, and offers the branch in a worktree of its own. Yours stay as they are.
+- **→ or a right click:** Copy name, Rename, Delete. What can't be done is grey and says why.
+- **A branch only goes when the default branch has all of it**, and fuxx looks again right before. Nothing is forced, and nothing is changed on
+  origin.
+
+### Seen, on real git
+
+The scene `branch-popup-real` works a real repository: a new branch with an agent, a worktree made while its popup and pane were closed, going to a
+branch's tab, a rename, a delete, files in the way, a branch only origin has, and a worktree whose folder was moved.
+
+| | |
+|---|---|
+| Reading 2,000 branches | 46 ms (44 ms before this) |
+| A key in the box with 2,000 branches (debug build) | 7 ms; it was 315 ms until only the rows in view were drawn |
+| A worktree in a repository of 50,000 files | 5.8 s, in the background |
+
+**I never worked the real window by hand:** a script can't type in this popup, and your Mac was in use.
+
+### Fixed on the way, in the released app too
+
+A read that brought fewer branches (one deleted in a terminal while the popup was open) could crash fuxx, or leave the light on another branch.
+
+### The review, and what was fixed
+
+One review of the whole branch: one critical finding, two that mattered, and two more I counted as such. All are fixed; a test for each failed first.
+
+1. **Critical:** a repository can have two names for one branch (`git symbolic-ref`, an old name kept after a rename). Deleting the old name deleted
+   the branch itself, `main` too. Both stay now. Clean up in the Worktrees tab had the same fault.
+2. In a bare repository with worktrees, ↵ on the default branch did nothing. It switches again.
+3. A worktree that failed while the popup and the Worktrees tab were closed could go untold. The tab says it when you are back in that project.
+4. A branch started with `git switch -c new origin/main` couldn't be renamed; the popup said it was on origin.
+5. Scrolling the list past a row you were renaming ended the rename.
+
+Left for later:
+
+- A fetch that ends just as you rename or delete can show the old name, or move the light, until the next read.
+- A rename doesn't look again whether an agent started in that branch while you typed the name.
+
+### What I decided on the way, and what it costs
+
+| Decided | If it is wrong |
+|---|---|
+| A worktree nobody is in asks what to open in it | one more ↵ |
+| Only the popup's own pictures were taken, not all of them | a change elsewhere is seen at the next full run |
+| A branch that tracks another remote's one of its name can't be renamed either | one more grey item for forks |
+| An idle agent tab isn't counted as "running here" before a switch | one line of warning less |
+| Rename is allowed while a program outside fuxx has the branch | that program finds its branch under a new name |
+| "Create" stands above "Check out from origin" while the first fetch runs | ↵ within that second makes a branch of your own beside a teammate's |
+| The new tab takes the keyboard when its worktree is ready | what you type elsewhere just then goes there |
+
+### Your check
+
+1. Open the popup in your theme, dark and light: is it as in the mockup? The light's glide too. **I only saw still pictures.**
+2. Type a new name, ⌘↵, choose Claude: a tab in a new worktree, `.env` and all.
+3. ↵ on a branch an agent works in: its tab.
+4. Change a file, then choose a branch that changes it too: the files, and the way out.
+5. → on a branch: Rename, and Delete on one that is all in `main`.
+
+- [x] Built and reviewed, on branch `m11bp-branch-popup`
+- [ ] Your word to merge and push
+- [ ] Your check on the real Mac

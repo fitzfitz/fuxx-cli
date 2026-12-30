@@ -13,11 +13,11 @@ use gpui::{Context, Window, WindowHandle, WindowId};
 
 use super::WorktreesPanel;
 use super::new_shots::Stage;
-use super::place::{Held, Placement};
 use super::rows::Known;
-use super::seats::Seat;
 use crate::restore::SavedFold;
 use crate::workspace::Workspace;
+use crate::worktrees::Seat;
+use crate::worktrees::{Held, Placement};
 
 /// Which project the panel shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

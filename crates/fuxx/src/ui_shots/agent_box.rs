@@ -148,7 +148,7 @@ const BRANCH: &[&str] = &[
     "crates/fuxx/src/composer.rs",
     "crates/fuxx/src/workspace_git.rs",
     "crates/fuxx-git/src/run.rs",
-    "crates/fuxx/src/branch_switcher.rs",
+    "crates/fuxx/src/branch_switcher/",
     "crates/fuxx/src/workspace_agent.rs",
     "crates/fuxx-agent/src/providers/mod.rs",
     "crates/fuxx-agent/src/providers/event.rs",
@@ -4587,10 +4587,13 @@ pub(super) fn agent_box_branch_opens_switcher() {
                 })
                 .unwrap_or_else(|| panic!("{n}: the chip opens the switcher"));
             assert!(
-                super::branch::settle_until(cx, window, 10, |cx| cx
-                    .read(|cx| switcher.read(cx).title() == "Switch branch \u{b7} my-app")),
+                super::branch::settle_until(cx, window, 10, |cx| cx.read(|cx| switcher
+                    .read(cx)
+                    .repo_name()
+                    .as_deref()
+                    == Some("my-app"))),
                 "{n}: it is on the box's folder: {}",
-                cx.read(|cx| switcher.read(cx).title())
+                cx.read(|cx| format!("{:?}", switcher.read(cx).repo_name()))
             );
             assert_eq!(
                 argv(cx, &tab),
