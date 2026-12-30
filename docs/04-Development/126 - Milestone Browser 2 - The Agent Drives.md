@@ -219,3 +219,47 @@ and `agent-rest-later` failed first.
 - [x] Built and reviewed, on branch `restored-tabs-start-when-shown`
 - [x] Your word to merge and push (2026-12-30)
 - [ ] Your check on the real Mac
+
+## Chores (2026-12-30): the status in the bottom row
+
+You said the window looks ugly with the status bar on, because it doesn't blend. Design:
+`docs/superpowers/specs/2026-12-30-status-in-the-bottom-row-design.md`; the mockup you chose from: `mockups/status-bar-place.html`, choice C.
+
+- **One row along the window's bottom**, 36 pt, in the sidebar's colour, with no lines. New Fuxxpace, 🔔 and ⚙ are at its left, the status at its
+  right.
+- **Sidebar hidden:** the memory and the ports slide to the left end; the rings and Update stay at the right.
+- **Usage is a logo in a ring**, with no numbers: grey, yellow from 70%, red from 90%, empty while the first reading comes in. The figures are in
+  the popover.
+- **A long workspace list fades out** over the row, since no line cuts it off any more.
+- **Status Bar off in Settings:** as before.
+- Fixed on the way, older than this chore: fuxx had the usage strip 6 pt too far right when it placed the popover and judged a press outside it.
+
+### The review, and what was fixed
+
+One review of the whole branch: nothing critical. Three findings are fixed; a check for each failed first.
+
+1. In a narrow window beside a wide sidebar, Update was cut off first. It is the last to go now.
+2. Going to a workspace below the visible ones left its lower edge under the fade.
+3. An empty ring couldn't be seen while the usage popover was open.
+
+Left for later: no scene checks where the status stands half way through the sidebar's slide.
+
+### What I decided on the way, and what it costs
+
+| Decided | If it is wrong |
+|---|---|
+| Update shrinks to its icon when nothing else can give way | in a very narrow window only the box icon says there is an update; its tooltip says the rest |
+| With less than about 123 pt beside the sidebar, the gauge and the ports are cut and only Update stays | at the default sidebar that is a window under about 413 pt |
+| The row ends 12 pt from the window's edge with rings or Update there, 18 pt with only the ports | 6 pt |
+
+### Your check
+
+1. Sidebar shown, then hidden: does the row look like one piece, and do the memory and the ports slide smoothly? **I only saw still pictures.**
+2. The rings: can you tell who is near a limit at a glance? The popover says the figures.
+3. New Fuxxpace, 🔔 and each status item: does what it opens sit right above the row?
+4. A narrow window, a terminal tab, split panes, a long workspace list.
+5. Settings → General → Status Bar off: all as before.
+
+- [x] Built and reviewed, on branch `status-bottom-row`
+- [ ] Your word to merge and push
+- [ ] Your check on the real Mac

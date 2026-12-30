@@ -14,7 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-30):** **Chore: a restored agent tab starts when you open it** (note 126 "Chores (2026-12-30)"), built, reviewed, merged to
+- **Latest (2026-12-30):** **Chore: the status in the bottom row** (note 126 "Chores (2026-12-30)"), built and reviewed on branch
+  `status-bottom-row`: one 36 pt row along the window's bottom, the usage as rings. Gate green, suite 5051/5051, screenshots 581/581. Not merged,
+  not pushed: waiting for your word.
+- **Before (2026-12-30):** **Chore: a restored agent tab starts when you open it** (note 126 "Chores (2026-12-30)"), built, reviewed, merged to
   master and pushed (your "yes, merge dan push"). Not released. Your check on the Mac is open.
 - **Before (2026-12-30):** **v0.20.0 released** (your "merge ke master lalu push dan rilis langsung aja"): the New Tab page; release commit
   `f5c92085`, tag `v0.20.0`, run 52631573821 (re-run twice: no macOS runner), asset `fuxx-0.20.0.zip`. Your checks on the Mac are still open
@@ -329,6 +332,16 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-30 — Chore: the status in the bottom row
+
+- The status bar is no strip of its own any more: one row along the window's bottom holds New Fuxxpace, 🔔 and ⚙ at its left and the status at its
+  right. With the sidebar hidden, the memory and the ports take the left end.
+- The usage is each agent's logo in a ring that fills, yellow from 70%, red from 90%; the figures are in the popover.
+- A bug the scenes found, older than this chore: the usage strip's recorded place was 6 pt too far right.
+- One review, three findings fixed, each with a check that failed first (note 126).
+- Not seen by me: the real window. How it slides is yours to check.
+- Next: your word to merge and push; your checks on the real Mac (notes 109–126); then Browser 3.
 
 ### 2026-12-30 — Chore: a restored agent tab starts when you open it
 

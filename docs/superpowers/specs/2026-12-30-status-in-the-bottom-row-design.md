@@ -79,3 +79,8 @@ As today, to the point: the sidebar's 48 pt footer with its line, and 8 pt under
 ## Size
 
 Small: about 3 tasks (the row and its places, the rings, the sidebar hidden and the narrow window), one review at the end.
+
+## As built (2026-12-30)
+
+As designed, with two additions. Update gives way too, last of all, down to its icon. And beside a sidebar that leaves under about 123 pt, the
+gauge and the ports are cut and only Update stays. The rest is in note 126, "Chores (2026-12-30): the status in the bottom row".
