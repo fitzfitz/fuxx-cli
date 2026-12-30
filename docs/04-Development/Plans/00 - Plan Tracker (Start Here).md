@@ -20,8 +20,8 @@ below. Every task carries a status indicator, and every step is a checkbox.
 | | |
 |---|---|
 | **Current milestone** | **Browser 2 — the agent drives**, released in v0.19.0, 2026-12-29; waiting for your check on the Mac. [[126 - Milestone Browser 2 - The Agent Drives]] |
-| **Status** | **v0.20.1 released 2026-12-30** (two chores: the status in the bottom row, the restored tabs). Before it: v0.20.0, 2026-12-30 (the New Tab page, a chore). Before it: v0.19.0, 2026-12-29 (M11bo with two chores, Browser 2). Before it: v0.18.0, 2026-12-29 (Arch 3c, M11bk, Arch 3d, M11bf, Arch 4a, Arch 4b, M11bl, Browser 1, M11bm, M11bn). Before it: v0.17.0, 2026-12-26 (M11bi, M11bb–M11be, Arch 3a, Arch 3b). Details per day: [[60 - Progress Log]]. |
-| **▶ Next action** | Browser 3 (the agentic browser): its plan. M11bp (the branch popup, redrawn) is merged and pushed, not released (note 126 "Chores"). Yours: the "Your check" lists of notes 109–126. |
+| **Status** | **v0.21.0 released 2026-12-30** (M11bp, the branch popup; Rewind, Fork and live limits in Native tabs; five smaller chores). Before it: v0.20.1, 2026-12-30 (two chores: the status in the bottom row, the restored tabs). Before it: v0.20.0, 2026-12-30 (the New Tab page, a chore). Before it: v0.19.0, 2026-12-29 (M11bo with two chores, Browser 2). Before it: v0.18.0, 2026-12-29 (Arch 3c, M11bk, Arch 3d, M11bf, Arch 4a, Arch 4b, M11bl, Browser 1, M11bm, M11bn). Before it: v0.17.0, 2026-12-26 (M11bi, M11bb–M11be, Arch 3a, Arch 3b). Details per day: [[60 - Progress Log]]. |
+| **▶ Next action** | Browser 3 (the agentic browser): its plan. M11bp (the branch popup, redrawn) is released in v0.21.0 (note 126 "Chores"). Yours: the "Your check" lists of notes 109–126. |
 | **Blocked on** | Nothing. |
 | **Last updated** | 2026-12-30 |
 

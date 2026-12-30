@@ -14,24 +14,27 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-30):** **Chore: an empty chat isn't resumed** (note 126), built, merged to master (`d4040079`) and pushed (your "yes, merge dan push,
-  jangan rilis dulu"). Not released. Your check on the Mac is open.
+- **Latest (2026-12-30):** **v0.21.0 released** (your "yes, rilis v0.21.0"): Rewind, Fork and live limits in Native Claude tabs, the branch popup
+  redrawn (M11bp), and five smaller chores; release commit `9188cdef`, tag `v0.21.0`, run 52770412775 (the Apple Silicon build re-run twice: no
+  macOS runner), asset `fuxx-0.21.0.zip`. Your checks on the Mac are still open (notes 109–126).
+- **Before (2026-12-30):** **Chore: an empty chat isn't resumed** (note 126), built, merged to master (`d4040079`) and pushed (your "yes, merge dan push,
+  jangan rilis dulu"). Released in v0.21.0. Your check on the Mac is open.
 - **Before (2026-12-30):** **Chore: Rewind, Fork and live limits in Native tabs** (note 126), built and reviewed, merged to master (`7aeb5e31`) and pushed (your "yes, merge dan push,
-  jangan rilis dulu"). Not released. Your check on the Mac is open. Claude
+  jangan rilis dulu"). Released in v0.21.0. Your check on the Mac is open. Claude
   only: agy can't fork from a message.
-- **Before (2026-12-30):** **Chore: Claude's usage read as data** (note 126), built, merged to master and pushed (your "yes, commit, merge dan push, jangan rilis dulu"). Not released. Your check on the Mac is open. Claude's
+- **Before (2026-12-30):** **Chore: Claude's usage read as data** (note 126), built, merged to master and pushed (your "yes, commit, merge dan push, jangan rilis dulu"). Released in v0.21.0. Your check on the Mac is open. Claude's
   session and week are bars again, not sentences.
 - **Before (2026-12-30):** **The branch popup, redrawn (M11bp): built and reviewed** as a chore (note 126 "Chores"), merged
-  to master (`8a9b816e`) and pushed (your "yes, merge dan push, jangan rilis dulu"). Not released. Your check on the Mac is open.
+  to master (`8a9b816e`) and pushed (your "yes, merge dan push, jangan rilis dulu"). Released in v0.21.0. Your check on the Mac is open.
 - **Before (2026-12-30):** **The branch popup, redrawn (M11bp): design approved (your "setuju, commit dan lanjut tulis plannya").** Scope and roadmap changed for it (your
   "lanjut, ubah Scope dan tulis desainnya"). The plan is written ([[M11bp Plan - Branch Popup]], 7 tasks).
 - **Before (2026-12-30):** **Chore: what fuxx draws over a page** (note 126), built, reviewed, merged to master and pushed (your "yes, merge dan push,
-  jangan rilis dulu"): popups and tooltips show in front of a browser tab, and the divider beside one drags from both sides. Not released. Your check on
+  jangan rilis dulu"): popups and tooltips show in front of a browser tab, and the divider beside one drags from both sides. Released in v0.21.0. Your check on
   the Mac is open.
 - **Before (2026-12-30):** **Chore: every new tab and workspace starts on the New Tab page, and the project popup** (note 126), built, reviewed,
-  merged to master and pushed (your "kalau udah beres, merge dan push"). Not released. Your check on the Mac is open.
+  merged to master and pushed (your "kalau udah beres, merge dan push"). Released in v0.21.0. Your check on the Mac is open.
 - **Before (2026-12-30):** **Chore: one tab per local page** (note 126), built, reviewed, merged to master and pushed (your "yes, merge dan push,
-  jangan rilis"): a page on disk an agent opens again is loaded again in its own tab. Not released. Your check on the Mac is open.
+  jangan rilis"): a page on disk an agent opens again is loaded again in its own tab. Released in v0.21.0. Your check on the Mac is open.
 - **Before (2026-12-30):** **v0.20.1 released** (your "yes, merge dan push dan rilis langsung aja sebagai patch"): the status in the bottom row, and
   the restored tabs; release commit `2c0e2673`, tag `v0.20.1`, run 52652256687 (the Intel build re-run once: no macOS runner), asset
   `fuxx-0.20.1.zip`. Your checks on the Mac are still open (notes 109–126).
@@ -352,6 +355,17 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-30 — v0.21.0 released
+
+- **What:** version 0.20.1 → 0.21.0, everything since v0.20.1 (note 126 "Chores"): one tab per local page; every new tab and workspace starts on the
+  New Tab page, and the project popup; popups in front of a browser tab; the branch popup redrawn (M11bp); Claude's usage read as data; Rewind, Fork
+  and live limits in Native Claude tabs; an empty chat isn't resumed. Gate green on the tagged tree, 5223 tests; release commit `9188cdef`, tag
+  `v0.21.0`.
+- Run 52770412775: the tests and the Intel build green; the Apple Silicon build got no macOS runner twice, the second `gh run rerun --failed` was
+  green, tag unmoved. Release: https://github.com/fitzfitz/fuxx-cli/releases/tag/v0.21.0 with `fuxx-0.21.0.zip` (45 MB). Downloaded and looked at:
+  version 0.21.0, both architectures, the signature valid.
+- **Next:** your checks on the real Mac (notes 109–126 "Your check"); then Browser 3's plan.
 
 ### 2026-12-30 — Chore: an empty chat isn't resumed
 

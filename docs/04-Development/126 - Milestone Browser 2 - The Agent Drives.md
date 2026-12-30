@@ -293,7 +293,7 @@ Left for later: a page you took over from an agent (Take over) is still loaded a
 2. Write a comment on it while the agent opens it again: your words stay, and the new page comes once the card is done with.
 
 - [x] Built and reviewed, on branch `one-tab-per-local-page`
-- [x] Your word to merge and push: merged and pushed, 2026-12-30; not released
+- [x] Your word to merge and push: merged and pushed, 2026-12-30; released in v0.21.0
 - [ ] Your check on the real Mac
 
 ## Chores (2026-12-30): every new tab and workspace starts on the New Tab page, and the project popup
@@ -342,7 +342,7 @@ One review, ten findings, all fixed. For the first eight a check failed without 
 3. A group's **+**, New Workspace in Folder…, and a host of yours (I never connected to one).
 
 - [x] Built and reviewed, on branch `new-workspace-page`
-- [x] Your word to merge and push ("kalau udah beres, merge dan push"), 2026-12-30; not released
+- [x] Your word to merge and push ("kalau udah beres, merge dan push"), 2026-12-30; released in v0.21.0
 - [ ] Your check on the real Mac
 
 ## Chores (2026-12-30): what fuxx draws over a page
@@ -379,7 +379,7 @@ One review, seven findings; the last was these notes.
 3. The pointer over a popup that lies over a link or text: is it an arrow? **WebKit sets it, and it may differ by macOS version; I couldn't check it.**
 
 - [x] Built and reviewed, on branch `popups-over-pages`
-- [x] Your word to merge and push ("yes, merge dan push, jangan rilis dulu"), 2026-12-30; not released
+- [x] Your word to merge and push ("yes, merge dan push, jangan rilis dulu"), 2026-12-30; released in v0.21.0
 - [ ] Your check on the real Mac
 
 ## Chores (2026-12-30): the branch popup, redrawn (M11bp)
@@ -452,7 +452,7 @@ Left for later:
 5. → on a branch: Rename, and Delete on one that is all in `main`.
 
 - [x] Built and reviewed, on branch `m11bp-branch-popup`
-- [x] Your word to merge and push ("yes, merge dan push, jangan rilis dulu"): merged (`8a9b816e`) and pushed, 2026-12-30; not released
+- [x] Your word to merge and push ("yes, merge dan push, jangan rilis dulu"): merged (`8a9b816e`) and pushed, 2026-12-30; released in v0.21.0
 
 ## Chores (2026-12-30): Claude's usage read as data
 
@@ -480,7 +480,7 @@ every limit, but with none before a session is open, and `agy acp` 1.6.6 doesn't
 2. The percent in the bottom row is the highest of the three.
 
 - [x] Built, on branch `fix-claude-usage`
-- [x] Your word to merge and push ("yes, commit, merge dan push, jangan rilis dulu"), 2026-12-30; not released
+- [x] Your word to merge and push ("yes, commit, merge dan push, jangan rilis dulu"), 2026-12-30; released in v0.21.0
 - [ ] Your check on the real Mac
 
 ## Chores (2026-12-30): Rewind, Fork and live limits in Native tabs
@@ -513,7 +513,7 @@ Your words: "setelah itu kerjain 2 point ini dari master langsung di worktree". 
 4. Watch the bottom row's percent during a long turn.
 
 - [x] Built and reviewed
-- [x] Merged to master (`7aeb5e31`) and pushed (your "yes, merge dan push, jangan rilis dulu"); not released
+- [x] Merged to master (`7aeb5e31`) and pushed (your "yes, merge dan push, jangan rilis dulu"); released in v0.21.0
 - [ ] Your check on the real Mac
 
 ## Chores (2026-12-30): an empty chat isn't resumed
@@ -535,5 +535,5 @@ conversation as soon as the agent opened it, but Claude keeps none until somethi
 2. Write in it, quit and open again: the chat is back.
 
 - [x] Built
-- [x] Merged to master (`d4040079`) and pushed (your "yes, merge dan push, jangan rilis dulu"); not released
+- [x] Merged to master (`d4040079`) and pushed (your "yes, merge dan push, jangan rilis dulu"); released in v0.21.0
 - [ ] Your check on the real Mac
