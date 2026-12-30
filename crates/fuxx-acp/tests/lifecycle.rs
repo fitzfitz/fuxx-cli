@@ -18,7 +18,7 @@ fn hello_is_initialize_with_fuxx_capabilities() {
     assert_eq!(
         v["params"]["clientCapabilities"],
         json!({"plan": {}, "subagents": {}, "elicitation": {"form": {}},
-               "session": {"promptSuggestions": {}, "notices": {}, "compaction": {}},
+               "session": {"promptSuggestions": {}, "notices": {}, "compaction": {}, "cursors": {}},
                // M11aw: fuxx runs an agent's terminal login (both forms agents read).
                "auth": {"terminal": true}, "_meta": {"terminal-auth": true}})
     );
@@ -234,6 +234,7 @@ fn with_images(image_capable: bool) -> Value {
             path: "/tmp/fx/shot.png".into(),
         }],
         files: Vec::new(),
+        tag: None,
     });
     parse(&o.lines[0])["params"]["prompt"].clone()
 }

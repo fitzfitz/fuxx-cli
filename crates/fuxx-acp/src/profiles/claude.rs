@@ -71,6 +71,11 @@ impl AcpProfile for Claude {
             .map(|tasks| tasks.iter().any(is_command))
     }
 
+    /// `before:<message>`; the other kind is `after:<entry>`, the end of what is stored.
+    fn cuts_prompt(&self, cursor: &str) -> bool {
+        cursor.starts_with("before:")
+    }
+
     fn login_hint(&self) -> Option<&'static str> {
         Some("Claude isn't logged in: run `claude` in a terminal and type /login")
     }
@@ -113,6 +118,20 @@ impl AcpProfile for Claude {
         Some(LaneRef::Call(parent.to_string()))
     }
 
+    /// The plan's session and week, and each model's own week (`seven_day_fable`, "Fable weekly"); extra usage is money,
+    /// not a window.
+    fn limit_name(&self, pool: &str, label: &str, meter: &str) -> Option<String> {
+        match (pool, meter) {
+            ("plan", "five_hour") => Some(SESSION.into()),
+            ("plan", "seven_day") => Some(WEEK.into()),
+            (own, "seven_day") if own.starts_with("seven_day_") => {
+                let model = label.strip_suffix(" weekly")?;
+                Some(model_week(model))
+            }
+            _ => None,
+        }
+    }
+
     fn rate_limits(&self, meta: Option<&Value>) -> Vec<RateWindow> {
         let Some(info) = meta.and_then(|m| m.get("_claude/rateLimit")) else {
             return Vec::new();
@@ -131,6 +150,25 @@ impl AcpProfile for Claude {
     }
 }
 
+/// The two windows every plan has, by the names its usage reading gives them.
+const SESSION: &str = "Current session";
+const WEEK: &str = "Current week (all models)";
+
+fn model_week(model: &str) -> String {
+    format!("Current week ({model})")
+}
+
+/// The limit of kind `kind` as Claude's usage reading names it (one it has no name for keeps its kind).
+pub fn limit_name(kind: &str) -> String {
+    match kind {
+        "five_hour" => SESSION.into(),
+        "seven_day" => WEEK.into(),
+        "seven_day_opus" => model_week("Opus"),
+        "seven_day_sonnet" => model_week("Sonnet"),
+        other => other.into(),
+    }
+}
+
 /// Whether background task `v` (a start, or an entry of the list) is a command's, and one of yours: an `ambient` one is
 /// Claude's own.
 pub fn is_command(v: &Value) -> bool {
@@ -145,13 +183,8 @@ fn window(kind: &str, w: &Value) -> Option<RateWindow> {
         "rejected" => LimitStatus::Reached,
         _ => return None,
     };
-    let limit = match kind {
-        "five_hour" => "Current session",
-        "seven_day" => "Current week (all models)",
-        other => other,
-    };
     Some(RateWindow {
-        limit: limit.to_string(),
+        limit: limit_name(kind),
         state,
         resets_at: w.get("resetsAt").and_then(Value::as_i64),
         used_pct: w

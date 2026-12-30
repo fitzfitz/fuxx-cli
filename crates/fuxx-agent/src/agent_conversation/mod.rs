@@ -235,6 +235,20 @@ impl Conversation {
         }
     }
 
+    /// Your message sent as `message` is `id` in the agent's record, so it was read.
+    fn message_named(&mut self, message: &str, id: String) {
+        let found = self
+            .items
+            .iter()
+            .rposition(|i| matches!(i, Item::You { id: Some(x), .. } if x == message));
+        if let Some(ix) = found
+            && let Item::You { id: now, taken, .. } = &mut *self.items.get_mut(ix)
+        {
+            *now = Some(id);
+            *taken = true;
+        }
+    }
+
     /// Tool call `id`'s row as it now stands (M11av: ACP fills a call in over updates).
     fn change_tool(&mut self, id: &str, summary: Option<String>, detail: Option<ToolDetail>) {
         if let Some(ix) = self.items.tool_index(id)

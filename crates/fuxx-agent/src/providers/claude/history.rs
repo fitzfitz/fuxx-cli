@@ -55,6 +55,7 @@ pub(super) fn branch_point_in(text: &str, message: &str) -> Result<BranchPoint, 
         .map(|v| BranchPoint {
             message: message.to_string(),
             parent: s(&v["parentUuid"]),
+            from: None,
         })
         .ok_or_else(|| "That message isn't in the conversation's transcript".to_string())
 }

@@ -63,6 +63,7 @@ fn an_image_without_a_path_adds_no_blank_line() {
             path: String::new(),
         }],
         files: Vec::new(),
+        tag: None,
     });
     assert_eq!(
         parse(&o.lines[0])["params"]["prompt"],
@@ -76,6 +77,7 @@ fn client_with(suggestions: bool) -> AcpClient {
         OpenOptions {
             cwd: "/tmp/fx".into(),
             resume: None,
+            branch: None,
             client_version: "0.13.16".into(),
             prompt_suggestions: suggestions,
             instructions: None,
@@ -135,6 +137,7 @@ fn an_agent_that_needs_a_login_says_how() {
         OpenOptions {
             cwd: "/tmp/fx".into(),
             resume: None,
+            branch: None,
             client_version: "0.13.16".into(),
             prompt_suggestions: true,
             instructions: None,

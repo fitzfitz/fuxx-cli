@@ -80,8 +80,18 @@ pub enum AcpEvent {
     },
     /// The agent's guess at your next message.
     Suggestion(String),
-    /// A message of yours from before, replayed by a resume.
-    PastUser(String),
+    /// A message of yours from before, replayed by a resume; `id` the agent's, when it names messages.
+    PastUser { text: String, id: Option<String> },
+    /// Where your message `message` (a `Send`'s `tag`, or a replayed message's id) can be cut: a branch of `session` at
+    /// `cursor` holds what came before it. None: it is the first, and nothing did.
+    Cut {
+        message: String,
+        session: SessionId,
+        cursor: Option<String>,
+    },
+    /// The branch asked for (`OpenOptions::branch`) can't open: the agent's words. Nothing was opened in its place, and
+    /// what was held for it is dropped.
+    BranchRefused(String),
     /// The agent asks before a tool call; answer with `Allow`, `AlwaysAllow` or `Deny`.
     Permission(PermissionAsk),
     /// The agent asks you a question (a form); answer with `Answer` or `Skip`.
@@ -191,6 +201,8 @@ pub enum AcpAction {
         text: String,
         images: Vec<ImageBlock>,
         files: Vec<PathBuf>,
+        /// The app's own name for it (`AcpEvent::Cut` says it); None: it needs no cut.
+        tag: Option<String>,
     },
     /// Stop the running turn (`session/cancel`), and cancel any permission still asked; nothing when none runs.
     Interrupt,
@@ -233,6 +245,7 @@ pub enum Queued {
         text: String,
         images: Vec<ImageBlock>,
         files: Vec<PathBuf>,
+        tag: Option<String>,
     },
     NewSession,
     Compact,

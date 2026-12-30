@@ -16,8 +16,9 @@ impl AcpTranslator {
                 text,
                 images,
                 files,
-                ..
+                id,
             } => AcpAction::Send {
+                tag: id.clone(),
                 text: text.clone(),
                 files: files.clone(),
                 images: images
@@ -78,6 +79,7 @@ impl AcpTranslator {
                     text: format!("About your subagent \"{label}\", {state}:\n\n{text}"),
                     images: Vec::new(),
                     files: Vec::new(),
+                    tag: None,
                 }
             }
             // ■ on a shell its agent said it can stop (M11bj: Codex's).

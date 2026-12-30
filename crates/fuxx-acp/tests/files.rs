@@ -19,6 +19,7 @@ fn files_go_as_resource_links() {
                 PathBuf::from("/repo/src/main.rs"),
                 PathBuf::from("/repo/my notes.md"),
             ],
+            tag: None,
         })
         .lines;
     assert_eq!(
@@ -40,6 +41,7 @@ fn a_file_link_escapes_what_a_uri_cant_hold() {
                 text: "read it".into(),
                 images: Vec::new(),
                 files: vec![PathBuf::from(path)],
+                tag: None,
             })
             .lines;
         parse(&out[0])["params"]["prompt"][1]["uri"]

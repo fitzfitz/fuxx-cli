@@ -3,12 +3,13 @@
 //! an ACP agent. Must not: parse anything (the adapter, `fuxx_acp` and `fuxx_codex` do).
 
 use super::adapter::AcpTranslator;
+use super::branching;
 pub(super) use super::client::Client;
 use super::tools::OwnStep;
 use crate::model_news::ModelKey;
 use crate::providers::{
-    Applies, Catalog, ChangeKind, Fresh, ModeChoice, ModelChoice, Probe, Provider, ProviderInfo,
-    Start, Translator, UsageGroup, WorktreeLock,
+    Applies, BranchPoint, Branching, Catalog, ChangeKind, Fresh, ModeChoice, ModelChoice, Probe,
+    Provider, ProviderInfo, Start, Translator, UsageGroup, WorktreeLock,
 };
 use crate::updates::Updates;
 use std::path::PathBuf;
@@ -61,6 +62,8 @@ pub(super) struct AcpProvider {
     own_step: Option<OwnStep>,
     /// Which helper of its own a process and all under it are, for an agent without a stream twin (M11bl).
     helper: Option<OwnHelper>,
+    /// How it goes back in a conversation.
+    branching: Branching,
     /// Built once from the look (leaked once per agent: it lives as long as the program).
     info: OnceLock<&'static ProviderInfo>,
 }
@@ -85,6 +88,11 @@ impl AcpProvider {
             tool_wait: UNKNOWN_WAIT,
             own_step: None,
             helper: None,
+            branching: Branching {
+                rewind: false,
+                fork: false,
+                files: false,
+            },
             info: OnceLock::new(),
         }
     }
@@ -116,6 +124,12 @@ impl AcpProvider {
     /// The same agent, the helpers it runs for itself told by `helper`.
     pub(super) const fn runs_helpers(mut self, helper: OwnHelper) -> Self {
         self.helper = Some(helper);
+        self
+    }
+
+    /// The same agent, going back in a conversation as `branching` says (it announces cursors a fork can end at).
+    pub(super) const fn branches(mut self, branching: Branching) -> Self {
+        self.branching = branching;
         self
     }
 
@@ -293,6 +307,7 @@ impl Provider for AcpProvider {
             Look::Own { .. } => None,
         };
         t.own_step = self.own_step;
+        t.branches = self.branching.any();
         t.agent_home =
             fuxx_base::paths::home().and_then(|home| self.session_home(&start.env, &home));
         Box::new(t)
@@ -312,6 +327,31 @@ impl Provider for AcpProvider {
             Look::Twin(twin) => twin.worktree_lock(reason),
             Look::Own { .. } => None,
         }
+    }
+
+    fn branching(&self) -> Branching {
+        self.branching
+    }
+
+    /// fuxx's own name for the message, until the agent says where it is (`Event::MessageNamed`).
+    fn fresh_message_id(&self) -> Option<String> {
+        self.branching
+            .any()
+            .then(crate::providers::new_uuid)
+            .flatten()
+    }
+
+    /// Its id says it all: no file is read.
+    fn branch_point(
+        &self,
+        _home: &std::path::Path,
+        _start: &Start,
+        message: &str,
+    ) -> Result<BranchPoint, String> {
+        if !self.branching.any() {
+            return Err("This agent can't go back in a conversation".into());
+        }
+        branching::point(message)
     }
 
     fn replays_history(&self) -> bool {

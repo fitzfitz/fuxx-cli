@@ -23,6 +23,7 @@ fn client_with(resume: Option<&str>, tools: Option<ToolServer>) -> AcpClient {
         OpenOptions {
             cwd: "/tmp/fx".into(),
             resume: resume.map(|s| SessionId(s.into())),
+            branch: None,
             client_version: "0.13.16".into(),
             prompt_suggestions: true,
             instructions: None,

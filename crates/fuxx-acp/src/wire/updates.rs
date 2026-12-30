@@ -73,8 +73,54 @@ pub(crate) enum SessionUpdate {
     SessionMessage(WireSessionMessage),
     /// A compaction began or ended (draft; its summary's chunks are `Other`).
     CompactionUpdate(WireCompaction),
+    /// A place in the conversation a fork can end at (draft; sent to a client that declares `session.cursors`).
+    CursorUpdate(WireCursor),
     #[serde(other)]
     Other,
+}
+
+/// A `cursor_update`: the cursor, what it can be used for, and beside what it is.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct WireCursor {
+    pub(crate) cursor_id: String,
+    #[serde(default)]
+    capabilities: CursorUses,
+    #[serde(default)]
+    anchor: Option<WireAnchor>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+struct CursorUses {
+    fork: Option<serde::de::IgnoredAny>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct WireAnchor {
+    #[serde(rename = "type", default)]
+    kind: String,
+    #[serde(default)]
+    message_id: Option<String>,
+    #[serde(default)]
+    position: String,
+}
+
+impl WireCursor {
+    /// A fork can end here.
+    pub(crate) fn forks(&self) -> bool {
+        self.capabilities.fork.is_some()
+    }
+
+    /// The message of yours it is right before, when it says so.
+    pub(crate) fn before_message(&self) -> Option<&str> {
+        self.anchor
+            .as_ref()
+            .filter(|a| a.kind == "user_message" && a.position == "before")?
+            .message_id
+            .as_deref()
+    }
 }
 
 /// A `compaction_update`: which compaction, its status, and why it failed.

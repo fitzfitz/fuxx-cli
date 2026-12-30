@@ -4,7 +4,7 @@
 
 use super::provider::{AcpProvider, Client, Look};
 use super::{added, native_agents};
-use crate::providers::{ModeChoice, Provider, agy, claude};
+use crate::providers::{Branching, ModeChoice, Provider, agy, claude};
 use crate::updates::{OwnUpdater, Updates};
 use fuxx_acp::profiles;
 
@@ -50,6 +50,12 @@ static CLAUDE: AcpProvider = AcpProvider::new(
 })
 // As the stream twin: a silent call has 30 minutes.
 .waits(25)
+// Its adapter can't undo files for a client (0.120.1).
+.branches(Branching {
+    rewind: true,
+    fork: true,
+    files: false,
+})
 .names_ours(claude::own_step);
 
 /// Antigravity through `agy acp`; its modes as agy names them (Task 0).

@@ -191,14 +191,16 @@ fn the_branch_point_is_the_messages_parent_in_the_transcript() {
         CLAUDE.branch_point(&home, &s, "d"),
         Ok(BranchPoint {
             message: "d".into(),
-            parent: Some("c".into())
+            parent: Some("c".into()),
+            from: None,
         })
     );
     assert_eq!(
         CLAUDE.branch_point(&home, &s, "a"),
         Ok(BranchPoint {
             message: "a".into(),
-            parent: None
+            parent: None,
+            from: None,
         })
     );
     // Not a message of yours, or not there at all: said.

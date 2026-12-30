@@ -4,6 +4,7 @@
 //! Must not: name an agent, or do I/O (the tab writes `take_lines`).
 
 use super::asks::{Ask, Lane, lane_controls};
+use super::branching;
 use super::catalog::{EFFORT, MODEL};
 use super::drafts;
 use super::tools::{OwnStep, activity, as_step, kind_name, plain_output};
@@ -11,8 +12,8 @@ use crate::providers::{
     Action, Catalog, Compaction, Event, Past, Start, TodoItem, Tools, Translator,
 };
 use fuxx_acp::{
-    AcpAction, AcpEvent, AgentClient, CompactionState, OpenOptions, PermKind, RESUME_NOTICE,
-    SessionId, StopReason, ToolCall,
+    AcpAction, AcpEvent, AgentClient, BranchAt, CompactionState, OpenOptions, PermKind,
+    RESUME_NOTICE, SessionId, StopReason, ToolCall,
 };
 use std::collections::{HashMap, HashSet};
 
@@ -35,6 +36,8 @@ pub(super) struct AcpTranslator {
     pending: Vec<(&'static str, String)>,
     /// A resume's replay, gathered until the session has started.
     replay: Option<Vec<Past>>,
+    /// Where the replay's messages can be cut: the id to show, by the agent's own.
+    cuts: HashMap<String, String>,
     /// Each tool call as it stands, and the files it has named.
     pub(super) calls: HashMap<String, ToolCall>,
     pub(super) named: HashMap<String, HashSet<String>>,
@@ -51,6 +54,8 @@ pub(super) struct AcpTranslator {
     /// The agent's own background-shell reader (M11bj: Claude's), and its own folder (a shell's relative log).
     pub(super) signals: Option<Box<dyn crate::providers::ShellSignals>>,
     pub(super) agent_home: Option<std::path::PathBuf>,
+    /// fuxx offers Rewind or Fork here: your messages are named by where they can be cut.
+    pub(super) branches: bool,
     /// How the agent names fuxx's own tools.
     pub(super) own_step: Option<OwnStep>,
 }
@@ -61,6 +66,10 @@ impl AcpTranslator {
         OpenOptions {
             cwd: start.cwd.clone(),
             resume: start.resume.clone().map(SessionId),
+            branch: start.branch.as_ref().map(|b| BranchAt {
+                session: SessionId(b.from.clone()),
+                cursor: b.at.clone(),
+            }),
             client_version: env!("CARGO_PKG_VERSION").to_string(),
             prompt_suggestions: suggestions,
             instructions: Some(fuxx_base::temp_files::INSTRUCTION.to_string()),
@@ -87,6 +96,7 @@ impl AcpTranslator {
             options: HashMap::new(),
             pending,
             replay: start.resume.is_some().then(Vec::new),
+            cuts: HashMap::new(),
             calls: HashMap::new(),
             run: 1,
             mode_said: false,
@@ -95,6 +105,7 @@ impl AcpTranslator {
             skills: Vec::new(),
             signals: None,
             agent_home: None,
+            branches: false,
             own_step: None,
         }
     }
@@ -102,7 +113,9 @@ impl AcpTranslator {
     fn map(&mut self, event: AcpEvent, out: &mut Vec<Event>) {
         match event {
             AcpEvent::Started { session, model } => {
-                if let Some(past) = self.replay.take().filter(|p| !p.is_empty()) {
+                let cuts = std::mem::take(&mut self.cuts);
+                if let Some(mut past) = self.replay.take().filter(|p| !p.is_empty()) {
+                    branching::name_past(&mut past, cuts);
                     out.push(Event::History(past));
                 }
                 out.push(Event::Started {
@@ -120,11 +133,31 @@ impl AcpTranslator {
                 }
                 out.push(Event::Catalog(self.catalog(&catalog)));
             }
-            AcpEvent::PastUser(text) => {
+            // Under the agent's own id until the replay is whole (`branching::name_past`).
+            AcpEvent::PastUser { text, id } => {
                 if let Some(past) = self.replay.as_mut() {
-                    past.push(Past::You { text, id: None });
+                    past.push(Past::You { text, id });
                 }
             }
+            AcpEvent::Cut { .. } if !self.branches => {}
+            AcpEvent::Cut {
+                message,
+                session,
+                cursor,
+            } => {
+                let id = branching::message_id(&session.0, cursor.as_deref());
+                match self.replay {
+                    // A place of its own wins over "the first": a replay can begin after a compaction.
+                    Some(_) if cursor.is_none() => {
+                        self.cuts.entry(message).or_insert(id);
+                    }
+                    Some(_) => {
+                        self.cuts.insert(message, id);
+                    }
+                    None => out.push(Event::MessageNamed { message, id }),
+                }
+            }
+            AcpEvent::BranchRefused(why) => out.push(Event::BranchRefused(why)),
             other => {
                 let live = matches!(
                     other,
@@ -229,7 +262,9 @@ impl AcpTranslator {
             | AcpEvent::SubagentReply { .. }
             | AcpEvent::Started { .. }
             | AcpEvent::Catalog(_)
-            | AcpEvent::PastUser(_) => {
+            | AcpEvent::PastUser { .. }
+            | AcpEvent::Cut { .. }
+            | AcpEvent::BranchRefused(_) => {
                 vec![]
             }
         }

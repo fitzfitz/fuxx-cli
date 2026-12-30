@@ -195,9 +195,10 @@ impl AgentTab {
     }
 
     /// The agent starts again on a new conversation, the chat cleared.
-    pub(super) fn restart_fresh(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn restart_fresh(&mut self, cx: &mut Context<Self>) {
         self.fresh = FreshWait::None;
         self.start.resume = None;
+        self.forget_branch();
         self.no_chat_comes(cx);
         self.on_events(vec![Event::Cleared], cx);
         // What was picked and held starts with it (the chore after M11ba).

@@ -62,7 +62,7 @@ Code 2.1.332** through **`@agentclientprotocol/claude-agent-acp` 0.114.0** (bina
 | Modes | ✓ | ✓ `session/set_mode`; ids `default` (Manual), `acceptEdits`, `plan`, `auto`, `bypassPermissions` | — |
 | Models + effort | ✓ | ✓ config options `model`, `effort` (`set_config_option`, live) | — |
 | Resume | ✓ `--resume` | ✓ `session/load` | — |
-| Rewind / Fork | ✓ | `_session/rewind` (extension, client opts in) and `session/fork` (unstable) | Task 5 |
+| Rewind / Fork | ✓ | `_session/rewind` (extension, client opts in) and `session/fork` (unstable) | Task 5; built 2026-12-30 with `session/fork` alone (note 126) |
 | Cancel turn | ✓ | ✓ `session/cancel` → `cancelled` | — |
 | Queued messages | ✓ (take back) | `_meta.claudeCode.promptQueueing`, `steering` | Task 5 |
 | Images | ✓ | ✓ `promptCapabilities.image` | — |

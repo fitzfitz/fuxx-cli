@@ -2,6 +2,7 @@
 //! result and `rate_limit_event`s, and from its answer to `get_usage`.
 
 use super::*;
+pub(super) use fuxx_acp::profiles::claude::limit_name;
 
 /// Context windows learned from finished turns, by model, for every tab: a tab's first turn on a
 /// model another tab already ran is live from its first call. In test builds each test thread has
@@ -110,16 +111,6 @@ fn row_name(row: &Value) -> String {
         ("weekly_scoped", Some(of)) => format!("Current week ({of})"),
         (other, _) => other.to_string(),
     }
-}
-
-/// A `rate_limit_event`'s limit as Claude's `/usage` names it (any other type keeps its raw name).
-pub(super) fn limit_name(kind: &str) -> String {
-    match kind {
-        "five_hour" => "Current session",
-        "seven_day" => "Current week (all models)",
-        other => other,
-    }
-    .to_string()
 }
 
 pub(super) fn rate_limit(v: &Value) -> Vec<Event> {

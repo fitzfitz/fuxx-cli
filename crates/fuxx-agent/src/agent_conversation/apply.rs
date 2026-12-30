@@ -75,8 +75,12 @@ impl Conversation {
             Event::PassedOn { call, lane } => self.deliver_relay(call, lane),
             Event::Question { id, questions, by } => self.question(id, questions, by),
             // The tab acts on these (it follows the file, a rewind's answer, `cancel_unread`).
-            Event::Follow { .. } | Event::FilesRewound { .. } | Event::QueuedCancelled { .. } => {}
+            Event::Follow { .. }
+            | Event::FilesRewound { .. }
+            | Event::BranchRefused(_)
+            | Event::QueuedCancelled { .. } => {}
             Event::Taken { id } => self.taken(id.as_deref()),
+            Event::MessageNamed { message, id } => self.message_named(&message, id),
             Event::AskWithdrawn { id } => self.ask_withdrawn(&id),
             e @ Event::Usage { .. } => self.usage(e),
             Event::TurnDone { ok, message } => self.turn_done(ok, message),

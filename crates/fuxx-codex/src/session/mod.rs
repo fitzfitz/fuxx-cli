@@ -427,6 +427,7 @@ impl AgentClient for CodexClient {
                         text,
                         images,
                         files: Vec::new(),
+                        tag: None,
                     });
                     self.flush(&mut o);
                 }

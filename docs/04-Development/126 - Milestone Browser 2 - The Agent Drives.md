@@ -482,3 +482,36 @@ every limit, but with none before a session is open, and `agy acp` 1.6.6 doesn't
 - [x] Built, on branch `fix-claude-usage`
 - [x] Your word to merge and push ("yes, commit, merge dan push, jangan rilis dulu"), 2026-12-30; not released
 - [ ] Your check on the real Mac
+
+## Chores (2026-12-30): Rewind, Fork and live limits in Native tabs
+
+Your words: "setelah itu kerjain 2 point ini dari master langsung di worktree". Plan, with what was tried first and what was decided:
+[[Native Rewind Plan - Rewind, Fork and Live Limits]].
+
+- **Rewind and Fork in a Native Claude tab**, from any of your messages, as in Terminal Agentic: the hover buttons, "Rewind to edit your message" after a
+  stop, Esc Esc, Undo. It is ACP's `session/fork` at a place the agent names (a *cursor*), sent as the branch's process opens.
+- **Files stay as they are.** The adapter can't undo them for a client, so nothing is asked about them, and the tooltip says it.
+- **A message that starts with `/`** (a command, or a path) can't be rewound to: the agent names no place for it.
+- **A branch that doesn't open never becomes a new conversation**, however it fails: refused, not logged in, a crash, Force stop. A rewind puts the old
+  chat back; a fork's tab says why and tries again on your next send. What you sent goes back in the box, before what you typed since.
+- **Limits move while Claude works**, the Fable week too: the agent pushes them (`quota/status_update`) in a turn, when they change. With no turn
+  running, the reading every few minutes is still what you see.
+- **agy keeps Edit.** `agy acp` 1.6.6 can fork, but only the whole chat: it ignores where. Tried, not guessed. It pushes no limits either.
+- **Found by running it against the real Claude**: the first message after a rewind got no place from the agent, so it couldn't be rewound again. Its
+  place is where the branch was, so fuxx uses that.
+- **Found by the review, fixed, a check each** (most were in Terminal Agentic's Rewind too): the first message rewound in a restored tab, then asleep,
+  woke on the whole old conversation; Force stop before a branch opened did the same; Undo after two quick rewinds brought back only half; a refused
+  fork kept its agent's update waiting; a refusal wrote over what you were typing; a limit said without its number lost the one known.
+- **Left as it is**: a message waiting behind the turn you rewind can reach the old conversation for the milliseconds before its process ends. And, as
+  before, a fork closed before it opens isn't kept: there is no conversation to save yet.
+
+### Your check
+
+1. A Native Claude tab, three messages. Hover the second: Rewind. Its text is back in the box, and Claude no longer knows what came after.
+2. Send it changed, then rewind that one again. Then Undo.
+3. Fork from a message: a new tab, the old one untouched.
+4. Watch the bottom row's percent during a long turn.
+
+- [x] Built and reviewed, on branch `native-rewind-fork`
+- [ ] Your word to merge and push
+- [ ] Your check on the real Mac

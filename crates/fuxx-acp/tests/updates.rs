@@ -419,9 +419,12 @@ fn load_replay_gives_past_user_messages() {
         vec![],
         fixture,
     );
-    let i = events
-        .iter()
-        .position(|e| e == &AcpEvent::PastUser("Reply with exactly: hello from fuxx".into()));
+    let i = events.iter().position(|e| {
+        e == &AcpEvent::PastUser {
+            text: "Reply with exactly: hello from fuxx".into(),
+            id: None,
+        }
+    });
     let started = events
         .iter()
         .position(|e| matches!(e, AcpEvent::Started { .. }));

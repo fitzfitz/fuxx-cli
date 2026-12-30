@@ -229,11 +229,21 @@ impl Catalogs {
     }
 
     /// `note_limit`, said `now`.
-    pub fn note_limit_at(&mut self, agent: &str, limit: RateLimit, now: Instant) {
-        self.limits_seen
-            .insert((agent.to_string(), limit.limit.clone()), now);
+    pub fn note_limit_at(&mut self, agent: &str, mut limit: RateLimit, now: Instant) {
         let limits = self.limits.entry(agent.to_string()).or_default();
-        match limits.iter_mut().find(|l| l.limit == limit.limit) {
+        let known = limits.iter_mut().find(|l| l.limit == limit.limit);
+        // Said without its number: the one known for the same period stays, no newer than it was.
+        let kept = known
+            .as_ref()
+            .filter(|k| limit.used_pct.is_none() && k.resets_at == limit.resets_at)
+            .and_then(|k| k.used_pct);
+        if kept.is_some() {
+            limit.used_pct = kept;
+        } else {
+            self.limits_seen
+                .insert((agent.to_string(), limit.limit.clone()), now);
+        }
+        match known {
             Some(known) => *known = limit,
             None => limits.push(limit),
         }

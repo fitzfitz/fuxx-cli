@@ -133,8 +133,8 @@ use crate::workspace_agent::Holder;
 use fuxx_agent::agent_conversation::{Answer, Conversation, Item};
 use fuxx_agent::agent_process::{self, AgentProcess, ProcessEvent};
 use fuxx_agent::providers::{
-    Action, Applies, ChangeKind, Event, ImageLimit, ModelChoice, Past, Picture, Provider, Start,
-    TodoState, ToolDetail, Translator,
+    Action, Applies, Branch, ChangeKind, Event, ImageLimit, ModelChoice, Past, Picture, Provider,
+    Start, TodoState, ToolDetail, Translator,
 };
 use fuxx_calls::words::Ending;
 use fuxx_term::blocks::BlockDrag;
@@ -1548,8 +1548,8 @@ impl Pane {
 struct Run {
     resume: Option<String>,
     fresh: Option<String>,
-    /// It starts a branch of another conversation (batch 3, chore 2: `Start::branch`).
-    branched: bool,
+    /// The branch of another conversation it starts (batch 3, chore 2: `Start::branch`).
+    branch: Option<Branch>,
     started: bool,
     first_item: usize,
     sends: Vec<(String, Vec<Attachment>)>,
@@ -3076,7 +3076,7 @@ impl AgentTab {
         self.ending = false;
         // A chosen id the agent never said it took may never have been made: a new one again.
         // A branch (Rewind, Fork: batch 3, chore 2) starts a new conversation off an old one.
-        let branch = self.rw.branch_next.take();
+        let branch = self.branch_due();
         let resume = resume
             .filter(|id| self.unconfirmed.as_ref() != Some(id))
             .filter(|_| branch.is_none());
@@ -3087,7 +3087,7 @@ impl AgentTab {
         self.run = Run {
             resume: resume.clone(),
             fresh: fresh.clone(),
-            branched: branch.is_some(),
+            branch: branch.clone(),
             started: false,
             first_item: self.conversation.items().len(),
             sends: Vec::new(),
@@ -3419,8 +3419,10 @@ impl AgentTab {
                     .provider
                     .and_then(|p| p.spawn_failure(&message, &self.start))
                     .unwrap_or_else(|| format!("Couldn't start {label}: {message}"));
-                self.conversation.failed_to_start(&why);
-                self.failed(why, cx);
+                if !self.rewind_failed(&why, cx) {
+                    self.conversation.failed_to_start(&why);
+                    self.failed(why, cx);
+                }
                 self.after_change(true, cx);
                 self.settle_chat(cx);
             }
@@ -3583,6 +3585,7 @@ impl AgentTab {
                 Event::Follow { id, path, main } => {
                     self.follow(id.clone(), path.clone(), *main, cx)
                 }
+                Event::BranchRefused(why) => self.branch_refused(why, cx),
                 Event::ModeRefused { asked, running } => self.mode_refused(asked, running, cx),
                 // Batch 3, wave 3: the answer to × on a message not read yet.
                 Event::QueuedCancelled { id, cancelled } => {
