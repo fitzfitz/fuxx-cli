@@ -379,5 +379,5 @@ One review, seven findings; the last was these notes.
 3. The pointer over a popup that lies over a link or text: is it an arrow? **WebKit sets it, and it may differ by macOS version; I couldn't check it.**
 
 - [x] Built and reviewed, on branch `popups-over-pages`
-- [ ] Your word to merge and push
+- [x] Your word to merge and push ("yes, merge dan push, jangan rilis dulu"), 2026-12-30; not released
 - [ ] Your check on the real Mac

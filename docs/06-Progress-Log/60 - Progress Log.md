@@ -14,8 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-30):** **Chore: what fuxx draws over a page** (note 126), built and reviewed on branch `popups-over-pages`: popups and tooltips
-  show in front of a browser tab, and the divider beside one drags from both sides. Not merged, not pushed: waiting for your word.
+- **Latest (2026-12-30):** **Chore: what fuxx draws over a page** (note 126), built, reviewed, merged to master and pushed (your "yes, merge dan push,
+  jangan rilis dulu"): popups and tooltips show in front of a browser tab, and the divider beside one drags from both sides. Not released. Your check on
+  the Mac is open.
 - **Before (2026-12-30):** **Chore: every new tab and workspace starts on the New Tab page, and the project popup** (note 126), built, reviewed,
   merged to master and pushed (your "kalau udah beres, merge dan push"). Not released. Your check on the Mac is open.
 - **Before (2026-12-30):** **Chore: one tab per local page** (note 126), built, reviewed, merged to master and pushed (your "yes, merge dan push,
@@ -348,7 +349,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 - What the self-test on a real page found: two popups from one line of code shared an id, and one lost its area. That now fails loudly in debug builds.
 - One review, seven findings, all dealt with (note 126). The biggest was in my own first version: it took the page's clicks and scrolls.
 - Not seen by me: the real window, and the pointer's shape over a popup.
-- Next: your word to merge and push; your checks on the real Mac (notes 109–126); then the branch popup, waiting for your OK on its design.
+- Merged to master and pushed (your word); not released.
+- Next: your checks on the real Mac (notes 109–126); then the branch popup, waiting for your OK on its design.
 
 ### 2026-12-30 — Chore: every new tab and workspace starts on the New Tab page, and the project popup
 
