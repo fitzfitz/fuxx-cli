@@ -535,10 +535,13 @@ fn another_conversation_has_worked_nowhere_yet() {
         worked: worked(),
         ..AgentData::new("claude", "/r/app".into())
     };
-    agent.now_in("one");
+    agent.now_in(Some("one"));
     assert_eq!(agent.worked, worked(), "its first");
-    agent.now_in("one");
+    agent.now_in(Some("one"));
     assert_eq!(agent.worked, worked(), "the same");
-    agent.now_in("two");
+    agent.now_in(Some("two"));
     assert_eq!(agent.worked, Some(Vec::new()), "cleared");
+    agent.worked = worked();
+    agent.now_in(None);
+    assert_eq!((agent.conversation, agent.worked), (None, Some(Vec::new())));
 }

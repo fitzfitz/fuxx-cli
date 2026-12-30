@@ -256,10 +256,9 @@ pub enum AgentTabEvent {
     },
     /// The first line of your first message (once).
     Title(String),
-    /// The conversation's id: when your first message goes to a new conversation started under
-    /// an id fuxx chose, when the agent reports it, and again whenever it changes (an agent's
-    /// `/clear` may go on under a new id).
-    Conversation(String),
+    /// The conversation to go back to (`AgentTab::resumable`): from your first message in it, and again whenever it
+    /// changes (an agent's `/clear` may go on under a new id); none once there is none.
+    Conversation(Option<String>),
     /// The model, effort and mode it now starts with (the box's choice, once taken): saved
     /// with the tab.
     Settings {
@@ -2408,7 +2407,7 @@ impl AgentTab {
     /// the command line is only built).
     #[cfg(feature = "ui-shots")]
     pub fn shot_respawn(&mut self, cx: &mut Context<Self>) {
-        let resume = self.conversation_id();
+        let resume = self.resumable();
         self.spawn_process(resume, cx);
         self.after_change(true, cx);
     }
@@ -3510,7 +3509,7 @@ impl AgentTab {
                 cx.emit(AgentTabEvent::Failed(why.clone()));
             }
             if !self.queued.is_empty() {
-                let resume = self.conversation_id();
+                let resume = self.resumable();
                 self.spawn_process(resume, cx);
                 self.flush_queued();
             }
@@ -3617,8 +3616,9 @@ impl AgentTab {
                     self.suggestion = None;
                     // The reset settles a resume: the new id after it is the cleared conversation
                     // going on, not a failed resume (your report, 2026-11-22: the first `/clear`
-                    // after a restart said "Couldn't resume…").
+                    // after a restart said "Couldn't resume…"). The one the tab was opened on is over too.
                     self.run.resume = None;
+                    self.start.resume = None;
                     self.tool_times.clear();
                     self.turn_times.clear();
                     self.forget_done_cards(0);
@@ -3779,11 +3779,10 @@ impl AgentTab {
             }
             cx.emit(AgentTabEvent::Title(title));
         }
-        if let Some(id) = self.conversation.conversation()
-            && self.said.conversation.as_deref() != Some(id)
-        {
-            self.said.conversation = Some(id.to_string());
-            cx.emit(AgentTabEvent::Conversation(id.to_string()));
+        let resumable = self.resumable();
+        if self.said.conversation != resumable {
+            self.said.conversation = resumable.clone();
+            cx.emit(AgentTabEvent::Conversation(resumable));
         }
         self.update_placeholder(cx);
         self.keep_ticking(cx);
@@ -4387,7 +4386,7 @@ impl AgentTab {
         self.force = false;
         self.force_timer = None;
         self.told_stopped(true, cx);
-        let resume = self.conversation_id();
+        let resume = self.resumable();
         self.end_process();
         self.reasons.end_turn();
         self.conversation.apply(Event::Notice("Stopped".into()));
@@ -5408,11 +5407,7 @@ impl AgentTab {
             self.after_change(true, cx);
         }
         if self.running() {
-            let resume = if spoken {
-                self.conversation_id()
-            } else {
-                self.start.resume.clone()
-            };
+            let resume = self.resumable();
             self.spawn_process(resume, cx);
         }
     }
@@ -5699,7 +5694,7 @@ impl AgentTab {
     }
 
     fn open_classic(&mut self, cx: &mut Context<Self>) {
-        if let (Some(provider), Some(id)) = (self.provider, self.conversation_id()) {
+        if let (Some(provider), Some(id)) = (self.provider, self.resumable()) {
             cx.emit(AgentTabEvent::OpenClassic(provider.classic_argv(&id)));
         }
     }

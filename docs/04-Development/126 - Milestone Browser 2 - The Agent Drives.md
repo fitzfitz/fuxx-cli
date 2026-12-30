@@ -515,3 +515,25 @@ Your words: "setelah itu kerjain 2 point ini dari master langsung di worktree". 
 - [x] Built and reviewed
 - [x] Merged to master (`7aeb5e31`) and pushed (your "yes, merge dan push, jangan rilis dulu"); not released
 - [ ] Your check on the real Mac
+
+## Chores (2026-12-30): an empty chat isn't resumed
+
+Your report: "Couldn't resume that conversation; this is a new one" in a Claude tab after `cargo run`. The tab had never been written in. fuxx saved the
+conversation as soon as the agent opened it, but Claude keeps none until something is said, so each later start failed to resume it and said so.
+
+- **A chat is saved with its tab from your first message on.** Before it, the tab opens as a new chat, with no notice.
+- **After `/new` or `/clear`** neither the old chat nor the empty new one is saved, until you write.
+- **A conversation that really is gone** is said once, then forgotten, not at every start.
+- The rule was there already, for a tab waking up; now everything that starts an agent again, and what is saved, follows it (`AgentTab::resumable`).
+- **Tabs saved before this** can show the notice one last time.
+- **Not a fault, asked in the same report**: every tab was running after that `cargo run` (2.7 GB). A tab saved by an older fuxx starts once, so that its
+  worktree is known (see "a restored agent tab starts when you open it"); the dev build keeps its own list, and met it for the first time.
+
+### Your check
+
+1. Open a Claude tab, write nothing, quit and open fuxx again. Show that tab: no notice.
+2. Write in it, quit and open again: the chat is back.
+
+- [x] Built, on branch `empty-chat-resume`
+- [ ] Your word to merge and push
+- [ ] Your check on the real Mac

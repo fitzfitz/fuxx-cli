@@ -718,7 +718,7 @@ impl AgentTab {
                     false => row.into_any_element(),
                 }),
             Item::Error(t) => {
-                let classic = self.provider.is_some() && self.conversation_id().is_some();
+                let classic = self.provider.is_some() && self.resumable().is_some();
                 let closable = self.provider.is_none();
                 let log_in = self.login_needed(t);
                 // An error (spec B-B): a card washed with the failure's colour, its octagon,

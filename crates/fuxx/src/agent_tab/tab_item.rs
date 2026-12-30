@@ -81,12 +81,13 @@ impl AgentData {
         }
     }
 
-    /// Its conversation is `id` now; where an agent worked in another one says nothing of this one.
-    pub(crate) fn now_in(&mut self, id: &str) {
-        if self.conversation.as_deref().is_some_and(|was| was != id) {
+    /// Its conversation is `id` now (none: nothing to go back to); where an agent worked in another one says nothing of
+    /// this one.
+    pub(crate) fn now_in(&mut self, id: Option<&str>) {
+        if self.conversation.is_some() && self.conversation.as_deref() != id {
             self.worked = Some(Vec::new());
         }
-        self.conversation = Some(id.to_string());
+        self.conversation = id.map(str::to_string);
     }
 
     /// The layout's data for an agent tab with this.

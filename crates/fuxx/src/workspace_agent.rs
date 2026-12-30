@@ -1051,7 +1051,7 @@ impl Workspace {
                     .slot(tab)
                     .and_then(|slot| slot.view.read(cx).mode().map(str::to_string));
                 if let Some(agent) = self.model.data_of_mut::<AgentData>(tab) {
-                    agent.now_in(id);
+                    agent.now_in(id.as_deref());
                     if running.is_some() {
                         agent.mode = running;
                     }

@@ -4,6 +4,16 @@
 use super::*;
 
 impl AgentTab {
+    /// The conversation to go on with when its agent starts again, saved with the tab: never one with nothing said in
+    /// it. The agent keeps none (Claude), so all a resume could say is that it couldn't.
+    pub(super) fn resumable(&self) -> Option<String> {
+        idle::resume_on_start(
+            self.spoken(),
+            self.conversation_id(),
+            self.start.resume.clone(),
+        )
+    }
+
     /// A message from the paused tab (`ResumeAsked`), now that the Workspace knows whether
     /// another process holds the conversation (`holder`, from a fresh `ps`; `terminal`: the
     /// classic view's name, while it is open). Sent (the process started again with
@@ -49,11 +59,7 @@ impl AgentTab {
             }
             AfterClassic::Respawn => {
                 self.paused = false;
-                let resume = idle::resume_on_start(
-                    self.spoken(),
-                    self.conversation_id(),
-                    self.start.resume.clone(),
-                );
+                let resume = self.resumable();
                 self.spawn_process(resume, cx);
                 self.flush_queued();
                 match text {
