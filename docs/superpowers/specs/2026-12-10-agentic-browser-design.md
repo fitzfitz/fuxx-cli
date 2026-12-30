@@ -219,6 +219,36 @@ the agent's input to that page (Orca's "user composing" guard).
 - **Playwright.** `fuxx browser cdp` prints the DevTools endpoint of the current Chromium tab's Chrome, so a test can
   `chromium.connectOverCDP(endpoint)` and run in a tab you watch (with your comments and the agent beside it).
   Playwright calls this connection lower fidelity than its own launch; the docs page for this says so.
+- **When the download doesn't finish** (added 2026-12-30, your "atur di desain dulu"; approved 2026-12-31, your "setuju, commit dan lanjut").
+  One rule: **WebKit keeps working, the tab says why in one line, and nothing broken is ever used.** The line is a bar
+  above the page, which stays usable (for you and for agents):
+
+  ```
+  Downloading Chromium… 84 of 202 MB  [━━━━━━────────]                       [Cancel]
+  Chromium didn't download: the connection was lost at 84 of 202 MB.  [Try again] [Keep WebKit]
+  ```
+
+  | What happened | What the bar says | What fuxx does |
+  |---|---|---|
+  | No internet, or it drops midway | the connection was lost (and how far it got) | keeps the part it has; Try again carries on from there |
+  | Google's server refuses or is down | the server answered with an error, and its number | the same |
+  | Not enough room (checked before starting, and again before unpacking) | needs about 1 GB free, and how much there is | downloads nothing, or removes the part it has |
+  | The disk fills up midway | the disk is full | removes the part it has at once, to give the room back |
+  | The file is damaged or won't unpack | the download was damaged | removes it; Try again starts over |
+  | It unpacked but Chrome won't start | Chromium couldn't start | removes it; Try again starts over |
+  | The plugin itself (from GitHub) didn't download | the plugin's own message, as in Settings → Plugins | nothing is installed |
+
+  - **Slow is not failed.** Plugin downloads stop after 60 seconds today; 202 MB needs about 27 Mbit/s to make that. This
+    download has no total limit: it fails only after 30 seconds with nothing arriving.
+  - **Ready means it ran.** It unpacks into a scratch folder, Chrome is started once and must answer with its version, and
+    only then is it moved into place. Until then no tab uses it.
+  - **One download, not one per tab.** It belongs to fuxx: closing the tab doesn't stop it, and every browser tab and
+    Settings → Browser show the same progress and the same buttons.
+  - **Cancel and Keep WebKit** remove the part it has and set the engine to WebKit.
+  - **Quitting fuxx midway** stops it, and the next launch removes the part it has. The next browser tab says Chromium isn't
+    downloaded yet, with **Download** and **Keep WebKit**; it never starts again by itself (you may be on a phone's
+    connection).
+  - **Playwright** meanwhile: `fuxx browser cdp` fails with the same one-line reason.
 - **Uninstalling** the plugin removes its Chrome download and profile, and fuxx falls back to WebKit.
 - **Logins don't move** between engines (each has its own cookies); the Engine setting says so in a line.
 - The plugin system grows for it: today's plugins bring themes, zsh scripts and helper programs; an engine plugin also
@@ -241,7 +271,9 @@ the agent's input to that page (Orca's "user composing" guard).
 - fuxx's download stays about 32 MB and its install about 86 MB with WebKit only (measured 2026-12-10).
 - WebKit: no public DevTools protocol; network details and device emulation are Chromium-only capabilities.
 - Chromium figures (measured on this Mac from Agentastic's Chromium 2026-12-10; CEF index for Intel): ~321 MB
-  installed / ~138 MB zipped for Apple Silicon, ~10% more for Intel; Chrome for Testing is a similar size.
+  installed / ~138 MB zipped for Apple Silicon, ~10% more for Intel; Chrome for Testing is
+  bigger (measured 2026-12-30, version 159): 202 MB to download and 395 MB unpacked for Apple Silicon, 213 / 406 MB for
+  Intel. Google's version list gives no checksum for it; its server supports carrying on a partial download.
 - New code follows the architecture rules (note 50); GPUI-free parts in a core crate; files ≤ 800 lines; tests beside
   the code; no "ACP" in anything you see.
 - macOS only.
