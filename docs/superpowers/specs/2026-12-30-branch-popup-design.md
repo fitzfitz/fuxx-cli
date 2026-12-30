@@ -1,6 +1,6 @@
 # The branch popup, redrawn: design
 
-**Status:** **approved 2026-12-30** ("setuju, commit dan lanjut tulis plannya"). The look and the five additions are yours, from the mockup; what is
+**Status:** **built 2026-12-30** (note 126 "Chores"), **approved 2026-12-30** ("setuju, commit dan lanjut tulis plannya"). The look and the five additions are yours, from the mockup; what is
 marked *(my call)* came up while reading the code, and was approved with it. It is **M11bp**, after Browser 2 and before Browser 3.
 Mockup: `mockups/branch-popup.html` (open it in a browser, use the keys; Dark and Light).
 

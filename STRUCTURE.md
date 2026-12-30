@@ -270,7 +270,7 @@ src/
 ├── git_status.rs         M11g · repo root, status marks, ignore checks, per-file line changes (git, capped, last good kept)
 ├── branch_list.rs        M11o · the branch switcher's model: rows, marks (current, local only, ↑↓), filter, typed-name row, conflict count, copy (pure)
 ├── branch_git.rs         M11o · the switcher's git: refs, dirty files, files a branch would change, fetch (auto and button), switch (background, capped)
-├── branch_switcher/      M11o, M11bp · the branch popup: read (the repository, the counts), fetch, switch (the question and the switch), list (lines, keys), view, open (the window's side), shots
+├── branch_switcher/      M11o, M11bp · the branch popup. What it knows: read (the repository, the counts), fetch, around (who works where), act (what a row says and does), subject. What it does: list (lines, keys), switch, create, tree and job (a worktree), menu, edit (rename, delete), open (the window's side). Drawn by: view, row_view, line_view, step_view, menu_view, tree_view, foot, measure, motion; shots
 ├── file_tree.rs          M11g · the Files panel's lazy tree model: rows (cached), marks, filter, keyboard selection (pure)
 ├── right_sidebar/       M11g · the right sidebar's frame: toggle, resize (`edge`), panel tabs (`strip`), what it follows and when it looks again (`follow`); names no panel since Arch 3c
 ├── files_panel/         M11g · the Files panel: header, filter, rows, keys, refresh, follow   M11i · type icons, guides, root header, collapse all   (the sizes and pieces the panels share: since Arch 4a `crates/fuxx-ui/src/components/panel_kit.rs`)

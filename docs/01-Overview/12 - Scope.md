@@ -349,7 +349,8 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   your changes are in the way, and a menu to copy, rename or delete. A branch is deleted only on your click and only when the default
   branch has all of it; only one that isn't on origin is renamed. Never forced, never on origin. Not in it: merge, rebase, stash, reset,
   pull and push from the popup, pull requests and CI, cleaning up many at once, pinning, SSH, other remotes; the other popups keep
-  their look. Design `docs/superpowers/specs/2026-12-30-branch-popup-design.md`, approved 2026-12-30.
+  their look. Design `docs/superpowers/specs/2026-12-30-branch-popup-design.md`, approved 2026-12-30. Built 2026-12-30 (note 126 "Chores"): a
+  branch with two names (`git symbolic-ref`) is neither renamed nor deleted.
 
 - **Resources, Ports and Network, redrawn** (M11bo, after M11bn; your words 2026-12-29: "how can I know it from the popup? …
   make it more beautiful and informative"; "drop Energy"; "ports ini di taruh di kiri aja"; "ga hilang muncul, kalau 0 ya 0";

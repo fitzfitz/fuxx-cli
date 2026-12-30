@@ -267,8 +267,8 @@ Ideas talked through but parked (not on this roadmap) are in [[Idea Pool]].
   with the last two minutes as bars. Design `docs/superpowers/specs/2026-12-29-status-popovers-design.md`, mockups
   `mockups/resources-popover.html`, `mockups/ports-popover.html`, `mockups/network-popover.html`. Scope: [[12 - Scope]]
   "Resources, Ports and Network, redrawn".
-- **M11bp — The branch popup, redrawn** — 📝 **design approved 2026-12-30** ("setuju, commit dan lanjut tulis plannya"); plan
-  [[M11bp Plan - Branch Popup]] written the same day, waiting for your review; not built. **After Browser 2, before Browser 3**. Added 2026-12-30 by you ("redesign popup branch dong, bikin jadi sangat cantik"; "setuju,
+- **M11bp — The branch popup, redrawn** — 🟨 **built and reviewed 2026-12-30** on branch `m11bp-branch-popup`, as a chore (note 126 "Chores", your
+  "kerjakan sebagai chore aja biar cepet"); not merged, waiting for your word and your check. Plan [[M11bp Plan - Branch Popup]] (7/7). **After Browser 2, before Browser 3**. Added 2026-12-30 by you ("redesign popup branch dong, bikin jadi sangat cantik"; "setuju,
   masukin semua paket yang lu saranin ke mockup"). Two-line rows and a calmer look; create a branch, open one in a worktree, who works
   where, a way out of a conflict, and copy, rename and delete. Design `docs/superpowers/specs/2026-12-30-branch-popup-design.md`,
   mockup `mockups/branch-popup.html`. Scope: [[12 - Scope]] "The branch popup, redrawn".
