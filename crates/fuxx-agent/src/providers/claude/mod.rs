@@ -29,6 +29,8 @@ mod sessions;
 mod shell_words;
 mod shells;
 mod tasks;
+#[cfg(test)]
+mod usage_tests;
 mod worktree_lock;
 
 pub struct Claude;
@@ -70,6 +72,9 @@ static INFO: ProviderInfo = ProviderInfo {
 /// The id the start-up `initialize` request carries, and its answer's `request_id`.
 const INIT_ID: &str = "fuxx-init";
 
+/// The id the usage request carries, and its answer's `request_id`.
+const USAGE_ID: &str = "fuxx-usage";
+
 /// The `initialize` request line.
 fn initialize_line() -> String {
     control_request(INIT_ID, json!({"subtype": "initialize", "hooks": null}))
@@ -81,9 +86,17 @@ fn is_initialize_answer(line: &str) -> bool {
 }
 
 fn is_init_answer(v: &Value) -> bool {
-    v["type"] == "control_response"
-        && v["response"]["request_id"] == INIT_ID
-        && v["response"]["subtype"] == "success"
+    answers(v, INIT_ID) && v["response"]["subtype"] == "success"
+}
+
+/// Whether `line` is the answer to the usage request (a refusal is one too: an older Claude Code doesn't know it).
+fn is_usage_answer(line: &str) -> bool {
+    serde_json::from_str::<Value>(line).is_ok_and(|v| answers(&v, USAGE_ID))
+}
+
+/// Whether `v` answers request `id`, either way.
+fn answers(v: &Value, id: &str) -> bool {
+    v["type"] == "control_response" && v["response"]["request_id"] == id
 }
 
 /// The aliases `--model` takes, as a menu of last resort: the order the design lists them.
@@ -441,49 +454,46 @@ impl Provider for Claude {
     fn compacts(&self) -> bool {
         true
     }
-    /// `/usage` in print mode ($0, no turn); `--no-session-persistence` keeps it from leaving a
-    /// transcript behind (Task 0).
+    /// `get_usage` (Claude Code's own request, $0, no turn): the plan's usage as data. `/usage`'s sentences are not read:
+    /// their words change between versions (2.1.358 put `37m of 5h` in them). `--no-session-persistence` keeps it from
+    /// leaving a transcript behind; `skip_behaviors` leaves out what explains the usage (slow to work out, not shown).
     fn usage_probe(&self) -> Option<Probe> {
         Some(Probe {
             argv: [
                 "claude",
                 "-p",
-                "/usage",
+                "--input-format",
+                "stream-json",
                 "--output-format",
-                "json",
+                "stream-json",
+                "--verbose",
                 "--no-session-persistence",
             ]
             .map(String::from)
             .to_vec(),
-            stdin: Vec::new(),
-            until: None,
+            stdin: vec![control_request(
+                USAGE_ID,
+                json!({"subtype": "get_usage", "skip_behaviors": true}),
+            )],
+            until: Some(is_usage_answer),
             env: Vec::new(),
         })
     }
 
-    /// The result's text lines (`Current session: 13% used · resets Nov 17 at 8:10pm (UTC)`),
-    /// as one nameless group. A line that is no `name: value` (the header, "What's contributing
-    /// to your usage?" and what explains it) is no limit and is dropped; a limit line it can't
-    /// read stays as text.
+    /// The answer's `rate_limits.limits`, as one nameless group in Claude's order.
     fn read_usage(&self, output: &str) -> Result<Vec<UsageGroup>, String> {
-        let text = serde_json::from_str::<Value>(output)
-            .ok()
-            .filter(|v| !v["is_error"].as_bool().unwrap_or(false))
-            .and_then(|v| s(&v["result"]))
+        let answer = output
+            .lines()
+            .filter_map(|l| serde_json::from_str::<Value>(l).ok())
+            .find(|v| answers(v, USAGE_ID));
+        let rows = answer
+            .as_ref()
+            .and_then(|v| v["response"]["response"]["rate_limits"]["limits"].as_array())
             .ok_or_else(|| "Couldn't read usage".to_string())?;
         Ok(vec![UsageGroup {
             name: String::new(),
             about: None,
-            limits: text
-                .lines()
-                .map(str::trim)
-                .filter(|l| !l.is_empty())
-                .map(usage_line)
-                .filter(|l| match l {
-                    UsageLimit::Text(text) => text.contains(": "),
-                    UsageLimit::Read { .. } => true,
-                })
-                .collect(),
+            limits: rows.iter().filter_map(usage_row).collect(),
         }])
     }
 

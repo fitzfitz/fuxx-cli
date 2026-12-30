@@ -14,6 +14,7 @@ strip in the status bar with a popover; the lead designer's spec below).
 - **Claude** reports usage live in every turn: its `rate_limit_event` carries `unifiedWindows` (`five_hour`,
   `seven_day`: `utilization`, `resetsAt`, `status`). fuxx read only the warning state. Per-model weekly limits
   (e.g. "Current week (Fable)") come only from `claude -p /usage`.
+  *Since 2026-12-30 they come from Claude Code's `get_usage` request, as data ([[126 - Milestone Browser 2 - The Agent Drives]], Chores).*
 - **Antigravity**'s stream carries no usage; only `agy -p /usage --output-format json` (groups of buckets, % left,
   resets).
 - Ruled out: calling the providers' private usage web endpoints with the CLIs' stored logins (undocumented, and

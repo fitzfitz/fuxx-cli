@@ -253,7 +253,7 @@ impl Catalogs {
     /// `live_usage` at `now_unix`: a limit whose reset has passed counts as unused (its last
     /// number is from before the reset; the review's finding 5).
     pub fn live_usage_at(&self, agent: &str, now_unix: i64) -> Option<Vec<UsageGroup>> {
-        use fuxx_agent::providers::{Reset, UsageLimit};
+        use fuxx_agent::providers::UsageLimit;
         let (mut groups, read_at) = match self.usage_ready.get(agent) {
             Some((groups, at)) => (groups.clone(), Some(*at)),
             None => (Vec::new(), None),
@@ -272,7 +272,7 @@ impl Catalogs {
             let fresh = UsageLimit::Read {
                 name: limit.limit.clone(),
                 left_pct: 100 - used.min(100),
-                resets: limit.resets_at.map(Reset::At),
+                resets: limit.resets_at,
             };
             let known = groups
                 .iter_mut()
@@ -294,7 +294,7 @@ impl Catalogs {
             if let UsageLimit::Read {
                 left_pct, resets, ..
             } = limit
-                && matches!(resets, Some(Reset::At(at)) if *at <= now_unix)
+                && resets.is_some_and(|at| at <= now_unix)
             {
                 *left_pct = 100;
                 *resets = None;

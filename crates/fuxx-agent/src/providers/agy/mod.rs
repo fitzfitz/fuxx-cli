@@ -38,49 +38,6 @@ pub(crate) fn own_step(title: &str, input: &dyn Fn() -> Value) -> Option<Step> {
     (input["ServerName"] == SERVER).then(|| step(tool, &input["Arguments"]))?
 }
 
-/// An RFC 3339 time (`2026-11-22T14:59:00Z`, `…+07:00`, fractions allowed) as unix seconds.
-pub fn rfc3339_unix(text: &str) -> Option<i64> {
-    let (date, rest) = text.split_once(['T', 't'])?;
-    let mut d = date.split('-');
-    let (year, month, day): (i64, i64, i64) = (
-        d.next()?.parse().ok()?,
-        d.next()?.parse().ok()?,
-        d.next()?.parse().ok()?,
-    );
-    if d.next().is_some() || !(1..=12).contains(&month) || !(1..=31).contains(&day) {
-        return None;
-    }
-    // The time ends at the zone: `Z`, or a sign and `HH:MM`.
-    let zone_at = rest.find(['Z', 'z', '+', '-'])?;
-    let (time, zone) = rest.split_at(zone_at);
-    let offset = match zone {
-        "Z" | "z" => 0,
-        _ => {
-            let sign = if zone.starts_with('-') { -1 } else { 1 };
-            let (h, m) = zone[1..].split_once(':')?;
-            sign * (h.parse::<i64>().ok()? * 3600 + m.parse::<i64>().ok()? * 60)
-        }
-    };
-    // Fractions of a second are dropped.
-    let mut t = time.split('.').next()?.split(':');
-    let (h, m, s): (i64, i64, i64) = (
-        t.next()?.parse().ok()?,
-        t.next()?.parse().ok()?,
-        t.next()?.parse().ok()?,
-    );
-    if t.next().is_some() || h > 23 || m > 59 || s > 60 {
-        return None;
-    }
-    // Days since 1970-01-01 (the proleptic Gregorian calendar).
-    let y = if month <= 2 { year - 1 } else { year };
-    let era = y.div_euclid(400);
-    let yoe = y - era * 400;
-    let doy = (153 * (month + if month > 2 { -3 } else { 9 }) + 2) / 5 + day - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    let days = era * 146_097 + doe - 719_468;
-    Some(days * 86_400 + h * 3600 + m * 60 + s - offset)
-}
-
 const UNREADABLE_USAGE: &str = "Couldn't read usage";
 
 /// A bucket as a limit: with no fraction left it is only its name (never a made-up number).
@@ -96,8 +53,7 @@ fn usage_bucket(b: &Value) -> UsageLimit {
             left_pct: (f * 100.0).round().clamp(0.0, 100.0) as u8,
             resets: b["reset_time"]
                 .as_str()
-                .and_then(rfc3339_unix)
-                .map(Reset::At),
+                .and_then(fuxx_base::dates::rfc3339_unix),
         },
         None => UsageLimit::Text(name),
     }

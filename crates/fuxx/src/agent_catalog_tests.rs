@@ -229,7 +229,7 @@ fn a_missing_program_fails() {
 /// windows alone.
 #[test]
 fn live_windows_freshen_the_last_reading() {
-    use fuxx_agent::providers::{Reset, UsageLimit};
+    use fuxx_agent::providers::UsageLimit;
     let t0 = Instant::now();
     let read = |name: &str, left: u8| UsageLimit::Read {
         name: name.into(),
@@ -260,7 +260,7 @@ fn live_windows_freshen_the_last_reading() {
         [UsageLimit::Read {
             name: "Current session".into(),
             left_pct: 70,
-            resets: Some(Reset::At(1_800_000_000)),
+            resets: Some(1_800_000_000),
         }]
     );
     // A reading after it: the reading's numbers.
@@ -281,7 +281,7 @@ fn live_windows_freshen_the_last_reading() {
         UsageLimit::Read {
             name: "Current session".into(),
             left_pct: 55,
-            resets: Some(Reset::At(1_800_000_000)),
+            resets: Some(1_800_000_000),
         }
     );
     assert_eq!(both[0].limits[1], read("Current week (Fable)", 40));
@@ -320,12 +320,12 @@ fn reads_are_wanted_only_with_the_bar_shown_and_the_window_seen() {
 /// last number read; kept numbers after a failed read say so.
 #[test]
 fn a_passed_reset_counts_as_unused_and_old_numbers_say_so() {
-    use fuxx_agent::providers::{Reset, UsageLimit};
+    use fuxx_agent::providers::UsageLimit;
     let mut c = Catalogs::default();
     let limit = |left, at| UsageLimit::Read {
         name: "Session".into(),
         left_pct: left,
-        resets: Some(Reset::At(at)),
+        resets: Some(at),
     };
     let group = |l| UsageGroup {
         name: String::new(),

@@ -863,9 +863,9 @@ fn agy_usage_reads_groups_and_buckets() {
                     .trim_end_matches(" Remaining")
                     .into(),
                 left_pct: (b["remaining_fraction"].as_f64().unwrap() * 100.0).round() as u8,
-                resets: Some(Reset::At(
-                    rfc3339_unix(b["reset_time"].as_str().unwrap()).unwrap(),
-                )),
+                resets: Some(
+                    fuxx_base::dates::rfc3339_unix(b["reset_time"].as_str().unwrap()).unwrap(),
+                ),
             };
             assert_eq!(*limit, want);
         }
@@ -891,27 +891,6 @@ fn agy_usage_runs_in_print_mode() {
     let p = AGY.usage_probe().expect("agy has /usage");
     assert_eq!(p.argv, ["agy", "-p", "/usage", "--output-format", "json"]);
     assert!(p.stdin.is_empty() && p.until.is_none());
-}
-
-#[test]
-fn rfc3339_reads_offsets_and_fractions() {
-    for t in [
-        "2026-11-22T14:59:00Z",
-        "2026-11-22T21:59:00+07:00",
-        "2026-11-22T14:59:00.123456+00:00",
-    ] {
-        assert_eq!(rfc3339_unix(t), Some(1795359540), "{t}");
-    }
-    assert_eq!(rfc3339_unix("1970-01-01T00:00:00Z"), Some(0));
-    assert_eq!(rfc3339_unix("2026-11-22T09:59:00-05:00"), Some(1795359540));
-    for t in [
-        "nonsense",
-        "",
-        "2026-13-22T14:59:00Z",
-        "2026-11-22T14:59:00",
-    ] {
-        assert_eq!(rfc3339_unix(t), None, "{t}");
-    }
 }
 
 #[test]
