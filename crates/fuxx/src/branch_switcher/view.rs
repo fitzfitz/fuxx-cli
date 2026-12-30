@@ -1,118 +1,231 @@
-//! Drawing the popup.
+//! Drawing the popup: its search row, the card, the list, the foot; a step in their place.
 //!
 //! Must not: run git, or decide what a row does.
 
-use fuxx_ui::theme::ActiveTheme;
 use std::cell::Cell;
-use std::path::Path;
 use std::rc::Rc;
+use std::time::{Duration, Instant};
 
-use gpui::{
-    AnyElement, Bounds, ClickEvent, Context, FontWeight, MouseDownEvent, Pixels, Window, canvas,
-    div, prelude::*, px,
-};
-
-use crate::help_panel::render_group;
-use crate::switcher::ROW_GAP;
-use fuxx_git::branch_list::{self, Mark, Row};
+use fuxx_base::clock::now_unix;
+use fuxx_git::branch_list::Row;
 use fuxx_git::branches::FetchMode;
-use fuxx_ui::components::figures::tabular;
-use fuxx_ui::components::overlay_panel;
-use fuxx_ui::components::pick_rows::{
-    PANEL_WIDTH, item_frame, item_row, list_max_height, name_cell,
-};
-use fuxx_ui::theme::UiColors;
-use fuxx_ui::theme::hsla;
+use fuxx_ui::components::cursor_look::PLACEHOLDER_IN;
+use fuxx_ui::components::overlay_panel::shell_edged;
+use fuxx_ui::components::panel_edge::{Edge, washes};
+use fuxx_ui::components::pick_rows::PANEL_WIDTH;
+use fuxx_ui::components::tip::Tip;
+use fuxx_ui::icons::{Icon, icon};
 use fuxx_ui::theme::tokens::text;
+use fuxx_ui::theme::{ActiveTheme, UiColors, hsla};
+use gpui::{
+    Animation, AnimationExt, AnyElement, Bounds, ClickEvent, Context, Div, FontWeight, Hsla,
+    IntoElement, MouseDownEvent, MouseMoveEvent, Pixels, StyledText, Transformation, Window,
+    canvas, div, linear_color_stop, linear_gradient, percentage, prelude::*, px,
+};
 
 use super::act::mark;
 use super::fetch::typed_text;
+use super::foot::{Said, hints};
+use super::measure::{HEADING, ROW, list_most};
+use super::motion::{ASIDE, Follow, GLIDE, STEP};
+use super::row_view::{self, Look, RADIUS, Tone, about, frame, mark_view, name_text};
 use super::{
-    BranchSwitcher, BranchSwitcherEvent, Confirm, FetchState, Line, SelectNext, SelectPrev, Step,
+    BranchSwitcher, BranchSwitcherEvent, FetchState, Group, Line, SelectNext, SelectPrev, Step,
 };
 
-pub(super) const PLACEHOLDER: &str = "type a branch name\u{2026}";
-pub(super) const ORIGIN_HEADING: &str = "ORIGIN";
-pub(super) const FETCH: &str = "Fetch";
-/// The Fetch button's height (the palette's chips'), and the confirmation's buttons'.
-pub(super) const BUTTON: f32 = 22.0;
-pub(super) const CANCEL: &str = "Cancel";
-pub(super) const SWITCH: &str = "Switch";
+const PLACEHOLDER: &str = "Search, or name a new branch";
+const EMPTY: &str = "No other branch";
+const NO_MATCH: &str = "No branch matches";
+/// Narrower, the popup leaves out what it can.
+const NARROW: f32 = 480.0;
+/// What stays free at either side of the popup.
+const BESIDE: f32 = 16.0;
+const FIND: f32 = 54.0;
+const FADE_ABOVE: f32 = 22.0;
+const FADE_BELOW: f32 = 40.0;
+/// The light doesn't glide further than this: it would cross the whole list.
+const NEAR: f32 = 130.0;
 
-/// A folder's own name (`/` for the disk's top).
-pub(super) fn folder_name(path: &Path) -> String {
-    path.file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "/".into())
+impl Group {
+    pub(super) fn words(self) -> &'static str {
+        match self {
+            Group::Local => "Local",
+            Group::Origin => "On origin",
+            Group::New => "New",
+        }
+    }
+}
+
+/// An unseen child that tells where its parent is drawn (the screenshots read it).
+pub(super) fn bounds_of(cell: Rc<Cell<Option<Bounds<Pixels>>>>) -> impl IntoElement {
+    canvas(move |b, _, _| cell.set(Some(b)), |_, _, _, _| {})
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
+}
+
+/// One line that takes the room there is, cut at its end.
+pub(super) fn headline(words: String) -> Div {
+    div().flex_1().min_w(px(0.0)).truncate().child(words)
 }
 
 impl BranchSwitcher {
-    /// A row's text at its right.
-    pub(super) fn right_text(&self, row: &Row) -> Option<String> {
-        if row.mark == Mark::Current {
-            return Some("current".into());
-        }
-        let mark = mark(row, self.facts.as_ref(), &self.around.seats())?;
-        Some(mark.words(false))
+    fn row_about(&self, row: &Row) -> String {
+        about(
+            row.author.as_deref(),
+            &row.subject,
+            row.date,
+            now_unix() as i64,
+        )
     }
 
-    /// `Switch branch · <repo folder>` (the repo's name once it has been read).
-    pub fn title(&self) -> String {
-        match &self.snapshot {
-            Some(s) => format!("Switch branch \u{b7} {}", folder_name(&s.root)),
-            None => "Switch branch".into(),
-        }
+    fn find_row(&self, narrow: bool, ui: &UiColors, cx: &mut Context<Self>) -> Div {
+        let empty = self.input.read(cx).text().is_empty();
+        let has_origin = self.snapshot.as_ref().is_some_and(|s| s.has_origin);
+        let placeholder = div()
+            .absolute()
+            .top_0()
+            .left(px(PLACEHOLDER_IN))
+            .right_0()
+            .truncate()
+            .text_color(hsla(ui.text_faint))
+            .child(PLACEHOLDER);
+        let field = div()
+            .relative()
+            .flex()
+            .flex_1()
+            .min_w(px(0.0))
+            .text_size(px(16.0))
+            .child(self.input.clone())
+            .when(empty, |d| d.child(placeholder));
+        let folder = div()
+            .flex_initial()
+            .min_w(px(0.0))
+            .max_w(px(PANEL_WIDTH / 2.0))
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis_start()
+            .text_size(px(text::META))
+            .text_color(hsla(ui.text_dim))
+            .child(self.repo.label.clone());
+        div()
+            .flex_none()
+            .flex()
+            .items_center()
+            .h(px(FIND))
+            .gap(px(12.0))
+            .pl(px(20.0))
+            .pr(px(if has_origin { 7.0 } else { 20.0 }))
+            .border_b_1()
+            .border_color(washes(ui).rule)
+            .child(icon(Icon::Search, px(16.0), hsla(ui.text_faint)))
+            .child(field)
+            .when(!narrow, |d| d.child(folder))
+            .when(has_origin, |d| d.child(self.fetch_button(ui, cx)))
     }
 
-    pub(super) fn render_line(
+    /// Turns while a fetch runs; inert then, and while git works on a choice.
+    fn fetch_button(&self, ui: &UiColors, cx: &mut Context<Self>) -> AnyElement {
+        let running = self.fetch == FetchState::Running;
+        let sign = icon(Icon::Reload, px(16.0), hsla(ui.text_dim));
+        let sign: AnyElement = if running {
+            let turn = Animation::new(Duration::from_millis(900)).repeat();
+            sign.with_animation("branch-fetching", turn, |svg, t| {
+                svg.with_transformation(Transformation::rotate(percentage(t)))
+            })
+            .into_any_element()
+        } else {
+            sign.into_any_element()
+        };
+        let pick = washes(ui).pick;
+        div()
+            .id("branch-fetch")
+            .relative()
+            .flex_none()
+            .flex()
+            .items_center()
+            .justify_center()
+            .size(px(28.0))
+            .rounded(px(7.0))
+            .when(!running && self.busy.is_none(), |b| {
+                b.cursor_pointer()
+                    .hover(move |s| s.bg(pick))
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.start_fetch(FetchMode::Button, cx)
+                    }))
+                    .tooltip(|_, cx| cx.new(|_| Tip("Fetch".into())).into())
+            })
+            .child(sign)
+            .child(bounds_of(self.fetch_bounds.clone()))
+            .into_any_element()
+    }
+
+    fn line_view(
         &self,
         at: usize,
         line: &Line,
+        narrow: bool,
         ui: &UiColors,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let place = self.places.get(at).copied().flatten();
-        let chosen = place == Some(self.selected);
+        let tone = match place {
+            Some(place) if place == self.selected => Tone::Lit,
+            Some(_) => Tone::Plain,
+            None => Tone::Off,
+        };
         let row = match line {
-            Line::OriginHeading => return render_group(ORIGIN_HEADING, at == 0, ui),
+            Line::Heading(group) => {
+                return div()
+                    .flex_none()
+                    .h(px(HEADING))
+                    .pt(px(14.0))
+                    .pl(px(12.0))
+                    .text_size(px(text::GROUP_HEADER))
+                    .line_height(px(16.0))
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(hsla(ui.text_faint))
+                    .child(group.words())
+                    .into_any_element();
+            }
             Line::Typed(name) => {
-                let text = typed_text(name);
-                item_row(chosen, ui, None).child(name_cell(&text, &[], chosen))
+                let look = Look {
+                    icon: Icon::Cloud,
+                    name: StyledText::new(typed_text(name)),
+                    about: "If someone pushed it since the last fetch".into(),
+                    tone,
+                };
+                frame(look, ui)
             }
             Line::Row(i) => {
                 let row = &self.rows[*i];
-                let conflict = row.conflict.filter(|&n| n > 0);
-                let positions = self.matches.get(at).map(Vec::as_slice).unwrap_or(&[]);
-                let icon = (row.mark == Mark::Current)
-                    .then(|| div().text_color(hsla(ui.text_faint)).child("\u{2713}"));
-                // Not clickable (the current branch, a conflict): no hover fill.
-                let frame = if place.is_some() {
-                    item_row(chosen, ui, icon)
-                } else {
-                    item_frame(chosen, ui, icon)
+                let matched = self.matches.get(at).map_or(&[][..], Vec::as_slice);
+                let icon = match (&row.worktree, row.origin_section) {
+                    (Some(_), _) => Icon::Fork,
+                    (None, true) => Icon::Cloud,
+                    (None, false) => Icon::Branch,
                 };
-                frame
-                    .when(conflict.is_some(), |el| el.text_color(hsla(ui.text_faint)))
-                    .child(name_cell(&row.label, positions, chosen))
-                    .when_some(self.right_text(row), |el, right| {
-                        el.child(
-                            div()
-                                .flex_none()
-                                .ml(px(8.0))
-                                .text_size(px(text::META))
-                                .font_features(tabular())
-                                .text_color(hsla(ui.text_faint))
-                                .child(right),
-                        )
-                    })
+                let look = Look {
+                    icon,
+                    name: name_text(&row.label, matched, tone, ui),
+                    about: self.row_about(row),
+                    tone,
+                };
+                let mark = mark(row, self.facts.as_ref(), &self.around.seats());
+                frame(look, ui).children(mark.map(|m| mark_view(&m, narrow, ui)))
             }
         };
+        let row = row.h(px(ROW));
         let Some(place) = place else {
             return row.into_any_element();
         };
-        // A click chooses it, as Enter does.
+        // The pointer lights it when it moves there, never a row drawn under a still one; a click does what Enter does.
         row.id(("branch-row", at))
             .cursor_pointer()
+            .on_mouse_move(cx.listener(move |this, _: &MouseMoveEvent, _, cx| {
+                this.point_at(place, cx);
+            }))
             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                 if this.busy.is_some() || this.step != Step::List {
                     return;
@@ -123,243 +236,208 @@ impl BranchSwitcher {
             .into_any_element()
     }
 
-    /// The Fetch button: dimmed and inert while a fetch runs, on the confirmation, or while git
-    /// works on a choice.
-    pub(super) fn fetch_button(&self, ui: &UiColors, cx: &mut Context<Self>) -> AnyElement {
-        let running =
-            self.fetch == FetchState::Running || self.busy.is_some() || self.step != Step::List;
-        let hover = ui.panel_hover;
-        let bounds = self.fetch_bounds.clone();
-        div()
-            .id("branch-fetch")
-            .relative()
-            .flex()
-            .flex_none()
-            .items_center()
-            .h(px(BUTTON))
-            .px(px(10.0))
-            .rounded(px(5.0))
-            .border_1()
-            .border_color(hsla(ui.panel_border))
-            .text_size(px(text::META))
-            .when(running, |b| b.text_color(hsla(ui.text_faint)))
-            .when(!running, |b| {
-                b.text_color(hsla(ui.text))
-                    .cursor_pointer()
-                    .hover(move |s| s.bg(hsla(hover)))
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                        this.start_fetch(FetchMode::Button, cx)
-                    }))
-            })
-            .child(FETCH)
-            .child(
-                canvas(move |b, _, _| bounds.set(Some(b)), |_, _, _, _| {})
-                    .absolute()
-                    .top_0()
-                    .left_0()
-                    .size_full(),
-            )
-            .into_any_element()
+    /// Where the light is now; none: no row is lit.
+    fn light(&mut self, still: bool, now: Instant) -> Option<f32> {
+        let line = *self.selectable.get(self.selected)?;
+        let to = self.heights.tops[line];
+        let light = &mut self.moves.light;
+        let same = self.moves.lit_for.as_ref() == Some(&self.query);
+        let near = (light.at(now) - to).abs() < NEAR;
+        light.aim(to, GLIDE, still || !same || !near, now);
+        self.moves.lit_for = Some(self.query.clone());
+        Some(light.at(now))
     }
 
-    /// The line under the box: what git is doing for a choice (faint), else its refusal or a
-    /// typed name not found (in the failure colour).
-    pub(super) fn note_line(&self, ui: &UiColors) -> Option<AnyElement> {
-        let (text, colour) = match (&self.busy, &self.note) {
-            (Some(busy), _) => (busy.clone(), ui.text_faint),
-            (None, Some(note)) => (note.clone(), ui.ring_waiting),
-            (None, None) => return None,
-        };
-        let bounds = self.note_bounds.clone();
-        Some(
-            div()
-                .relative()
-                .px(px(8.0))
-                .overflow_hidden()
-                .whitespace_nowrap()
-                .text_ellipsis()
-                .text_size(px(text::META))
-                .text_color(hsla(colour))
-                .child(text)
-                .child(
-                    canvas(move |b, _, _| bounds.set(Some(b)), |_, _, _, _| {})
-                        .absolute()
-                        .top_0()
-                        .left_0()
-                        .size_full(),
-                )
-                .into_any_element(),
-        )
-    }
-
-    /// The confirmation step: its title, its warnings (a running program's with ⚠), then
-    /// Cancel and Switch (the default, filled with the accent; dimmed and inert for a typed
-    /// branch that would conflict, and both while the switch runs).
-    pub(super) fn render_confirm(
-        &self,
-        confirm: &Confirm,
+    /// The rows, the light under the lit one, and the fades where more is above or below.
+    fn list_view(
+        &mut self,
+        narrow: bool,
+        still: bool,
+        now: Instant,
         ui: &UiColors,
         cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let running = branch_list::running_line(&self.programs_here());
-        let idle = self.busy.is_none();
-        let mut lines = confirm.lines.iter();
-        let title = lines.next().cloned().unwrap_or_default();
-        let warnings = lines.map(|line| {
-            let warn = running.as_deref() == Some(line.as_str());
+    ) -> Div {
+        let light = self.light(still, now).map(|top| {
             div()
-                .flex()
-                .gap(px(6.0))
-                .text_color(hsla(ui.text_dim))
-                .when(warn, |l| {
-                    l.child(div().text_color(hsla(ui.ring_waiting)).child("\u{26a0}"))
-                })
-                .child(line.clone())
+                .absolute()
+                .left(px(8.0))
+                .right(px(8.0))
+                .top(px(top))
+                .h(px(ROW))
+                .rounded(px(RADIUS))
+                .bg(washes(ui).pick)
         });
-        let cancel = self
-            .confirm_button(CANCEL, false, idle, self.cancel_bounds.clone(), ui)
-            .when(idle, |b| {
-                b.on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.escape(false, cx)))
-            });
-        let can_switch = idle && confirm.can_switch;
-        let switch = self
-            .confirm_button(SWITCH, true, can_switch, self.switch_bounds.clone(), ui)
-            .when(can_switch, |b| {
-                b.on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.start_switch(cx)))
-            });
-        div()
-            .flex()
-            .flex_col()
-            .gap(px(4.0))
-            .px(px(8.0))
-            .py(px(4.0))
-            .child(div().font_weight(FontWeight::MEDIUM).child(title))
-            .children(warnings)
-            .child(
-                div()
-                    .flex()
-                    .justify_end()
-                    .gap(px(8.0))
-                    .pt(px(6.0))
-                    .child(cancel)
-                    .child(switch),
-            )
-            .into_any_element()
-    }
-
-    /// A confirmation button: `primary` filled with the accent; inert ones dimmed.
-    pub(super) fn confirm_button(
-        &self,
-        label: &'static str,
-        primary: bool,
-        enabled: bool,
-        bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
-        ui: &UiColors,
-    ) -> gpui::Stateful<gpui::Div> {
-        let hover = ui.panel_hover;
-        div()
-            .id(label)
+        let first = self.heights.tops.first().copied().unwrap_or_default();
+        let lines = self.lines.iter().enumerate();
+        let rows: Vec<AnyElement> = lines
+            .map(|(at, line)| self.line_view(at, line, narrow, ui, cx))
+            .collect();
+        let (by, view) = self.scrolled();
+        let more = self.heights.all - by - view > 4.0;
+        let panel = hsla(ui.panel);
+        let clear = panel.opacity(0.0);
+        let fade = |from: Hsla, to: Hsla| {
+            let (from, to) = (linear_color_stop(from, 0.0), linear_color_stop(to, 1.0));
+            linear_gradient(180.0, from, to)
+        };
+        let edge = |tall: f32| div().absolute().left_0().right_0().h(px(tall));
+        let column = div()
             .relative()
             .flex()
-            .flex_none()
-            .items_center()
-            .h(px(BUTTON))
-            .px(px(12.0))
-            .rounded(px(5.0))
-            .text_size(px(text::META))
-            .map(|b| match (primary, enabled) {
-                (true, true) => b.bg(hsla(ui.accent)).text_color(hsla(ui.on_accent)),
-                (false, true) => b
-                    .border_1()
-                    .border_color(hsla(ui.panel_border))
-                    .text_color(hsla(ui.text))
-                    .hover(move |s| s.bg(hsla(hover))),
-                (_, false) => b
-                    .border_1()
-                    .border_color(hsla(ui.panel_border))
-                    .text_color(hsla(ui.text_faint)),
+            .flex_col()
+            .h(px(self.heights.all))
+            .pt(px(first))
+            .px(px(8.0))
+            .children(light)
+            .children(rows);
+        let list = div()
+            .id("branch-rows")
+            .flex_initial()
+            .min_h(px(0.0))
+            .max_h(px(self.list_most))
+            .overflow_y_scroll()
+            .track_scroll(&self.scroll)
+            .child(column);
+        div()
+            .relative()
+            .flex()
+            .flex_col()
+            .flex_initial()
+            .min_h(px(0.0))
+            .child(list)
+            .when(by > 4.0, |d| {
+                d.child(edge(FADE_ABOVE).top_0().bg(fade(panel, clear)))
             })
-            .when(enabled, |b| b.cursor_pointer())
-            .child(label)
-            .child(
-                canvas(move |b, _, _| bounds.set(Some(b)), |_, _, _, _| {})
-                    .absolute()
-                    .top_0()
-                    .left_0()
-                    .size_full(),
-            )
+            .when(more, |d| {
+                d.child(edge(FADE_BELOW).bottom_0().bg(fade(clear, panel)))
+            })
+    }
+
+    fn foot_view(&self, now: Instant, ui: &UiColors) -> Div {
+        let said = self.said(now);
+        let refused = matches!(said, Some(Said::Refused(_)));
+        let left = match said {
+            Some(Said::Refused(why)) => headline(why).text_color(hsla(ui.menu_danger)),
+            Some(Said::Quiet(what)) => headline(what),
+            None => headline(String::new()),
+        };
+        // A refusal takes the keys' room: it is git's own, and may be long.
+        let keys = hints(self.lit()).into_iter().filter(|_| !refused);
+        let keys = keys.map(|(key, word)| {
+            let key = div().text_color(hsla(ui.text).opacity(0.8)).child(key);
+            div().flex().gap(px(4.0)).child(key).child(word)
+        });
+        div()
+            .flex_none()
+            .flex()
+            .gap(px(16.0))
+            .px(px(20.0))
+            .pt(px(8.0))
+            .pb(px(13.0))
+            .text_size(px(12.0))
+            .line_height(px(16.0))
+            .text_color(hsla(ui.text_faint))
+            .child(left.relative().child(bounds_of(self.note_bounds.clone())))
+            .child(div().flex_none().flex().gap(px(16.0)).children(keys))
+    }
+
+    /// The search row, the card, the list and the foot; before the first read only the search row.
+    fn list_step(
+        &mut self,
+        narrow: bool,
+        still: bool,
+        now: Instant,
+        ui: &UiColors,
+        cx: &mut Context<Self>,
+    ) -> Vec<Div> {
+        let mut parts = vec![self.find_row(narrow, ui, cx)];
+        if self.snapshot.is_none() {
+            return parts;
+        }
+        if let Some(row) = self.card.map(|i| &self.rows[i]) {
+            let matched = fuxx_text::fuzzy::fuzzy(self.query.trim(), &row.label);
+            let matched = matched.map(|m| m.positions).unwrap_or_default();
+            let name = name_text(&row.label, &matched, Tone::Here, ui);
+            let (about, dirty) = (self.row_about(row), self.dirty.len());
+            parts.push(row_view::card(name, about, dirty, narrow, ui));
+        }
+        if self.lines.is_empty() {
+            let words = match self.query.trim() {
+                "" => EMPTY,
+                _ => NO_MATCH,
+            };
+            let none = div().flex_none().flex().justify_center().pt(px(22.0));
+            parts.push(none.pb(px(14.0)).text_color(hsla(ui.text_dim)).child(words));
+        } else {
+            parts.push(self.list_view(narrow, still, now, ui, cx));
+        }
+        parts.push(self.foot_view(now, ui));
+        parts
     }
 }
 
 impl Render for BranchSwitcher {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let ui = cx.theme().ui();
-        let confirm = match &self.step {
-            Step::Confirm(c) => Some(self.render_confirm(c, &ui, cx)),
-            Step::List => None,
-        };
-        let rows: Vec<AnyElement> = match confirm {
-            Some(_) => Vec::new(),
-            None => self
-                .lines
-                .iter()
-                .enumerate()
-                .map(|(at, line)| self.render_line(at, line, &ui, cx))
-                .collect(),
+        let now = Instant::now();
+        let seen = window.viewport_size();
+        let width = (f32::from(seen.width) - 2.0 * BESIDE).clamp(BESIDE, PANEL_WIDTH);
+        let narrow = width < NARROW;
+        self.list_most = list_most(f32::from(seen.height));
+        let still = cx.reduce_motion();
+        // What isn't drawn this time is nowhere.
+        for cell in [
+            &self.fetch_bounds,
+            &self.note_bounds,
+            &self.cancel_bounds,
+            &self.switch_bounds,
+        ] {
+            cell.set(None);
+        }
+
+        // A step comes in from the right, the list back from the left.
+        let in_step = self.step != Step::List;
+        if self.moves.in_step != in_step {
+            self.moves.in_step = in_step;
+            self.moves.aside.put(if in_step { ASIDE } else { -ASIDE });
+        }
+        self.moves.aside.aim(0.0, STEP, still, now);
+        let aside = self.moves.aside.at(now);
+
+        let step = self.step.clone();
+        let parts = match &step {
+            Step::List => self.list_step(narrow, still, now, &ui, cx),
+            // The box keeps the keyboard, unseen: its keys answer the step.
+            Step::Ask(ask) => {
+                let unseen = div().absolute().size(px(1.0)).overflow_hidden();
+                vec![
+                    unseen.opacity(0.0).child(self.input.clone()),
+                    self.ask_view(ask, &ui, cx),
+                ]
+            }
         };
         // After this frame is laid out (deferred past the draw), count the rows it shows.
-        if confirm.is_none() && self.may_count() {
+        if step == Step::List && self.may_count() {
             cx.defer_in(window, |this, _, cx| this.count_conflicts(cx));
         }
-        let has_origin = self.snapshot.as_ref().is_some_and(|s| s.has_origin);
-        let status = self.status();
-        let title = div()
-            .flex()
-            .items_center()
-            .gap(px(8.0))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w(px(0.0))
-                    .truncate()
-                    .font_weight(FontWeight::MEDIUM)
-                    .child(self.title()),
-            )
-            .when(has_origin, |t| t.child(self.fetch_button(&ui, cx)))
-            .when_some(status.filter(|_| has_origin), |t, status| {
-                t.child(
-                    div()
-                        .flex_initial()
-                        .min_w(px(0.0))
-                        .max_w(px(PANEL_WIDTH / 2.0))
-                        .truncate()
-                        .text_size(px(text::META))
-                        .text_color(hsla(ui.text_faint))
-                        .child(status),
-                )
-            });
-        let header = div()
+        if self.moves.light.moving(now) || self.moves.aside.moving(now) {
+            window.request_animation_frame();
+        }
+        let content = div()
+            .relative()
+            .left(px(aside))
+            .opacity(1.0 - aside.abs() / ASIDE)
             .flex()
             .flex_col()
-            .gap(px(2.0))
-            .px(px(8.0))
-            .pt(px(2.0))
-            .child(title)
-            .child(
-                div()
-                    .overflow_hidden()
-                    .whitespace_nowrap()
-                    .text_ellipsis_start()
-                    .text_size(px(text::META))
-                    .text_color(hsla(ui.text_faint))
-                    .child(self.repo.label.clone()),
-            );
-        let empty = self.input.read(cx).text().is_empty();
-        let field = overlay_panel::filter_box(&ui, &self.input, empty, PLACEHOLDER);
-        let max_h = list_max_height(f32::from(window.viewport_size().height));
-        let bounds = self.panel_bounds.clone();
+            .size_full()
+            .children(parts);
+        // The first list is just there: the popup opens no slower for it.
+        let opened = std::mem::replace(&mut self.moves.open, self.snapshot.is_some());
+        let height = self.moves.height.clone();
 
-        overlay_panel::shell(&ui, PANEL_WIDTH)
+        shell_edged(&ui, width, Edge::soft(&ui))
+            .p_0()
+            .gap_0()
             .relative()
             .key_context("BranchSwitcher")
             .on_action(cx.listener(|this, _: &SelectPrev, _, cx| this.select_by(-1, cx)))
@@ -372,29 +450,7 @@ impl Render for BranchSwitcher {
                     cx.emit(BranchSwitcherEvent::Cancel)
                 }
             }))
-            .child(header)
-            .child(field)
-            .when_some(self.note_line(&ui), |panel, note| panel.child(note))
-            .when_some(confirm, |panel, confirm| panel.child(confirm))
-            .when(!rows.is_empty(), |panel| {
-                panel.child(
-                    div()
-                        .id("branch-rows")
-                        .flex()
-                        .flex_col()
-                        .gap(px(ROW_GAP))
-                        .max_h(px(max_h))
-                        .overflow_y_scroll()
-                        .track_scroll(&self.scroll)
-                        .children(rows),
-                )
-            })
-            .child(
-                canvas(move |b, _, _| bounds.set(Some(b)), |_, _, _, _| {})
-                    .absolute()
-                    .top_0()
-                    .left_0()
-                    .size_full(),
-            )
+            .child(Follow::new(content, width - 2.0, height, still || !opened))
+            .child(bounds_of(self.panel_bounds.clone()))
     }
 }

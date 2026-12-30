@@ -2,17 +2,51 @@
 //!
 //! Must not: be used by the app.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
+use std::time::{Duration, Instant};
 
-use gpui::{App, Bounds, Context, Pixels, Window};
+use gpui::{App, Bounds, Context, Pixels, Window, point, px, size};
 
 use fuxx_git::branch_list::InWay;
 use fuxx_git::branches::Snapshot;
+use fuxx_git::worktrees::Base;
+use fuxx_term::status::Status;
 use fuxx_ui::components::name_input::NameInputEvent;
+use fuxx_workspace::model::TabId;
 
+use super::act::{Facts, There, mark};
 use super::fetch::typed_text;
-use super::view::{CANCEL, ORIGIN_HEADING, SWITCH};
+use super::measure::ROW;
+use super::row_view::{HERE, uncommitted};
+use super::step_view::{CANCEL, SWITCH};
+use super::switch::Fact;
 use super::{BranchSwitcher, Line, RepoAt, Step};
+use crate::worktrees::{Look, Seat};
+
+/// Who is in a made-up worktree.
+pub enum Who {
+    Agent(&'static str, Status),
+    Terminal,
+    Outside,
+    Missing,
+    Nobody,
+}
+
+fn seat(agent: Option<&'static str>, status: Status) -> Seat {
+    Seat {
+        window: None,
+        tab: TabId(1),
+        agent,
+        title: "t".into(),
+        status,
+        since: None,
+        pid: None,
+        folder: None,
+        start: None,
+        turns: Vec::new(),
+    }
+}
 
 /// The UI screenshots' look inside.
 impl BranchSwitcher {
@@ -50,23 +84,31 @@ impl BranchSwitcher {
         &self.repo.label
     }
 
-    /// Each line as it reads: a row's name and its mark (` · ` between), the heading, the
-    /// typed name's row.
+    /// The name of the repository's folder, once it is read.
+    pub fn repo_name(&self) -> Option<String> {
+        let name = self.snapshot.as_ref()?.root.file_name()?;
+        Some(name.to_string_lossy().into_owned())
+    }
+
+    /// The card, then each line as it reads: a row's name and its mark (` · ` between), a heading, the typed name's row.
     pub fn line_texts(&self) -> Vec<String> {
-        self.lines
-            .iter()
-            .map(|line| match line {
-                Line::Row(i) => {
-                    let row = &self.rows[*i];
-                    match self.right_text(row) {
-                        Some(mark) => format!("{} \u{b7} {mark}", row.label),
-                        None => row.label.clone(),
-                    }
+        let card = self.card.map(|i| {
+            let left = uncommitted(self.dirty.len());
+            let left = left.map_or(String::new(), |left| format!(" {left}"));
+            format!("{} \u{b7} {HERE}{left}", self.rows[i].label)
+        });
+        let lines = self.lines.iter().map(|line| match line {
+            Line::Row(i) => {
+                let row = &self.rows[*i];
+                match mark(row, self.facts.as_ref(), &self.around.seats()) {
+                    Some(mark) => format!("{} \u{b7} {}", row.label, mark.words(false)),
+                    None => row.label.clone(),
                 }
-                Line::OriginHeading => ORIGIN_HEADING.to_string(),
-                Line::Typed(name) => typed_text(name),
-            })
-            .collect()
+            }
+            Line::Heading(group) => group.words().to_string(),
+            Line::Typed(name) => typed_text(name),
+        });
+        card.into_iter().chain(lines).collect()
     }
 
     /// The chosen row's name (the typed name's row: its whole text).
@@ -74,13 +116,75 @@ impl BranchSwitcher {
         match self.lines.get(*self.selectable.get(self.selected)?)? {
             Line::Row(i) => Some(self.rows[*i].label.clone()),
             Line::Typed(name) => Some(typed_text(name)),
-            Line::OriginHeading => None,
+            Line::Heading(_) => None,
         }
     }
 
-    /// Where line `at` was last drawn.
-    pub fn line_bounds(&self, at: usize) -> Option<Bounds<Pixels>> {
-        self.scroll.bounds_for_item(at)
+    /// Where the row named `label` was last drawn.
+    pub fn row_bounds(&self, label: &str) -> Option<Bounds<Pixels>> {
+        let named = |line: &Line| matches!(line, Line::Row(i) if self.rows[*i].label == label);
+        let at = self.lines.iter().position(named)?;
+        let list = self.scroll.bounds();
+        let top = list.top() + self.scroll.offset().y + px(self.heights.tops[at]);
+        Some(Bounds::new(
+            point(list.left() + px(8.0), top),
+            size(list.size.width - px(16.0), px(ROW)),
+        ))
+    }
+
+    /// It last fetched so long before now.
+    pub fn fetched_ago(mut self, ago: Duration) -> Self {
+        self.fetched = Instant::now().checked_sub(ago);
+        self
+    }
+
+    /// The look round done: who is in each worktree a branch is checked out in, and the branches `main` has all of.
+    pub fn looked_round(mut self, at: Vec<(PathBuf, Who)>, merged: &[&str]) -> Self {
+        let mut facts = Facts {
+            merged: merged.iter().map(|name| name.to_string()).collect(),
+            held: Some(HashSet::new()),
+            base: Some(Base {
+                name: "main".into(),
+                refs: vec!["refs/heads/main".into()],
+            }),
+            ..Facts::default()
+        };
+        let mut seats = Vec::new();
+        for (folder, who) in at {
+            let there = match who {
+                Who::Agent(agent, status) => {
+                    seats.push(seat(Some(agent), status));
+                    There::Here(seats.len() - 1)
+                }
+                Who::Terminal => {
+                    seats.push(seat(None, Status::Idle));
+                    There::Here(seats.len() - 1)
+                }
+                Who::Outside => There::Outside,
+                Who::Missing => There::Missing,
+                Who::Nobody => There::Free,
+            };
+            facts.at.insert(folder, there);
+        }
+        self.around.look = Some(Look {
+            home: self.repo.dir.clone(),
+            listed: Vec::new(),
+            base: facts.base.clone(),
+            seats,
+            places: Vec::new(),
+        });
+        self.facts = Some(facts);
+        self
+    }
+
+    /// Where the lit row's light is drawn now, from the list's top.
+    pub fn light_at(&self) -> f32 {
+        self.moves.light.at(Instant::now())
+    }
+
+    /// How far the list is scrolled, and how tall it is.
+    pub fn list_scrolled(&self) -> (f32, f32) {
+        self.scrolled()
     }
 
     pub fn panel_bounds(&self) -> Option<Bounds<Pixels>> {
@@ -91,7 +195,7 @@ impl BranchSwitcher {
         self.fetch_bounds.get()
     }
 
-    /// The text beside the Fetch button, if any.
+    /// What the foot says of a fetch that runs or failed.
     pub fn fetch_status(&self) -> Option<String> {
         self.status()
     }
@@ -99,7 +203,12 @@ impl BranchSwitcher {
     /// The confirmation's lines while it shows; none on the list.
     pub fn confirm_texts(&self) -> Option<Vec<String>> {
         match &self.step {
-            Step::Confirm(c) => Some(c.lines.clone()),
+            Step::Ask(ask) => {
+                let from = &self.rows.first()?.label;
+                let mut all = vec![format!("{from} \u{2192} {}", ask.target.name())];
+                all.extend(ask.facts.iter().map(Fact::words));
+                Some(all)
+            }
             Step::List => None,
         }
     }
@@ -107,7 +216,7 @@ impl BranchSwitcher {
     /// The confirmation's buttons and whether each can be pressed; none on the list.
     pub fn buttons(&self) -> Vec<(&'static str, bool)> {
         match &self.step {
-            Step::Confirm(c) => {
+            Step::Ask(c) => {
                 let idle = self.busy.is_none();
                 vec![(CANCEL, idle), (SWITCH, idle && c.can_switch)]
             }
@@ -170,11 +279,5 @@ impl BranchSwitcher {
     /// The box's text.
     pub fn query_text(&self, cx: &App) -> String {
         self.input.read(cx).text().to_string()
-    }
-
-    /// How far inside its frame the box's text starts, (left, top) (chore 29).
-    #[cfg(feature = "ui-shots")]
-    pub fn input_insets(&self, cx: &App) -> Option<(f32, f32)> {
-        self.input.read(cx).shot_insets()
     }
 }

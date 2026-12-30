@@ -402,6 +402,15 @@ fn palette_workspaces_scene() {
                 let ws = slotted(&slot);
                 let ids = workspace_ids(cx, &ws);
                 open_palette_on(cx, window, &ws, Scope::Workspaces);
+                // Chore 29: the text and caret sit `input::PAD_X` / `PAD_Y` inside the field's 1 pt edge, never on it.
+                let palette = palette_of(cx, &ws).expect("the palette is open");
+                let insets = cx.read(|cx| palette.read(cx).input_insets(cx));
+                let (left, top) = insets.expect("the field is drawn");
+                use fuxx_ui::theme::tokens::input;
+                assert!(
+                    (left - input::PAD_X).abs() < 0.5 && (top - input::PAD_Y).abs() < 0.5,
+                    "{n}: the field's inside padding ({left}, {top})"
+                );
                 let (lines, scope, _) = palette_state(cx, &ws);
                 assert_eq!(scope, Scope::Workspaces, "{n}");
                 assert_eq!(lines[0], Line::Header("Workspaces".into()), "{n}");

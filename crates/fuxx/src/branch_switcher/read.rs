@@ -8,22 +8,13 @@ use std::sync::Arc;
 
 use gpui::Context;
 
-use crate::switcher::ROW_GAP;
 use fuxx_git::branch_list::{self, InWay, Mark, Row, Target};
 use fuxx_git::branches::{self as branch_git, FetchMode, Snapshot};
-use fuxx_ui::components::pick_rows::ROW;
-use fuxx_ui::components::pick_rows::list_max_height;
 
 use super::{BranchSwitcher, BranchSwitcherEvent, Line, Step};
 
 /// How many conflict counts run at once.
 pub(super) const COUNTS_AT_ONCE: usize = 4;
-
-/// The lines in view before the list has been drawn: as many as fit in its tallest.
-pub(super) fn unlaid_view() -> RangeInclusive<usize> {
-    let fit = (list_max_height(f32::MAX) / (ROW + ROW_GAP)).ceil() as usize;
-    0..=fit.saturating_sub(1)
-}
 
 /// The branches to count next: the rows on lines `view` (not the current branch, not the
 /// heading or the typed name) not `asked` yet, top first, at most `room`.
@@ -40,7 +31,7 @@ pub(super) fn to_count(
         .filter(|(at, _)| view.contains(at))
         .filter_map(|(_, line)| match line {
             Line::Row(i) => Some(&rows[*i]),
-            Line::OriginHeading | Line::Typed(_) => None,
+            Line::Heading(_) | Line::Typed(_) => None,
         })
         .filter(|r| r.mark != Mark::Current && !asked.contains(r.target.name()))
         .map(|r| r.target.clone())
@@ -86,7 +77,7 @@ impl BranchSwitcher {
         // branch, a conflict now); not while git works on it (a switch, a count: a count of the
         // old read is counted again when it lands).
         if self.busy.is_none()
-            && let Step::Confirm(c) = &self.step
+            && let Step::Ask(c) = &self.step
         {
             let (target, typed) = (c.target.clone(), c.typed);
             if self.listed(&target) {
@@ -146,12 +137,10 @@ impl BranchSwitcher {
                 .any(|r| r.mark != Mark::Current && !self.asked.contains(r.target.name()))
     }
 
-    /// The lines in view at the last draw (`unlaid_view` before the first).
+    /// The lines in view.
     pub(super) fn view(&self) -> RangeInclusive<usize> {
-        match self.scroll.bounds_for_item(0) {
-            Some(_) => self.scroll.top_item()..=self.scroll.bottom_item(),
-            None => unlaid_view(),
-        }
+        let (by, view) = self.scrolled();
+        self.heights.in_view(by, view)
     }
 
     /// Count the conflicts of the branches in view not asked for yet, until `COUNTS_AT_ONCE`

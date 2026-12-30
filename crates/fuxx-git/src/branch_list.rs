@@ -1,5 +1,5 @@
 //! The branch switcher's pure model (note 66 §2-§3): parse `git for-each-ref`, build and filter
-//! the rows, and the copy shown in the modal. No git, no GPUI.
+//! the rows, and what may be chosen. No git, no GPUI.
 
 use fuxx_text::fuzzy as palette_match;
 use std::collections::{HashMap, HashSet};
@@ -286,61 +286,6 @@ pub fn typed_name(rows: &[Row], query: &str) -> Option<String> {
 
 pub fn selectable(row: &Row) -> bool {
     row.mark != Mark::Current && row.conflict.unwrap_or(0) == 0
-}
-
-pub fn mark_text(mark: &Mark) -> Option<String> {
-    match mark {
-        Mark::Current => Some("current".into()),
-        Mark::Even => Some("✓".into()),
-        Mark::Diverged { ahead, behind } => {
-            let mut parts = Vec::new();
-            if *ahead > 0 {
-                parts.push(format!("↑{ahead}"));
-            }
-            if *behind > 0 {
-                parts.push(format!("↓{behind}"));
-            }
-            Some(parts.join(" "))
-        }
-        Mark::LocalOnly => Some("local only".into()),
-        Mark::UpstreamGone => Some("upstream gone".into()),
-        Mark::None => None,
-    }
-}
-
-pub fn conflict_text(n: usize) -> String {
-    format!("conflict {n} file(s)")
-}
-
-pub fn running_line(programs: &[String]) -> Option<String> {
-    match programs {
-        [] => None,
-        [one] => Some(format!("{one} is running in this folder")),
-        many => Some(format!(
-            "{} programs are running in this folder",
-            many.len()
-        )),
-    }
-}
-
-/// The confirmation: the title, then each warning that applies.
-pub fn confirm_lines(
-    name: &str,
-    programs: &[String],
-    carried: usize,
-    orphans: usize,
-) -> Vec<String> {
-    let mut lines = vec![format!("Switch to {name}?")];
-    lines.extend(running_line(programs));
-    if carried > 0 {
-        lines.push(format!("{carried} uncommitted file(s) come along"));
-    }
-    if orphans > 0 {
-        lines.push(format!(
-            "{orphans} commit(s) on no branch: after switching they are only in the reflog"
-        ));
-    }
-    lines
 }
 
 #[cfg(test)]

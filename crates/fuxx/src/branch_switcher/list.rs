@@ -4,13 +4,14 @@
 
 use std::path::Path;
 
-use gpui::Context;
+use gpui::{Context, point, px};
 
 use fuxx_git::branch_list::{self, Mark, Target};
 use fuxx_ui::components::list;
 
 use super::act::{Act, act};
-use super::{BranchSwitcher, BranchSwitcherEvent, Line, Step, Wait};
+use super::measure::Heights;
+use super::{BranchSwitcher, BranchSwitcherEvent, Group, Line, Step, Wait};
 
 /// Why Enter does nothing on a branch whose worktree's folder is gone.
 pub(super) fn missing(at: &Path) -> String {
@@ -48,7 +49,7 @@ impl BranchSwitcher {
         }
         match self.step {
             Step::List => self.choose(cx),
-            Step::Confirm(_) => self.start_switch(cx),
+            Step::Ask(_) => self.start_switch(cx),
         }
     }
 
@@ -60,7 +61,7 @@ impl BranchSwitcher {
             return;
         }
         match self.step {
-            Step::Confirm(_) if !blurred => {
+            Step::Ask(_) if !blurred => {
                 self.step = Step::List;
                 cx.notify();
             }
@@ -87,7 +88,7 @@ impl BranchSwitcher {
         match line {
             Line::Row(i) => self.choose_row(i, cx),
             Line::Typed(name) => self.fetch_typed(name, cx),
-            Line::OriginHeading => {}
+            Line::Heading(_) => {}
         }
         cx.notify();
     }
@@ -132,12 +133,12 @@ impl BranchSwitcher {
             Line::Row(i) => Some(self.rows[*i].target.clone()),
             // No row has its name, so it can't be taken for one.
             Line::Typed(name) => Some(Target::Origin(name.clone())),
-            Line::OriginHeading => None,
+            Line::Heading(_) => None,
         }
     }
 
-    /// Rebuild the lines for the box's text: the matching rows, the ORIGIN heading before the
-    /// first origin one, and (with an origin) the typed name when no branch has it. `keep`: the
+    /// Rebuild the lines for the box's text: the matching rows under their headings (the current branch has its card
+    /// instead), and (with an origin) the typed name when no branch has it. `keep`: the
     /// chosen branch stays chosen while it can be (else the place stays); not `keep`, the first
     /// row is chosen and the list goes back to its top.
     pub(super) fn relist(&mut self, keep: bool) {
@@ -148,14 +149,26 @@ impl BranchSwitcher {
             .filter(|_| keep);
         let query = self.query.trim();
         let mut lines = Vec::new();
+        self.card = None;
         for i in branch_list::visible(&self.rows, query) {
-            if self.rows[i].origin_section && !lines.contains(&Line::OriginHeading) {
-                lines.push(Line::OriginHeading);
+            if self.rows[i].mark == Mark::Current {
+                self.card = Some(i);
+                continue;
+            }
+            let group = match self.rows[i].origin_section {
+                true => Group::Origin,
+                false => Group::Local,
+            };
+            if !lines.contains(&Line::Heading(group)) {
+                lines.push(Line::Heading(group));
             }
             lines.push(Line::Row(i));
         }
         let has_origin = self.snapshot.as_ref().is_some_and(|s| s.has_origin);
         if has_origin && let Some(name) = branch_list::typed_name(&self.rows, query) {
+            if !lines.is_empty() {
+                lines.push(Line::Heading(Group::New));
+            }
             lines.push(Line::Typed(name));
         }
         self.selectable = lines
@@ -164,7 +177,7 @@ impl BranchSwitcher {
             .filter(|(_, line)| match line {
                 Line::Row(i) => branch_list::selectable(&self.rows[*i]),
                 Line::Typed(_) => true,
-                Line::OriginHeading => false,
+                Line::Heading(_) => false,
             })
             .map(|(at, _)| at)
             .collect();
@@ -178,9 +191,10 @@ impl BranchSwitcher {
                 Line::Row(i) => fuxx_text::fuzzy::fuzzy(query, &self.rows[*i].label)
                     .map(|m| m.positions)
                     .unwrap_or_default(),
-                Line::OriginHeading | Line::Typed(_) => Vec::new(),
+                Line::Heading(_) | Line::Typed(_) => Vec::new(),
             })
             .collect();
+        self.heights = Heights::of(&lines);
         self.lines = lines;
         let before = before.map(Some);
         let targets = self.selectable.iter().map(|&at| self.line_target(at));
@@ -192,7 +206,7 @@ impl BranchSwitcher {
             }
             None => {
                 self.selected = 0;
-                self.scroll.scroll_to_item(0);
+                self.scroll.set_offset(point(px(0.0), px(0.0)));
             }
         }
     }
@@ -209,9 +223,30 @@ impl BranchSwitcher {
             &list::WRAP,
         )
         .unwrap_or(0);
-        if let Some(&at) = self.selectable.get(self.selected) {
-            self.scroll.scroll_to_item(at);
-        }
+        self.reveal();
         cx.notify();
+    }
+
+    /// How far the list is scrolled, and how much of it is seen.
+    pub(super) fn scrolled(&self) -> (f32, f32) {
+        let by = -f32::from(self.scroll.offset().y);
+        (by, self.heights.all.min(self.list_most))
+    }
+
+    /// Scrolls so the lit row is seen.
+    fn reveal(&self) {
+        if let Some(&at) = self.selectable.get(self.selected) {
+            let (by, view) = self.scrolled();
+            let to = self.heights.reveal(at, by, view);
+            self.scroll.set_offset(point(px(0.0), px(-to)));
+        }
+    }
+
+    /// The pointer moved onto the row at `place` in `selectable`.
+    pub(super) fn point_at(&mut self, place: usize, cx: &mut Context<Self>) {
+        if self.selected != place && self.step == Step::List && self.busy.is_none() {
+            self.selected = place;
+            cx.notify();
+        }
     }
 }

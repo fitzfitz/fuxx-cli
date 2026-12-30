@@ -837,6 +837,12 @@ impl Palette {
         self.panel_bounds.get()
     }
 
+    /// How far inside its frame the box's text starts, (left, top) (chore 29).
+    #[cfg(feature = "ui-shots")]
+    pub fn input_insets(&self, cx: &App) -> Option<(f32, f32)> {
+        self.input.read(cx).shot_insets()
+    }
+
     /// The box's text, as shown.
     pub fn box_text(&self, cx: &App) -> String {
         self.input.read(cx).text().to_string()

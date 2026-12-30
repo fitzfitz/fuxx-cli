@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use fuxx_git::branch_list::{Mark, Row, Target};
 
 use super::*;
-use crate::branch_switcher::Line;
+use crate::branch_switcher::{Group, Line};
 
 fn row(name: &str, mark: Mark, origin: bool) -> Row {
     Row {
@@ -41,7 +41,7 @@ fn only_rows_in_view_are_counted_and_each_once() {
         Line::Row(1),
         Line::Row(2),
         Line::Row(3),
-        Line::OriginHeading,
+        Line::Heading(Group::Origin),
         Line::Row(4),
         Line::Typed("zzz".into()),
     ];
@@ -59,10 +59,4 @@ fn only_rows_in_view_are_counted_and_each_once() {
     // Room for one more count: one.
     assert_eq!(names(&to_count(&lines, &rows, 0..=6, &none, 1)), ["a"]);
     assert!(to_count(&lines, &rows, 0..=6, &none, 0).is_empty());
-}
-
-#[test]
-fn before_the_list_is_drawn_the_rows_that_fit_are_in_view() {
-    // 420 pt at most, 30 pt a row (28 + 2): 14 lines.
-    assert_eq!(unlaid_view(), 0..=13);
 }

@@ -1,42 +1,44 @@
-//! M11o: the branch switcher (note 66), a panel where the ⌘K palette opens: the repo's local
-//! branches (marked current, ahead/behind, local only, upstream gone), then origin's that
-//! aren't local, under a box that filters them and offers a typed name to check out from
-//! origin. A branch the switch would collide with (uncommitted files it also changes) is
-//! disabled with "conflict x file(s)". Choosing a branch asks first, every time (§4): the
-//! confirmation step says what runs in the folder and what comes along; only its Switch runs
-//! `branch_git::switch`, and only git's yes closes the panel (`Switched`). git's no is shown
-//! under the box, on the list, and the list is read again (§6).
+//! M11bp: the branch popup, where the ⌘K palette opens: a search row, the card of the branch you are on, the repo's
+//! local branches and origin's that aren't local, newest first, and a foot. Text that names no branch offers it to
+//! check out from origin. Enter asks before a switch: what runs in the folder and what comes along; only then does
+//! `branch_git::switch` run, and only git's yes closes the popup. git's no is said in the foot, over a list read again.
+//! A branch that is checked out in a worktree is gone to, not switched to.
 //!
-//! Everything git does runs on the background executor: one read as it opens, the automatic
-//! fetch (and the Fetch button's) with a read after it, the conflict counts (only with a dirty
-//! work tree, only for the rows in view, at most `COUNTS_AT_ONCE` at a time), a chosen row's
-//! count when it hadn't landed, a typed name's fetch, and the switch. Each task holds only a
-//! weak handle: once the switcher is closed or replaced, its answers are dropped and nothing new
-//! starts. The box is the palette's (`NameInput`): on the list its Escape, losing focus or a
-//! click outside closes the switcher; on the confirmation Escape goes back to the list. While
-//! git works on a choice (`busy`) every key and click is ignored, Escape too: a switch can't be
-//! called back half way. Nor is the switcher replaced meanwhile: its openers and the palette
-//! do nothing (`Workspace::branch_switcher_busy`); and if its box lost the keyboard, it gets
-//! it back when git is done (`Refocus`).
+//! All git runs on the background executor: the first read, a fetch and the read after it, the counts of files in the
+//! way (for the rows in view, `COUNTS_AT_ONCE` at a time), a typed name's fetch, the switch. A task holds a weak handle:
+//! once the popup is closed or replaced its answer is dropped. While git works on a choice (`busy`) every key and click
+//! is ignored, Escape too, and nothing replaces the popup (`Workspace::branch_switcher_busy`); a box that lost the
+//! keyboard meanwhile gets it back (`Refocus`).
+//!
+//! Must not: run git on the UI thread, or force anything.
 
 mod act;
 mod around;
 mod fetch;
+mod foot;
 mod job;
 mod list;
+mod measure;
+mod motion;
 mod open;
 mod read;
+mod row_view;
 #[cfg(feature = "ui-shots")]
 mod shots;
+mod step_view;
 mod switch;
 mod tree;
 mod view;
 
-use std::cell::Cell;
+#[cfg(feature = "ui-shots")]
+pub use shots::Who;
+
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::Instant;
 
 use gpui::{
     App, Bounds, Context, Entity, EventEmitter, FocusHandle, Focusable, Pixels, ScrollHandle,
@@ -50,6 +52,9 @@ use fuxx_git::branch_list::{FileState, InWay, Row, Target};
 use fuxx_git::branches::{self as branch_git, Snapshot};
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 use job::Job;
+use measure::Heights;
+use motion::Glide;
+use switch::Fact;
 use tree::Offers;
 
 // Bound in main.rs with the "BranchSwitcher" key context; Enter and Escape are the box's own.
@@ -77,12 +82,19 @@ pub(crate) enum BranchSwitcherEvent {
     Refocus,
 }
 
-/// A line of the list: a branch's row (a place in `rows`), the ORIGIN heading, or the typed
-/// name to check out from origin.
+/// What a heading stands over.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Group {
+    Local,
+    Origin,
+    New,
+}
+
+/// A line of the list: a branch's row (a place in `rows`), a heading, or the typed name to check out from origin.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Line {
     Row(usize),
-    OriginHeading,
+    Heading(Group),
     Typed(String),
 }
 
@@ -94,11 +106,11 @@ enum FetchState {
     Failed(String),
 }
 
-/// What the panel shows under its box: the list, or the confirmation of one branch.
+/// What the popup shows: the list, or the question before a switch.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Step {
     List,
-    Confirm(Confirm),
+    Ask(Ask),
 }
 
 /// A choice that waits for the look round.
@@ -111,14 +123,27 @@ enum Wait {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct Confirm {
+struct Ask {
     target: Target,
-    /// `Switch to <name>?`, then its warnings (`confirm_lines`), or its conflict.
-    lines: Vec<String>,
+    facts: Vec<Fact>,
     /// Not for a typed branch that would conflict (only Cancel then).
     can_switch: bool,
     /// Reached from the typed name's row (a conflict then shows here, not on a row).
     typed: bool,
+}
+
+/// What is on its way in the popup.
+#[derive(Default)]
+struct Moves {
+    /// The light, by its top in the list; and the box's text it was last drawn for (another one: it doesn't glide).
+    light: Glide,
+    lit_for: Option<String>,
+    height: Rc<RefCell<Glide>>,
+    /// The list was drawn once: its height glides from now on.
+    open: bool,
+    /// How far aside the step still is, and whether the list was drawn last.
+    aside: Glide,
+    in_step: bool,
 }
 
 /// The ⌘K-like panel that switches a repo's branch.
@@ -176,7 +201,15 @@ pub struct BranchSwitcher {
     selectable: Vec<usize>,
     /// The chosen one, a place in `selectable`.
     selected: usize,
+    /// The current branch, a place in `rows`, while the box's text finds it.
+    card: Option<usize>,
+    /// Where `lines` are, and the list's tallest in this window.
+    heights: Heights,
+    list_most: f32,
+    moves: Moves,
     fetch: FetchState,
+    /// When it last fetched.
+    fetched: Option<Instant>,
     /// Bumped with each read: a count asked of an older one is dropped.
     generation: u64,
     /// The branches whose count this read has asked for (running or answered).
@@ -242,7 +275,11 @@ impl BranchSwitcher {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let input = cx.new(|cx| NameInput::new(String::new(), window, cx));
+        let input = cx.new(|cx| {
+            let mut input = NameInput::new(String::new(), window, cx);
+            input.bare();
+            input
+        });
         let input_events = cx.subscribe_in(&input, window, |this, input, event, window, cx| {
             match event {
                 NameInputEvent::Confirm(_) => this.enter(cx),
@@ -287,7 +324,12 @@ impl BranchSwitcher {
             places: Vec::new(),
             selectable: Vec::new(),
             selected: 0,
+            card: None,
+            heights: Heights::default(),
+            list_most: 0.0,
+            moves: Moves::default(),
             fetch: FetchState::Idle,
+            fetched: None,
             generation: 0,
             asked: HashSet::new(),
             counting: 0,

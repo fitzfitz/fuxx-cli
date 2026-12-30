@@ -2,6 +2,8 @@
 //!
 //! Must not: draw.
 
+use std::time::Instant;
+
 use gpui::Context;
 
 use fuxx_git::branch_list::{self, InWay, Target};
@@ -72,7 +74,10 @@ impl BranchSwitcher {
             let result = task.await;
             let _ = this.update(cx, |this, cx| {
                 this.fetch = match result {
-                    Ok(()) => FetchState::Idle,
+                    Ok(()) => {
+                        this.fetched = Some(Instant::now());
+                        FetchState::Idle
+                    }
                     Err(why) => FetchState::Failed(why),
                 };
                 let git = this.repo.git.clone();

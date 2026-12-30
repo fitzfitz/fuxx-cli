@@ -199,7 +199,6 @@ fn conflicts_disable_a_row_and_count_the_overlap() {
     let old = rows.iter().find(|r| r.label == "feature/old").unwrap();
     assert_eq!(old.conflict, Some(4));
     assert!(!selectable(old));
-    assert_eq!(conflict_text(3), "conflict 3 file(s)");
 }
 
 /// What a row says under its name, and where its branch is open.
@@ -240,51 +239,4 @@ fn the_box_filters_and_offers_a_typed_name() {
     assert_eq!(typed_name(&rows, "rows").as_deref(), Some("rows"));
     assert_eq!(typed_name(&rows, "fix-login"), None);
     assert_eq!(typed_name(&rows, "  "), None);
-}
-
-#[test]
-fn marks_and_confirmation_copy() {
-    assert_eq!(
-        mark_text(&Mark::Diverged {
-            ahead: 2,
-            behind: 1
-        })
-        .as_deref(),
-        Some("↑2 ↓1")
-    );
-    assert_eq!(
-        mark_text(&Mark::Diverged {
-            ahead: 2,
-            behind: 0
-        })
-        .as_deref(),
-        Some("↑2")
-    );
-    assert_eq!(mark_text(&Mark::Even).as_deref(), Some("✓"));
-    assert_eq!(mark_text(&Mark::LocalOnly).as_deref(), Some("local only"));
-    assert_eq!(
-        mark_text(&Mark::UpstreamGone).as_deref(),
-        Some("upstream gone")
-    );
-    assert_eq!(mark_text(&Mark::Current).as_deref(), Some("current"));
-    assert_eq!(mark_text(&Mark::None), None);
-    assert_eq!(
-        running_line(&["Claude Code".into()]).as_deref(),
-        Some("Claude Code is running in this folder")
-    );
-    assert_eq!(
-        running_line(&["a".into(), "b".into()]).as_deref(),
-        Some("2 programs are running in this folder")
-    );
-    assert_eq!(running_line(&[]), None);
-    assert_eq!(
-        confirm_lines("feature/rows", &["Claude Code".into()], 3, 2),
-        [
-            "Switch to feature/rows?",
-            "Claude Code is running in this folder",
-            "3 uncommitted file(s) come along",
-            "2 commit(s) on no branch: after switching they are only in the reflog"
-        ]
-    );
-    assert_eq!(confirm_lines("main", &[], 0, 0), ["Switch to main?"]);
 }

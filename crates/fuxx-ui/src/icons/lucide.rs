@@ -81,6 +81,10 @@ icon_set! {
     OpenExternal => "lucide/external-link.svg",
     ChangeUp => "lucide/arrow-up.svg",
     ChangeDown => "lucide/arrow-down.svg",
+    /// The branch popup: from one branch to another, a branch on origin, a row's menu (M11bp).
+    ArrowRight => "lucide/arrow-right.svg",
+    Cloud => "lucide/cloud.svg",
+    More => "lucide/ellipsis-vertical.svg",
     SideBySide => "lucide/columns-2.svg",
     Copy => "lucide/copy.svg",
     Check => "lucide/check.svg",

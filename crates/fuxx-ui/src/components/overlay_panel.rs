@@ -3,12 +3,12 @@
 //! one filter box with its placeholder. The box's own focus edge is the `NameInput`'s.
 
 use gpui::{
-    AnyElement, BoxShadow, Div, Entity, Hsla, IntoElement, ParentElement, Styled, div, point,
-    prelude::*, px,
+    AnyElement, BoxShadow, Div, Entity, IntoElement, ParentElement, Styled, div, prelude::*, px,
 };
 
 use crate::components::name_input::NameInput;
 use crate::components::over_page;
+use crate::components::panel_edge::{Edge, cast};
 use crate::theme::UiColors;
 use crate::theme::hsla;
 use crate::theme::tokens::text;
@@ -21,44 +21,35 @@ pub fn shell(ui: &UiColors, width: f32) -> Div {
 
 /// `shell` with corners of `radius`.
 pub fn shell_rounded(ui: &UiColors, width: f32, radius: f32) -> Div {
+    let edge = Edge {
+        radius,
+        ..Edge::plain(ui)
+    };
+    shell_edged(ui, width, edge)
+}
+
+/// `shell` that ends in `edge`.
+pub fn shell_edged(ui: &UiColors, width: f32, edge: Edge) -> Div {
     div()
-        .child(over_page::surface(px(radius), px(1.0)))
+        .child(over_page::surface(px(edge.radius), px(1.0)))
         .flex()
         .flex_col()
         .w(px(width))
         .max_w_full()
         .p(px(6.0))
         .gap(px(6.0))
-        .rounded(px(radius))
+        .rounded(px(edge.radius))
         .bg(hsla(ui.panel))
         .border_1()
-        .border_color(hsla(ui.panel_border))
-        .shadow(vec![BoxShadow {
-            color: Hsla {
-                a: 0.3,
-                ..hsla(ui.shadow)
-            },
-            offset: point(px(0.0), px(8.0)),
-            blur_radius: px(24.0),
-            spread_radius: px(0.0),
-            inset: false,
-        }])
+        .border_color(edge.rim)
+        .shadow(edge.lift)
         .text_size(px(text::NAME))
         .text_color(hsla(ui.text))
 }
 
 /// The shadow of what stands high above the window: the Settings panel, a dropdown's list.
 pub fn raised(ui: UiColors) -> BoxShadow {
-    BoxShadow {
-        color: Hsla {
-            a: 0.45,
-            ..hsla(ui.shadow)
-        },
-        offset: point(px(0.0), px(24.0)),
-        blur_radius: px(64.0),
-        spread_radius: px(0.0),
-        inset: false,
-    }
+    cast(&ui, 0.45, 24.0, 64.0, 0.0)
 }
 
 /// The filter box, a little in from the panel's edge, with `placeholder` laid over it while it

@@ -71,8 +71,15 @@ pub(super) const SCENES: &[Scene] = &[
     },
 ];
 
+/// The card of `switcher_snapshot`'s branch.
+const MAIN_CARD: &str = "main · You are here · 1 uncommitted";
+
+/// Where a row's name is: its line's middle from the row's top, its first letter from the row's left.
+const NAME_MID: f32 = 18.0;
+const NAME_LEFT: f32 = 40.0;
+
 /// `n` files in a branch's way.
-fn in_way(n: usize) -> fuxx_git::branch_list::InWay {
+pub(super) fn in_way(n: usize) -> fuxx_git::branch_list::InWay {
     let edited = fuxx_git::branch_list::FileState::Modified;
     (0..n)
         .map(|i| (format!("src/{i}.rs").into(), edited))
@@ -80,7 +87,7 @@ fn in_way(n: usize) -> fuxx_git::branch_list::InWay {
 }
 
 /// The open branch switcher; none while it's closed.
-fn branch_switcher_of(
+pub(super) fn branch_switcher_of(
     cx: &mut VisualTestAppContext,
     ws: &gpui::Entity<Workspace>,
 ) -> Option<gpui::Entity<crate::branch_switcher::BranchSwitcher>> {
@@ -93,7 +100,7 @@ fn branch_switcher_of(
 }
 
 /// Open the switcher `make` builds as the Workspace opens one, then let it take the keyboard.
-fn open_switcher_with(
+pub(super) fn open_switcher_with(
     cx: &mut VisualTestAppContext,
     window: AnyWindowHandle,
     ws: &gpui::Entity<Workspace>,
@@ -116,10 +123,10 @@ fn open_switcher_with(
 /// both themes: `branch-switcher`, opened seeded on `switcher_snapshot` with feature/old
 /// conflicting (3 files), then ↓ ↓ ↑ (on spike) and a click on Fetch (`Fetching…` beside it).
 ///
-/// Panics unless: the panel is where the ⌘K palette is (same left, top and width); the title
-/// names the repo; the lines are main (current), feature/rows (↑2 ↓1), spike (local only),
-/// feature/old (3 files in the way), ORIGIN, fix-login; feature/rows is chosen first; ↓ goes to
-/// spike, ↓ again skips feature/old (and the ORIGIN heading) to fix-login, ↑ skips it back to
+/// Panics unless: the panel is where the ⌘K palette is (same left, top and width); the repo
+/// is read; the lines are main (the card), `Local`, feature/rows (↑2 ↓1), spike (local only),
+/// feature/old (3 files in the way), `On origin`, fix-login; feature/rows is chosen first; ↓ goes to
+/// spike, ↓ again skips feature/old (and the heading) to fix-login, ↑ skips it back to
 /// spike; feature/old's text is drawn in `text_faint` (none in `text`) while spike's name is in
 /// `text`; a click on Fetch leaves it open with the box's keyboard and shows `Fetching…` (a
 /// seeded switcher runs no git). And (not shot): typing `zzz` leaves exactly one row, `Check out zzz from origin`;
@@ -137,11 +144,12 @@ fn branch_switcher_scene() {
     type Seen = (gpui::Bounds<Pixels>, gpui::Bounds<Pixels>);
     let dims = size(px(960.0), px(600.0));
     let want_lines = [
-        "main · current",
+        MAIN_CARD,
+        "Local",
         "feature/rows · ↑2 ↓1",
         "spike · local only",
         "feature/old · 3 files in the way",
-        "ORIGIN",
+        "On origin",
         "fix-login",
     ];
     for &(slug, name) in shot_themes() {
@@ -189,11 +197,11 @@ fn branch_switcher_scene() {
 
                     open_switcher_with(cx, window, &ws, seeded);
                     let sw = branch_switcher_of(cx, &ws).expect("the switcher is open");
-                    let (title, label, panel) = cx.read(|cx| {
+                    let (repo, label, panel) = cx.read(|cx| {
                         let s = sw.read(cx);
-                        (s.title(), s.label().to_string(), s.panel_bounds())
+                        (s.repo_name(), s.label().to_string(), s.panel_bounds())
                     });
-                    assert_eq!(title, "Switch branch · api", "{n}: the title");
+                    assert_eq!(repo.as_deref(), Some("api"), "{n}: the repo");
                     assert_eq!(label, "~/code/api", "{n}: the folder");
                     let panel = panel.expect("the switcher is drawn");
                     for (what, a, b) in [
@@ -208,17 +216,6 @@ fn branch_switcher_scene() {
                         );
                     }
                     assert_eq!(lines(cx), want_lines, "{n}: the lines");
-                    // Chore 29: the text and caret sit `input::PAD_X` / `PAD_Y` inside the
-                    // field's 1 pt edge, never on it (measured from inside the edge).
-                    let (left, top) = cx
-                        .read(|cx| sw.read(cx).input_insets(cx))
-                        .expect("the field is drawn");
-                    let pad = fuxx_ui::theme::tokens::input::PAD_X;
-                    let pad_y = fuxx_ui::theme::tokens::input::PAD_Y;
-                    assert!(
-                        (left - pad).abs() < 0.5 && (top - pad_y).abs() < 0.5,
-                        "{n}: the field's inside padding ({left}, {top})"
-                    );
                     assert_eq!(chosen(cx).as_deref(), Some("feature/rows"), "{n}: first");
                     press_keys(cx, window, "down");
                     assert_eq!(chosen(cx).as_deref(), Some("spike"), "{n}: ↓");
@@ -254,7 +251,7 @@ fn branch_switcher_scene() {
                     );
                     found.set(cx.read(|cx| {
                         let s = sw.read(cx);
-                        Some((s.line_bounds(3)?, s.line_bounds(2)?))
+                        Some((s.row_bounds("feature/old")?, s.row_bounds("spike")?))
                     }));
                 } else {
                     open_switcher_with(cx, window, &ws, seeded);
@@ -365,16 +362,16 @@ fn branch_switcher_scene() {
                 &shot,
                 dims,
                 ui.text_faint,
-                f32::from(old.center().y),
-                f32::from(old.left()) + 20.0,
+                f32::from(old.top()) + NAME_MID,
+                f32::from(old.left()) + NAME_LEFT,
                 f32::from(old.right()) - 4.0,
             );
             let bright = count_along(
                 &shot,
                 dims,
                 ui.text,
-                f32::from(old.center().y),
-                f32::from(old.left()) + 20.0,
+                f32::from(old.top()) + NAME_MID,
+                f32::from(old.left()) + NAME_LEFT,
                 f32::from(old.right()) - 4.0,
             );
             assert!(
@@ -385,8 +382,8 @@ fn branch_switcher_scene() {
                 &shot,
                 dims,
                 ui.text,
-                f32::from(spike.center().y),
-                f32::from(spike.left()) + 20.0,
+                f32::from(spike.top()) + NAME_MID,
+                f32::from(spike.left()) + NAME_LEFT,
                 f32::from(spike.right()) - 4.0,
             );
             assert!(
@@ -411,7 +408,7 @@ fn branch_switcher_scene() {
 ///   repo) and leaves the selected workspace as it was (not a row click, no drag); Escape closes it;
 /// - ⌘K with `switch branch` typed lists `Switch branch…`; Enter opens the switcher for the
 ///   focused terminal;
-/// - ⌘K again opens it; choosing `feature` shows `Switch to feature?`
+/// - ⌘K again opens it; choosing `feature` asks (`main → feature`)
 ///   and `claude is running in this folder` (the program in claude's terminal, found in the
 ///   repo by its real path).
 fn branch_switcher_open_scene() {
@@ -544,10 +541,13 @@ fn branch_switcher_open_scene() {
         settle(cx, window);
         let sw = branch_switcher_of(cx, &ws).expect("the bar opens it");
         assert!(
-            settle_until(cx, window, 10, |cx| cx
-                .read(|cx| sw.read(cx).title() == "Switch branch \u{b7} repo")),
+            settle_until(cx, window, 10, |cx| cx.read(|cx| sw
+                .read(cx)
+                .repo_name()
+                .as_deref()
+                == Some("repo"))),
             "{n}: the repo is read: {}",
-            cx.read(|cx| sw.read(cx).title())
+            cx.read(|cx| format!("{:?}", sw.read(cx).repo_name()))
         );
         assert_eq!(
             cx.read(|cx| ws.read(cx).model.focused_workspace()),
@@ -563,8 +563,11 @@ fn branch_switcher_open_scene() {
         press_keys(cx, window, "enter");
         let sw = branch_switcher_of(cx, &ws).expect("the command opens it");
         assert!(
-            settle_until(cx, window, 10, |cx| cx
-                .read(|cx| sw.read(cx).title() == "Switch branch \u{b7} repo")),
+            settle_until(cx, window, 10, |cx| cx.read(|cx| sw
+                .read(cx)
+                .repo_name()
+                .as_deref()
+                == Some("repo"))),
             "{n}: ⌘K's switcher reads the repo"
         );
         press_keys(cx, window, "escape");
@@ -583,8 +586,8 @@ fn branch_switcher_open_scene() {
             cx.read(|cx| sw.read(cx).line_texts())
         );
         assert_eq!(
-            cx.read(|cx| sw.read(cx).title()),
-            "Switch branch \u{b7} repo",
+            cx.read(|cx| sw.read(cx).repo_name()).as_deref(),
+            Some("repo"),
             "{n}: ⌘K opens the focused terminal's repo"
         );
         for _ in 0..4 {
@@ -601,7 +604,7 @@ fn branch_switcher_open_scene() {
         assert_eq!(
             cx.read(|cx| sw.read(cx).confirm_texts()),
             Some(vec![
-                "Switch to feature?".to_string(),
+                "main \u{2192} feature".to_string(),
                 "claude is running in this folder".to_string()
             ]),
             "{n}: the program in claude's terminal is named"
@@ -643,12 +646,12 @@ pub(super) fn settle_until(
 /// seeded on `switcher_snapshot` with a second dirty file (README.md), Claude Code running in
 /// the folder, feature/old conflicting (3 files) and feature/rows counted clean (0):
 /// - `branch-switcher-confirm`: Enter on feature/rows (chosen first): the step reads exactly
-///   `Switch to feature/rows?`, `Claude Code is running in this folder`, `2 uncommitted
-///   file(s) come along`, over `Cancel` and `Switch` (both enabled; Switch filled with the
+///   `main → feature/rows`, `Claude Code is running in this folder`, `2 uncommitted
+///   files come along`, over `Cancel` and `Switch` (both enabled; Switch filled with the
 ///   accent).
 /// - `branch-switcher-confirm-refused`: from there Escape (back to the list, still open,
 ///   feature/rows still chosen), then Enter, Enter with the switch stubbed to fail: the list
-///   again (same lines, feature/rows chosen), git's message under the box in `ring_waiting`.
+///   again (same lines, feature/rows chosen), git's message in the foot, in `menu_danger`.
 ///
 /// And (not shot): on the confirmation ↑/↓ and typing change nothing; a click on Cancel goes
 /// back to the list; a click on spike's row opens spike's confirmation (Claude Code running, 2
@@ -661,17 +664,18 @@ fn branch_switcher_confirm_scene() {
 
     let dims = size(px(960.0), px(600.0));
     let want_lines = [
-        "main · current",
+        "main · You are here · 2 uncommitted",
+        "Local",
         "feature/rows · ↑2 ↓1",
         "spike · local only",
         "feature/old · 3 files in the way",
-        "ORIGIN",
+        "On origin",
         "fix-login",
     ];
     let want_confirm = [
-        "Switch to feature/rows?",
+        "main → feature/rows",
         "Claude Code is running in this folder",
-        "2 uncommitted file(s) come along",
+        "2 uncommitted files come along",
     ];
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
@@ -821,16 +825,11 @@ fn branch_switcher_confirm_scene() {
                                 "",
                                 "{n}: typing is ignored on it"
                             );
-                            // Fetch can't be pressed on the confirmation.
-                            let fetch = cx
-                                .read(|cx| s.read(cx).fetch_bounds())
-                                .expect("Fetch is drawn");
-                            cx.simulate_click(window, fetch.center(), gpui::Modifiers::none());
-                            settle(cx, window);
+                            // There is no Fetch on the question.
                             assert_eq!(
-                                cx.read(|cx| s.read(cx).fetch_status()),
+                                cx.read(|cx| s.read(cx).fetch_bounds()),
                                 None,
-                                "{n}: Fetch is inert on the confirmation"
+                                "{n}: no Fetch on the question"
                             );
                             // A click on Cancel: back to the list.
                             let cancel = cx
@@ -843,7 +842,7 @@ fn branch_switcher_confirm_scene() {
                             assert_eq!(chosen(cx).as_deref(), Some("feature/rows"), "{n}: kept");
                             // A click on spike's row: its confirmation.
                             let spike = cx
-                                .read(|cx| s.read(cx).line_bounds(2))
+                                .read(|cx| s.read(cx).row_bounds("spike"))
                                 .expect("spike is drawn");
                             cx.simulate_click(window, spike.center(), gpui::Modifiers::none());
                             settle(cx, window);
@@ -851,9 +850,9 @@ fn branch_switcher_confirm_scene() {
                                 confirm(cx).as_deref(),
                                 Some(
                                     &[
-                                        "Switch to spike?",
+                                        "main → spike",
                                         "Claude Code is running in this folder",
-                                        "2 uncommitted file(s) come along",
+                                        "2 uncommitted files come along",
                                     ]
                                     .map(String::from)[..]
                                 ),
@@ -952,12 +951,12 @@ fn branch_switcher_confirm_scene() {
                 let red = count_along(
                     &shot,
                     dims,
-                    ui.ring_waiting,
+                    ui.menu_danger,
                     f32::from(at.center().y),
                     f32::from(at.left()),
                     f32::from(at.right()),
                 );
-                assert!(red >= 10, "{n}: git's message is in ring_waiting ({red})");
+                assert!(red >= 10, "{n}: git's message is in menu_danger ({red})");
             }
             println!("ui-shots: {n} ok");
         }
@@ -995,24 +994,24 @@ pub(super) fn scratch_git(git: &std::path::Path, dir: &std::path::Path, args: &[
 /// Panics unless:
 /// - with `a.txt` changed and twenty branches `b00`…`b19` listed above `other` (so it is out of
 ///   view, never counted): choosing `other` while a read of a clean tree lands drops that
-///   count (never shown) and counts again on the new read (`Switch to other?`, nothing
+///   count (never shown) and counts again on the new read (`trunk → other`, nothing
 ///   carried); with the dirty read back, choosing `other` counts it first (busy meanwhile),
 ///   then ends on the list with `other · 1 file in the way` (disabled), no confirmation,
 ///   nothing switched;
-/// - with `a.txt` back and an untracked `notes.txt`, choosing `other` shows `Switch to other?`
-///   and `1 uncommitted file(s) come along`; a read landing with a second untracked file
+/// - with `a.txt` back and an untracked `notes.txt`, choosing `other` shows `trunk → other`
+///   and `1 uncommitted file comes along`; a read landing with a second untracked file
 ///   rebuilds it (`2 uncommitted…`), and again without it (`1…`); Enter switches (git says `other`), `notes.txt` is
 ///   still there, the switcher closes, and the active terminal's row has `other` at once (no
 ///   5 s wait);
 /// - typing `nope`, Enter: `Branch nope not found` under the box, still `other`, no `nope`
 ///   branch or origin ref made;
-/// - typing `feature/typed`, Enter: fetched, `Switch to feature/typed?`; Enter: on this
+/// - typing `feature/typed`, Enter: fetched, `other → feature/typed`; Enter: on this
 ///   single-branch clone it is made a local branch first (`branch --no-track`, the upstream
 ///   written), then switched to: git on `feature/typed`, only `notes.txt` uncommitted,
 ///   `branch.feature/typed.merge` set;
 /// - with the clone's refspec widened (`remote set-branches origin '*'`) and `feature/late` made
-///   on origin after the switcher's automatic fetch: typing it, Enter: fetched, `Switch to
-///   feature/late?`; Enter switches (git says `feature/late`, tracking `origin/feature/late`).
+///   on origin after the switcher's automatic fetch: typing it, Enter: fetched, `feature/typed →
+///   feature/late`; Enter switches (git says `feature/late`, tracking `origin/feature/late`).
 fn branch_switcher_real_scene() {
     use crate::branch_switcher::{BranchSwitcher, RepoAt};
     use std::cell::RefCell;
@@ -1141,7 +1140,7 @@ fn branch_switcher_real_scene() {
         );
         assert_eq!(
             cx.read(|cx| sw.read(cx).confirm_texts()),
-            Some(vec!["Switch to other?".to_string()]),
+            Some(vec!["trunk \u{2192} other".to_string()]),
             "{n}: counted again on the newer (clean) read: its confirmation, nothing carried"
         );
         press_keys(cx, window, "escape");
@@ -1208,8 +1207,8 @@ fn branch_switcher_real_scene() {
         assert_eq!(
             cx.read(|cx| sw.read(cx).confirm_texts()),
             Some(vec![
-                "Switch to other?".to_string(),
-                "1 uncommitted file(s) come along".to_string()
+                "trunk \u{2192} other".to_string(),
+                "1 uncommitted file comes along".to_string()
             ]),
             "{n}: other's confirmation"
         );
@@ -1230,8 +1229,8 @@ fn branch_switcher_real_scene() {
         assert_eq!(
             land(cx),
             Some(vec![
-                "Switch to other?".to_string(),
-                "2 uncommitted file(s) come along".to_string()
+                "trunk \u{2192} other".to_string(),
+                "2 uncommitted files come along".to_string()
             ]),
             "{n}: a newer read: two files come along now"
         );
@@ -1239,8 +1238,8 @@ fn branch_switcher_real_scene() {
         assert_eq!(
             land(cx),
             Some(vec![
-                "Switch to other?".to_string(),
-                "1 uncommitted file(s) come along".to_string()
+                "trunk \u{2192} other".to_string(),
+                "1 uncommitted file comes along".to_string()
             ]),
             "{n}: and one again"
         );
@@ -1300,8 +1299,8 @@ fn branch_switcher_real_scene() {
         assert_eq!(
             cx.read(|cx| sw.read(cx).confirm_texts()),
             Some(vec![
-                "Switch to feature/typed?".to_string(),
-                "1 uncommitted file(s) come along".to_string()
+                "other \u{2192} feature/typed".to_string(),
+                "1 uncommitted file comes along".to_string()
             ]),
             "{n}: feature/typed's confirmation"
         );
@@ -1339,8 +1338,8 @@ fn branch_switcher_real_scene() {
         assert_eq!(
             cx.read(|cx| sw.read(cx).confirm_texts()),
             Some(vec![
-                "Switch to feature/late?".to_string(),
-                "1 uncommitted file(s) come along".to_string()
+                "feature/typed \u{2192} feature/late".to_string(),
+                "1 uncommitted file comes along".to_string()
             ]),
             "{n}: feature/late's confirmation"
         );

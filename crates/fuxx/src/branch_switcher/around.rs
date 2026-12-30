@@ -149,7 +149,7 @@ impl BranchSwitcher {
 
     /// The tabs as they are now (`Workspace::seats_now` of `seats_asked`).
     pub(super) fn seats_are(&mut self, live: Vec<Option<Seat>>) {
-        if live != self.around.live {
+        if self.tabs.is_some() && live != self.around.live {
             self.around.live = live;
             self.place_tabs();
         }

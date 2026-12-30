@@ -9,41 +9,69 @@ use gpui::Context;
 use fuxx_git::branch_list::{self, InWay, Target};
 use fuxx_git::branches::{self as branch_git};
 
-use super::{BranchSwitcher, BranchSwitcherEvent, Confirm, Step, Wait};
+use super::act::files;
+use super::{Ask, BranchSwitcher, BranchSwitcherEvent, Step, Wait};
 
 /// While the files in a branch's way are counted, or who works here is looked up.
 pub(super) const CHECKING: &str = "Checking\u{2026}";
 pub(super) const SWITCHING: &str = "Switching\u{2026}";
 
-/// The confirmation of `target`: with a conflict (a typed branch's), its title and the count,
-/// and no Switch; else its title and warnings, `carried` = the dirty files the target doesn't
-/// change (all of them while its count is unknown: git has the last word).
-pub(super) fn confirmation(
+/// A line of the question, under what it is about.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum Fact {
+    /// What runs in this folder.
+    Runs(Vec<String>),
+    /// So many uncommitted files come along.
+    Carried(usize),
+    /// So many commits are on no branch.
+    Orphans(usize),
+    /// So many files are in the way.
+    InWay(usize),
+}
+
+impl Fact {
+    pub(super) fn words(&self) -> String {
+        match self {
+            Fact::Runs(who) => match who.as_slice() {
+                [one] => format!("{one} is running in this folder"),
+                many => format!("{} programs are running in this folder", many.len()),
+            },
+            Fact::Carried(1) => "1 uncommitted file comes along".into(),
+            Fact::Carried(n) => format!("{n} uncommitted files come along"),
+            Fact::Orphans(1) => {
+                "1 commit is on no branch: after switching only the reflog has it".into()
+            }
+            Fact::Orphans(n) => {
+                format!("{n} commits are on no branch: after switching only the reflog has them")
+            }
+            Fact::InWay(n) => format!("{} in the way", files(*n)),
+        }
+    }
+}
+
+/// The question before a switch to `target`: with a conflict (a typed branch's) its count alone, and no Switch; else
+/// what applies, `carried` = the dirty files the target doesn't change (all of them while its count is unknown: git has
+/// the last word).
+pub(super) fn question(
     target: Target,
     conflict: Option<usize>,
     programs: &[String],
     dirty: usize,
     orphans: usize,
-) -> Confirm {
-    let name = target.name();
-    let (lines, can_switch) = match conflict {
-        Some(n) if n > 0 => {
-            let mut lines = branch_list::confirm_lines(name, &[], 0, 0);
-            lines.push(branch_list::conflict_text(n));
-            (lines, false)
-        }
-        _ => {
-            let carried = dirty.saturating_sub(conflict.unwrap_or(0));
-            (
-                branch_list::confirm_lines(name, programs, carried, orphans),
-                true,
-            )
-        }
-    };
-    Confirm {
+) -> Ask {
+    let conflict = conflict.unwrap_or(0);
+    let mut facts = Vec::new();
+    if conflict > 0 {
+        facts.push(Fact::InWay(conflict));
+    } else {
+        facts.extend((!programs.is_empty()).then(|| Fact::Runs(programs.to_vec())));
+        facts.extend((dirty > 0).then_some(Fact::Carried(dirty)));
+        facts.extend((orphans > 0).then_some(Fact::Orphans(orphans)));
+    }
+    Ask {
         target,
-        lines,
-        can_switch,
+        facts,
+        can_switch: conflict == 0,
         typed: false,
     }
 }
@@ -83,17 +111,17 @@ impl BranchSwitcher {
         }
     }
 
-    /// Show the confirmation of `target` (`confirmation`).
+    /// Show the confirmation of `target` (`question`).
     pub(super) fn confirm(&mut self, target: Target, conflict: Option<usize>, typed: bool) {
         let orphans = self.snapshot.as_ref().map_or(0, |s| s.orphans);
-        let confirm = confirmation(
+        let ask = question(
             target,
             conflict,
             &self.programs_here(),
             self.dirty.len(),
             orphans,
         );
-        self.step = Step::Confirm(Confirm { typed, ..confirm });
+        self.step = Step::Ask(Ask { typed, ..ask });
     }
 
     /// Count `target`'s conflict against this read's tree (busy meanwhile), then
@@ -162,16 +190,16 @@ impl BranchSwitcher {
         if self.busy.is_some() {
             return;
         }
-        let Step::Confirm(confirm) = &self.step else {
+        let Step::Ask(ask) = &self.step else {
             return;
         };
-        if !confirm.can_switch {
+        if !ask.can_switch {
             return;
         }
         let Some(root) = self.snapshot.as_ref().map(|s| s.root.clone()) else {
             return;
         };
-        let target = confirm.target.clone();
+        let target = ask.target.clone();
         let job: Box<dyn FnOnce() -> Result<(), String> + Send> = if self.live {
             let (git, root) = (self.repo.git.clone(), root.clone());
             Box::new(move || branch_git::switch(&git, &root, &target))
