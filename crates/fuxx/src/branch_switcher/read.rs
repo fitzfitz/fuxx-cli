@@ -10,7 +10,7 @@ use std::sync::Arc;
 use gpui::Context;
 
 use crate::switcher::ROW_GAP;
-use fuxx_git::branch_list::{self, Mark, Row, Target};
+use fuxx_git::branch_list::{self, InWay, Mark, Row, Target};
 use fuxx_git::branches::{self as branch_git, FetchMode, Snapshot};
 use fuxx_ui::components::pick_rows::ROW;
 use fuxx_ui::components::pick_rows::list_max_height;
@@ -227,7 +227,7 @@ impl BranchSwitcher {
             let generation = self.generation;
             let task = cx.background_executor().spawn(async move {
                 let count = branch_git::changed(&git, &root, &target)
-                    .map(|changed| branch_list::conflict_count(&dirty, &changed));
+                    .map(|changed| branch_list::in_way(&dirty, &changed));
                 (target, count)
             });
             cx.spawn(async move |this, cx| {
@@ -243,14 +243,14 @@ impl BranchSwitcher {
         &mut self,
         generation: u64,
         target: Target,
-        count: Option<usize>,
+        count: Option<InWay>,
         cx: &mut Context<Self>,
     ) {
         self.counting -= 1;
         if generation == self.generation {
             let name = target.name().to_string();
-            let before = self.conflicts.get(&name).copied();
-            match count {
+            let before = self.conflicts.get(&name).cloned();
+            match count.clone() {
                 Some(count) => {
                     self.fresh.insert(name.clone());
                     self.conflicts.insert(name, count)

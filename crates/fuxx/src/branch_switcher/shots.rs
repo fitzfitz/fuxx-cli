@@ -6,6 +6,7 @@ use std::collections::HashMap;
 
 use gpui::{App, Bounds, Context, Pixels, Window};
 
+use fuxx_git::branch_list::InWay;
 use fuxx_git::branches::Snapshot;
 use fuxx_ui::components::name_input::NameInputEvent;
 
@@ -22,7 +23,7 @@ impl BranchSwitcher {
         repo: RepoAt,
         programs: Vec<String>,
         snapshot: Snapshot,
-        conflicts: HashMap<String, usize>,
+        conflicts: HashMap<String, InWay>,
         fail_switch: Option<String>,
         window: &mut Window,
         cx: &mut Context<Self>,

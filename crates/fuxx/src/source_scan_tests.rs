@@ -711,19 +711,25 @@ fn webkit_is_named_only_behind_the_engine() {
 
 /// A line that could delete work: a forced git, a forced branch, or a folder removed by fuxx itself.
 fn forces(code: &str) -> bool {
-    ["--force", "\"-f\"", "\"-D\"", "remove_dir"]
+    ["--force", "\"-f\"", "\"-D\"", "\"-M\"", "remove_dir"]
         .iter()
         .any(|w| code.contains(w))
 }
 
 #[test]
 fn worktrees_go_only_through_git() {
-    let of_worktrees = |rel: &str| rel.contains("/worktrees/") || rel.contains("/worktrees_panel/");
+    let folders = [
+        "worktrees",
+        "worktrees_panel",
+        "branch_edit",
+        "branch_switcher",
+    ];
+    let of_worktrees = |rel: &str| folders.iter().any(|f| rel.contains(&format!("/{f}/")));
     let mut stray = breaking(&[], forces);
     stray.retain(|at| of_worktrees(at));
     assert!(
         stray.is_empty(),
-        "a worktree goes only by git's own unforced remove: {stray:#?}"
+        "a worktree or a branch goes only by git's own unforced way: {stray:#?}"
     );
     let removes = |code: &str| code.contains("\"worktree\", \"remove\"");
     let stray = breaking(&["fuxx-git/src/worktrees/remove.rs"], removes);
@@ -737,6 +743,15 @@ fn worktrees_go_only_through_git() {
         made.len() == 1 && made[0].starts_with("fuxx-git/src/worktrees/make.rs"),
         "make a worktree through fuxx_git::worktrees::make (it takes back what fails): {made:#?}"
     );
-    // The rule reads the folder it is about.
-    assert!(sources().iter().any(|(rel, _)| of_worktrees(rel)));
+    let renames = |code: &str| code.contains("\"branch\", \"-m\"");
+    let named = breaking(&[], renames);
+    assert!(
+        named.len() == 1 && named[0].starts_with("fuxx-git/src/branch_edit/rename.rs"),
+        "rename a branch through fuxx_git::branch_edit::rename (it looks at origin first): {named:#?}"
+    );
+    // The rule reads the folders it is about.
+    for folder in folders {
+        let there = |rel: &str| rel.contains(&format!("/{folder}/"));
+        assert!(sources().iter().any(|(rel, _)| there(rel)), "{folder}");
+    }
 }

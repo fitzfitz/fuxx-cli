@@ -13,7 +13,8 @@ use std::time::Duration;
 use super::include::{NotCopied, copy_in};
 use super::remove::{Rest, take_back};
 use super::{Listed, Listing, base, included, list};
-use crate::branches::valid_branch;
+use crate::branch_name::{BadName, bad_branch};
+use crate::branches::names;
 use crate::run::{SWITCH_CAP, run_git, run_git_checked, run_git_hooked};
 use crate::status::ignored;
 use crate::sync::refusal;
@@ -41,22 +42,6 @@ pub struct Offer {
     pub starts: Vec<Start>,
     /// The files it gets a copy of (`included`).
     pub copies: Vec<PathBuf>,
-}
-
-/// Why a name can't be.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum BadName {
-    Empty,
-    /// git takes no branch of that name.
-    Refused,
-    /// A branch has it.
-    Branch,
-    /// This branch is in the way: git can't have both `feat` and `feat/x`.
-    Beside(String),
-    /// Something is in its folder already.
-    Folder,
-    /// It would go inside this worktree.
-    Inside(String),
 }
 
 /// Why there is no new worktree. Nothing is left of the attempt, but for `Left`.
@@ -154,7 +139,7 @@ fn make_checked(
     let silent = || NotMade::Git("git gave no answer".into());
     let listing = list(git, home).ok_or_else(silent)?;
     let main = main_of(&listing).ok_or_else(silent)?.path.clone();
-    let branches = branches(git, &main).ok_or_else(silent)?;
+    let branches = names(git, &main).ok_or_else(silent)?;
     if let Some(bad) = bad_name(git, &main, name, &branches, &listing.worktrees) {
         return Err(NotMade::Name(bad));
     }
@@ -176,7 +161,7 @@ fn make_checked(
     let why = format!("branch: Created from {from}");
     let branch = ["update-ref", "-m", &why, &full, commit, &none];
     if let Err(words) = run_git_checked(git, &main, &branch, SWITCH_CAP, &[]) {
-        let now = self::branches(git, &main).unwrap_or_default();
+        let now = names(git, &main).unwrap_or_default();
         let bad = bad_name(git, &main, name, &now, &listing.worktrees);
         return Err(bad.map_or(NotMade::Git(words), NotMade::Name));
     }
@@ -249,15 +234,6 @@ pub(super) fn vacant(path: &Path) -> bool {
     }
 }
 
-fn branches(git: &Path, main: &Path) -> Option<Vec<String>> {
-    let refs = run_git(
-        git,
-        main,
-        &["for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads"],
-    )?;
-    Some(refs.lines().map(str::to_string).collect())
-}
-
 /// Why `name` can't be, beside these `branches` and worktrees; none: it can.
 fn bad_name(
     git: &Path,
@@ -266,20 +242,9 @@ fn bad_name(
     branches: &[String],
     listed: &[Listed],
 ) -> Option<BadName> {
-    if name.is_empty() {
-        return Some(BadName::Empty);
-    }
-    if !valid_branch(git, main, name) {
-        return Some(BadName::Refused);
-    }
-    // A Mac's disk takes `Feat` and `feat` for one, for the branch's file as for the folder.
-    let low = |s: &str| s.to_lowercase();
-    let under = |a: &str, b: &str| low(a).starts_with(&format!("{}/", low(b)));
-    if branches.iter().any(|b| low(b) == low(name)) {
-        return Some(BadName::Branch);
-    }
-    if let Some(b) = branches.iter().find(|b| under(b, name) || under(name, b)) {
-        return Some(BadName::Beside(b.clone()));
+    let bad = bad_branch(git, main, name, branches);
+    if bad.is_some() {
+        return bad;
     }
     let folder = main.join(FOLDER);
     let path = real(&folder.join(name));

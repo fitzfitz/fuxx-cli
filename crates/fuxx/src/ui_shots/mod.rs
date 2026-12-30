@@ -992,16 +992,21 @@ fn switcher_repo() -> crate::branch_switcher::RepoAt {
 /// only) and feature/old, newest first; origin has main, feature/rows and fix-login; one file is
 /// dirty.
 fn switcher_snapshot() -> fuxx_git::branches::Snapshot {
-    use fuxx_git::branch_list::{Head, LocalRef, RemoteRef, Track};
+    use fuxx_git::branch_list::{FileState, Head, LocalRef, RemoteRef, Track};
     let local = |name: &str, upstream: Option<&str>, track: Track, date: i64| LocalRef {
         name: name.into(),
         upstream: upstream.map(String::from),
         track,
         date,
+        subject: format!("Work on {name}"),
+        commit: name.into(),
+        worktree: None,
     };
     let remote = |name: &str, date: i64| RemoteRef {
         name: name.into(),
         date,
+        subject: format!("Work on {name}"),
+        author: "Ann".into(),
     };
     fuxx_git::branches::Snapshot {
         root: PathBuf::from(API),
@@ -1027,7 +1032,7 @@ fn switcher_snapshot() -> fuxx_git::branches::Snapshot {
         ],
         pushed: std::collections::HashMap::new(),
         has_origin: true,
-        dirty: [PathBuf::from("src/main.rs")].into_iter().collect(),
+        dirty: [(PathBuf::from("src/main.rs"), FileState::Modified)].into(),
         orphans: 0,
     }
 }

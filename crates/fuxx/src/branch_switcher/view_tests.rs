@@ -13,6 +13,10 @@ fn row(name: &str, mark: Mark, origin: bool) -> Row {
         mark,
         conflict: None,
         origin_section: origin,
+        subject: String::new(),
+        date: 0,
+        author: None,
+        worktree: None,
     }
 }
 

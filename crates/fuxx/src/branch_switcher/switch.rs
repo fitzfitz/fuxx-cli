@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use gpui::Context;
 
-use fuxx_git::branch_list::{self, Target};
+use fuxx_git::branch_list::{self, InWay, Target};
 use fuxx_git::branches::{self as branch_git};
 
 use super::{BranchSwitcher, BranchSwitcherEvent, Confirm, Step};
@@ -55,7 +55,7 @@ impl BranchSwitcher {
         if self.dirty.is_empty() {
             self.confirm(target, Some(0), typed);
         } else if self.fresh.contains(target.name()) || !self.live {
-            let count = self.conflicts.get(target.name()).copied();
+            let count = self.conflicts.get(target.name()).cloned();
             self.apply_count(target, count, typed);
         } else {
             self.count_then_confirm(target, typed, cx);
@@ -64,14 +64,14 @@ impl BranchSwitcher {
 
     /// A known count for `target`: a row's conflict disables it and leaves the confirmation
     /// for the list; else (none, unknown, or a typed branch's) its confirmation.
-    pub(super) fn apply_count(&mut self, target: Target, count: Option<usize>, typed: bool) {
+    pub(super) fn apply_count(&mut self, target: Target, count: Option<InWay>, typed: bool) {
         match count {
-            Some(n) if n > 0 && !typed => {
+            Some(files) if !files.is_empty() && !typed => {
                 self.step = Step::List;
                 self.rebuild_rows();
                 self.relist(true);
             }
-            _ => self.confirm(target, count, typed),
+            count => self.confirm(target, count.map(|files| files.len()), typed),
         }
     }
 
@@ -104,7 +104,7 @@ impl BranchSwitcher {
         let generation = self.generation;
         let task = cx.background_executor().spawn(async move {
             let count = branch_git::changed(&git, &root, &target)
-                .map(|changed| branch_list::conflict_count(&dirty, &changed));
+                .map(|changed| branch_list::in_way(&dirty, &changed));
             (target, count)
         });
         cx.spawn(async move |this, cx| {
@@ -125,7 +125,7 @@ impl BranchSwitcher {
         generation: u64,
         target: Target,
         typed: bool,
-        count: Option<usize>,
+        count: Option<InWay>,
         cx: &mut Context<Self>,
     ) {
         self.idle(cx);
@@ -138,7 +138,7 @@ impl BranchSwitcher {
             cx.notify();
             return;
         }
-        if let Some(n) = count {
+        if let Some(n) = count.clone() {
             self.conflicts.insert(target.name().to_string(), n);
             self.fresh.insert(target.name().to_string());
             self.rebuild_rows();

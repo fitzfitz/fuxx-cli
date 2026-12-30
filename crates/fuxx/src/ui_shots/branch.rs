@@ -71,6 +71,14 @@ pub(super) const SCENES: &[Scene] = &[
     },
 ];
 
+/// `n` files in a branch's way.
+fn in_way(n: usize) -> fuxx_git::branch_list::InWay {
+    let edited = fuxx_git::branch_list::FileState::Modified;
+    (0..n)
+        .map(|i| (format!("src/{i}.rs").into(), edited))
+        .collect()
+}
+
 /// The open branch switcher; none while it's closed.
 fn branch_switcher_of(
     cx: &mut VisualTestAppContext,
@@ -146,7 +154,9 @@ fn branch_switcher_scene() {
             let found = seen.clone();
             let n = format!("branch-switcher-{slug}");
             let seeded = |window: &mut Window, cx: &mut Context<BranchSwitcher>| {
-                let conflicts = [("feature/old".to_string(), 3)].into_iter().collect();
+                let conflicts = [("feature/old".to_string(), in_way(3))]
+                    .into_iter()
+                    .collect();
                 BranchSwitcher::seeded(
                     switcher_repo(),
                     vec![],
@@ -666,11 +676,12 @@ fn branch_switcher_confirm_scene() {
             let seeded = |fail: Option<&'static str>| {
                 move |window: &mut Window, cx: &mut Context<BranchSwitcher>| {
                     let mut snapshot = switcher_snapshot();
-                    snapshot.dirty.insert(PathBuf::from("README.md"));
+                    let edited = fuxx_git::branch_list::FileState::Modified;
+                    snapshot.dirty.insert(PathBuf::from("README.md"), edited);
                     let conflicts = [
-                        ("feature/old".to_string(), 3),
-                        ("feature/rows".to_string(), 0),
-                        ("spike".to_string(), 0),
+                        ("feature/old".to_string(), in_way(3)),
+                        ("feature/rows".to_string(), in_way(0)),
+                        ("spike".to_string(), in_way(0)),
                     ]
                     .into_iter()
                     .collect();

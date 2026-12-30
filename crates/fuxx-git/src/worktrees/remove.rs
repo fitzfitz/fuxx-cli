@@ -156,7 +156,7 @@ pub(super) fn take_back(git: &Path, home: &Path, path: &Path, name: &str, commit
 }
 
 /// Deletes branch `name` with its settings, if it still points at `head`. Whether it went.
-fn drop_branch(git: &Path, home: &Path, name: &str, head: &str) -> bool {
+pub(crate) fn drop_branch(git: &Path, home: &Path, name: &str, head: &str) -> bool {
     if !delete_ref(git, home, name, head) {
         return false;
     }

@@ -16,12 +16,14 @@ mod remove;
 
 use std::path::{Path, PathBuf};
 
+pub use crate::branch_name::BadName;
 pub use home::{Home, home_of};
 pub use include::included;
 pub use judge::{Block, Branch, Facts, Lock, Verdict, inside, judge};
 pub use list::{Listed, Listing, list, parse_list};
-pub use make::{BadName, FOLDER, Made, NotMade, Offer, Start, make, offer};
+pub use make::{FOLDER, Made, NotMade, Offer, Start, make, offer};
 pub use read::{Base, Holds, Line, base, read};
+pub(crate) use remove::drop_branch;
 pub use remove::{Refused, remove};
 
 /// A linked worktree: its folder and its branch (none when detached).
@@ -65,7 +67,7 @@ pub fn has_changes(git: &Path, dir: &Path) -> Option<bool> {
 }
 
 #[cfg(test)]
-mod repo_tests;
+pub(crate) mod repo_tests;
 
 #[cfg(test)]
 #[path = "mod_tests.rs"]

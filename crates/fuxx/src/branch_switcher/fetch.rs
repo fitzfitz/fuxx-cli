@@ -4,7 +4,7 @@
 
 use gpui::Context;
 
-use fuxx_git::branch_list::{self, Target};
+use fuxx_git::branch_list::{self, InWay, Target};
 use fuxx_git::branches::{self as branch_git, FetchMode, Snapshot};
 
 use super::{BranchSwitcher, FetchState};
@@ -18,7 +18,7 @@ pub(super) enum Typed {
     Found {
         name: String,
         snapshot: Option<Box<Snapshot>>,
-        count: Option<usize>,
+        count: Option<InWay>,
     },
     NotFound(String),
     /// git's first line.
@@ -122,10 +122,10 @@ impl BranchSwitcher {
                     let target = Target::Origin(name.clone());
                     let count = snapshot.as_ref().and_then(|s| {
                         if s.dirty.is_empty() {
-                            return Some(0);
+                            return Some(InWay::new());
                         }
                         branch_git::changed(&git, &s.root, &target)
-                            .map(|changed| branch_list::conflict_count(&s.dirty, &changed))
+                            .map(|changed| branch_list::in_way(&s.dirty, &changed))
                     });
                     Typed::Found {
                         name,
@@ -156,7 +156,7 @@ impl BranchSwitcher {
                 if let Some(snapshot) = snapshot {
                     self.set_snapshot(*snapshot);
                 }
-                if let Some(n) = count {
+                if let Some(n) = count.clone() {
                     self.conflicts.insert(name.clone(), n);
                     // Counted on the read that came with it, which is the current one now.
                     if read {
@@ -165,7 +165,7 @@ impl BranchSwitcher {
                     self.rebuild_rows();
                     self.relist(true);
                 }
-                self.confirm(Target::Origin(name), count, true);
+                self.confirm(Target::Origin(name), count.map(|files| files.len()), true);
             }
             Typed::NotFound(name) => self.note = Some(not_found(&name)),
             Typed::Failed(why) => self.note = Some(fetch_failed(&why)),

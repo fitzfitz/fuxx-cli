@@ -39,7 +39,7 @@ use gpui::{
     Subscription, Window, actions, prelude::*,
 };
 
-use fuxx_git::branch_list::{Row, Target};
+use fuxx_git::branch_list::{FileState, InWay, Row, Target};
 use fuxx_git::branches::{self as branch_git, Snapshot};
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
 
@@ -127,10 +127,10 @@ pub struct BranchSwitcher {
     /// The last read; none until the first lands.
     snapshot: Option<Snapshot>,
     /// The snapshot's dirty files, shared with the counts.
-    dirty: Arc<HashSet<PathBuf>>,
+    dirty: Arc<HashMap<PathBuf, FileState>>,
     /// Counted conflicts by branch name (a name missing: not counted, or unknown). A count
     /// of an older read stays shown until this read's lands.
-    conflicts: HashMap<String, usize>,
+    conflicts: HashMap<String, InWay>,
     /// The names whose count in `conflicts` is of the current read.
     fresh: HashSet<String>,
     /// A typed name waiting for the running fetch to land before its own fetch starts.

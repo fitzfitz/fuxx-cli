@@ -1,5 +1,5 @@
 use super::*;
-use crate::branch_list::Track;
+use crate::branch_list::{Track, in_way};
 use crate::run::find_git;
 use std::fs;
 use std::process::Command;
@@ -112,8 +112,8 @@ fn read_lists_branches_tracking_and_dirt() {
     );
     assert!(snap.has_origin);
     assert_eq!(snap.pushed.get("trunk"), Some(&(0, 0)));
-    assert!(snap.dirty.contains(Path::new("new.txt")));
-    assert!(snap.dirty.contains(Path::new("src/a.rs")));
+    assert!(snap.dirty.contains_key(Path::new("new.txt")));
+    assert!(snap.dirty.contains_key(Path::new("src/a.rs")));
     assert_eq!(snap.orphans, 0);
 }
 
@@ -125,7 +125,8 @@ fn paths_are_repo_relative_from_a_subfolder() {
     let (work, _) = fixture("subfolder", &git);
     fs::write(work.join("src/a.rs"), "changed\n").unwrap();
     let snap = read(&git, &work.join("src")).unwrap();
-    assert_eq!(snap.dirty, HashSet::from([PathBuf::from("src/a.rs")]));
+    let edited = [(PathBuf::from("src/a.rs"), FileState::Modified)];
+    assert_eq!(snap.dirty, HashMap::from(edited));
     let changed = changed(&git, &snap.root, &Target::Local("feature".into())).unwrap();
     assert_eq!(changed, HashSet::from([PathBuf::from("src/a.rs")]));
 }
@@ -511,10 +512,11 @@ fn an_untracked_file_in_a_new_folder_is_dirty_and_collides() {
     fs::create_dir_all(work.join("newdir")).unwrap();
     fs::write(work.join("newdir/x.rs"), "mine\n").unwrap();
     let snap = read(&git, &work).unwrap();
-    assert_eq!(snap.dirty, HashSet::from([PathBuf::from("newdir/x.rs")]));
+    let new = [(PathBuf::from("newdir/x.rs"), FileState::New)];
+    assert_eq!(snap.dirty, HashMap::from(new));
     let changed = changed(&git, &snap.root, &Target::Local("adds".into())).unwrap();
     assert!(changed.contains(Path::new("newdir/x.rs")));
-    assert_eq!(snap.dirty.intersection(&changed).count(), 1);
+    assert_eq!(in_way(&snap.dirty, &changed).len(), 1);
 }
 
 #[test]
@@ -525,11 +527,11 @@ fn a_staged_rename_counts_both_paths_as_dirty() {
     let (work, _) = fixture("rename", &git);
     git_in(&git, &work, &["mv", "src/a.rs", "src/b.rs"]);
     let snap = read(&git, &work).unwrap();
-    assert!(snap.dirty.contains(Path::new("src/a.rs")));
-    assert!(snap.dirty.contains(Path::new("src/b.rs")));
+    assert!(snap.dirty.contains_key(Path::new("src/a.rs")));
+    assert!(snap.dirty.contains_key(Path::new("src/b.rs")));
     let changed = changed(&git, &snap.root, &Target::Local("feature".into())).unwrap();
     assert!(changed.contains(Path::new("src/a.rs")));
-    assert!(snap.dirty.intersection(&changed).count() >= 1);
+    assert_eq!(in_way(&snap.dirty, &changed)[0].1, FileState::Deleted);
 }
 
 #[test]
@@ -540,4 +542,96 @@ fn no_origin_fetch_fails_cleanly() {
     let dir = temp("no-origin");
     git_in(&git, &dir, &["init", "-q", "-b", "trunk"]);
     assert!(fetch(&git, &dir, FetchMode::Auto).is_err());
+}
+
+#[test]
+fn what_each_file_not_committed_is() {
+    let z = b"?? new\0A  added\0M  staged\0 M edited\0MM both\0 D gone\0D  dropped\0AM more\0UU clash\0";
+    let found = states(z);
+    let is = |path: &str| found[Path::new(path)];
+    assert_eq!(is("new"), FileState::New);
+    assert_eq!(is("added"), FileState::New);
+    assert_eq!(is("more"), FileState::New);
+    assert_eq!(is("staged"), FileState::Staged);
+    assert_eq!(is("edited"), FileState::Modified);
+    assert_eq!(is("both"), FileState::Modified);
+    assert_eq!(is("clash"), FileState::Modified);
+    assert_eq!(is("gone"), FileState::Deleted);
+    assert_eq!(is("dropped"), FileState::Deleted);
+}
+
+/// A commit's first line in another encoding must not keep the popup from opening.
+#[test]
+fn a_subject_in_any_encoding_is_read() {
+    let Some(git) = find_git() else {
+        return println!("skipped: no git");
+    };
+    let (work, _) = fixture("latin1", &git);
+    git_in(&git, &work, &["config", "i18n.commitEncoding", "latin1"]);
+    git_in(&git, &work, &["config", "i18n.logOutputEncoding", "latin1"]);
+    fs::write(work.join("msg"), b"caf\xe9\n").unwrap();
+    let msg = [
+        "commit",
+        "-q",
+        "--allow-empty",
+        "--cleanup=verbatim",
+        "-F",
+        "msg",
+    ];
+    git_in(&git, &work, &msg);
+    let snap = read(&git, &work).unwrap();
+    let trunk = snap.local.iter().find(|b| b.name == "trunk").unwrap();
+    assert_eq!(trunk.subject, "caf\u{fffd}");
+    assert_eq!(
+        trunk.commit,
+        out(&git, &work, &["rev-parse", "trunk"]).trim()
+    );
+}
+
+#[test]
+fn a_branch_names_its_worktree_even_with_its_folder_gone() {
+    let Some(git) = find_git() else {
+        return println!("skipped: no git");
+    };
+    let (work, _) = fixture("where", &git);
+    let at = work.parent().unwrap().join("wt");
+    git_in(
+        &git,
+        &work,
+        &["worktree", "add", "-q", at.to_str().unwrap(), "feature"],
+    );
+    let real = at.canonicalize().unwrap();
+    let find = || {
+        let snap = read(&git, &work).unwrap();
+        let b = snap.local.into_iter().find(|b| b.name == "feature");
+        b.unwrap().worktree
+    };
+    assert_eq!(find(), Some(real.clone()));
+    fs::remove_dir_all(&at).unwrap();
+    assert_eq!(find(), Some(real));
+}
+
+#[test]
+fn merged_is_by_either_default_branch_and_not_by_a_squash() {
+    let Some(git) = find_git() else {
+        return println!("skipped: no git");
+    };
+    let (work, _) = fixture("merged", &git);
+    let base = |refs: &[&str]| Base {
+        name: "trunk".into(),
+        refs: refs.iter().map(|r| r.to_string()).collect(),
+    };
+    let both = base(&["refs/remotes/origin/trunk", "refs/heads/trunk"]);
+    let has = |base: &Base, name: &str| merged(&git, &work, base).unwrap().contains(name);
+    assert!(has(&both, "trunk") && !has(&both, "feature"));
+    // Squashed: every line of it is there, none of its commits.
+    git_in(&git, &work, &["merge", "-q", "--squash", "feature"]);
+    git_in(&git, &work, &["commit", "-q", "-m", "squashed"]);
+    assert!(!has(&both, "feature"));
+    // Merged on origin; the local trunk hasn't come there yet.
+    let on_origin = ["update-ref", "refs/remotes/origin/trunk", "feature"];
+    git_in(&git, &work, &on_origin);
+    assert!(has(&both, "feature"));
+    assert!(!has(&base(&["refs/heads/trunk"]), "feature"));
+    assert_eq!(merged(&git, &work, &base(&["refs/heads/none"])), None);
 }
