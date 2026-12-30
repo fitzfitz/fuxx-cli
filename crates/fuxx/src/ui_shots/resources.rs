@@ -2,7 +2,6 @@
 
 use super::status_spaces::{Shown, popover_scene};
 use super::*;
-use crate::status_bar::PAD;
 use crate::status_bar::popover::{Fold, Sort};
 
 /// This file, as `file!()` gives it (repo-relative under cargo): `registry::AREAS` pairs it with
@@ -96,9 +95,10 @@ fn as_it_opens() {
             click(cx, gauge);
             let sort = |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).resources.sort);
             let top = popover_top(cx, window, ws);
-            click(cx, point(px(PAD + 330.0), px(top + 80.0)));
+            let x0 = popover_left(cx, window, ws);
+            click(cx, point(px(x0 + 330.0), px(top + 80.0)));
             assert_eq!(sort(cx), Sort::Second, "{n}: the Memory gauge");
-            click(cx, point(px(PAD + 110.0), px(top + 80.0)));
+            click(cx, point(px(x0 + 110.0), px(top + 80.0)));
             assert_eq!(sort(cx), Sort::First, "{n}: the CPU gauge");
             cx.simulate_mouse_move(
                 window,
@@ -121,6 +121,20 @@ pub(super) fn popover_top(
     let words = cx.read(|cx| ws.read(cx).resources.network.switch_at.get());
     let words = words[0].expect("the header was drawn");
     f32::from(words.center().y) - crate::status_bar::POPOVER_HEADER / 2.0
+}
+
+/// Where the popover's panel starts from the left: at its gauge, or 8 pt inside the window.
+pub(super) fn popover_left(
+    cx: &mut VisualTestAppContext,
+    window: AnyWindowHandle,
+    ws: &gpui::Entity<Workspace>,
+) -> f32 {
+    let _ = frame_fresh(cx, window);
+    let wide = cx
+        .update_window(window, |_, window, _| window.viewport_size().width.as_f32())
+        .expect("the window");
+    let gauge = cx.read(|cx| ws.read(cx).resources.gauge_at.get());
+    f32::from(gauge.expect("the gauge was drawn").left()).min(wide - 8.0 - 440.0)
 }
 
 /// The popover opened again, as its gauge does.
@@ -211,7 +225,8 @@ fn pointed_at() {
                 let tree = ws.resources_tree().expect("the rows");
                 (tree.groups.spaces[0].id, tree.groups.spaces[0].tabs[0].id)
             });
-            let at = point(px(PAD + 150.0), px(row(cx)));
+            let x0 = popover_left(cx, window, ws);
+            let at = point(px(x0 + 150.0), px(row(cx)));
             cx.simulate_mouse_move(window, at, None, none);
             cx.run_until_parked();
             let pointed = cx.read(|cx| ws.read(cx).resources.shades.pointed());
@@ -224,12 +239,12 @@ fn pointed_at() {
             cx.run_until_parked();
             assert!(is_open(cx), "{n}: a click on the row opens it");
             let y = row(cx);
-            cx.simulate_click(window, point(px(PAD + 150.0), px(y)), none);
+            cx.simulate_click(window, point(px(x0 + 150.0), px(y)), none);
             cx.run_until_parked();
             assert!(!is_open(cx), "{n}: and folds it");
             // The button stands left of the figures (40 and 62 wide, 10 from the row's end).
             let go = point(
-                px(PAD + 440.0 - 7.0 - 10.0 - 102.0 - 10.0 - 12.0),
+                px(x0 + 440.0 - 7.0 - 10.0 - 102.0 - 10.0 - 12.0),
                 px(row(cx)),
             );
             cx.simulate_mouse_move(window, go, None, none);
@@ -246,7 +261,7 @@ fn pointed_at() {
             );
             reopen(cx, window, ws);
             let y = row(cx);
-            cx.simulate_mouse_move(window, point(px(PAD + 150.0), px(y)), None, none);
+            cx.simulate_mouse_move(window, point(px(x0 + 150.0), px(y)), None, none);
             cx.run_until_parked();
         },
     );

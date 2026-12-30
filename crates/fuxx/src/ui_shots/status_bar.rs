@@ -39,6 +39,8 @@ pub(super) const SCENES: &[Scene] = &[
         sources: &[
             "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/usage_strip.rs",
+            "crates/fuxx-ui/src/components/ring.rs",
+            "crates/fuxx-ui/src/components/strokes.rs",
             "crates/fuxx/src/usage_view.rs",
             "crates/fuxx/src/agent_catalog.rs",
             "crates/fuxx/src/logos.rs",
@@ -176,14 +178,14 @@ pub(super) fn narrow_bar_workspace(window: &mut Window, cx: &mut Context<Workspa
     ws
 }
 
-/// The narrow scenes' window width: short of room for the update's version and the ports' word, not for the resources'
-/// total.
-pub(super) const NARROW: f32 = 330.0;
+/// The narrow scenes' window width: beside the narrowest sidebar, short of room for the update's version and the ports'
+/// word, not for the resources' total.
+pub(super) const NARROW: f32 = 514.0;
 
 /// The runs of device pixels along the line `y` (points) that are colour `c`, 6 pt long or
 /// more (not text's anti-aliasing that happens to match): (start, end) in points, end
 /// exclusive.
-fn runs_of(
+pub(super) fn runs_of(
     shot: &Shot,
     dims: Size<Pixels>,
     y: f32,
@@ -234,10 +236,10 @@ fn apart(a: [u8; 3], b: [u8; 3]) -> bool {
     a.iter().zip(b).any(|(x, y)| x.abs_diff(y) > 4)
 }
 
-/// `status-bar-hidden` (M11v part 3): Settings → General → Status Bar off: no bar along the
-/// window's bottom; the cards reach down instead.
+/// `status-bar-hidden` (M11v part 3): Settings → General → Status Bar off: no bottom row; the card reaches down instead, and
+/// the sidebar has its own footer, 48 pt with its line.
 fn status_bar_hidden_scenes() {
-    use fuxx_ui::theme::tokens::size::{SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
+    use fuxx_ui::theme::tokens::size::{BOTTOM_ROW, SIDEBAR_DEFAULT_WIDTH};
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -272,12 +274,18 @@ fn status_bar_hidden_scenes() {
                 &shot,
                 dims,
                 SIDEBAR_DEFAULT_WIDTH + 40.0,
-                h - STATUS_BAR + 4.0,
+                h - BOTTOM_ROW + 4.0,
             );
             assert_eq!(
                 near_by(band, ui.card, 4),
                 !shown,
                 "{n}: the card reaches into the bar's band only with the bar off: {band:?}"
+            );
+            let line = pixel_at(&shot, dims, 145.0, h - crate::sidebar::FOOTER + 0.5);
+            assert_eq!(
+                near_by(line, ui.card_border, 3),
+                !shown,
+                "{n}: the footer's line only with the bar off: {line:?}"
             );
         }
     }
@@ -332,9 +340,10 @@ pub(super) fn usage_catalogs() -> crate::agent_catalog::Catalogs {
     c
 }
 
-/// M11ap: the usage strip (Claude 77 % · 1h, Antigravity 98 % · 4h), then its popover open
-/// with both agents' limits as "% used" in their bands.
+/// M11ap: the usage strip (Claude 77 % used, Antigravity 98 %: a ring each in its band's colour, since 2026-12-30), then its
+/// popover open with both agents' limits as "% used" in their bands.
 fn status_bar_usage_scenes() {
+    use crate::status_bar::{CHIP_PAD, PAD_END, RING, RING_GAP};
     use fuxx_ui::theme::tokens::size::SIDEBAR_DEFAULT_WIDTH;
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -366,6 +375,8 @@ fn status_bar_usage_scenes() {
                 ws.into()
             };
             let n = format!("status-bar-usage-{slug}");
+            let strip_at: Rc<std::cell::Cell<(f32, f32)>> = Rc::default();
+            let seen = strip_at.clone();
             let act = move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
                 // The review's findings 2 and 3: the strip toggles the popover (a press on it
                 // never counts as outside), Esc closes it, and so does a press elsewhere.
@@ -383,6 +394,7 @@ fn status_bar_usage_scenes() {
                     let strip = cx
                         .read(|cx| ws.read(cx).usage_item.strip())
                         .expect("the strip was drawn");
+                    seen.set((f32::from(strip.left()), f32::from(strip.right())));
                     let hover = |cx: &mut VisualTestAppContext, at, wait_ms: u64| {
                         cx.simulate_mouse_move(window, at, None, gpui::Modifiers::none());
                         cx.run_until_parked();
@@ -418,6 +430,22 @@ fn status_bar_usage_scenes() {
                 "status-bar-usage"
             };
             save_shot(scene, slug, &shot);
+            if open {
+                continue;
+            }
+            // Two rings and no words, their ground `PAD_END` from the edge; at each one's right its band's colour.
+            let (n, pitch) = (format!("{scene}-{slug}"), RING + RING_GAP);
+            let end = 1000.0 - PAD_END;
+            let first = end - CHIP_PAD - pitch - RING;
+            assert_eq!(strip_at.get(), (first - CHIP_PAD, end), "{n}: the strip");
+            let mid = 760.0 - fuxx_ui::theme::tokens::size::BOTTOM_ROW / 2.0;
+            let ui = theme.ui();
+            let on = [ui.sidebar_background, ui.row_hover, ui.row_active];
+            for (i, color) in [theme.palette[3], theme.palette[1]].into_iter().enumerate() {
+                let ink = fuxx_ui::theme::readable(color, &on, fuxx_ui::theme::tokens::MARK_MIN);
+                let p = pixel_at(&shot, dims, first + pitch * i as f32 + RING - 0.8, mid);
+                assert!(near_by(p, ink, 12), "{n}: ring {i} is {p:?}, not {ink:?}");
+            }
         }
     }
 }
@@ -426,22 +454,22 @@ fn status_bar_usage_scenes() {
 /// - `status-bar`: fuxx's total read: the gauge, then `1.8 GB · 12%` in `text_dim`;
 /// - `status-bar-reading`: nothing read yet: the gauge alone.
 ///
-/// Panics unless the bar is `STATUS_BAR` pt of canvas (the card's shadow over it) along the
-/// window's whole bottom, under the cards (6 pt between), and its left side's ink starts at
-/// `PAD` and is as wide as the gauge and the total measured, the total in `text_dim`.
+/// Panics unless the bottom row is `BOTTOM_ROW` pt of canvas along the window's whole bottom, right under the card, the
+/// ports end `PAD` from the window's edge (the sidebar shown: the status stands together there), and the ink before them
+/// is as wide as the gauge and the total measured, the total in `text_dim`.
 fn status_bar_scenes() {
     use crate::status_bar::{
         ITEM_GAP, LEFT_GAP, LEFT_ICON, PAD, ResourcesShown, bar_text, text_width,
     };
     use fuxx_term::resources::{Breakdown, Cost};
-    use fuxx_ui::theme::tokens::size::{CARD_INSET, HAIRLINE, SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
+    use fuxx_ui::theme::tokens::size::{BOTTOM_ROW, HAIRLINE, SIDEBAR_DEFAULT_WIDTH};
     use gpui::FontWeight;
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
     let dims = size(px(1000.0), px(480.0));
     let (w, h) = (f32::from(dims.width), f32::from(dims.height));
-    let (top, mid) = (h - STATUS_BAR, h - STATUS_BAR / 2.0);
+    let (top, mid) = (h - BOTTOM_ROW, h - BOTTOM_ROW / 2.0);
     let total = Cost {
         footprint: 1_932_735_283,
         cpu: 124.0,
@@ -472,13 +500,19 @@ fn status_bar_scenes() {
                 *keep.borrow_mut() = Some(ws.clone());
                 ws.into()
             };
-            // The total's width as drawn (tabular figures); 0 before a read.
+            // The total's width as drawn (tabular figures); 0 before a read. And where the ports are.
             let text_w: Rc<Cell<f32>> = Rc::default();
+            let ports_at: Rc<Cell<(f32, f32)>> = Rc::default();
             let act = {
                 let n = n.clone();
                 let text_w = text_w.clone();
+                let ports_at = ports_at.clone();
                 move |cx: &mut VisualTestAppContext, window: AnyWindowHandle| {
                     let ws = slotted(&slot);
+                    let _ = frame_fresh(cx, window);
+                    let at = cx.read(|cx| ws.read(cx).ports.chip_at.get());
+                    let at = at.expect("the ports were drawn");
+                    ports_at.set((f32::from(at.left()), f32::from(at.right())));
                     let words = cx.read(|cx| {
                         let shown = ws.read(cx).resources.shown();
                         assert_eq!(shown.is_some(), read, "{n}: read or not");
@@ -515,8 +549,7 @@ fn status_bar_scenes() {
                 }
             }
             let canvas = |p: [u8; 3]| near_by(p, ui.sidebar_background, 2);
-            // `STATUS_BAR` of canvas along the bar's left end (under the sidebar, past the card's
-            // shadow), the card's bottom `CARD_INSET` above it.
+            // `BOTTOM_ROW` of canvas along the window's bottom, from its left end.
             assert!(
                 canvas(at(2.0, top + 1.0)),
                 "{n}: the bar's top at its left end"
@@ -537,8 +570,7 @@ fn status_bar_scenes() {
                 "{n}: the bar's top under the card is the canvas: {under:?} vs canvas {bare:?}"
             );
             // The card's inside (the terminal's background) stops at the rim's 1 pt ring of the
-            // canvas colour inside its 1 pt edge (2026-11-20), `CARD_INSET` above the bar (its
-            // shadow shades the inset, so the inset isn't looked at): the lowest pixel of the
+            // canvas colour inside its 1 pt edge (2026-11-20), right over the row: the lowest pixel of the
             // fill with the card's edge (the canvas colour since 2026-11-20) right under it.
             let card_x = SIDEBAR_DEFAULT_WIDTH + 40.0;
             let inside = (0..(top * scale) as usize)
@@ -550,51 +582,55 @@ fn status_bar_scenes() {
                 .fold(0.0, f32::max)
                 + 1.0 / scale;
             assert!(
-                (top - inside - (CARD_INSET + HAIRLINE)).abs() <= 0.75,
+                (top - inside - HAIRLINE).abs() <= 0.75,
                 "{n}: the card's inside ends at {inside}, {} above the bar",
                 top - inside
             );
             // The left side's ink, from the gauge to the total's end, as wide as measured.
             // (The bar's upper rows: the window's edge, 2026-11-20, rounds its bottom corners
             // through the lower ones.)
-            let ys: Vec<f32> = (0..((STATUS_BAR / 2.0 - 2.0) * scale) as usize)
+            let ys: Vec<f32> = (0..((BOTTOM_ROW / 2.0 - 2.0) * scale) as usize)
                 .map(|dy| top + 2.0 + dy as f32 / scale)
                 .collect();
             // Ink is where a pixel differs from the one before it.
             let inked = |x: f32| ys.iter().any(|&y| apart(at(x, y), at(x - 1.0 / scale, y)));
-            // (Past the window's one-pixel edge, 2026-11-20.)
-            let edge = crate::panes::window_edge_width(scale) + 1.0;
             let text_w = text_w.get();
             let expected = match text_w > 0.0 {
                 true => LEFT_ICON + LEFT_GAP + text_w,
                 false => LEFT_ICON,
             };
-            // As far as the ports, which stand `ITEM_GAP` after it.
-            let ports = PAD + expected + ITEM_GAP - 1.0;
-            let xs: Vec<f32> = ((edge * scale) as usize..(ports * scale) as usize)
+            // As far as the ports, which stand `ITEM_GAP` after it and end the row.
+            let (ports, end) = ports_at.get();
+            assert!(
+                (end - (w - PAD)).abs() <= 1.0,
+                "{n}: the ports end at {end}, not {PAD} from the edge"
+            );
+            let start = ports - ITEM_GAP - expected;
+            let from = SIDEBAR_DEFAULT_WIDTH + 1.0;
+            let xs: Vec<f32> = ((from * scale) as usize..((ports - 1.0) * scale) as usize)
                 .map(|dx| dx as f32 / scale)
                 .collect();
             let ink: Vec<f32> = xs.iter().copied().filter(|&x| inked(x)).collect();
             let (first, last) = (ink[0], ink[ink.len() - 1] + 1.0 / scale);
             println!(
-                "ui-shots: {n}: left ink {first}..{last}, expected {PAD}..{}",
-                PAD + expected
+                "ui-shots: {n}: left ink {first}..{last}, expected {start}..{}",
+                start + expected
             );
             assert!(
-                (first - PAD).abs() <= 2.5,
+                (first - start).abs() <= 2.5,
                 "{n}: the gauge starts at {first}"
             );
             assert!(
-                (last - (PAD + expected)).abs() <= 2.5,
+                (last - (start + expected)).abs() <= 2.5,
                 "{n}: the left side ends at {last}, expected {}",
-                PAD + expected
+                start + expected
             );
             assert!(
-                last + ITEM_GAP < w / 2.0,
-                "{n}: the left side keeps to the left"
+                first > w / 2.0,
+                "{n}: the status stands together at the right"
             );
             if text_w > 0.0 {
-                let x0 = PAD + LEFT_ICON + LEFT_GAP;
+                let x0 = start + LEFT_ICON + LEFT_GAP;
                 let in_dim = xs
                     .iter()
                     .filter(|&&x| x >= x0 && x < x0 + text_w)
@@ -606,7 +642,7 @@ fn status_bar_scenes() {
 }
 
 /// The status bar's ports (M11bc, on the left since M11bo), in both themes, none listening:
-/// - `status-bar-ports`: `0 ports`, `ITEM_GAP` after the resources' gauge;
+/// - `status-bar-ports`: `0 ports`, `ITEM_GAP` after the resources' gauge, `PAD` from the window's edge;
 /// - `status-bar-ports-click`: clicked: the ports popover opens (the resources one doesn't); clicked again, it closes.
 fn status_bar_ports_scenes() {
     use crate::status_bar::{ITEM_GAP, LEFT_GAP, LEFT_ICON, PAD, text_width};
@@ -640,9 +676,12 @@ fn status_bar_ports_scenes() {
                         text_width("0 ports", FontWeight::NORMAL, true, window)
                     })
                     .expect("measure");
-                // The gauge alone before it: nothing is read here.
-                let left = PAD + LEFT_ICON + ITEM_GAP;
+                // Nothing stands at the right of them here: they end the row, the gauge alone before them.
                 let wide = LEFT_ICON + LEFT_GAP + words;
+                let left = f32::from(dims.width) - PAD - wide;
+                let gauge = cx.read(|cx| ws.read(cx).resources.gauge_at.get());
+                let gauge = f32::from(gauge.expect("the gauge was drawn").right());
+                assert!((gauge + ITEM_GAP - left).abs() <= 1.0, "{n}: {gauge}");
                 let got = (f32::from(at.left()), f32::from(at.size.width));
                 assert!((got.0 - left).abs() <= 1.0, "{n}: at {got:?}, not {left}");
                 assert!((got.1 - wide).abs() <= 1.0, "{n}: {got:?}, not {wide} wide");
@@ -673,17 +712,17 @@ fn status_bar_ports_scenes() {
 /// side's ink stops at least `ITEM_GAP` short of the right side (nothing overlaps).
 fn status_bar_narrow_scenes() {
     use crate::status_bar::{
-        ITEM_GAP, PAD, PILL, PILL_GAP, PILL_ICON, PILL_PAD, UPDATE_FILL, text_width,
+        ITEM_GAP, PAD_END, PILL, PILL_GAP, PILL_ICON, PILL_PAD, UPDATE_FILL, text_width,
     };
     use crate::updater::Updates;
-    use fuxx_ui::theme::tokens::size::STATUS_BAR;
+    use fuxx_ui::theme::tokens::size::BOTTOM_ROW;
     use gpui::FontWeight;
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
     let dims = size(px(NARROW), px(480.0));
     let (w, h) = (f32::from(dims.width), f32::from(dims.height));
-    let (top, mid) = (h - STATUS_BAR, h - STATUS_BAR / 2.0);
+    let (top, mid) = (h - BOTTOM_ROW, h - BOTTOM_ROW / 2.0);
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
         let n = format!("status-bar-narrow-{slug}");
@@ -723,7 +762,7 @@ fn status_bar_narrow_scenes() {
         let expected = 2.0 * PILL_PAD + PILL_ICON + PILL_GAP + short;
         println!("ui-shots: {n}: pill {pill:?}, expected {expected} wide (long {long})");
         assert!(
-            (pill.1 - (w - PAD)).abs() <= 1.0,
+            (pill.1 - (w - PAD_END)).abs() <= 1.0,
             "{n}: the pill ends at the bar's right end: {pill:?}"
         );
         assert!(
@@ -731,7 +770,7 @@ fn status_bar_narrow_scenes() {
             "{n}: the pill is whole, its version dropped: {} wide, expected {expected}",
             pill.1 - pill.0
         );
-        // 16 pt tall, centred in the bar.
+        // `PILL` tall, centred in the bar.
         let scale = shot.width as f32 / w;
         // Down the gap between its icon and its words.
         let x = pill.0 + PILL_PAD + PILL_ICON + PILL_GAP / 2.0;
@@ -739,10 +778,14 @@ fn status_bar_narrow_scenes() {
             .map(|dy| dy as f32 / scale)
             .filter(|&y| near_by(pixel_at(&shot, dims, x, y), UPDATE_FILL, 3))
             .count();
-        assert_eq!(rows, (PILL * scale) as usize, "{n}: the pill is 16 pt tall");
+        assert_eq!(
+            rows,
+            (PILL * scale) as usize,
+            "{n}: the pill is {PILL} pt tall"
+        );
         // Nothing overlaps: canvas from the left side's last ink to the update pill's start.
         let right = pill.0;
-        let ys: Vec<f32> = (0..((STATUS_BAR - 4.0) * scale) as usize)
+        let ys: Vec<f32> = (0..((BOTTOM_ROW - 4.0) * scale) as usize)
             .map(|dy| top + 2.0 + dy as f32 / scale)
             .collect();
         let clear = |x: f32| {
@@ -763,7 +806,10 @@ fn status_bar_narrow_scenes() {
             "{n}: only {gap} pt between the left side and the right"
         );
         assert!(
-            x >= crate::status_bar::PAD + crate::status_bar::LEFT_ICON + 20.0,
+            x >= fuxx_ui::theme::tokens::size::SIDEBAR_MIN_WIDTH
+                + crate::status_bar::PAD
+                + crate::status_bar::LEFT_ICON
+                + 20.0,
             "{n}: the gauge and its total show (their ink ends at {x})"
         );
     }
@@ -782,19 +828,19 @@ fn status_bar_narrow_scenes() {
 ///   out, "Update Available" whole.
 ///
 /// Panics unless the pill shows exactly when there is something to say, and nowhere above the
-/// bar (not over the sidebar's footer any more); is 16 pt tall, centred in the bar, ending
-/// `PAD` from the window's right edge; filled `#1F6FEB` (`#1A5FCC` hovered while clickable);
+/// bar (not over the sidebar's footer any more); is `PILL` tall, centred in the bar, ending
+/// `PAD_END` from the window's right edge; filled `#1F6FEB` (`#1A5FCC` hovered while clickable);
 /// its icon's ink is about 12 pt wide and 6 pt before the words, the pair `PILL_PAD` from each
 /// end; the words' ink is as wide as the text it should say; and the version part is white at
 /// 75% (never full white) while the words are full white.
 fn update_button_scenes() {
     use crate::status_bar::{
-        PAD, PILL, PILL_GAP, PILL_ICON, PILL_PAD, UPDATE_FILL, UPDATE_HOVER, UPDATE_TEXT,
+        PAD_END, PILL, PILL_GAP, PILL_ICON, PILL_PAD, UPDATE_FILL, UPDATE_HOVER, UPDATE_TEXT,
         text_width,
     };
     use crate::update_release::Version;
     use crate::updater::{UpdateState, Updates};
-    use fuxx_ui::theme::tokens::size::STATUS_BAR;
+    use fuxx_ui::theme::tokens::size::BOTTOM_ROW;
     use gpui::{FontWeight, Modifiers};
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -819,7 +865,7 @@ fn update_button_scenes() {
                 size(px(760.0), px(420.0))
             };
             let (w, h) = (f32::from(dims.width), f32::from(dims.height));
-            let (top, bottom) = (h - (STATUS_BAR + PILL) / 2.0, h - (STATUS_BAR - PILL) / 2.0);
+            let (top, bottom) = (h - (BOTTOM_ROW + PILL) / 2.0, h - (BOTTOM_ROW - PILL) / 2.0);
             let mid = (top + bottom) / 2.0;
             let state = match scene {
                 "update-idle" => UpdateState::Idle,
@@ -863,7 +909,7 @@ fn update_button_scenes() {
                     .expect("measure the words");
                     let (said, _) = *widths.borrow();
                     let pill_w = 2.0 * PILL_PAD + PILL_ICON + PILL_GAP + said;
-                    let on = point(px(w - PAD - pill_w / 2.0), px(mid));
+                    let on = point(px(w - PAD_END - pill_w / 2.0), px(mid));
                     if matches!(scene, "update-hover" | "update-downloading") {
                         cx.simulate_mouse_move(window, on, None, Modifiers::none());
                     }
@@ -889,7 +935,7 @@ fn update_button_scenes() {
             let at = |x: f32, y: f32| pixel_at(&shot, dims, x, y);
             let blue = |p: [u8; 3]| near(p, UPDATE_FILL) || near(p, UPDATE_HOVER);
             // Nowhere above the bar: not over the sidebar's footer, not anywhere.
-            let above = (0..((h - STATUS_BAR) * scale) as usize)
+            let above = (0..((h - BOTTOM_ROW) * scale) as usize)
                 .step_by(2)
                 .any(|dy| {
                     (0..shot.width as usize)
@@ -910,10 +956,10 @@ fn update_button_scenes() {
             let right = pills.iter().map(|r| r.1).fold(0.0, f32::max);
             println!("ui-shots: {n}: pill {left}..{right}");
             assert!(
-                (right - (w - PAD)).abs() <= 1.0,
-                "{n}: the pill ends {PAD} from the right edge: {right}"
+                (right - (w - PAD_END)).abs() <= 1.0,
+                "{n}: the pill ends {PAD_END} from the right edge: {right}"
             );
-            // Down the gap between its icon and its words: one unbroken 16 pt run, centred in
+            // Down the gap between its icon and its words: one unbroken `PILL` run, centred in
             // the bar.
             let x = left + PILL_PAD + PILL_ICON + PILL_GAP / 2.0;
             let rows: Vec<f32> = (0..(h * scale) as usize)
@@ -926,7 +972,11 @@ fn update_button_scenes() {
                 (first - top).abs() <= 0.5 && (last - bottom).abs() <= 0.5,
                 "{n}: the pill spans {first}..{last}, expected {top}..{bottom}"
             );
-            assert_eq!(rows.len(), (PILL * scale) as usize, "{n}: one 16 pt run");
+            assert_eq!(
+                rows.len(),
+                (PILL * scale) as usize,
+                "{n}: one {PILL} pt run"
+            );
             let fill = if scene == "update-hover" {
                 UPDATE_HOVER
             } else {

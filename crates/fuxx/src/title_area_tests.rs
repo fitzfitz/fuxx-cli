@@ -1,8 +1,8 @@
 use super::*;
-use crate::sidebar::FOOTER;
+use crate::sidebar::footer_height;
 use crate::sidebar_toggle::{lights_clear, open_button_x};
 use fuxx_ui::theme::tokens::contrast;
-use fuxx_ui::theme::tokens::size::STATUS_BAR;
+use fuxx_ui::theme::tokens::size::BOTTOM_ROW;
 use fuxx_ui::theme::tokens::size::{SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH};
 
 /// M11q Task 8: a failed command's message is in the failure colour, held to the text floor
@@ -72,7 +72,7 @@ fn the_popover_hangs_from_the_footers_right_buttons_over_the_sidebar() {
         260.0,
         SIDEBAR_MAX_WIDTH,
     ] {
-        let (x, _) = popover_anchor(width, 600.0, STATUS_BAR);
+        let (x, _) = popover_anchor(width, 600.0, BOTTOM_ROW);
         let (w, right) = (popover_width(width), x + popover_width(width));
         let [_, bell, gear] = footer_buttons(width);
         assert!(
@@ -106,16 +106,12 @@ fn the_popover_hangs_from_the_footers_right_buttons_over_the_sidebar() {
 #[test]
 fn the_popover_opens_upward_from_the_footer_clear_of_the_band() {
     for height in [300.0, 480.0, 600.0, 1000.0] {
-        let (_, y) = popover_anchor(260.0, height, STATUS_BAR);
-        // The footer sits on the status bar (M11i).
-        assert_eq!(
-            y,
-            height - STATUS_BAR - FOOTER - POPOVER_DROP,
-            "just above the footer"
-        );
+        let (_, y) = popover_anchor(260.0, height, BOTTOM_ROW);
+        // The footer is the bottom row's left end (chore 2026-12-30).
+        assert_eq!(y, height - 36.0 - 4.0, "just above the footer");
         // The fullest list: its panel (header, padding and edge included) stays under
         // the top band, where the traffic lights are.
-        let panel = PANEL_CHROME + list_room(height, STATUS_BAR);
+        let panel = PANEL_CHROME + list_room(height, BOTTOM_ROW);
         assert!(
             y - panel >= TOP_BAND,
             "height {height}: {} vs {TOP_BAND}",
@@ -126,14 +122,14 @@ fn the_popover_opens_upward_from_the_footer_clear_of_the_band() {
 
 #[test]
 fn an_entrys_place_is_counted_up_from_the_footer() {
-    let (_, y) = popover_anchor(260.0, 600.0, STATUS_BAR);
+    let (_, y) = popover_anchor(260.0, 600.0, BOTTOM_ROW);
     // The last of three ends one padding and the edge above the anchor.
     let last = entry_top(2, 3, 260.0, 600.0);
     assert_eq!(last + ENTRY, y - 1.0 - PADDING);
     assert_eq!(entry_top(1, 3, 260.0, 600.0) + ENTRY + ENTRY_GAP, last);
     // A list that scrolls fills `list_room`, whatever its length.
     let top = entry_top(0, 50, 260.0, 600.0);
-    assert_eq!(top, y - 1.0 - PADDING - list_room(600.0, STATUS_BAR));
+    assert_eq!(top, y - 1.0 - PADDING - list_room(600.0, BOTTOM_ROW));
 }
 
 /// Critique issue 5 (2026-11-20): collapsed, there is no band over the card; the sidebar
@@ -179,15 +175,14 @@ fn the_band_popover_drops_from_the_bell_inside_the_window() {
     assert_eq!(band_popover_width(300.0), 300.0 - 2.0 * EDGE_MARGIN);
 }
 
-/// M11v part 3: with the status bar off, the footer sits on the window's bottom and the
-/// popovers come down with it (no 22 pt gap); the band's list may reach lower.
+/// M11v part 3: with the status bar off the footer is its own 48 pt again, and the popovers open above that; the band's
+/// list may reach lower.
 #[test]
-fn with_the_status_bar_off_the_popovers_use_its_room() {
-    let (_, y) = popover_anchor(260.0, 600.0, 0.0);
-    assert_eq!(y, 600.0 - FOOTER - POPOVER_DROP);
-    assert_eq!(popover_anchor(260.0, 600.0, STATUS_BAR).1, y - STATUS_BAR);
-    assert!(list_room(400.0, 0.0) >= list_room(400.0, STATUS_BAR));
-    assert!(band_list_room(400.0, 0.0) >= band_list_room(400.0, STATUS_BAR));
+fn with_the_status_bar_off_the_popovers_open_above_the_old_footer() {
+    let foot = footer_height(false);
+    assert_eq!(popover_anchor(260.0, 600.0, foot).1, 600.0 - 48.0 - 4.0);
+    assert_eq!(list_room(400.0, foot) + 12.0, list_room(400.0, BOTTOM_ROW));
+    assert!(band_list_room(400.0, 0.0) >= band_list_room(400.0, BOTTOM_ROW));
 }
 
 #[test]
@@ -195,17 +190,17 @@ fn the_band_popovers_list_stops_above_the_status_bar() {
     for h in [300.0, 480.0, 600.0, 1000.0] {
         let (_, t) = band_popover_anchor(false);
         assert!(
-            t + PANEL_CHROME + band_list_room(h, STATUS_BAR) <= h - STATUS_BAR - EDGE_MARGIN,
+            t + PANEL_CHROME + band_list_room(h, BOTTOM_ROW) <= h - BOTTOM_ROW - EDGE_MARGIN,
             "height {h}: {} vs {}",
-            t + PANEL_CHROME + band_list_room(h, STATUS_BAR),
-            h - STATUS_BAR - EDGE_MARGIN
+            t + PANEL_CHROME + band_list_room(h, BOTTOM_ROW),
+            h - BOTTOM_ROW - EDGE_MARGIN
         );
         assert!(
-            band_list_room(h, STATUS_BAR) <= LIST_MAX,
+            band_list_room(h, BOTTOM_ROW) <= LIST_MAX,
             "height {h}: at most LIST_MAX"
         );
     }
-    assert_eq!(band_list_room(100.0, STATUS_BAR), 0.0);
+    assert_eq!(band_list_room(100.0, BOTTOM_ROW), 0.0);
 }
 
 #[test]

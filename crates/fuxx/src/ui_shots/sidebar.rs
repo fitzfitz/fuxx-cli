@@ -315,10 +315,9 @@ fn sidebar_scenes() {
                         cx.simulate_mouse_move(window, at, None, none);
                     }
                     "sidebar-menu" => {
-                        // The footer's + (an icon now, no "New" label), at its left, over the
-                        // status bar (M11i).
-                        let bar = fuxx_ui::theme::tokens::size::STATUS_BAR;
-                        let at = point(px(18.0), dims.height - px(bar + 18.0));
+                        // The footer's +, at the bottom row's left.
+                        let row = fuxx_ui::theme::tokens::size::BOTTOM_ROW;
+                        let at = point(px(18.0), dims.height - px(row / 2.0));
                         cx.simulate_click(window, at, none);
                         assert!(cx.read(|cx| ws.read(cx).sidebar.new_menu), "menu opens");
                     }
@@ -1469,14 +1468,11 @@ fn sidebar_quiet_scenes() {
         shot("server", WEB, Status::Idle, 0, SHELL_TEXT),
         shot("deploy", INFRA, Status::Idle, 0, SHELL_TEXT),
     ];
-    // 460 pt over the old 22 pt status bar and the old sidebar chrome: the rows keep their room
+    // 460 pt over the old sidebar chrome: the rows keep their room
     // over M11al's roomier ones.
     let dims = size(
         px(520.0),
-        px(460.0
-            + (fuxx_ui::theme::tokens::size::STATUS_BAR - 22.0)
-            + SIDEBAR_CHROME_GROWTH
-            + sidebar_list_growth(5.0, 3.0)),
+        px(460.0 + SIDEBAR_CHROME_GROWTH + sidebar_list_growth(5.0, 3.0)),
     );
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
@@ -1630,8 +1626,8 @@ fn sidebar_quiet_scenes() {
 
 /// The sidebar's search box and footer (M11al Task 7, spec 2.2 and 2.6), in both themes, in a
 /// new window (the default width): the search box `SEARCH` tall under the band at 4 / 14 / 10
-/// margins, `raised` fill, a 1 px `card_border` edge; the footer `FOOTER` tall with its 1 px
-/// top line, the "New Fuxxpace" button 38 tall (a `card_border` edge, no fill) reaching the
+/// margins, `raised` fill, a 1 px `card_border` edge; the footer the bottom row's height, with no
+/// line over it (chore 2026-12-30), the "New Fuxxpace" button 38 tall (a `card_border` edge, no fill) reaching the
 /// bell's box a gap away; no line down the sidebar's right edge.
 ///
 /// Panics unless a new window's sidebar is `SIDEBAR_DEFAULT_WIDTH` wide, the list starts 10 pt
@@ -1640,9 +1636,9 @@ fn sidebar_band_scenes() {
     use std::cell::RefCell;
     use std::rc::Rc;
 
-    use crate::sidebar::{FOOTER, SEARCH, SEARCH_BOTTOM, SEARCH_SIDE, SEARCH_TOP};
+    use crate::sidebar::{SEARCH, SEARCH_BOTTOM, SEARCH_SIDE, SEARCH_TOP};
     use crate::title_area::{FOOTER_BUTTON, FOOTER_SIDE, footer_buttons};
-    use fuxx_ui::theme::tokens::size::{SIDEBAR_DEFAULT_WIDTH, STATUS_BAR, TOP_BAND};
+    use fuxx_ui::theme::tokens::size::{BOTTOM_ROW, SIDEBAR_DEFAULT_WIDTH, TOP_BAND};
 
     let dims = size(px(960.0), px(600.0));
     for &(slug, name) in shot_themes() {
@@ -1707,18 +1703,15 @@ fn sidebar_band_scenes() {
             "{n}: margin, below"
         );
 
-        // The footer (the lead designer's spec, 2026-11-22: "make these mess good"): FOOTER 48
-        // above the status bar, its line on top; three 28 pt controls with nothing drawn at
+        // The footer (the lead designer's spec, 2026-11-22: "make these mess good"), the bottom
+        // row since 2026-12-30, no line on top; three 28 pt controls with nothing drawn at
         // rest (no edge, no fill), 10 in from the sides as the rows; the bell and gear 4 apart.
-        let foot = dims.height.as_f32() - STATUS_BAR - FOOTER;
-        assert_eq!(FOOTER, 48.0, "{n}: the footer's height");
+        let foot = dims.height.as_f32() - BOTTOM_ROW;
         assert_eq!(FOOTER_BUTTON, 28.0, "{n}: the controls' box");
         assert_eq!(FOOTER_SIDE, 10.0, "{n}: as the rows' inset");
-        assert!(
-            near(at(w / 2.0, foot + 0.5), edge),
-            "{n}: the footer's top line"
-        );
-        assert!(near(at(5.0, foot + 3.0), side), "{n}: under the line");
+        for y in [foot - 0.5, foot + 0.5, foot + 1.5] {
+            assert!(near(at(w / 2.0, y), side), "{n}: no line over the footer");
+        }
         let [new, bell, gear] = footer_buttons(w);
         assert_eq!(new, FOOTER_SIDE, "{n}: New at the left inset");
         assert_eq!(
@@ -1731,7 +1724,7 @@ fn sidebar_band_scenes() {
             4.0,
             "{n}: the bell 4 before the gear"
         );
-        let mid = foot + FOOTER / 2.0;
+        let mid = foot + BOTTOM_ROW / 2.0;
         for (what, x) in [
             ("New's left end", FOOTER_SIDE + 0.5),
             ("the gear's right end", w - FOOTER_SIDE - 0.5),
@@ -1742,11 +1735,11 @@ fn sidebar_band_scenes() {
         // The old wide button's fill, at x 60: above New's words (x 60 is in its `w` at mid
         // height, whose top lands a point or two higher at 1x than at 2x), inside the box.
         assert!(
-            near(at(60.0, foot + 13.5), side),
+            near(at(60.0, foot + 7.5), side),
             "{n}: nothing drawn at rest: New's old fill, above its words"
         );
         assert!(
-            near(at(60.0, foot + 10.5), side),
+            near(at(60.0, foot + 4.5), side),
             "{n}: no edge along New's top"
         );
         // The open-sidebar button above stays centred on the gear.

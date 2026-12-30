@@ -6,6 +6,7 @@
 
 use alacritty_terminal::vte::ansi::Rgb;
 
+use fuxx_ui::components::strokes::arc;
 use fuxx_ui::theme::mix;
 
 /// The pass: a short wait (the box laid out), then one lap.
@@ -149,16 +150,6 @@ impl Outline {
         );
         pts.push(self.at(b));
         pts
-    }
-}
-
-/// Points along the arc about `centre` of radius `r` from angle `from` to `to` (radians, y
-/// down), about 2 pt apart, both ends included.
-fn arc(pts: &mut Vec<(f32, f32)>, (cx, cy): (f32, f32), r: f32, from: f32, to: f32) {
-    let steps = ((r * (to - from).abs()) / 2.0).ceil().max(1.0) as usize;
-    for k in 0..=steps {
-        let a = from + (to - from) * k as f32 / steps as f32;
-        pts.push((cx + r * a.cos(), cy + r * a.sin()));
     }
 }
 

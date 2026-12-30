@@ -137,7 +137,8 @@ workspaces live in `~/Library/Application Support/fuxx/sessions.json` if you wan
   for the changed files under their folders, with A/M/D and +/−, and any file's diff.
 - Your latest message stays **pinned over the chat** while you scroll; click it to jump back. Chat text can be
   selected and copied, and every code block has a copy button.
-- **Live usage**: the status bar shows how much of each agent's limit you've used and when it resets.
+- **Live usage**: a ring round each agent's logo in the status bar fills as you use up its limit, yellow from 70%, red from
+  90%. Point at it for the figures and when they reset.
 
 ### 🗂 Workspaces, panes, tabs, and a sidebar that looks good doing it
 - A **workspace** is a layout of **split panes** (⌘D / ⇧⌘D, or the two split buttons at the end of each tab bar);

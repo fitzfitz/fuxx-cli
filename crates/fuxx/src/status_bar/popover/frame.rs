@@ -96,8 +96,8 @@ pub(in crate::status_bar) fn lift(ui: &UiColors, part: f32) -> Rgb {
     mix(ui.panel, ui.text, part)
 }
 
-/// `panel` drawn under its item's element, `anchor` (its bottom left or right) 6 pt above that element's same corner, kept
-/// 8 pt inside the window.
+/// `panel` drawn under its item's element, `anchor` (its bottom left or right) 4 pt above that element's same corner, kept
+/// 8 pt inside the window. The element is as tall as the bottom row, so it opens where the footer's menus do.
 pub(in crate::status_bar) fn above_bar(panel: impl IntoElement, anchor: Anchor) -> AnyElement {
     // A point at the element's top left or top right corner: the anchored panel's own corner
     // goes there.
@@ -110,7 +110,7 @@ pub(in crate::status_bar) fn above_bar(panel: impl IntoElement, anchor: Anchor) 
         .child(popup::placed(
             Placement::here()
                 .anchor(anchor)
-                .offset(point(px(0.), px(-6.)))
+                .offset(point(px(0.), px(-4.)))
                 .snap(px(8.))
                 .over(),
             panel,

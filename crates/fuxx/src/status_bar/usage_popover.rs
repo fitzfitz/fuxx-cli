@@ -1,12 +1,13 @@
 //! The usage popover (M11ap): the strip's list of agents, and the hovered agent's limits beside it. Must not: read usage
 //! (`agent_catalog` keeps it), or decide when it opens (`usage_item`).
 
-use fuxx_ui::components::popup::{self, Placement};
+use fuxx_ui::components::popup;
 use gpui::{
     AnyElement, AnyView, ClickEvent, Context, FontWeight, MouseDownEvent, SharedString, div,
     prelude::*, px,
 };
 
+use super::popover::above_bar;
 use crate::workspace::Workspace;
 use fuxx_ui::components::figures::tabular;
 use fuxx_ui::components::tip::Tip;
@@ -25,7 +26,7 @@ impl Workspace {
         use crate::usage_strip::StripValue;
         use crate::usage_view::UsageInk;
         use fuxx_ui::icons::{Icon, icon};
-        use gpui::{Animation, AnimationExt, Transformation, percentage, point};
+        use gpui::{Animation, AnimationExt, Transformation, percentage};
         let theme = *cx.theme();
         let ink = UsageInk::of(&theme);
         let catalogs = cx.try_global::<Catalogs>();
@@ -275,18 +276,6 @@ impl Workspace {
                 this.usage_item.detail = None;
                 cx.notify();
             }));
-        div()
-            .absolute()
-            .top_0()
-            .right_0()
-            .child(popup::placed(
-                Placement::here()
-                    .anchor(gpui::Anchor::BottomRight)
-                    .offset(point(px(0.), px(-6.)))
-                    .snap(px(8.))
-                    .over(),
-                panels,
-            ))
-            .into_any_element()
+        above_bar(panels, gpui::Anchor::BottomRight)
     }
 }

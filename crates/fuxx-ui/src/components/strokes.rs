@@ -34,6 +34,16 @@ pub fn cubic(
         .collect()
 }
 
+/// Points along the arc about `centre` of radius `r` from angle `from` to `to` (radians, y
+/// down), about 2 pt apart, both ends included.
+pub fn arc(pts: &mut Vec<(f32, f32)>, (cx, cy): (f32, f32), r: f32, from: f32, to: f32) {
+    let steps = ((r * (to - from).abs()) / 2.0).ceil().max(1.0) as usize;
+    for k in 0..=steps {
+        let a = from + (to - from) * k as f32 / steps as f32;
+        pts.push((cx + r * a.cos(), cy + r * a.sin()));
+    }
+}
+
 /// Points along the polyline `pts`, its first and last included, none further than `step`
 /// from the one before.
 pub fn along(pts: &[(f32, f32)], step: f32) -> Vec<(f32, f32)> {

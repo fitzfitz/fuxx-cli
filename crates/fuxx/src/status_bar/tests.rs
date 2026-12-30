@@ -5,7 +5,7 @@ use super::update_item::{
     PILL, PILL_GAP, PILL_ICON, PILL_RADIUS, UPDATE_FILL, UPDATE_HOVER, UPDATE_TEXT,
     UPDATE_VERSION_ALPHA, forms as update,
 };
-use super::usage_item::forms as usage;
+use super::usage_item::{forms as usage, ring_ink};
 use super::*;
 use alacritty_terminal::vte::ansi::Rgb;
 use fuxx_term::resources::{Breakdown, Cost, MacUse};
@@ -20,7 +20,7 @@ fn the_update_pill_is_blue_rounded_and_readable() {
     assert_eq!(UPDATE_VERSION_ALPHA, 0.75);
     assert_eq!(
         (PILL, PILL_RADIUS, PILL_ICON, PILL_GAP),
-        (16.0, 8.0, 12.0, 6.0)
+        (20.0, 10.0, 12.0, 6.0)
     );
     // White text meets the 4.5:1 floor on both fills, whatever the theme.
     for fill in [UPDATE_FILL, UPDATE_HOVER] {
@@ -92,13 +92,13 @@ fn the_bar_says_what_still_runs() {
 }
 
 /// The bar the fit tests stand on: the resources' total (90 wide, 45 with the memory alone), the ports (160 wide, 50 as their
-/// count alone), an update with its version (170, 120 without); `strip`: the usage strip (200, 120 without resets, 50 for one
-/// agent). The form each shows in `room`: resources, ports, usage (3: none), update.
+/// count alone), an update with its version (170, 120 without, 28 as its icon); `strip`: the usage strip (120, 50 for one agent). The
+/// form each shows in `room`: resources, ports, usage (2: gone, 3: no strip at all), update.
 fn fitted(strip: bool, room: f32) -> [usize; 4] {
     let resources = resources(90.0, 45.0);
-    let usage = usage(200.0, 120.0, 50.0);
+    let usage = usage(120.0, 50.0);
     let ports = ports(160.0, 50.0);
-    let update = update(170.0, 120.0);
+    let update = update(170.0, 120.0, 28.0);
     let none = [Form::gone()];
     let usage = if strip { usage.as_slice() } else { &none };
     let at = fit(
@@ -177,21 +177,19 @@ fn no_read_yet_icon_only() {
     }
 }
 
-/// M11ap: the usage strip gives way in the lead designer's order: its resets after the ports collapse, one agent once the
-/// CPU has gone, gone last.
+/// M11ap, rings since 2026-12-30: the strip gives way to one agent's ring once the CPU has gone, and goes after the memory.
 #[test]
 fn the_usage_strip_gives_way_in_its_order() {
     let at = |room: f32| fitted(true, room);
-    // Everything: the strip whole, before the update (+ 14): 466 + 200 + 14.
-    assert_eq!(at(680.0), [0, 0, 0, 0]);
-    // Short of room: the version, the ports collapse, then the strip's resets; the total waits.
-    assert_eq!(at(680.0 - 50.0 - 110.0 - 1.0), [0, 1, 1, 1]);
+    // Everything: the strip whole, before the update (+ 14): 466 + 120 + 14.
+    assert_eq!(at(600.0), [0, 0, 0, 0]);
+    // Short of room: the version, then the ports collapse.
+    assert_eq!(at(600.0 - 50.0 - 1.0), [0, 1, 0, 1]);
     // The CPU goes before the strip shows one agent, the memory after.
-    assert_eq!(at(440.0 - 1.0), [1, 1, 1, 1]);
-    assert_eq!(at(395.0 - 1.0), [1, 1, 2, 1]);
-    assert_eq!(at(325.0 - 1.0), [2, 1, 2, 1]);
-    assert_eq!(at(274.0 - 1.0), [2, 1, 3, 1]);
-    assert_eq!(at(10.0), [2, 1, 3, 1]);
+    assert_eq!(at(440.0 - 1.0), [1, 1, 0, 1]);
+    assert_eq!(at(395.0 - 1.0), [1, 1, 1, 1]);
+    assert_eq!(at(325.0 - 1.0), [2, 1, 1, 1]);
+    assert_eq!(at(274.0 - 1.0), [2, 1, 2, 1]);
 }
 
 #[test]
@@ -218,6 +216,61 @@ fn fit_drops_cpu_then_memory() {
         }
         above = width;
     }
-    // The gauge, the ports' number and the short update pill always show, however little room there is.
-    assert_eq!(fitted(false, 0.0), [2, 1, 3, 1]);
+}
+
+/// Chore 2026-12-30: the bar has the window's width less the sidebar's, so the pill can end as its icon, last of all.
+#[test]
+fn the_update_pill_ends_as_its_icon() {
+    // The gauge 12, the ports' number 50 and the short pill 120, 14 between each: 210.
+    assert_eq!(fitted(true, 210.0), [2, 1, 2, 1]);
+    assert_eq!(fitted(true, 209.0), [2, 1, 2, 2]);
+    // The gauge, the ports' number and the pill's icon always show, however little room there is.
+    assert_eq!(fitted(true, 0.0), [2, 1, 2, 2]);
+    assert_eq!(fitted(false, 0.0), [2, 1, 3, 2]);
+}
+
+/// Chore 2026-12-30: a ring is quiet until its agent nears a limit; in every theme it is seen on the row and on the grounds
+/// under it.
+#[test]
+fn a_rings_colour_says_only_who_is_near_a_limit() {
+    for (name, theme) in fuxx_ui::theme::every_theme() {
+        let ui = theme.ui();
+        let ink = |used| ring_ink(used, &theme);
+        let [quiet, caution, critical] = [0, 70, 90].map(ink);
+        assert_eq!(quiet, ui.text_dim, "{name}");
+        assert_eq!(ink(69), quiet, "{name}");
+        assert_eq!(ink(89), caution, "{name}");
+        assert_eq!(ink(100), critical, "{name}");
+        assert_ne!(caution, quiet, "{name}");
+        assert_ne!(critical, caution, "{name}");
+        for ground in [ui.sidebar_background, ui.row_hover, ui.row_active] {
+            for c in [caution, critical] {
+                let ratio = fuxx_ui::theme::tokens::contrast(c, ground);
+                assert!(ratio >= fuxx_ui::theme::tokens::MARK_MIN, "{name}: {ratio}");
+            }
+        }
+    }
+}
+
+/// Chore 2026-12-30: the memory and the ports stand by the usage while the sidebar's buttons have the row's left end, and
+/// take that end as the sidebar goes.
+#[test]
+fn the_left_items_move_over_as_the_sidebar_goes() {
+    assert_eq!(parts(1.0), (1.0, 0.0));
+    assert_eq!(parts(0.0), (0.0, 1.0));
+    for shown in [0.0, 0.2, 0.5, 0.9, 1.0] {
+        let (before, after) = parts(shown);
+        assert_eq!(before, shown);
+        assert!((before + after - 1.0).abs() < 1e-6, "{shown}: all the room");
+    }
+}
+
+#[test]
+fn the_status_has_the_room_beside_the_sidebar() {
+    let ends = 2.0 * PAD + SLACK;
+    assert_eq!(row_room(1000.0, 290.0, 1.0), 1000.0 - 290.0 - ends);
+    assert_eq!(row_room(1000.0, 290.0, 0.5), 1000.0 - 145.0 - ends);
+    assert_eq!(row_room(1000.0, 290.0, 0.0), 1000.0 - ends);
+    // A window narrower than its sidebar.
+    assert_eq!(row_room(300.0, 400.0, 1.0), 0.0);
 }

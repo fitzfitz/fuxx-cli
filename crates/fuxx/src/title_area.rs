@@ -44,7 +44,7 @@ use gpui::{
 
 use crate::notification_list::Entry;
 use crate::preferences;
-use crate::sidebar::FOOTER;
+use crate::sidebar::footer_height;
 use crate::sidebar_toggle::{self, HIT, band_button};
 use crate::status_bar::status_bar_room;
 use crate::tab_menu::Dismiss;
@@ -143,17 +143,17 @@ pub(crate) fn popover_width(sidebar_width: f32) -> f32 {
 /// footer's right-hand buttons (the 🔔 and the gear): its right edge is the gear's, so it sits
 /// over the sidebar, unless that is too narrow for it; then it starts at the footer's left
 /// inset, as the + menu does.
-/// `bar`: the status bar's height (0 while Settings turns it off, M11v part 3).
-pub(crate) fn popover_anchor(sidebar_width: f32, viewport_height: f32, bar: f32) -> (f32, f32) {
+/// `foot`: the footer's height (`footer_height`).
+pub(crate) fn popover_anchor(sidebar_width: f32, viewport_height: f32, foot: f32) -> (f32, f32) {
     let right = footer_buttons(sidebar_width)[2] + FOOTER_BUTTON;
     let left = (right - popover_width(sidebar_width)).max(FOOTER_SIDE);
-    (left, viewport_height - bar - FOOTER - POPOVER_DROP)
+    (left, viewport_height - foot - POPOVER_DROP)
 }
 
 /// The most the list may take in a window `viewport_height` high: up to `LIST_MAX`, and short
 /// enough that the whole panel stays under the top band (where the traffic lights are).
-pub(crate) fn list_room(viewport_height: f32, bar: f32) -> f32 {
-    let above = viewport_height - bar - FOOTER - POPOVER_DROP - TOP_BAND - PANEL_CHROME;
+pub(crate) fn list_room(viewport_height: f32, foot: f32) -> f32 {
+    let above = viewport_height - foot - POPOVER_DROP - TOP_BAND - PANEL_CHROME;
     above.clamp(0.0, LIST_MAX)
 }
 
@@ -161,16 +161,10 @@ pub(crate) fn list_room(viewport_height: f32, bar: f32) -> f32 {
 /// above the footer: the list's foot is one padding and the edge above the anchor.
 #[cfg(any(test, feature = "ui-shots"))]
 pub(crate) fn entry_top(i: usize, count: usize, sidebar_width: f32, viewport_height: f32) -> f32 {
-    let (_, y) = popover_anchor(
-        sidebar_width,
-        viewport_height,
-        fuxx_ui::theme::tokens::size::STATUS_BAR,
-    );
+    let foot = footer_height(true);
+    let (_, y) = popover_anchor(sidebar_width, viewport_height, foot);
     let content = count as f32 * ENTRY + count.saturating_sub(1) as f32 * ENTRY_GAP;
-    let list = content.min(list_room(
-        viewport_height,
-        fuxx_ui::theme::tokens::size::STATUS_BAR,
-    ));
+    let list = content.min(list_room(viewport_height, foot));
     y - 1.0 - PADDING - list + i as f32 * (ENTRY + ENTRY_GAP)
 }
 
@@ -187,8 +181,8 @@ pub(crate) fn band_popover_anchor(full_screen: bool) -> (f32, f32) {
 }
 
 /// The most the list may take in the popover from the band, in a window `viewport_height` high:
-/// up to `LIST_MAX`, and short enough that the whole panel stops `EDGE_MARGIN` above the status
-/// bar.
+/// up to `LIST_MAX`, and short enough that the whole panel stops `EDGE_MARGIN` above the bottom
+/// row (`bar` tall; 0 while Settings turns the status off, M11v part 3).
 pub(crate) fn band_list_room(viewport_height: f32, bar: f32) -> f32 {
     let below = viewport_height - TOP_BAND - POPOVER_DROP - PANEL_CHROME - bar - EDGE_MARGIN;
     below.clamp(0.0, LIST_MAX)
@@ -306,10 +300,11 @@ impl Workspace {
         // From the collapsed band's 🔔 it drops down; from the footer's it opens upward.
         let from_band = self.sidebar.hidden;
         let bar = status_bar_room(cx);
+        let foot = footer_height(bar > 0.0);
         let (panel_width, list_room) = if from_band {
             (band_popover_width(width), band_list_room(height, bar))
         } else {
-            (popover_width(self.sidebar.width), list_room(height, bar))
+            (popover_width(self.sidebar.width), list_room(height, foot))
         };
         let now = Instant::now();
         let rows: Vec<AnyElement> = self
@@ -385,7 +380,7 @@ impl Workspace {
         } else {
             (
                 Anchor::BottomLeft,
-                popover_anchor(self.sidebar.width, height, bar),
+                popover_anchor(self.sidebar.width, height, foot),
             )
         };
         Some(

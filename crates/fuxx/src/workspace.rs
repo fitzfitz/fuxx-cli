@@ -3139,18 +3139,22 @@ impl Render for Workspace {
         let panes = self.render_panes(colors, ui, window, cx);
         // M11v part 3: Settings → General → Status Bar off leaves it out; the card takes its
         // room.
+        let under_card = crate::status_bar::under_card(cx);
         let status_bar = cx.global::<WindowSettings>().status_bar.then(|| {
-            match self.chrome.status_bar.clone().filter(|_| cached) {
+            let part = match self.chrome.status_bar.clone().filter(|_| cached) {
                 Some(part) => part
-                    .cached(
-                        StyleRefinement::default()
-                            .flex_none()
-                            .w_full()
-                            .h(px(fuxx_ui::theme::tokens::size::STATUS_BAR)),
-                    )
+                    .cached(StyleRefinement::default().size_full())
                     .into_any_element(),
                 None => self.render_status_bar(window, cx),
-            }
+            };
+            // Over the bottom row, from the sidebar's edge (also while it slides) to the window's.
+            div()
+                .absolute()
+                .bottom_0()
+                .left(px(self.sidebar_shown() * sidebar_width))
+                .right_0()
+                .h(px(fuxx_ui::theme::tokens::size::BOTTOM_ROW))
+                .child(part)
         });
         // Tabs or rows sliding out of a drag's way (drawn inline, the bars and rows were just
         // drawn): every frame until they're there. (Cached, each part asks for its own frames,
@@ -3312,7 +3316,7 @@ impl Render for Workspace {
             .on_action(cx.listener(|this, _: &LaunchPreset7, w, cx| this.launch_preset(6, w, cx)))
             .on_action(cx.listener(|this, _: &LaunchPreset8, w, cx| this.launch_preset(7, w, cx)))
             .on_action(cx.listener(|this, _: &LaunchPreset9, w, cx| this.launch_preset(8, w, cx)))
-            // The sidebars and the card in a row, the status bar under them (M11i, M11al).
+            // The sidebars and the card in a row; under the card the bottom row, the status in it.
             .child(
                 div()
                     .relative()
@@ -3338,7 +3342,7 @@ impl Render for Workspace {
                             .child(pane_band)
                             // The one floating card (M11al §3.1): flush against the sidebar
                             // (with it hidden, `CARD_INSET` from the window's left),
-                            // `CARD_INSET` from the window's right edge and from the bottom.
+                            // `CARD_INSET` from the window's right edge, `under_card` from the bottom.
                             // Inside it, one row (§3.2): the panes, then the right sidebar (its
                             // hairline and panel), or that sliding in or out over the card's
                             // inside from its right edge, clipped by the card (§6.7).
@@ -3349,7 +3353,7 @@ impl Render for Workspace {
                                     .w_full()
                                     .when(self.sidebar.hidden, |d| d.pl(px(CARD_INSET)))
                                     .pr(px(CARD_INSET))
-                                    .pb(px(CARD_INSET))
+                                    .pb(px(under_card))
                                     .child(
                                         panes::card(&colors)
                                             .relative()

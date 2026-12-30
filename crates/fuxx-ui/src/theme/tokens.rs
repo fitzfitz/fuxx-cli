@@ -324,8 +324,10 @@ pub mod size {
     pub const CARD_SHADOW_Y: f32 = 8.0;
     pub const CARD_SHADOW_BLUR: f32 = 28.0;
     pub const HAIRLINE: f32 = 1.0;
-    /// The status bar along the window's bottom edge (M11i).
-    pub const STATUS_BAR: f32 = 26.0;
+    /// The row along the window's bottom, outside the card, in the canvas's colour (chore 2026-12-30): the sidebar's footer
+    /// and the status in one, and all there is under the card. With the status off the footer is its own, and the card stops
+    /// `CARD_INSET` short of the window.
+    pub const BOTTOM_ROW: f32 = 36.0;
     /// How far in from its card's left edge the first tab starts, in a pane's tab bar and in
     /// the right sidebar's panel tabs alike (2026-11-10, your call: the pane's had none; 12
     /// since M11al; 6 since 2026-11-20, as far as the pills sit from the bar's top and bottom).

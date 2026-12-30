@@ -612,7 +612,7 @@ pub(super) fn chrome_model_edits() {
 /// Panics unless after each the window shows what a full redraw does, and it changed.
 pub(super) fn chrome_notifications() {
     use crate::title_area::{FOOTER_BUTTON, footer_buttons};
-    use fuxx_ui::theme::tokens::size::STATUS_BAR;
+    use fuxx_ui::theme::tokens::size::BOTTOM_ROW;
 
     let n = "chrome-notifications";
     let (mut cx, window, ws) = elsewhere_window();
@@ -640,7 +640,7 @@ pub(super) fn chrome_notifications() {
     let [_, bell_x, _] = footer_buttons(width);
     let bell = point(
         px(bell_x + FOOTER_BUTTON / 2.0),
-        px(height - STATUS_BAR - crate::sidebar::FOOTER / 2.0),
+        px(height - BOTTOM_ROW / 2.0),
     );
     steps.step(
         &mut cx,
@@ -2770,7 +2770,7 @@ pub(super) fn chrome_bars_and_edges() {
     );
     let plus = point(
         px(crate::sidebar::ROW_INSET + 20.0),
-        px(height - fuxx_ui::theme::tokens::size::STATUS_BAR - crate::sidebar::FOOTER / 2.0),
+        px(height - fuxx_ui::theme::tokens::size::BOTTOM_ROW / 2.0),
     );
     steps.step(&mut cx, window, "the + menu opened", Seen::Changes, |cx| {
         cx.simulate_mouse_move(window, plus, None, none);

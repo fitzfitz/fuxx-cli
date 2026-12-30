@@ -4,8 +4,10 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
+use super::{GROUND, GROUND_RADIUS};
 use fuxx_ui::components::figures::tabular;
 use fuxx_ui::icons::{Icon, icon};
+use fuxx_ui::theme::tokens::size::BOTTOM_ROW;
 use fuxx_ui::theme::{UiColors, hsla};
 use gpui::{Bounds, Div, MouseButton, MouseDownEvent, Pixels, Stateful, div, prelude::*, px};
 
@@ -13,9 +15,8 @@ use gpui::{Bounds, Div, MouseButton, MouseDownEvent, Pixels, Stateful, div, prel
 pub const LEFT_ICON: f32 = 12.0;
 pub const LEFT_GAP: f32 = 6.0;
 
-/// How far an open item's ground reaches round it.
+/// How far an open item's ground reaches round it at its sides.
 const GROUND_X: f32 = 7.0;
-const GROUND_Y: f32 = 3.0;
 
 /// How wide an item with `words` (their width; 0: none) is drawn.
 pub(super) fn left_width(words: f32) -> f32 {
@@ -39,9 +40,9 @@ pub(super) fn left_item(
         .absolute()
         .left(px(-GROUND_X))
         .right(px(-GROUND_X))
-        .top(px(-GROUND_Y))
-        .bottom(px(-GROUND_Y))
-        .rounded(px(6.0))
+        .top(px((BOTTOM_ROW - GROUND) / 2.0))
+        .h(px(GROUND))
+        .rounded(px(GROUND_RADIUS))
         .bg(hsla(ui.row_active));
     let place = gpui::canvas(move |b, _, _| at.set(Some(b)), |_, _, _, _| {})
         .absolute()
@@ -60,6 +61,7 @@ pub(super) fn left_item(
         .flex_none()
         .flex()
         .items_center()
+        .h(px(BOTTOM_ROW))
         .gap(px(LEFT_GAP))
         .cursor_pointer()
         .text_color(hsla(color))

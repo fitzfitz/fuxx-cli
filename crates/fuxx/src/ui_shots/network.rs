@@ -1,10 +1,9 @@
 //! The resources popover's Network view (M11bd, redrawn in M11bo), over `status_spaces`' made-up Mac.
 
-use super::resources::{popover_top, reopen};
+use super::resources::{popover_left, popover_top, reopen};
 use super::status_spaces::popover_scene;
 use super::status_traffic::{CLOSED, MOVES, read_into};
 use super::*;
-use crate::status_bar::PAD;
 use crate::status_bar::network_rows::net_tree;
 use crate::status_bar::network_state::View;
 use crate::status_bar::popover::{Fold, Sort};
@@ -74,6 +73,7 @@ fn as_it_opens() {
             let view =
                 |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).resources.network.view);
             let top = popover_top(cx, window, ws);
+            let x0 = popover_left(cx, window, ws);
             for (word, want) in [(0, View::Resources), (1, View::Network)] {
                 let words = cx.read(|cx| ws.read(cx).resources.network.switch_at.get());
                 click(cx, window, words[word].expect("the words").center());
@@ -82,9 +82,9 @@ fn as_it_opens() {
             }
             let sort =
                 |cx: &mut VisualTestAppContext| cx.read(|cx| ws.read(cx).resources.network.sort);
-            click(cx, window, point(px(PAD + 330.0), px(top + 80.0)));
+            click(cx, window, point(px(x0 + 330.0), px(top + 80.0)));
             assert_eq!(sort(cx), Sort::Second, "{n}: the Received gauge");
-            click(cx, window, point(px(PAD + 110.0), px(top + 80.0)));
+            click(cx, window, point(px(x0 + 110.0), px(top + 80.0)));
             assert_eq!(sort(cx), Sort::First, "{n}: the Sent gauge");
             pointer_away(cx, window);
         },
@@ -108,8 +108,9 @@ fn a_tab_opened() {
             let n = "resources-network-tab";
             // Under the header, the gauges, the heads and three titles, in the first row; left of the figures.
             let top = popover_top(cx, window, ws);
+            let x0 = popover_left(cx, window, ws);
             let y = top + 38.0 + 106.0 + 3.0 + 18.0 + 3.0 * 38.0 + 22.0;
-            let x = PAD + 440.0 - 7.0 - 10.0 - 124.0 - 10.0 - 12.0;
+            let x = x0 + 440.0 - 7.0 - 10.0 - 124.0 - 10.0 - 12.0;
             click(cx, window, point(px(x), px(y)));
             let (went, open) = cx.read(|cx| {
                 let ws = ws.read(cx);

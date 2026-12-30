@@ -1237,7 +1237,7 @@ fn command_banner() {
 /// Panics unless all of that holds.
 fn command_bell_failed() {
     use fuxx_term::command_name::{Change, Ending, Finished};
-    use fuxx_ui::theme::tokens::size::{SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
+    use fuxx_ui::theme::tokens::size::{BOTTOM_ROW, SIDEBAR_DEFAULT_WIDTH};
     use std::cell::RefCell;
     use std::rc::Rc;
     use std::time::Duration;
@@ -1352,7 +1352,7 @@ fn command_bell_failed() {
             ui.panel,
             fuxx_ui::theme::tokens::TEXT_MIN,
         );
-        let (left, _) = crate::title_area::popover_anchor(SIDEBAR_DEFAULT_WIDTH, 480.0, STATUS_BAR);
+        let (left, _) = crate::title_area::popover_anchor(SIDEBAR_DEFAULT_WIDTH, 480.0, BOTTOM_ROW);
         let width = crate::title_area::popover_width(SIDEBAR_DEFAULT_WIDTH);
         // The most inked pixel of entry `i`'s message line (the furthest from the popover's fill).
         let message_ink = |i: usize| -> [u8; 3] {

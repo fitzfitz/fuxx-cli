@@ -1490,3 +1490,10 @@ fn a_row_in_a_worktree_says_its_branch() {
     };
     assert_eq!(line(running), Some(LineTwo::Running(2)));
 }
+
+/// Chore 2026-12-30: with the status bar on, the footer is the bottom row's left end; off, it is what it was.
+#[test]
+fn the_footer_is_as_tall_as_the_bottom_row() {
+    assert_eq!(footer_height(true), 36.0);
+    assert_eq!(footer_height(false), 48.0);
+}

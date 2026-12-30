@@ -71,3 +71,17 @@ fn one_point_or_none_stays_as_it_is() {
     assert_eq!(along(&[(3., 4.)], 0.5), vec![(3., 4.)]);
     assert!(along(&[], 0.5).is_empty());
 }
+
+#[test]
+fn an_arc_keeps_to_its_circle_with_both_ends_on_it() {
+    use std::f32::consts::PI;
+    let mut pts = Vec::new();
+    arc(&mut pts, (10., 10.), 8., 0., PI);
+    assert!(gap(pts[0], (18., 10.)) < 1e-3);
+    assert!(gap(pts[pts.len() - 1], (2., 10.)) < 1e-3);
+    // Clockwise as drawn: y grows downwards.
+    assert!(pts[pts.len() / 2].1 > 17.);
+    for p in &pts {
+        assert!((gap(*p, (10., 10.)) - 8.).abs() < 1e-3, "{p:?}");
+    }
+}

@@ -1,34 +1,50 @@
-//! The usage strip in the status bar (M11ap): each agent's logo, its tightest limit's percent and when that resets; the
-//! pointer resting on it opens the usage popover. Must not: read usage (`agent_catalog` keeps it).
+//! The usage strip in the status bar (M11ap): each agent's logo in a ring filled with how much of its tightest limit is
+//! used (chore 2026-12-30; the figures are in the popover); the pointer resting on it opens the usage popover. Must not: read usage (`agent_catalog` keeps it).
 
 use std::time::Duration;
 
-use gpui::{Context, FontWeight, MouseButton, MouseDownEvent, Window, div, prelude::*, px};
+use alacritty_terminal::vte::ansi::Rgb;
+use gpui::{Context, MouseButton, MouseDownEvent, Window, div, prelude::*, px};
 
-use super::{CHIP, CHIP_PAD, CHIP_RADIUS, text_width};
-use crate::usage_strip::StripAgent;
+use super::{CHIP_PAD, GROUND, GROUND_RADIUS};
+use crate::agent_top::{Band, band};
+use crate::usage_strip::{StripAgent, StripValue};
 use crate::workspace::Workspace;
-use fuxx_ui::components::figures::tabular;
-use fuxx_ui::theme::{ActiveTheme, hsla};
+use fuxx_ui::components::ring::{RingLook, ring};
+use fuxx_ui::theme::tokens::size::BOTTOM_ROW;
+use fuxx_ui::theme::tokens::{MARK_MIN, QUIET_LINE_MIN};
+use fuxx_ui::theme::{ActiveTheme, Theme, hsla, mix, readable};
 use fuxx_workspace::status::{Form, Popover, Side, StatusItem, StatusPiece};
 
-/// The usage strip (M11ap): an agent's logo, the gap between its parts, the gap between agents.
-pub const USAGE_LOGO: f32 = 12.0;
-pub const USAGE_GAP: f32 = 4.0;
-pub const USAGE_AGENT_GAP: f32 = 10.0;
+/// The usage strip (M11ap; rings since 2026-12-30): an agent's ring, its line, the logo in it, and between two rings.
+pub const RING: f32 = 18.0;
+const RING_LINE: f32 = 1.75;
+pub const USAGE_LOGO: f32 = 10.0;
+pub const RING_GAP: f32 = 6.0;
 /// The usage popover opens after the pointer rests on the strip this long, and closes after it
 /// has left the strip and the popover this long (Orca-style, 2026-11-22).
 pub const USAGE_OPEN_DELAY: Duration = Duration::from_millis(150);
 pub const USAGE_CLOSE_DELAY: Duration = Duration::from_millis(250);
 
-/// Every agent with its reset (`full` wide), without (`short`), the tightest agent's percent alone (`one`), and gone.
-pub(super) fn forms(full: f32, short: f32, one: f32) -> Vec<Form> {
-    vec![
-        Form::until(30, full),
-        Form::until(50, short),
-        Form::until(70, one),
-        Form::gone(),
-    ]
+/// Every agent's ring (`all` wide), the tightest agent's alone (`one`), and gone.
+pub(super) fn forms(all: f32, one: f32) -> Vec<Form> {
+    vec![Form::until(50, all), Form::until(70, one), Form::gone()]
+}
+
+/// How wide the strip is with `rings`.
+fn strip_width(rings: usize) -> f32 {
+    2.0 * CHIP_PAD + rings as f32 * RING + rings.saturating_sub(1) as f32 * RING_GAP
+}
+
+/// The filled part's colour for `used` percent: quiet, until the agent nears its limit.
+pub(super) fn ring_ink(used: u8, theme: &Theme) -> Rgb {
+    let ui = theme.ui();
+    let on = [ui.sidebar_background, ui.row_hover, ui.row_active];
+    match band(used) {
+        Band::Ok => ui.text_dim,
+        Band::Caution => readable(theme.palette[3], &on, MARK_MIN),
+        Band::Critical => readable(theme.palette[1], &on, MARK_MIN),
+    }
 }
 
 pub(super) fn item() -> StatusItem<Workspace> {
@@ -41,54 +57,24 @@ pub(super) fn item() -> StatusItem<Workspace> {
     }
 }
 
-/// An agent as the strip says it: its percent, its reset and how much is used (none: still reading).
-type Words = (String, Option<String>, Option<u8>);
-
 fn piece(
     _: &mut Workspace,
-    window: &mut Window,
+    _: &mut Window,
     cx: &mut Context<Workspace>,
 ) -> Option<StatusPiece<Workspace>> {
     let now_unix = fuxx_base::clock::now_unix() as i64;
     let catalogs = cx.try_global::<crate::agent_catalog::Catalogs>();
     let agents = crate::usage_strip::strip_agents(catalogs, now_unix);
-    let texts: Vec<Words> = agents
-        .iter()
-        .map(|a| match a.value {
-            crate::usage_strip::StripValue::Used { used, reset_in } => (
-                format!("{used}%"),
-                reset_in.map(crate::usage_strip::short_reset),
-                Some(used),
-            ),
-            crate::usage_strip::StripValue::Reading => ("\u{2026}".into(), None, None),
-        })
-        .collect();
     // The tightest agent: alone when there is no room for more (none: nothing read, no strip).
-    let tightest = texts
-        .iter()
-        .enumerate()
-        .max_by_key(|(_, t)| t.2.unwrap_or(0))
+    let tightest = (agents.iter().enumerate())
+        .max_by_key(|(_, a)| used(a).unwrap_or(0))
         .map(|(i, _)| i)?;
-    let tab_w = |t: &str| text_width(t, FontWeight::NORMAL, true, window);
-    let agent_w = |(pct, reset, _): &Words, resets: bool| {
-        let reset = reset.as_deref().filter(|_| resets);
-        USAGE_LOGO + USAGE_GAP + tab_w(pct) + reset.map_or(0.0, |r| USAGE_GAP + tab_w(r))
-    };
-    let strip_w = |resets: bool| {
-        2.0 * CHIP_PAD
-            + texts.iter().map(|t| agent_w(t, resets)).sum::<f32>()
-            + USAGE_AGENT_GAP * (texts.len() - 1) as f32
-    };
-    let one = 2.0 * CHIP_PAD + agent_w(&texts[tightest], false);
     Some(StatusPiece {
         side: Side::Right,
-        forms: forms(strip_w(true), strip_w(false), one),
+        forms: forms(strip_width(agents.len()), strip_width(1)),
         draw: Box::new(move |workspace, form, _, cx| {
-            let mut shown: Vec<(StripAgent, Words)> = agents.into_iter().zip(texts).collect();
+            let mut shown = agents;
             if form > 0 {
-                shown.iter_mut().for_each(|(_, words)| words.1 = None);
-            }
-            if form > 1 {
                 shown = vec![shown.swap_remove(tightest)];
             }
             workspace.render_usage_strip(shown, cx).into_any_element()
@@ -96,61 +82,63 @@ fn piece(
     })
 }
 
+/// How much of its tightest limit `agent` has used (none: still reading).
+fn used(agent: &StripAgent) -> Option<u8> {
+    match agent.value {
+        StripValue::Used { used, .. } => Some(used),
+        StripValue::Reading => None,
+    }
+}
+
 impl Workspace {
     /// The strip with the agents `shown`, and its popover while open.
     fn render_usage_strip(
         &self,
-        shown: Vec<(StripAgent, Words)>,
+        shown: Vec<StripAgent>,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        let ui = cx.theme().ui();
         let theme = *cx.theme();
-        let on = [ui.sidebar_background, ui.row_hover, ui.row_active];
-        let pct_ink = |used: Option<u8>| match used.map(crate::agent_top::band) {
-            Some(crate::agent_top::Band::Caution) => {
-                fuxx_ui::theme::readable(theme.palette[3], &on, fuxx_ui::theme::tokens::TEXT_MIN)
-            }
-            Some(crate::agent_top::Band::Critical) => {
-                fuxx_ui::theme::readable(theme.palette[1], &on, fuxx_ui::theme::tokens::TEXT_MIN)
-            }
-            _ => ui.text_dim,
-        };
+        let ui = theme.ui();
+        let ground = ui.sidebar_background;
+        let track = readable(
+            mix(ground, theme.foreground, 0.12),
+            &[ground],
+            QUIET_LINE_MIN,
+        );
         let open = self.usage_item.hover.is_open();
         let at = self.usage_item.strip_at.clone();
+        // From the ground's own corner: without it, it starts past the padding.
         let measure = gpui::canvas(move |b, _, _| at.set(Some(b)), |_, _, _, _| {})
             .absolute()
+            .left_0()
+            .top_0()
             .size_full();
         let strip = div()
             .id("status-usage")
             .flex_none()
             .flex()
             .items_center()
-            .gap(px(USAGE_AGENT_GAP))
-            .h(px(CHIP))
+            .gap(px(RING_GAP))
+            .h(px(GROUND))
             .px(px(CHIP_PAD))
-            .rounded(px(CHIP_RADIUS))
+            .rounded(px(GROUND_RADIUS))
             .relative()
-            .font_features(tabular())
-            .whitespace_nowrap()
             .child(measure)
             .when(open, |d| d.bg(hsla(ui.row_active)))
             .cursor_pointer()
             .hover(move |s| s.bg(hsla(if open { ui.row_active } else { ui.row_hover })))
-            .children(shown.into_iter().map(|(agent, (pct, reset, used))| {
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(USAGE_GAP))
-                    .children(
-                        agent
-                            .logo
-                            .and_then(|l| crate::logos::image(l, USAGE_LOGO, cx))
-                            .map(|img| gpui::img(img).size(px(USAGE_LOGO))),
-                    )
-                    .child(div().text_color(hsla(pct_ink(used))).child(pct))
-                    .when_some(reset, |d, r| {
-                        d.child(div().text_color(hsla(ui.text_dim)).child(r))
-                    })
+            .children(shown.into_iter().map(|agent| {
+                let used = used(&agent);
+                let look = RingLook {
+                    size: RING,
+                    line: RING_LINE,
+                    track,
+                    ink: ring_ink(used.unwrap_or(0), &theme),
+                };
+                let logo = (agent.logo)
+                    .and_then(|l| crate::logos::image(l, USAGE_LOGO, cx))
+                    .map(|img| gpui::img(img).size(px(USAGE_LOGO)).into_any_element());
+                ring(used, look, logo)
             }))
             // Orca-style (2026-11-22): the pointer on it opens the list after a moment; a
             // press opens it at once.
@@ -169,6 +157,9 @@ impl Workspace {
         div()
             .relative()
             .flex_none()
+            .flex()
+            .items_center()
+            .h(px(BOTTOM_ROW))
             .child(strip)
             .when(open, |d| d.child(self.usage_popover(ui, cx)))
     }

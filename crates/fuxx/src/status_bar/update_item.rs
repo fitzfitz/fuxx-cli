@@ -3,20 +3,22 @@
 
 use alacritty_terminal::vte::ansi::Rgb;
 use gpui::{
-    ClickEvent, Context, FontWeight, HighlightStyle, StyledText, Window, div, prelude::*, px,
+    AnyView, ClickEvent, Context, FontWeight, HighlightStyle, StyledText, Window, div, prelude::*,
+    px,
 };
 
 use super::text_width;
 use crate::updater::{self, UpdateButton};
 use crate::workspace::Workspace;
+use fuxx_ui::components::tip::Tip;
 use fuxx_ui::icons::{Icon, glyph};
 use fuxx_ui::theme::hsla;
 use fuxx_workspace::status::{Form, Side, StatusItem, StatusPiece};
 
 /// The update pill: its height, corners, package glyph, the glyph's space before the words,
 /// and the room at each end inside it.
-pub const PILL: f32 = 16.0;
-pub const PILL_RADIUS: f32 = 8.0;
+pub const PILL: f32 = 20.0;
+pub const PILL_RADIUS: f32 = 10.0;
 pub const PILL_ICON: f32 = 12.0;
 pub const PILL_GAP: f32 = 6.0;
 pub const PILL_PAD: f32 = 8.0;
@@ -39,9 +41,14 @@ pub(crate) const UPDATE_TEXT: Rgb = Rgb {
 };
 pub(crate) const UPDATE_VERSION_ALPHA: f32 = 0.75;
 
-/// The pill with its version (`wide`), and without (`narrow`): that always shows.
-pub(super) fn forms(wide: f32, narrow: f32) -> Vec<Form> {
-    vec![Form::until(10, wide), Form::stays(narrow)]
+/// The pill with its version (`wide`), without (`narrow`), and, last of all in the bar, its glyph alone (`icon`): that
+/// always shows.
+pub(super) fn forms(wide: f32, narrow: f32, icon: f32) -> Vec<Form> {
+    vec![
+        Form::until(10, wide),
+        Form::until(80, narrow),
+        Form::stays(icon),
+    ]
 }
 
 pub(super) fn item() -> StatusItem<Workspace> {
@@ -67,15 +74,20 @@ fn piece(
     };
     Some(StatusPiece {
         side: Side::Right,
-        forms: forms(wide(&labels[0]), wide(&labels[1])),
+        forms: forms(
+            wide(&labels[0]),
+            wide(&labels[1]),
+            PILL_PAD + PILL_ICON + PILL_PAD,
+        ),
         draw: Box::new(move |_, form, _, cx| {
             let [wide, narrow] = labels;
-            render_pill(if form == 0 { wide } else { narrow }, cx).into_any_element()
+            render_pill(if form == 0 { wide } else { narrow }, form < 2, cx).into_any_element()
         }),
     })
 }
 
-fn render_pill(label: UpdateButton, cx: &mut Context<Workspace>) -> impl IntoElement {
+/// `said`: with its words; else the glyph alone, and a tooltip says them.
+fn render_pill(label: UpdateButton, said: bool, cx: &mut Context<Workspace>) -> impl IntoElement {
     let clickable = label.clickable;
     let words = label.text();
     // The version in the same white, faded (a highlight's colour is blended over the
@@ -101,12 +113,18 @@ fn render_pill(label: UpdateButton, cx: &mut Context<Workspace>) -> impl IntoEle
         .font_weight(FontWeight::MEDIUM)
         .text_color(hsla(UPDATE_TEXT))
         .child(glyph(Icon::Package, UPDATE_TEXT))
-        .child(
-            div()
-                .flex_none()
-                .whitespace_nowrap()
-                .child(StyledText::new(words).with_highlights(faint)),
-        )
+        .when(!said, |pill| {
+            let words = words.clone();
+            pill.tooltip(move |_, cx| -> AnyView { cx.new(|_| Tip(words.clone().into())).into() })
+        })
+        .when(said, |pill| {
+            pill.child(
+                div()
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .child(StyledText::new(words).with_highlights(faint)),
+            )
+        })
         .when(clickable, |pill| {
             pill.cursor_pointer()
                 .hover(|style| style.bg(hsla(UPDATE_HOVER)))

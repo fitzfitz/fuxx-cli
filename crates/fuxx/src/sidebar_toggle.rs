@@ -70,6 +70,14 @@ impl Slide {
     }
 }
 
+impl Workspace {
+    /// How much of the sidebar shows now: 1 shown, 0 hidden, between while it slides.
+    pub(crate) fn sidebar_shown(&self) -> f32 {
+        let still = if self.sidebar.hidden { 0.0 } else { 1.0 };
+        self.slide.map_or(still, |s| s.shown())
+    }
+}
+
 /// The first x clear of the traffic lights: 84 windowed, 13 in full screen.
 pub fn lights_clear(full_screen: bool) -> f32 {
     if full_screen {

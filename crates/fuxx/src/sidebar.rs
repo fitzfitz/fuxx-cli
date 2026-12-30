@@ -36,6 +36,7 @@ use crate::rename_box::{RenameBox, Renaming};
 use crate::restore::SavedState;
 use crate::session_words;
 use crate::sidebar_toggle::open_button_at;
+use crate::status_bar::status_bar_room;
 use crate::tab_bar::DraggedTab;
 use crate::tab_facts::running_words;
 use crate::title_area::NotificationsPopover;
@@ -59,8 +60,8 @@ use fuxx_ui::platform::reduce_motion::WindowVisible;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tab_color::TabColor;
 use fuxx_ui::theme::tokens::size::{
-    DIVIDER_ACTIVE, GROUP_HEADER, SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH,
-    SIDEBAR_ROW, SIDEBAR_ROW_TWO, STATUS_MARK,
+    BOTTOM_ROW, DIVIDER_ACTIVE, GROUP_HEADER, SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MAX_WIDTH,
+    SIDEBAR_MIN_WIDTH, SIDEBAR_ROW, SIDEBAR_ROW_TWO, STATUS_MARK,
 };
 use fuxx_ui::theme::tokens::text;
 use fuxx_ui::theme::{UiColors, mix};
@@ -863,6 +864,13 @@ const AGE_TEXT: f32 = 12.0;
 const ADD_BUTTON: f32 = 18.0;
 /// The footer under the rows; the resize strip along the right edge.
 pub(crate) const FOOTER: f32 = 48.0;
+/// How far up the rows fade out over the bottom row, which has no line of its own (chore 2026-12-30).
+const ROWS_FADE: f32 = 16.0;
+
+/// The footer's height: with the status bar on (`bar`) it is the bottom row's left end, else its own.
+pub(crate) fn footer_height(bar: bool) -> f32 {
+    if bar { BOTTOM_ROW } else { FOOTER }
+}
 const RESIZE_STRIP: f32 = 4.0;
 /// A row narrower than this leaves the age out, so the name keeps its room (220 before
 /// M11al's wider avatar).
@@ -1659,6 +1667,25 @@ impl Workspace {
             .child(glyph(Icon::Search, ui.text_faint))
             .child(div().flex_1().min_w(px(0.0)).truncate().child(SEARCH_TEXT))
             .child(keycap(SEARCH_KEYS, ui));
+        // No line cuts the rows off over the bottom row: they fade out. At the list's end only its padding is under the fade.
+        let in_row = status_bar_room(cx) > 0.0;
+        let clear = Hsla {
+            a: 0.0,
+            ..hsla(ui.sidebar_background)
+        };
+        let fade = div().flex_none().relative().h(px(0.0)).child(
+            div()
+                .absolute()
+                .bottom_0()
+                .left_0()
+                .right_0()
+                .h(px(ROWS_FADE))
+                .bg(linear_gradient(
+                    180.0,
+                    linear_color_stop(clear, 0.0),
+                    linear_color_stop(hsla(ui.sidebar_background), 1.0),
+                )),
+        );
         let list = div()
             .id("sidebar-rows")
             .flex()
@@ -1667,7 +1694,7 @@ impl Workspace {
             .min_h(px(0.0))
             .gap(px(ROW_GAP))
             .pt(px(LIST_TOP))
-            .pb(px(8.0))
+            .pb(px(if in_row { ROWS_FADE } else { 8.0 }))
             .overflow_y_scroll()
             .track_scroll(&self.sidebar.scroll)
             // Scrolling changes which marks are on screen, so the ticker re-checks (`render`).
@@ -1716,6 +1743,7 @@ impl Workspace {
             .children(band)
             .child(search)
             .child(list)
+            .children(in_row.then_some(fade))
             .children(notice)
             .children(hint)
             .child(self.render_footer(ui, cx))
@@ -2531,6 +2559,7 @@ impl Workspace {
     /// The footer: a + (a menu of ways to start a session), then, at the right, the 🔔 (this
     /// run's notifications, with a dot while some are unseen) beside a gear for Preferences.
     fn render_footer(&self, ui: UiColors, cx: &mut Context<Self>) -> AnyElement {
+        let in_row = status_bar_room(cx) > 0.0;
         let open = self.sidebar.new_menu;
         let popover = self.overlay.is::<NotificationsPopover>();
         let unseen = self.notifications.unseen() > 0;
@@ -2558,18 +2587,20 @@ impl Workspace {
             .flex()
             .items_center()
             .relative()
-            .h(px(FOOTER))
+            .h(px(footer_height(in_row)))
             .px(px(FOOTER_SIDE))
-            // The line on top (it separates the footer from the scrolling rows).
-            .child(
-                div()
-                    .absolute()
-                    .top_0()
-                    .left_0()
-                    .right_0()
-                    .h(px(1.0))
-                    .bg(hsla(ui.card_border)),
-            )
+            // The line on top (it separates the footer from the scrolling rows); none in the bottom row.
+            .when(!in_row, |footer| {
+                footer.child(
+                    div()
+                        .absolute()
+                        .top_0()
+                        .left_0()
+                        .right_0()
+                        .h(px(1.0))
+                        .bg(hsla(ui.card_border)),
+                )
+            })
             // "+ New Fuxxpace" (M11r): the + menu. Its box hugs its words; ⌘N is in its
             // tooltip; lit like the others while its menu is open.
             .child(
@@ -2684,8 +2715,7 @@ impl Workspace {
         let menu = div()
             .absolute()
             .left(px(ROW_INSET))
-            // Above the footer, which sits on the status bar (M11i).
-            .bottom(px(crate::status_bar::status_bar_room(cx) + FOOTER + 4.0))
+            .bottom(px(footer_height(status_bar_room(cx) > 0.0) + 4.0))
             .w(px(MENU_WIDTH))
             .p(px(4.0))
             .rounded(px(8.0))

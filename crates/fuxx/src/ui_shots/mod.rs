@@ -120,6 +120,7 @@ mod sidebar;
 mod sidebar_worktrees;
 mod status_bar;
 mod status_facts;
+mod status_row;
 mod status_spaces;
 mod status_traffic;
 mod storage;
@@ -660,7 +661,7 @@ const WEB: &str = "/Users/me/code/web";
 
 /// How much taller the sidebar's chrome (band, search box with its bottom margin, footer) is
 /// since M11al Task 7 than it was (38 + 30 + 0 + 36 before; `TOP_BAND`, `SEARCH` and its bottom
-/// margin, `FOOTER` now): a scene whose window was sized for the old room adds this to its
+/// margin, `FOOTER` then; the bottom row has the footer since 2026-12-30, which leaves more): a scene whose window was sized for the old room adds this to its
 /// height, so the list keeps the rows it showed (a tight window scrolls the list to the active
 /// row, which a cached and a full redraw may do differently).
 pub(super) const SIDEBAR_CHROME_GROWTH: f32 = (fuxx_ui::theme::tokens::size::TOP_BAND - 38.0)

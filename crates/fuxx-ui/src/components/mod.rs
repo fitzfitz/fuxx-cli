@@ -22,6 +22,7 @@ pub mod overlay_panel;
 pub mod panel_kit;
 pub mod pick_rows;
 pub mod popup;
+pub mod ring;
 pub mod scrollbar;
 pub mod select;
 pub mod strokes;

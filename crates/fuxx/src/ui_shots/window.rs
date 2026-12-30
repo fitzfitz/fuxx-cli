@@ -740,7 +740,7 @@ fn check_window(
     scene: &str,
     slug: &str,
 ) {
-    use fuxx_ui::theme::tokens::size::{CARD_RADIUS, HAIRLINE, STATUS_BAR, TAB_BAR};
+    use fuxx_ui::theme::tokens::size::{BOTTOM_ROW, CARD_RADIUS, HAIRLINE, TAB_BAR};
 
     let scale = shot.width as f32 / f32::from(dims.width);
     let bg = theme.background;
@@ -759,15 +759,12 @@ fn check_window(
         fuxx_ui::theme::tokens::size::TERMINAL_PADDING
     };
     // The card starts under the band (sidebar hidden) or the `CARD_INSET` strip, and ends
-    // `CARD_INSET` short of the window's right and the status bar (M11al); inside its 1 pt edge,
+    // `CARD_INSET` short of the window's right and the status bar (M11al), whose row starts right under it; inside its 1 pt edge,
     // each pane's tab bar, then its terminal.
     // Under the `CARD_INSET` strip, the sidebar shown or hidden (2026-11-20: no band over it).
     let card_top = CARD_INSET;
     let top = card_top + HAIRLINE + TAB_BAR;
-    let (right, bottom) = (
-        w - CARD_INSET - HAIRLINE,
-        h - STATUS_BAR - CARD_INSET - HAIRLINE,
-    );
+    let (right, bottom) = (w - CARD_INSET - HAIRLINE, h - BOTTOM_ROW - HAIRLINE);
     // The right pane's right padding, down to where its card's corner starts to round: past
     // the rim's 1 pt ring of the canvas colour inside the card's edge (2026-11-20).
     let mut y = top;
@@ -801,7 +798,7 @@ fn check_window(
     for y in [top + 10.0, h / 2.0, bottom - 20.0] {
         canvas(w - CARD_INSET / 2.0, y);
     }
-    canvas(w * 0.75, h - STATUS_BAR - CARD_INSET / 2.0);
+    canvas(w * 0.75, h - BOTTOM_ROW + CARD_INSET / 2.0);
     canvas(w * 0.75, card_top / 2.0);
     // The left pane's left padding: where the terminal background starts (after the sidebar,
     // or the inset, and the card's edge), `pad_x` of background, then the grid's first column (its
@@ -1040,7 +1037,7 @@ fn card_workspace(
 /// `cards-narrow`, unless the right sidebar isn't drawn and the card ends `CARD_INSET` from the
 /// window's right edge.
 fn card_scenes() {
-    use fuxx_ui::theme::tokens::size::{HAIRLINE, SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
+    use fuxx_ui::theme::tokens::size::{BOTTOM_ROW, HAIRLINE, SIDEBAR_DEFAULT_WIDTH};
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
@@ -1083,7 +1080,7 @@ fn card_scenes() {
         let card_right = right - CARD_INSET;
         let panel_left = card_right - 300.0;
         let line = panel_left - HAIRLINE;
-        let below = 600.0 - STATUS_BAR - CARD_INSET / 2.0;
+        let below = 600.0 - BOTTOM_ROW + CARD_INSET / 2.0;
         // Between the panes and the right sidebar: the hairline, no canvas either side.
         for y in [200.0, 400.0] {
             let p = at(line + 0.5, y);
@@ -1366,13 +1363,9 @@ fn card_corner_scenes() {
     use std::rc::Rc;
 
     let dims = size(px(960.0), px(600.0));
-    // The card ends `CARD_INSET` above the status bar (M11al), flush against the sidebar.
-    let bar = fuxx_ui::theme::tokens::size::STATUS_BAR;
-    let (left, right, bottom) = (
-        SIDEBAR_DEFAULT_WIDTH,
-        960.0 - CARD_INSET,
-        600.0 - bar - CARD_INSET,
-    );
+    // The card ends at the bottom row (chore 2026-12-30), flush against the sidebar.
+    let bar = fuxx_ui::theme::tokens::size::BOTTOM_ROW;
+    let (left, right, bottom) = (SIDEBAR_DEFAULT_WIDTH, 960.0 - CARD_INSET, 600.0 - bar);
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
         let ui = theme.ui();
@@ -1541,12 +1534,12 @@ fn check_one_card(
 /// sidebar shown at its default width (M11al §3.1): flush against the sidebar, `CARD_INSET`
 /// under the window's top (the drag strip), from its right and above the status bar.
 fn one_card_bounds(w: f32, h: f32) -> (f32, f32, f32, f32) {
-    use fuxx_ui::theme::tokens::size::{CARD_INSET, SIDEBAR_DEFAULT_WIDTH, STATUS_BAR};
+    use fuxx_ui::theme::tokens::size::{BOTTOM_ROW, CARD_INSET, SIDEBAR_DEFAULT_WIDTH};
     (
         SIDEBAR_DEFAULT_WIDTH,
         CARD_INSET,
         w - CARD_INSET,
-        h - STATUS_BAR - CARD_INSET,
+        h - BOTTOM_ROW,
     )
 }
 
@@ -1554,7 +1547,7 @@ fn one_card_bounds(w: f32, h: f32) -> (f32, f32, f32, f32) {
 /// `card`, one pane and the right panel (300 wide) in the one floating card. Panics unless the
 /// card's left edge is the sidebar's right edge (no canvas between), its top `CARD_INSET` under
 /// the window's top (the drag strip), its right `CARD_INSET` from the window's right and its
-/// bottom `CARD_INSET` above the status bar (`check_one_card`: edges, corners, shadow; the
+/// bottom at the bottom row (`check_one_card`: edges, corners, shadow; the
 /// panel's `side` inside the right edge, its rounded corners outside); the canvas shows above
 /// and right of it; and a 1 px `card_border` hairline runs the card's full height (beside the
 /// panel's header and its body) between the panes (the card's fill, left of it) and the panel
@@ -1863,16 +1856,11 @@ fn one_card_slide_scene() {
 /// over it), and keeps its insets on the right and above the status bar (`check_one_card`); the
 /// canvas shows left of it and in the strip above it.
 fn one_card_sidebar_hidden_scene() {
-    use fuxx_ui::theme::tokens::size::{CARD_INSET, STATUS_BAR};
+    use fuxx_ui::theme::tokens::size::{BOTTOM_ROW, CARD_INSET};
 
     let dims = size(px(960.0), px(600.0));
     let (w, h) = (960.0_f32, 600.0_f32);
-    let bounds = (
-        CARD_INSET,
-        CARD_INSET,
-        w - CARD_INSET,
-        h - STATUS_BAR - CARD_INSET,
-    );
+    let bounds = (CARD_INSET, CARD_INSET, w - CARD_INSET, h - BOTTOM_ROW);
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
         let ui = theme.ui();
@@ -1915,7 +1903,7 @@ fn one_card_sidebar_hidden_scene() {
 /// hairline, centred on it.
 fn one_card_split_scenes() {
     use fuxx_ui::theme::tokens::size::{
-        CARD_INSET, HAIRLINE, SIDEBAR_DEFAULT_WIDTH, STATUS_BAR, UNFOCUSED_VEIL,
+        BOTTOM_ROW, CARD_INSET, HAIRLINE, SIDEBAR_DEFAULT_WIDTH, UNFOCUSED_VEIL,
     };
     use gpui::Modifiers;
     use std::cell::RefCell;
@@ -1925,10 +1913,7 @@ fn one_card_split_scenes() {
     let (w, h) = (960.0_f32, 600.0_f32);
     // Inside the card's 1 px edge.
     let (left, top) = (SIDEBAR_DEFAULT_WIDTH + HAIRLINE, CARD_INSET + HAIRLINE);
-    let (right, bottom) = (
-        w - CARD_INSET - HAIRLINE,
-        h - STATUS_BAR - CARD_INSET - HAIRLINE,
-    );
+    let (right, bottom) = (w - CARD_INSET - HAIRLINE, h - BOTTOM_ROW - HAIRLINE);
     // Each split at 0.5: the sides give up the hairline in proportion.
     let across = left + 0.5 * (right - left - HAIRLINE) + HAIRLINE / 2.0;
     let down = top + 0.5 * (bottom - top - HAIRLINE) + HAIRLINE / 2.0;
@@ -2198,12 +2183,11 @@ fn title_area_scenes() {
         DOT, DOT_INSET, FOOTER_BUTTON, band_buttons, entry_top, footer_buttons, popover_anchor,
         popover_width,
     };
-    use fuxx_ui::theme::tokens::size::{SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MIN_WIDTH, STATUS_BAR};
+    use fuxx_ui::theme::tokens::size::{BOTTOM_ROW, SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MIN_WIDTH};
     use gpui::{Focusable, KeyBinding, Modifiers, MouseButton};
     use std::cell::RefCell;
     use std::rc::Rc;
 
-    use crate::sidebar::FOOTER;
     // Where the 🔔 and + sat in the band, right of the sidebar button's old place (x 80), before
     // they moved. With the sidebar shown the title is there now; hidden, the band is bare there.
     let (sx, sy) = (lights_clear(false), BUTTON_Y);
@@ -2246,8 +2230,8 @@ fn title_area_scenes() {
             let (height, width) = (f32::from(dims.height), f32::from(dims.width));
             let [plus_x, bell_x, gear_x] = footer_buttons(sidebar_width);
             // The footer's buttons sit centred in it (its 1 px top line is drawn over its
-            // padding, M11al Task 7), and the footer sits on the status bar (M11i).
-            let centre_y = height - STATUS_BAR - FOOTER / 2.0;
+            // padding, M11al Task 7), and it is the bottom row (chore 2026-12-30).
+            let centre_y = height - BOTTOM_ROW / 2.0;
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
             let build = move |window: &mut Window, cx: &mut App| -> AnyView {
@@ -2409,7 +2393,7 @@ fn title_area_scenes() {
                     );
                     // The popover hangs from the footer's right buttons: its right edge is the
                     // gear's, over the sidebar (at the narrowest, from the footer's left inset).
-                    let (left, bottom) = popover_anchor(sidebar_width, height, STATUS_BAR);
+                    let (left, bottom) = popover_anchor(sidebar_width, height, BOTTOM_ROW);
                     let right = left + popover_width(sidebar_width);
                     let y = bottom - 20.0;
                     assert_eq!(at(left + 3.0, y), bg(ui.panel), "{n}: the popover's left");
@@ -2538,7 +2522,7 @@ fn title_area_scenes() {
             })
         };
         let [plus_x, bell_x, _] = footer_buttons(SIDEBAR_DEFAULT_WIDTH);
-        let foot_y = height - STATUS_BAR - FOOTER / 2.0;
+        let foot_y = height - BOTTOM_ROW / 2.0;
         let bell = point(px(bell_x + FOOTER_BUTTON / 2.0), px(foot_y));
         let plus = point(px(plus_x + FOOTER_BUTTON / 2.0), px(foot_y));
         // A press on the 🔔 is its own (it doesn't arm a window drag) and, released, opens the
@@ -2571,7 +2555,7 @@ fn title_area_scenes() {
         cx.simulate_click(window, point(px(800.0), px(40.0)), none);
         assert!(!open(cx), "title-area: a click outside closes it");
         // The closed terminal's entry (the fourth) does nothing; agent's (the first) jumps.
-        let popover_left = popover_anchor(SIDEBAR_DEFAULT_WIDTH, height, STATUS_BAR).0;
+        let popover_left = popover_anchor(SIDEBAR_DEFAULT_WIDTH, height, BOTTOM_ROW).0;
         let entry = |i: usize| {
             point(
                 px(popover_left + 60.0),
@@ -2742,7 +2726,7 @@ fn title_bar_scenes() {
         band_entry_top, band_popover_anchor, band_popover_width, footer_buttons,
     };
     use fuxx_ui::theme::tokens::size::{
-        CHROME_LINE, SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MIN_WIDTH, STATUS_BAR, TOP_BAND,
+        BOTTOM_ROW, CHROME_LINE, SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MIN_WIDTH, TOP_BAND,
     };
     use gpui::Focusable;
     use gpui::{KeyBinding, Modifiers, MouseButton};
@@ -2750,7 +2734,6 @@ fn title_bar_scenes() {
     use std::rc::Rc;
     use std::time::{Duration, Instant};
 
-    const FOOTER: f32 = 36.0;
     // Where the title's ink centre sits against the sidebar's middle, read to a fraction of a
     // device pixel (`ink_span`): measured 0.27 pt left on a 2x screen and 0.72 pt left on a 1x
     // one, in both themes. GPUI rounds the text's measured width up to a whole device pixel and
@@ -2798,7 +2781,7 @@ fn title_bar_scenes() {
                 .unwrap_or_else(|| panic!("{n}: no button ink"));
             // The footer gear's ink, in its slot centred in the footer under its 1 px edge.
             let gear_x = footer_buttons(sidebar_width)[2];
-            let centre_y = height - STATUS_BAR - FOOTER + 1.0 + (FOOTER - 1.0) / 2.0;
+            let centre_y = height - BOTTOM_ROW / 2.0;
             let gear_area = (
                 gear_x,
                 centre_y - FOOTER_BUTTON / 2.0,
@@ -3054,7 +3037,7 @@ fn title_bar_scenes() {
             // (`theme.rs`), so a point on one can't tell the sidebar from the pane.
             let sidebar_fill = || {
                 let scale = shot.width as f32 / w;
-                let (top, foot) = (TOP_BAND + 8.0, h - STATUS_BAR - 12.0);
+                let (top, foot) = (TOP_BAND + 8.0, h - BOTTOM_ROW - 12.0);
                 ((top * scale) as usize..(foot * scale) as usize)
                     .filter(|&y| {
                         near(
@@ -3232,7 +3215,7 @@ fn title_bar_scenes() {
                 "{n}: the panel's inside starts at {top}, the model's {}",
                 t + 1.0
             );
-            let floor = h - STATUS_BAR - EDGE_MARGIN;
+            let floor = h - BOTTOM_ROW - EDGE_MARGIN;
             assert!(
                 foot <= floor - 1.0 + dp,
                 "{n}: the panel's foot {foot} past {floor}"
@@ -3419,7 +3402,7 @@ fn title_bar_scenes() {
         });
         cx.run_until_parked();
         let bell_x = footer_buttons(SIDEBAR_DEFAULT_WIDTH)[1];
-        let foot_y = height - STATUS_BAR - FOOTER / 2.0;
+        let foot_y = height - BOTTOM_ROW / 2.0;
         cx.simulate_click(
             window,
             point(px(bell_x + FOOTER_BUTTON / 2.0), px(foot_y)),

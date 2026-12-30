@@ -1,5 +1,5 @@
-//! The status bar (M11i): a `STATUS_BAR` bar along the window's bottom edge, on the canvas, about the
-//! followed terminal (`right_sidebar.followed`: the focused one, or the last one shown).
+//! The status bar (M11i): the bottom row's right end (`BOTTOM_ROW`, chore 2026-12-30), on the canvas, from the sidebar's
+//! footer to the window's edge; with the sidebar hidden, the whole row.
 //!
 //! Left (M11bb): a gauge and fuxx's total memory and CPU (`1.8 GB · 12%`); a click opens the resources popover. Then the ports
 //! (M11bc, here since M11bo): how many TCP ports listen under fuxx, `3 ports`, `0 ports` too; a click opens the ports popover.
@@ -7,9 +7,9 @@
 //!
 //! The items are a list (`ITEMS`, Arch 3c), each in a file of its own (`resources_item`, `ports_item`, `usage_item`,
 //! `update_item`). Short of room, one rule over them all (`fuxx_workspace::status::fit`) has pieces give way by their forms'
-//! numbers: the update pill's version (10), the ports down to their number (20), the usage strip's resets (30), the CPU (40),
-//! the usage strip down to one agent (50), the memory (60), the usage strip (70). The gauge, the ports' number and the update
-//! pill always show.
+//! numbers: the update pill's version (10), the ports down to their number (20), the CPU (40),
+//! the usage strip down to one agent (50), the memory (60), the usage strip (70), the update pill's words (80). The gauge, the
+//! ports' number and the update pill's glyph always show.
 //!
 //! The ports come with M11bb's read (`resources_watch`): one `lsof` over fuxx's processes every
 //! 5 s while the window is seen and the bar is on (`ports_rows`, `ports_state`).
@@ -61,6 +61,7 @@ pub(crate) use {
     left_end::{LEFT_GAP, LEFT_ICON},
     resources_item::{ResourcesShown, bar_text},
     update_item::{PILL, PILL_GAP, PILL_ICON, PILL_PAD, UPDATE_FILL, UPDATE_HOVER, UPDATE_TEXT},
+    usage_item::{RING, RING_GAP},
 };
 
 use std::sync::LazyLock;
@@ -73,21 +74,23 @@ use crate::workspace::Workspace;
 use fuxx_term::procs::ProgramState;
 use fuxx_term::status::{Status, age_label};
 use fuxx_ui::components::figures::tabular;
-use fuxx_ui::theme::tokens::size::STATUS_BAR;
+use fuxx_ui::theme::tokens::size::{BOTTOM_ROW, CARD_INSET};
 use fuxx_workspace::status::{Side, StatusItem, StatusPiece, fit};
 
 /// Between a status word and its age (`Working · 4m`), and a waiting row's status and question.
 pub const SEPARATOR: &str = " · ";
 
-/// The space at each end of the bar, and between its items.
-pub const PAD: f32 = 16.0;
+/// The space at the bar's ends (the traffic lights' own, which its left end is under with the sidebar hidden), at its
+/// right end when the usage or the update pill stands there (their grounds reach further), and between its items.
+pub const PAD: f32 = fuxx_ui::theme::tokens::size::TRAFFIC_LIGHTS.0;
+pub const PAD_END: f32 = 12.0;
 pub const ITEM_GAP: f32 = 14.0;
 /// The bar's text size (M11al §7; not `text::META`, plan-time call 8).
 pub const TEXT: f32 = 12.0;
-/// The bar's chips (the usage strip): height, side padding, corners.
-pub const CHIP: f32 = 16.0;
+/// The ground under an item that is open or under the pointer: its height and corners; the usage strip's side padding.
+pub const GROUND: f32 = 24.0;
+pub const GROUND_RADIUS: f32 = 6.0;
 pub const CHIP_PAD: f32 = 6.0;
-pub const CHIP_RADIUS: f32 = 4.0;
 /// The bar's room is measured this much short, so what the layout rounds up never pushes the
 /// update pill past the bar's end.
 const SLACK: f32 = 4.0;
@@ -196,14 +199,29 @@ pub(crate) fn text_width(
     f32::from(line.width())
 }
 
-/// The room the status bar takes at the window's bottom: `STATUS_BAR`, or none while
-/// Settings → General → Status Bar is off (M11v part 3). The footer's popovers sit above it.
+/// The bottom row's height: `BOTTOM_ROW`, or none while Settings → General → Status Bar is off (M11v part 3).
 pub(crate) fn status_bar_room(cx: &gpui::App) -> f32 {
     if cx.global::<WindowSettings>().status_bar {
-        STATUS_BAR
+        BOTTOM_ROW
     } else {
         0.0
     }
+}
+
+/// What the card leaves free under it: the bottom row, or, without one, as much as at its other sides.
+pub(crate) fn under_card(cx: &gpui::App) -> f32 {
+    status_bar_room(cx).max(CARD_INSET)
+}
+
+/// The room for the bar's items in a window `window` wide, `shown` of its `sidebar`-wide sidebar on screen.
+fn row_room(window: f32, sidebar: f32, shown: f32) -> f32 {
+    (window - shown * sidebar - 2.0 * PAD - SLACK).max(0.0)
+}
+
+/// How much of the bar's free room stands before its left items, and after them, with `shown` of the sidebar on screen:
+/// they stand by the right items while the sidebar's buttons have the row's left end, and take that end as it goes.
+fn parts(shown: f32) -> (f32, f32) {
+    (shown, 1.0 - shown)
 }
 
 impl Workspace {
@@ -272,8 +290,8 @@ impl Workspace {
         closed
     }
 
-    /// The status bar (see the module): 22 pt along the window's bottom, on the canvas. Each
-    /// item measures its piece as it draws it, then they are fitted to the window's width (`fit`).
+    /// The status bar (see the module), as large as what holds it. Each item measures its piece as it draws it, then they
+    /// are fitted to the room beside the sidebar (`fit`).
     pub(crate) fn render_status_bar(
         &mut self,
         window: &mut Window,
@@ -288,7 +306,8 @@ impl Workspace {
             .iter()
             .map(|p| (p.side, p.forms.as_slice()))
             .collect();
-        let room = f32::from(window.viewport_size().width) - 2.0 * PAD - SLACK;
+        let window_w = f32::from(window.viewport_size().width);
+        let room = row_room(window_w, self.sidebar.width, self.sidebar_shown());
         let fitted = fit(&forms, ITEM_GAP, room);
         let (mut left, mut right) = (Vec::new(), Vec::new());
         for (piece, form) in pieces.into_iter().zip(fitted) {
@@ -309,19 +328,25 @@ impl Workspace {
                 .gap(px(ITEM_GAP))
                 .children(pieces)
         };
+        let (before, after) = parts(self.sidebar_shown());
+        let free = |part: f32| div().flex_basis(px(0.0)).flex_grow(part);
+        // Both sides there: at least `ITEM_GAP` between them (`fit` keeps it).
+        let gap = (!left.is_empty() && !right.is_empty()).then_some(ITEM_GAP);
+        let end = if right.is_empty() { PAD } else { PAD_END };
         div()
             .id("status-bar")
             .flex_none()
             .flex()
             .items_center()
-            .w_full()
-            .h(px(STATUS_BAR))
-            .px(px(PAD))
+            .size_full()
+            .pl(px(PAD))
+            .pr(px(end))
             .overflow_hidden()
             .text_size(px(TEXT))
+            .child(free(before))
             .child(side(left))
-            // At least `ITEM_GAP` between the sides (`fit` keeps it).
-            .child(div().flex_1().min_w(px(ITEM_GAP)))
+            .children(gap.map(|gap| div().flex_none().w(px(gap))))
+            .child(free(after))
             .child(side(right))
             .into_any_element()
     }

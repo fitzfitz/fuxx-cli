@@ -23,8 +23,8 @@ use super::{
     file_tab, file_tab_md, file_tab_md_reader, flying, menus, naming, native_agents, network,
     new_tab_page, new_worktree, notes, overlay_falls, overlays, palette, panes, payoff,
     popover_motion, ports, remote_discord, resources, right_sidebar, settings_reload,
-    shared_commands, sidebar, sidebar_worktrees, status_bar, status_facts, storage, tab_calls,
-    tab_chats, tab_names, temp_files, terminal, welcome, window, worktrees,
+    shared_commands, sidebar, sidebar_worktrees, status_bar, status_facts, status_row, storage,
+    tab_calls, tab_chats, tab_names, temp_files, terminal, welcome, window, worktrees,
 };
 
 /// Files that run or declare the suite but change no scene's picture: an edit to one of these
@@ -61,6 +61,7 @@ pub(super) const AREAS: &[(&str, &[Scene])] = &[
     (overlays::FILE, overlays::SCENES),
     (overlay_falls::FILE, overlay_falls::SCENES),
     (status_bar::FILE, status_bar::SCENES),
+    (status_row::FILE, status_row::SCENES),
     (ports::FILE, ports::SCENES),
     (resources::FILE, resources::SCENES),
     (network::FILE, network::SCENES),
@@ -358,6 +359,7 @@ pub(super) const ORDER: &[&str] = &[
     "remote-discord",
     "status-bar",
     "status-bar-usage",
+    "status-row",
     "status-bar-hidden",
     "status-bar-ports",
     "status-bar-narrow",
