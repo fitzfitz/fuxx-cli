@@ -12,11 +12,12 @@ use crate::wire::Payload;
 use crate::wire::types::{self, OpenResult};
 use crate::wire::updates::{Chunk, WireCursor};
 
-/// Where a branch leaves another conversation: `session` up to `cursor` (an `AcpEvent::Cut`'s).
+/// Where a branch leaves another conversation: `session` up to `cursor` (an `AcpEvent::Cut`'s; none: before its first
+/// message, so with nothing of it).
 #[derive(Clone, Debug, PartialEq)]
 pub struct BranchAt {
     pub session: SessionId,
-    pub cursor: String,
+    pub cursor: Option<String>,
 }
 
 /// Why an agent that has no `session/fork` can't open a branch.
@@ -36,11 +37,14 @@ pub(super) struct Cuts {
 impl AcpClient {
     /// Open the session as a branch.
     pub(super) fn open_branch(&mut self, at: &BranchAt, o: &mut Output) {
+        let Some(cursor) = &at.cursor else {
+            return self.open_new(o);
+        };
         if self.caps.session_capabilities.fork.is_none() {
             return self.refuse_branch(CANNOT.into(), o);
         }
         let (tools, meta) = (self.opts.tools.as_ref(), self.instructions_meta());
-        let params = types::fork_session(&at.session, &at.cursor, &self.opts.cwd, tools, meta);
+        let params = types::fork_session(&at.session, cursor, &self.opts.cwd, tools, meta);
         self.request(Pending::Fork, "session/fork", params, o);
     }
 
@@ -49,7 +53,7 @@ impl AcpClient {
             Ok(mut open) => match open.session_id.take() {
                 Some(session) => {
                     self.cuts.heard = true;
-                    self.cuts.branched = self.opts.branch.clone();
+                    self.cuts.branched = self.opts.branch.take();
                     self.ready(session, open, o);
                 }
                 None => self.refuse_branch(CANNOT.into(), o),
@@ -62,7 +66,7 @@ impl AcpClient {
     }
 
     /// The branch can't open: said once, with nothing opened in its place. What was held is the app's to put back.
-    fn refuse_branch(&mut self, why: String, o: &mut Output) {
+    pub(super) fn refuse_branch(&mut self, why: String, o: &mut Output) {
         self.phase = Phase::Failed(why.clone());
         self.drop_held();
         o.events.push(AcpEvent::BranchRefused(why));
@@ -72,7 +76,7 @@ impl AcpClient {
     /// one waits for its cursor.
     pub(super) fn prompt_goes(&mut self, tag: Option<String>, events: &mut Vec<AcpEvent>) {
         if let Some(at) = self.cuts.branched.take() {
-            return self.cut(tag, at.session, Some(at.cursor), events);
+            return self.cut(tag, at.session, at.cursor, events);
         }
         self.cuts.running = tag;
         if !std::mem::replace(&mut self.cuts.heard, true) {

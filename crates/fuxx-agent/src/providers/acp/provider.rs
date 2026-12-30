@@ -307,6 +307,7 @@ impl Provider for AcpProvider {
             Look::Own { .. } => None,
         };
         t.own_step = self.own_step;
+        t.branches = self.branching.any();
         t.agent_home =
             fuxx_base::paths::home().and_then(|home| self.session_home(&start.env, &home));
         Box::new(t)

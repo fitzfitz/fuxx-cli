@@ -18,7 +18,7 @@ fn a_reading_from_before_a_switch_is_dropped() {
     c.set_usage_of("claude", new, Lookup::Failed("x".into()), now);
     assert!(matches!(c.usage_last("claude"), Some(Lookup::Failed(_))));
 }
-use fuxx_agent::providers::{AgentCommand, LimitState};
+use fuxx_agent::providers::{AgentCommand, LimitState, UsageLimit};
 
 fn sh(script: &str) -> Probe {
     Probe {
@@ -229,7 +229,6 @@ fn a_missing_program_fails() {
 /// windows alone.
 #[test]
 fn live_windows_freshen_the_last_reading() {
-    use fuxx_agent::providers::UsageLimit;
     let t0 = Instant::now();
     let read = |name: &str, left: u8| UsageLimit::Read {
         name: name.into(),
@@ -294,6 +293,42 @@ fn live_windows_freshen_the_last_reading() {
     );
 }
 
+/// A limit said without its number (only that it is fine) keeps the one known for the same period, and is no newer than
+/// it was: a reading made since still wins.
+#[test]
+fn a_limit_said_without_its_number_keeps_the_one_known() {
+    let t0 = Instant::now();
+    let at = |secs: u64| t0 + Duration::from_secs(secs);
+    let said = |used: Option<u8>, resets_at: i64| RateLimit {
+        used_pct: used,
+        resets_at: Some(resets_at),
+        ..limit("Current session", LimitState::Fine)
+    };
+    let left = |c: &Catalogs| match &c.live_usage_at("claude", 0).expect("usage")[0].limits[0] {
+        UsageLimit::Read { left_pct, .. } => *left_pct,
+        other => panic!("{other:?}"),
+    };
+    let mut c = Catalogs::default();
+    c.note_limit_at("claude", said(Some(30), 1_800), at(1));
+    c.note_limit_at("claude", said(None, 1_800), at(2));
+    assert_eq!(left(&c), 70);
+    let reading = UsageGroup {
+        name: String::new(),
+        about: None,
+        limits: vec![UsageLimit::Read {
+            name: "Current session".into(),
+            left_pct: 60,
+            resets: Some(1_800),
+        }],
+    };
+    c.set_usage("claude", Lookup::Ready(vec![reading]), at(3));
+    c.note_limit_at("claude", said(None, 1_800), at(4));
+    assert_eq!(left(&c), 60, "the reading is newer than the 30%");
+    // Another period: the old number is not its.
+    c.note_limit_at("claude", said(None, 9_000), at(5));
+    assert_eq!(c.limits("claude")[0].used_pct, None);
+}
+
 /// M11ap: the background read comes every 5 minutes while the window is seen.
 #[test]
 fn usage_is_read_again_every_five_minutes_while_seen() {
@@ -320,7 +355,6 @@ fn reads_are_wanted_only_with_the_bar_shown_and_the_window_seen() {
 /// last number read; kept numbers after a failed read say so.
 #[test]
 fn a_passed_reset_counts_as_unused_and_old_numbers_say_so() {
-    use fuxx_agent::providers::UsageLimit;
     let mut c = Catalogs::default();
     let limit = |left, at| UsageLimit::Read {
         name: "Session".into(),

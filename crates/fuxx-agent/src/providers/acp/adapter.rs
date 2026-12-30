@@ -54,6 +54,8 @@ pub(super) struct AcpTranslator {
     /// The agent's own background-shell reader (M11bj: Claude's), and its own folder (a shell's relative log).
     pub(super) signals: Option<Box<dyn crate::providers::ShellSignals>>,
     pub(super) agent_home: Option<std::path::PathBuf>,
+    /// fuxx offers Rewind or Fork here: your messages are named by where they can be cut.
+    pub(super) branches: bool,
     /// How the agent names fuxx's own tools.
     pub(super) own_step: Option<OwnStep>,
 }
@@ -64,12 +66,9 @@ impl AcpTranslator {
         OpenOptions {
             cwd: start.cwd.clone(),
             resume: start.resume.clone().map(SessionId),
-            // With nothing before the cut (the first message), a new conversation.
-            branch: start.branch.as_ref().and_then(|b| {
-                Some(BranchAt {
-                    session: SessionId(b.from.clone()),
-                    cursor: b.at.clone()?,
-                })
+            branch: start.branch.as_ref().map(|b| BranchAt {
+                session: SessionId(b.from.clone()),
+                cursor: b.at.clone(),
             }),
             client_version: env!("CARGO_PKG_VERSION").to_string(),
             prompt_suggestions: suggestions,
@@ -106,6 +105,7 @@ impl AcpTranslator {
             skills: Vec::new(),
             signals: None,
             agent_home: None,
+            branches: false,
             own_step: None,
         }
     }
@@ -139,6 +139,7 @@ impl AcpTranslator {
                     past.push(Past::You { text, id });
                 }
             }
+            AcpEvent::Cut { .. } if !self.branches => {}
             AcpEvent::Cut {
                 message,
                 session,

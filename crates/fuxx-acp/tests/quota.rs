@@ -87,3 +87,25 @@ fn another_agents_push_or_a_strange_one_says_nothing() {
     let mut c = ready_as(&claude::PROFILE, "s");
     assert!(feed(&mut c, &push(json!("none"))).0.is_empty());
 }
+
+/// Claude says a model's week in two ways, by its kind and by its pool: one limit, one name.
+#[test]
+fn a_models_week_has_one_name_however_it_is_said() {
+    let said = json!({"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "s", "update": {
+        "sessionUpdate": "usage_update", "used": 1, "size": 2, "_meta": {"_claude/rateLimit": {"unifiedWindows": {
+            "seven_day_opus": {"status": "allowed", "utilization": 0.5}}}}}}});
+    let (events, _) = feed(&mut ready_as(&claude::PROFILE, "s"), &said.to_string());
+    let limits: Vec<&AcpEvent> = events
+        .iter()
+        .filter(|e| matches!(e, AcpEvent::RateLimit(_)))
+        .collect();
+    assert_eq!(
+        limits,
+        [&window(
+            "Current week (Opus)",
+            Some(50),
+            None,
+            LimitStatus::Fine
+        )]
+    );
+}

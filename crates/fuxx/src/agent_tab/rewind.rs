@@ -7,6 +7,8 @@ use std::time::{Duration, Instant};
 use futures::channel::oneshot;
 use futures::future::{self, Either};
 
+mod unopened;
+
 use super::called::said_in;
 use super::*;
 use fuxx_agent::agent_conversation::{Conversation, Cut, Item};
@@ -302,12 +304,14 @@ pub(crate) struct State {
 }
 
 /// The last rewind: the conversation it branched off, what it cut, where its notice is, and
-/// whether Undo is still offered (until the next send).
+/// whether Undo is still offered (until the next send). `before`: the branch the tab was on, not
+/// open yet, and the rewind that made it: going back is going back to that.
 struct Undo {
     from: String,
     cut: Cut,
     notice: usize,
     undoable: bool,
+    before: Option<(Branch, Box<Undo>)>,
 }
 
 /// A fork's first row.
@@ -344,10 +348,10 @@ impl std::fmt::Debug for Seed {
 }
 
 impl AgentTab {
-    /// Scenes: the branch this run of the agent was started for.
+    /// Scenes: what this run of the agent was started on: the conversation it resumes, or its branch.
     #[cfg(feature = "ui-shots")]
-    pub(crate) fn shot_branch(&self) -> Option<Branch> {
-        self.run.branch.clone()
+    pub(crate) fn shot_opened(&self) -> (Option<String>, Option<Branch>) {
+        (self.run.resume.clone(), self.run.branch.clone())
     }
 
     /// What its agent can do to go back (nothing without one).
@@ -715,13 +719,19 @@ impl AgentTab {
             self.conversation.apply(Event::Notice(note));
         }
         let branch = branch_at(point, &from);
+        let before = self
+            .unopened_branch()
+            .zip(self.rw.undo.take().map(Box::new));
         self.rw.undo = Some(Undo {
             from,
             cut,
             notice,
             undoable: true,
+            before,
         });
         self.rw.branch_next = Some(branch);
+        // The tab goes on with the branch, never with the conversation it was opened on.
+        self.start.resume = None;
         self.spawn_process(None, cx);
         self.put_back(text, attachments, cx);
         self.after_change(true, cx);
@@ -758,67 +768,22 @@ impl AgentTab {
         self.after_change(true, cx);
     }
 
-    /// The conversation `undo` left, back: its items, its id, its process.
+    /// What the tab was on before `undo`'s rewind, back: its items, its conversation (or the branch it was opening), its
+    /// process.
     fn go_back_to(&mut self, undo: Undo, cx: &mut Context<Self>) {
-        self.rw.branch_next = None;
+        self.forget_branch();
+        self.start.resume = undo.before.is_none().then(|| undo.from.clone());
+        if let Some((branch, before)) = undo.before {
+            self.rw.branch_next = Some(branch);
+            self.rw.undo = Some(*before);
+        }
         self.conversation.restore(undo.cut);
         self.conversation.apply(Event::Started {
             conversation: undo.from.clone(),
             model: None,
         });
         self.unconfirmed = None;
-        self.start.resume = Some(undo.from.clone());
         self.spawn_process(Some(undo.from), cx);
-    }
-
-    /// The branch a rewind started ended before the agent said it started (`why`): the old
-    /// conversation back (never a fresh one), and what was sent to the branch back in the box.
-    /// False when this run was no rewind's.
-    pub(super) fn rewind_failed(&mut self, why: &str, cx: &mut Context<Self>) -> bool {
-        if self.run.branch.is_none() || self.run.started {
-            return false;
-        }
-        let Some(undo) = self.rw.undo.take() else {
-            return false;
-        };
-        let sends = std::mem::take(&mut self.run.sends);
-        self.go_back_to(undo, cx);
-        self.conversation
-            .apply(Event::Notice(format!("Couldn't rewind: {why}")));
-        self.sends_back(sends, cx);
-        true
-    }
-
-    /// What was sent to a branch that never started, back in the box.
-    fn sends_back(&mut self, sends: Vec<(String, Vec<Attachment>)>, cx: &mut Context<Self>) {
-        if sends.is_empty() {
-            return;
-        }
-        let texts: Vec<&str> = sends.iter().map(|(t, _)| t.as_str()).collect();
-        let text = texts.join("\n\n");
-        let attachments = sends.into_iter().flat_map(|(_, a)| a).collect();
-        self.put_back(text, attachments, cx);
-    }
-
-    /// The agent can't make the branch this run was started for (`why`; its process still runs). A rewind's: the old
-    /// conversation back. A fork's: the tab says why, and your next send tries the same branch again: a new
-    /// conversation would know nothing of the chat it shows.
-    pub(super) fn branch_refused(&mut self, why: &str, cx: &mut Context<Self>) {
-        self.catalog_unanswered(cx);
-        self.end_process();
-        if self.rewind_failed(why, cx) {
-            return;
-        }
-        self.exited = true;
-        self.rw.branch_next = self.run.branch.clone();
-        let sends = std::mem::take(&mut self.run.sends);
-        if !sends.is_empty() {
-            self.conversation.keep_first(self.run.first_item);
-        }
-        let why = format!("Couldn't fork: {why}");
-        self.conversation.failed_to_start(&why);
-        self.failed(why, cx);
-        self.sends_back(sends, cx);
     }
 
     /// Fork (batch 3, chore 2) from before your message `ix`: where it sits is read off the UI

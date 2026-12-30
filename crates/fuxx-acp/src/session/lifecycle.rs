@@ -176,6 +176,7 @@ impl AcpClient {
             o.events.push(AcpEvent::Catalog(self.catalog.clone()));
         }
         self.phase = Phase::Ready(session);
+        self.opts.branch = None;
         while let Some(setting) = self.settings.pop_front() {
             self.setting(setting, o);
         }
@@ -240,9 +241,12 @@ impl AcpClient {
     }
 
     /// The session can't open: said once, and every message held (and any sent later) fails with the same words,
-    /// so nothing waits on a session that won't come.
+    /// so nothing waits on a session that won't come. A branch is refused instead: the app goes back.
     fn fail(&mut self, e: AcpError, o: &mut Output) {
         let why = self.failure(&e);
+        if self.opts.branch.is_some() {
+            return self.refuse_branch(why, o);
+        }
         self.phase = Phase::Failed(why.clone());
         o.events.push(AcpEvent::Error(why));
         self.flush(o);

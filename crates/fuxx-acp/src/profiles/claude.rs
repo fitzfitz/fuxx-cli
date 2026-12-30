@@ -126,7 +126,7 @@ impl AcpProfile for Claude {
             ("plan", "seven_day") => Some(WEEK.into()),
             (own, "seven_day") if own.starts_with("seven_day_") => {
                 let model = label.strip_suffix(" weekly")?;
-                Some(format!("Current week ({model})"))
+                Some(model_week(model))
             }
             _ => None,
         }
@@ -154,6 +154,21 @@ impl AcpProfile for Claude {
 const SESSION: &str = "Current session";
 const WEEK: &str = "Current week (all models)";
 
+fn model_week(model: &str) -> String {
+    format!("Current week ({model})")
+}
+
+/// The limit of kind `kind` as Claude's usage reading names it (one it has no name for keeps its kind).
+pub fn limit_name(kind: &str) -> String {
+    match kind {
+        "five_hour" => SESSION.into(),
+        "seven_day" => WEEK.into(),
+        "seven_day_opus" => model_week("Opus"),
+        "seven_day_sonnet" => model_week("Sonnet"),
+        other => other.into(),
+    }
+}
+
 /// Whether background task `v` (a start, or an entry of the list) is a command's, and one of yours: an `ambient` one is
 /// Claude's own.
 pub fn is_command(v: &Value) -> bool {
@@ -168,13 +183,8 @@ fn window(kind: &str, w: &Value) -> Option<RateWindow> {
         "rejected" => LimitStatus::Reached,
         _ => return None,
     };
-    let limit = match kind {
-        "five_hour" => SESSION,
-        "seven_day" => WEEK,
-        other => other,
-    };
     Some(RateWindow {
-        limit: limit.to_string(),
+        limit: limit_name(kind),
         state,
         resets_at: w.get("resetsAt").and_then(Value::as_i64),
         used_pct: w

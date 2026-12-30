@@ -61,6 +61,15 @@ fn the_session_and_week_rows_are_named_as_a_turns_windows_are() {
     );
 }
 
+/// A model's week too: a turn says its kind, the reading its label.
+#[test]
+fn a_models_week_is_named_as_its_row_is() {
+    let row = |model: &str| json!([{"kind": "weekly_scoped", "percent": 1, "scope": {"model": {"display_name": model}}}]);
+    assert_eq!(names(row("Opus")), [limit_name("seven_day_opus")]);
+    assert_eq!(names(row("Sonnet")), [limit_name("seven_day_sonnet")]);
+    assert_eq!(limit_name("overage"), "overage");
+}
+
 #[test]
 fn a_row_of_a_kind_fuxx_does_not_know_keeps_claudes_name_for_it() {
     assert_eq!(

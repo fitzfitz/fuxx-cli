@@ -3076,7 +3076,7 @@ impl AgentTab {
         self.ending = false;
         // A chosen id the agent never said it took may never have been made: a new one again.
         // A branch (Rewind, Fork: batch 3, chore 2) starts a new conversation off an old one.
-        let branch = self.rw.branch_next.take();
+        let branch = self.branch_due();
         let resume = resume
             .filter(|id| self.unconfirmed.as_ref() != Some(id))
             .filter(|_| branch.is_none());
@@ -3419,8 +3419,10 @@ impl AgentTab {
                     .provider
                     .and_then(|p| p.spawn_failure(&message, &self.start))
                     .unwrap_or_else(|| format!("Couldn't start {label}: {message}"));
-                self.conversation.failed_to_start(&why);
-                self.failed(why, cx);
+                if !self.rewind_failed(&why, cx) {
+                    self.conversation.failed_to_start(&why);
+                    self.failed(why, cx);
+                }
                 self.after_change(true, cx);
                 self.settle_chat(cx);
             }

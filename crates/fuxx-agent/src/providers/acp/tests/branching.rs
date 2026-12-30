@@ -1,6 +1,6 @@
 //! Rewind and Fork in Native tabs: a branch's start, your messages named where they can be cut, and where one sits.
 
-use super::{INIT_NEW, decode, method, start, translator, update};
+use super::{decode, method, start, translator, update};
 use crate::agent_conversation::{Conversation, Item};
 use crate::providers::{Action, Branch, BranchPoint, Branching, Event, Past, by_name};
 use serde_json::{Value, json};
@@ -191,11 +191,37 @@ fn a_messages_place_is_read_from_its_id() {
     );
 }
 
-/// An agent that can't branch is asked for nothing more than before.
+/// agy forks, but the whole conversation only (seen live, 1.6.6): fuxx offers nothing there, so nothing is named.
 #[test]
-fn an_agent_without_forks_names_nothing() {
+fn an_agent_fuxx_never_branches_names_nothing() {
     let mut t = translator("agy+acp", &start(None));
-    decode(&mut t, INIT_NEW);
+    decode(&mut t, &format!("{INIT_FORK}\n{NEW}"));
     t.encode(&send("m1"));
     assert_eq!(named(&t.take_events()), []);
+
+    let mut t = translator("agy+acp", &start(Some("s-old")));
+    let lines = [
+        INIT_FORK.to_string(),
+        said("u1", "one"),
+        r#"{"jsonrpc":"2.0","id":2,"result":{}}"#.to_string(),
+    ];
+    let (events, _) = decode(&mut t, &lines.join("\n"));
+    let one = Past::You {
+        text: "one".into(),
+        id: None,
+    };
+    assert_eq!(events.first(), Some(&Event::History(vec![one])));
+}
+
+/// A branch before the first message that can't open is a refused branch, not an error under a cut chat.
+#[test]
+fn a_cut_first_message_that_cannot_start_is_refused() {
+    let mut t = translator(CLAUDE, &branch("s-old", None));
+    decode(&mut t, INIT_FORK);
+    let refusal = r#"{"jsonrpc":"2.0","id":2,"error":{"code":-32603,"message":"boom"}}"#;
+    let (events, _) = decode(&mut t, refusal);
+    assert!(
+        matches!(&events[..], [Event::BranchRefused(_)]),
+        "{events:?}"
+    );
 }

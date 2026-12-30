@@ -21,6 +21,7 @@ pub(super) const FILE: &str = file!();
 
 const SOURCES: &[&str] = &[
     "crates/fuxx/src/agent_tab/rewind.rs",
+    "crates/fuxx/src/agent_tab/rewind/",
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_tab/rows.rs",
     "crates/fuxx/src/agent_chat.rs",
@@ -49,6 +50,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::Visual,
         sources: &[
             "crates/fuxx/src/agent_tab/rewind.rs",
+            "crates/fuxx/src/agent_tab/rewind/",
             "crates/fuxx/src/agent_tab/mod.rs",
             "crates/fuxx/src/agent_tab/rows.rs",
             "crates/fuxx-agent/src/agent_conversation/",
@@ -69,6 +71,7 @@ pub(super) const SCENES: &[Scene] = &[
         kind: Kind::State,
         sources: &[
             "crates/fuxx/src/agent_tab/rewind.rs",
+            "crates/fuxx/src/agent_tab/rewind/",
             "crates/fuxx/src/agent_tab/mod.rs",
             "crates/fuxx/src/agent_tab/rows.rs",
             "crates/fuxx-agent/src/providers/mod.rs",
@@ -120,6 +123,14 @@ pub(super) fn index_of(cx: &VisualTestAppContext, tab: &Entity<AgentTab>, text: 
 
 pub(super) fn box_text(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> String {
     cx.read(|cx| tab.read(cx).shot_composer().read(cx).text().to_string())
+}
+
+/// The box holds `text`, as if typed.
+pub(super) fn type_in(cx: &mut VisualTestAppContext, tab: &Entity<AgentTab>, text: &str) {
+    feed(cx, tab, |t, cx| {
+        t.shot_composer()
+            .update(cx, |c, cx| c.set_text(text.into(), cx))
+    });
 }
 
 pub(super) fn notices(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<String> {
@@ -696,6 +707,8 @@ fn failed_checks(
     click(cx, window, tab, &format!("rewind:{second}"));
     files_answer(cx, tab, &u2, true, answer(&[], None));
     feed(cx, tab, |t, cx| t.send("Try again".into(), cx));
+    // Enter empties the box as it sends.
+    type_in(cx, tab, "");
     feed(cx, tab, |t, cx| {
         t.shot_process(ProcessEvent::Ended { code: Some(1) }, cx)
     });

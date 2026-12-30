@@ -12,6 +12,7 @@ const INIT_FORK: &str = r#"{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1
 const FORKED: &str = r#"{"jsonrpc":"2.0","id":2,"result":{"sessionId":"s-fork"}}"#;
 const NO_CURSOR: &str = r#"{"jsonrpc":"2.0","id":2,"error":{"code":-32602,"message":"Invalid params: no such cursor"}}"#;
 
+/// `branch`: a session and a cursor ("": before its first message).
 fn open(resume: Option<&str>, branch: Option<(&str, &str)>) -> AcpClient {
     let mut c = AcpClient::new(
         &claude::PROFILE,
@@ -20,7 +21,7 @@ fn open(resume: Option<&str>, branch: Option<(&str, &str)>) -> AcpClient {
             resume: resume.map(|s| SessionId(s.into())),
             branch: branch.map(|(session, cursor)| BranchAt {
                 session: SessionId(session.into()),
-                cursor: cursor.into(),
+                cursor: (!cursor.is_empty()).then(|| cursor.into()),
             }),
             client_version: "0.13.16".into(),
             prompt_suggestions: true,
@@ -145,6 +146,55 @@ fn a_refused_branch_never_becomes_a_new_session() {
         matches!(&events[..], [AcpEvent::BranchRefused(why)] if why.contains("no such cursor")),
         "{events:?}"
     );
+}
+
+/// Before the first message there is nothing to keep: a new session, of an agent that can't fork too.
+#[test]
+fn a_branch_before_the_first_message_is_a_new_session() {
+    for init in [INIT_FORK, INIT_OK] {
+        let mut c = open(None, Some(("s-old", "")));
+        let (_, out) = feed(&mut c, init);
+        assert_eq!(methods(&out), ["session/new"]);
+    }
+    let mut c = open(None, Some(("s-old", "")));
+    feed(&mut c, &format!("{INIT_FORK}\n{NEW_OK}"));
+    let first = c.act(tagged("one", "t1"));
+    assert_eq!(cuts(&first.events), [cut("t1", "s-new", None)]);
+}
+
+/// However it fails to open (not logged in, a version fuxx can't speak), a branch is refused as one: the app goes back.
+#[test]
+fn a_branch_that_cannot_open_is_refused_however_it_fails() {
+    let no_init = r#"{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"boom"}}"#;
+    let version = r#"{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":9}}"#;
+    let no_new = r#"{"jsonrpc":"2.0","id":2,"error":{"code":-32603,"message":"boom"}}"#;
+    for (at, lines) in [
+        ("before:u2", no_init.to_string()),
+        ("before:u2", version.to_string()),
+        ("", no_init.to_string()),
+        ("", format!("{INIT_FORK}\n{no_new}")),
+    ] {
+        let mut c = open(None, Some(("s-old", at)));
+        c.act(tagged("instead", "t1"));
+        let (events, _) = feed(&mut c, &lines);
+        assert!(
+            matches!(&events[..], [AcpEvent::BranchRefused(_)]),
+            "{at:?} {lines}: {events:?}"
+        );
+    }
+}
+
+/// A fresh conversation asked for later is no branch: its failure is an error, as anywhere.
+#[test]
+fn a_fresh_conversation_after_a_branch_fails_as_itself() {
+    let mut c = open(None, Some(("s-old", "before:u2")));
+    feed(&mut c, &format!("{INIT_FORK}\n{FORKED}"));
+    c.act(AcpAction::NewSession);
+    let (events, _) = feed(
+        &mut c,
+        r#"{"jsonrpc":"2.0","id":3,"error":{"code":-32603,"message":"boom"}}"#,
+    );
+    assert!(matches!(&events[..], [AcpEvent::Error(_)]), "{events:?}");
 }
 
 #[test]

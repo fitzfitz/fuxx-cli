@@ -33,8 +33,8 @@ from the `quota/status_update` notification: the shape is read in `wire/`, the n
 - **A message's id says which conversation it is in**: `<session>/<cursor>`, and `<session>/` for the first message. After a rewind the messages kept
   in the chat still name the conversation they came from, so a second rewind forks from that one.
 - **The first message** has nothing before it: rewinding it opens a fresh session (`Branch::at` None), as in Terminal Agentic.
-- **A branch the agent refuses never becomes a fresh conversation.** A rewind puts the old chat back; a fork's tab says why and tries the same branch
-  again on your next send.
+- **A branch that doesn't open never becomes a fresh conversation**, nor the whole old one: refused, failed to start, or its process replaced first (the
+  review widened this from "refused"). A rewind puts the old chat back; a fork's tab says why and tries the same branch again on your next send.
 - **Limits are laid over the last reading by name**, one by one: a push without the Fable week leaves the known one.
 - Not in it: agy, Codex, opencode, Gemini; undoing files; a cursor for a `/` command.
 
@@ -62,7 +62,7 @@ from the `quota/status_update` notification: the shape is read in `wire/`, the n
 `wire/{types,updates}.rs`, `event/mod.rs`, `profiles/{mod,claude}.rs`, `lib.rs`, and each `OpenOptions` / `AcpAction::Send` in tests.
 
 **Produces:**
-- `OpenOptions::branch: Option<BranchAt>`; `pub struct BranchAt { pub session: SessionId, pub cursor: String }`
+- `OpenOptions::branch: Option<BranchAt>`; `pub struct BranchAt { pub session: SessionId, pub cursor: Option<String> }` (none: before the first message)
 - `AcpAction::Send { tag: Option<String>, .. }`: the app's own name for the message.
 - `AcpEvent::PastUser { text: String, id: Option<String> }`
 - `AcpEvent::Cut { message: String, session: SessionId, cursor: Option<String> }`: a fork at `cursor` drops `message` (a tag, or a replayed
@@ -70,11 +70,11 @@ from the `quota/status_update` notification: the shape is read in `wire/`, the n
 - `AcpEvent::BranchRefused(String)`
 - `AcpProfile::cuts_prompt(&self, cursor: &str) -> bool`, default false; Claude: starts with `before:`.
 
-- [ ] Tests: `initialize` declares `session.cursors`; a branch sends `session/fork` with `cursorId` and the load's params; its answer starts the new
+- [x] Tests: `initialize` declares `session.cursors`; a branch sends `session/fork` with `cursorId` and the load's params; its answer starts the new
   session and sends held settings and messages; a refusal (and an agent without `fork`) gives `BranchRefused` alone, never `session/new`; the first
   prompt is cut at None as it goes out; a later one at its `before:` cursor, by the tag of the turn that runs; an `after:` cursor names nothing; a
   replay's cursor names the message of its anchor, before or after its chunk; after `/new` the next message is the first again.
-- [ ] See them fail, implement, see them pass, gate, commit.
+- [x] See them fail, implement, see them pass, gate, commit.
 
 ### Task 2: The translator and the provider
 
@@ -87,19 +87,19 @@ from the `quota/status_update` notification: the shape is read in `wire/`, the n
 - `BranchPoint::from: Option<String>`: the conversation the message is in, when not the one resumed.
 - `AcpProvider::branches(self, Branching) -> Self`; Claude: `rewind: true, fork: true, files: false`.
 
-- [ ] Tests: `Start::branch` with `at` opens `session/fork`, without it `session/new`; a send carries its id and comes back named; a resume's history has
+- [x] Tests: `Start::branch` with `at` opens `session/fork`, without it `session/new`; a send carries its id and comes back named; a resume's history has
   ids only where a cut is known (never the wire's bare id); `branch_point` reads `s/before:x` and `s/`, and refuses anything else; agy, Codex,
   opencode and Gemini still can't branch.
-- [ ] See them fail, implement, see them pass, gate, commit.
+- [x] See them fail, implement, see them pass, gate, commit.
 
 ### Task 3: The tab
 
 **Files:** modify `crates/fuxx/src/agent_tab/{rewind,mod}.rs`, `ui_shots/agent_rewind.rs`.
 
-- [ ] Scene checks `agent-rewind-native` (State): hover shows Rewind and Fork; rewinding the second message starts a branch from its conversation at its
+- [x] Scene checks `agent-rewind-native` (State): hover shows Rewind and Fork; rewinding the second message starts a branch from its conversation at its
   cursor with no file sheet and its attachments back; a second rewind forks from the first conversation; a refused branch brings the chat, the
   conversation and the waiting message back; a refused fork keeps its branch for the next send.
-- [ ] See them fail, implement, see them pass, gate, commit.
+- [x] See them fail, implement, see them pass, gate, commit.
 
 ### Task 4: Live limits
 
@@ -108,12 +108,12 @@ from the `quota/status_update` notification: the shape is read in `wire/`, the n
 
 **Produces:** `AcpProfile::limit_name(&self, pool: &str, label: &str, meter: &str) -> Option<String>`, default None.
 
-- [ ] Tests: the recorded push gives the three limits by name, percent, reset and state; extra usage and unknown meters give nothing; a meter without a
+- [x] Tests: the recorded push gives the three limits by name, percent, reset and state; extra usage and unknown meters give nothing; a meter without a
   percent gives a limit without one; the names equal the usage reading's (`read_usage`).
-- [ ] See them fail, implement, see them pass, gate, commit.
+- [x] See them fail, implement, see them pass, gate, commit.
 
 ### Task 5: The real agent, the docs, the review
 
-- [ ] A run of the crates against the real `claude-agent-acp`: rewind, rewind again, undo, fork, first message, limits. Scratch sessions deleted.
-- [ ] The affected scenes; one whole-branch review on the most capable model; one fix wave; gate and scenes again.
-- [ ] Scope, Roadmap, Features, README, note 95's gaps, note 126, Progress Log.
+- [x] A run of the crates against the real `claude-agent-acp`: rewind, rewind again, undo, fork, first message, limits. Scratch sessions deleted.
+- [x] The affected scenes; one whole-branch review on the most capable model; one fix wave; gate and scenes again.
+- [x] Scope, Roadmap, Features, README, note 95's gaps, note 126, Progress Log.
