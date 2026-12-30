@@ -14,7 +14,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-30):** **Chore: an empty chat isn't resumed** (note 126), built on branch `empty-chat-resume`. Not merged.
+- **Latest (2026-12-30):** **Chore: an empty chat isn't resumed** (note 126), built, merged to master (`d4040079`) and pushed (your "yes, merge dan push,
+  jangan rilis dulu"). Not released. Your check on the Mac is open.
 - **Before (2026-12-30):** **Chore: Rewind, Fork and live limits in Native tabs** (note 126), built and reviewed, merged to master (`7aeb5e31`) and pushed (your "yes, merge dan push,
   jangan rilis dulu"). Not released. Your check on the Mac is open. Claude
   only: agy can't fork from a message.
@@ -358,7 +359,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 - A chat is saved with its tab from your first message on, and none after `/new` until you write. Seen failing first in a new scene, `agent-empty-chat`.
 - All tabs running after your `cargo run` was the known one-time start of tabs saved by an older fuxx; at the next run one agent ran.
 - Not seen by me: the real window.
-- Next: your word to merge, your check (note 126).
+- Merged to master and pushed (your word); not released.
+- Next: your check on the real Mac (note 126).
 
 ### 2026-12-30 — Chore: Rewind, Fork and live limits in Native tabs
 

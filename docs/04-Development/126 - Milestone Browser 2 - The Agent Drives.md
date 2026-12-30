@@ -534,6 +534,6 @@ conversation as soon as the agent opened it, but Claude keeps none until somethi
 1. Open a Claude tab, write nothing, quit and open fuxx again. Show that tab: no notice.
 2. Write in it, quit and open again: the chat is back.
 
-- [x] Built, on branch `empty-chat-resume`
-- [ ] Your word to merge and push
+- [x] Built
+- [x] Merged to master (`d4040079`) and pushed (your "yes, merge dan push, jangan rilis dulu"); not released
 - [ ] Your check on the real Mac
