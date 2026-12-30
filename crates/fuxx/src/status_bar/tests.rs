@@ -5,7 +5,7 @@ use super::update_item::{
     PILL, PILL_GAP, PILL_ICON, PILL_RADIUS, UPDATE_FILL, UPDATE_HOVER, UPDATE_TEXT,
     UPDATE_VERSION_ALPHA, forms as update,
 };
-use super::usage_item::{forms as usage, ring_ink};
+use super::usage_item::{forms as usage, ring_ink, ring_track};
 use super::*;
 use alacritty_terminal::vte::ansi::Rgb;
 use fuxx_term::resources::{Breakdown, Cost, MacUse};
@@ -248,6 +248,12 @@ fn a_rings_colour_says_only_who_is_near_a_limit() {
                 let ratio = fuxx_ui::theme::tokens::contrast(c, ground);
                 assert!(ratio >= fuxx_ui::theme::tokens::MARK_MIN, "{name}: {ratio}");
             }
+            // An empty ring (0 %, or still reading) shows on the strip's hovered and open ground too.
+            let ratio = fuxx_ui::theme::tokens::contrast(ring_track(&theme), ground);
+            assert!(
+                ratio >= fuxx_ui::theme::tokens::QUIET_LINE_MIN,
+                "{name}: the empty ring is {ratio:.2}"
+            );
         }
     }
 }

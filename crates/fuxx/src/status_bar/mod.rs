@@ -338,6 +338,8 @@ impl Workspace {
             .flex_none()
             .flex()
             .items_center()
+            // Too narrow even for the smallest forms: cut from the left, so Update goes last.
+            .justify_end()
             .size_full()
             .pl(px(PAD))
             .pr(px(end))

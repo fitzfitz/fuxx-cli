@@ -570,6 +570,13 @@ fn sidebar_scenes() {
                     "sidebar-scroll-{slug}: scrolled to the active row"
                 );
                 let rows = ws.sidebar.scroll.children_count();
+                let last = ws.sidebar.scroll.bounds_for_item(rows - 1);
+                let bottom = f32::from(last.expect("the last row").bottom()) + offset;
+                let clear = f32::from(ws.sidebar.scroll.bounds().bottom()) - crate::sidebar::ROWS_FADE;
+                assert!(
+                    bottom <= clear + 0.5,
+                    "sidebar-scroll-{slug}: the active row ends at {bottom}, under the fade from {clear}"
+                );
                 let on_screen = ws.visible_statuses().len();
                 assert!(
                     on_screen < rows,

@@ -865,7 +865,20 @@ const ADD_BUTTON: f32 = 18.0;
 /// The footer under the rows; the resize strip along the right edge.
 pub(crate) const FOOTER: f32 = 48.0;
 /// How far up the rows fade out over the bottom row, which has no line of its own (chore 2026-12-30).
-const ROWS_FADE: f32 = 16.0;
+pub(crate) const ROWS_FADE: f32 = 16.0;
+
+/// Scrolls on until row `i` ends above the fade: `scroll_to_item` alone stops with it at the list's very bottom.
+fn clear_of_fade(scroll: &ScrollHandle, i: usize) {
+    let Some(row) = scroll.bounds_for_item(i) else {
+        return;
+    };
+    let mut offset = scroll.offset();
+    let over = row.bottom() + offset.y - (scroll.bounds().bottom() - px(ROWS_FADE));
+    if over > px(0.0) {
+        offset.y -= over;
+        scroll.set_offset(offset);
+    }
+}
 
 /// The footer's height: with the status bar on (`bar`) it is the bottom row's left end, else its own.
 pub(crate) fn footer_height(bar: bool) -> f32 {
@@ -1580,8 +1593,8 @@ impl Workspace {
         crate::chrome_cache::bump(crate::chrome_cache::Counted::Sidebar);
         let rows = self.rows(Instant::now());
         if self.sidebar.reveal_active && !rows.is_empty() {
-            if self.sidebar.scroll.children_count() == 0 {
-                // Not laid out yet, so a scroll asked for now would be lost: once it is.
+            if self.sidebar.scroll.children_count() != rows.len() {
+                // Not laid out yet (all of them, or a new one), so where it is isn't known: once it is.
                 let this = cx.entity().downgrade();
                 window.on_next_frame(move |_, cx| {
                     this.update(cx, |_, cx| cx.notify()).ok();
@@ -1593,6 +1606,9 @@ impl Workspace {
                     .position(|r| matches!(r, SidebarRow::Workspace(s) if s.active));
                 if let Some(i) = active {
                     self.sidebar.scroll.scroll_to_item(i);
+                    if status_bar_room(cx) > 0.0 {
+                        clear_of_fade(&self.sidebar.scroll, i);
+                    }
                 }
             }
         }

@@ -47,6 +47,14 @@ pub(super) fn ring_ink(used: u8, theme: &Theme) -> Rgb {
     }
 }
 
+/// The rest of the ring's colour: seen on the strip's own ground, hovered and open too.
+pub(super) fn ring_track(theme: &Theme) -> Rgb {
+    let ui = theme.ui();
+    let on = [ui.sidebar_background, ui.row_hover, ui.row_active];
+    let quiet = mix(ui.sidebar_background, theme.foreground, 0.12);
+    readable(quiet, &on, QUIET_LINE_MIN)
+}
+
 pub(super) fn item() -> StatusItem<Workspace> {
     StatusItem {
         piece,
@@ -99,12 +107,7 @@ impl Workspace {
     ) -> impl IntoElement {
         let theme = *cx.theme();
         let ui = theme.ui();
-        let ground = ui.sidebar_background;
-        let track = readable(
-            mix(ground, theme.foreground, 0.12),
-            &[ground],
-            QUIET_LINE_MIN,
-        );
+        let track = ring_track(&theme);
         let open = self.usage_item.hover.is_open();
         let at = self.usage_item.strip_at.clone();
         // From the ground's own corner: without it, it starts past the padding.

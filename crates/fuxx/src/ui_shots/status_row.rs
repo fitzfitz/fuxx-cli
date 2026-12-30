@@ -25,7 +25,9 @@ pub(super) const SCENES: &[Scene] = &[Scene {
 /// - `status-row-hidden`: the sidebar hidden: the gauge `PAD` from the window's left, the ports by it; the rings and the
 ///   update at the right end;
 /// - `status-row-narrowest`: a 330 pt window beside the narrowest sidebar: the gauge, the ports' number and the update's
-///   glyph alone.
+///   glyph alone;
+/// - `status-row-cramped`: the same window beside the default sidebar, too narrow even for those: the update's glyph stays
+///   whole, the others are cut from the left.
 ///
 /// Panics unless they stand there, whole and apart.
 fn status_row_scenes() {
@@ -36,13 +38,13 @@ fn status_row_scenes() {
 
     for &(slug, name) in shot_themes() {
         let theme = shot_theme(name);
-        for hidden in [true, false] {
-            let scene = match hidden {
-                true => "status-row-hidden",
-                false => "status-row-narrowest",
-            };
+        for (scene, width, sidebar, hidden) in [
+            ("status-row-hidden", 1000.0, SIDEBAR_DEFAULT_WIDTH, true),
+            ("status-row-narrowest", 330.0, SIDEBAR_MIN_WIDTH, false),
+            ("status-row-cramped", 330.0, SIDEBAR_DEFAULT_WIDTH, false),
+        ] {
             let n = format!("{scene}-{slug}");
-            let dims = size(px(if hidden { 1000.0 } else { 330.0 }), px(480.0));
+            let dims = size(px(width), px(480.0));
             let w = f32::from(dims.width);
             let slot: Slot = Rc::new(RefCell::new(None));
             let keep = slot.clone();
@@ -54,10 +56,8 @@ fn status_row_scenes() {
                 });
                 let ws = cx.new(|cx| {
                     let mut ws = narrow_bar_workspace(window, cx);
-                    if hidden {
-                        ws.sidebar.width = SIDEBAR_DEFAULT_WIDTH;
-                        ws.sidebar.hidden = true;
-                    }
+                    ws.sidebar.width = sidebar;
+                    ws.sidebar.hidden = hidden;
                     ws
                 });
                 *keep.borrow_mut() = Some(ws.clone());
@@ -98,12 +98,12 @@ fn status_row_scenes() {
                 let usage = usage.expect("the rings");
                 assert!(near(usage.1 + ITEM_GAP, pill.0), "{n}: the rings by it");
                 assert!(usage.0 > w / 2.0, "{n}: at the right end");
-            } else {
-                assert!(gauge.0 >= SIDEBAR_MIN_WIDTH + PAD - 1.0, "{n}: past New");
-                assert!(
-                    near(pill.1 - pill.0, 2.0 * PILL_PAD + PILL_ICON),
-                    "{n}: glyph"
-                );
+                continue;
+            }
+            let glyph = 2.0 * PILL_PAD + PILL_ICON;
+            assert!(near(pill.1 - pill.0, glyph), "{n}: the glyph, whole");
+            if scene == "status-row-narrowest" {
+                assert!(gauge.0 >= sidebar + PAD - 1.0, "{n}: past New");
                 assert!(ports.1 + ITEM_GAP <= pill.0 + 1.0, "{n}: apart");
                 assert_eq!(usage, None, "{n}: no room for a ring");
             }
