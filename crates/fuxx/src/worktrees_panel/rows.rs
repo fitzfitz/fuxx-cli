@@ -12,9 +12,9 @@ use fuxx_base::temp_files::model::size_label;
 use fuxx_git::status::{Change, Counts};
 use fuxx_git::sync::ago_label;
 use fuxx_git::worktrees::{Base, Facts, Holds, Listed, Lock, Verdict, inside, judge};
-use fuxx_term::status::{Status, age_label, urgency};
+use fuxx_term::status::{Status, age_label};
 
-use crate::worktrees::{Held, Look, Placement, Seat};
+use crate::worktrees::{Look, Placement, Seat};
 
 /// Nothing there yet: it is being read, or git gave no answer.
 const READING: &str = "\u{2026}";
@@ -157,16 +157,7 @@ pub(crate) fn sections(seen: &Seen) -> Vec<Section> {
 fn row(at: &Listed, place: &Placement, seen: &Seen) -> (bool, Row) {
     let known = seen.known;
     let seat = |n: &usize| seen.live.get(*n).and_then(Option::as_ref);
-    let mut seats: Vec<usize> = match &place.held {
-        Held::Fuxx(seats) => seats.clone(),
-        Held::Free | Held::Outside => Vec::new(),
-    };
-    seats.retain(|n| seat(n).is_some());
-    // An agent speaks before a terminal, the more urgent before the less.
-    seats.sort_by_key(|n| {
-        let rank = seat(n).map(|s| (s.agent.is_some(), urgency(s.status)));
-        std::cmp::Reverse(rank)
-    });
+    let seats = place.seats(seen.live);
     let lead = seats.first().and_then(seat);
     let outside = lead.is_none() && place.lock == Lock::Live;
     let used = place.busy(|n| seat(&n).map(|s| s.status));

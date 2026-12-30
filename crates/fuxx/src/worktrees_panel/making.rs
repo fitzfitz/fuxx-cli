@@ -5,10 +5,10 @@
 
 use std::path::{Path, PathBuf};
 
-use fuxx_git::worktrees::{FOLDER, Made, Offer};
+use fuxx_git::worktrees::{FOLDER, Made, NotMade, Offer};
 
 use super::delete::{Question, Words};
-use super::new::{Form, Said, some_of};
+use super::new::{Form, Said, some_of, words};
 use super::{Whole, WorktreesPanel};
 use crate::worktrees::Placement;
 
@@ -27,10 +27,41 @@ pub(super) struct Attempt {
 }
 
 impl WorktreesPanel {
-    /// The one git is at, whichever project it is for; this window makes no other meanwhile.
+    /// The one git is at, whichever project and whoever it is for; this window makes no other meanwhile.
     pub(super) fn being_made(&self) -> Option<&str> {
-        let form = self.forms.iter().find(|f| f.making)?;
-        Some(&form.name)
+        let form = self.forms.iter().find(|f| f.making);
+        form.map(|f| f.name.as_str()).or(self.job.as_deref())
+    }
+
+    /// The branch popup makes one for `branch`. Whether it may: not while another is being made.
+    pub(crate) fn begin_job(&mut self, branch: &str) -> bool {
+        if self.being_made().is_some() {
+            return false;
+        }
+        self.job = Some(branch.to_string());
+        self.read_anew();
+        true
+    }
+
+    /// The popup's job is over: `made`, or `no`, which is said here unless the popup says it (`told`).
+    pub(crate) fn end_job(
+        &mut self,
+        project: &Path,
+        name: &str,
+        over: Result<&Made, &NotMade>,
+        told: bool,
+    ) {
+        self.job = None;
+        match over {
+            Ok(made) => self.arrived(project, name, made, false),
+            Err(no) => {
+                self.read_anew();
+                if !told {
+                    let title = format!("{name} has no worktree");
+                    self.notice(project, title, words(no, name).line());
+                }
+            }
+        }
     }
 
     /// Whether Create can be clicked.
@@ -83,6 +114,11 @@ impl WorktreesPanel {
     /// unfolded. What git complained of all the same, or what wasn't copied, is said once `project` is shown.
     pub(super) fn made(&mut self, project: &Path, name: &str, made: &Made, show: bool) {
         self.forms.retain(|f| f.project != project);
+        self.arrived(project, name, made, show);
+    }
+
+    /// `made`, whoever asked for it: `project`'s form stays as it is.
+    fn arrived(&mut self, project: &Path, name: &str, made: &Made, show: bool) {
         self.read_anew();
         let shown = self.project.as_deref() == Some(project);
         if let Some(known) = self.known.as_mut().filter(|_| shown) {
@@ -96,18 +132,20 @@ impl WorktreesPanel {
         let left = (!made.left_out.is_empty()).then(|| some_of(&made.left_out));
         let left = left.map(|files| format!("Not copied: {files}"));
         let body: Vec<String> = git.chain(left).collect();
-        if body.is_empty() {
-            return;
+        if !body.is_empty() {
+            self.notice(project, format!("{name} was made"), body.join("\n"));
         }
-        let notice = Question::Refused {
-            words: Words {
-                title: format!("{name} was made"),
-                body: body.join("\n"),
-                way: None,
-            },
-            left: None,
+    }
+
+    /// Says it under `project`'s list: now, or once that is shown.
+    fn notice(&mut self, project: &Path, title: String, body: String) {
+        let words = Words {
+            title,
+            body,
+            way: None,
         };
-        if shown {
+        let notice = Question::Refused { words, left: None };
+        if self.project.as_deref() == Some(project) {
             self.question = Some(notice);
         } else {
             self.untold = Some((project.to_path_buf(), notice));

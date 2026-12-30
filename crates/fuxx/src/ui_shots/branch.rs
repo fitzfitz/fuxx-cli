@@ -118,7 +118,7 @@ fn open_switcher_with(
 ///
 /// Panics unless: the panel is where the ⌘K palette is (same left, top and width); the title
 /// names the repo; the lines are main (current), feature/rows (↑2 ↓1), spike (local only),
-/// feature/old (conflict 3 file(s)), ORIGIN, fix-login; feature/rows is chosen first; ↓ goes to
+/// feature/old (3 files in the way), ORIGIN, fix-login; feature/rows is chosen first; ↓ goes to
 /// spike, ↓ again skips feature/old (and the ORIGIN heading) to fix-login, ↑ skips it back to
 /// spike; feature/old's text is drawn in `text_faint` (none in `text`) while spike's name is in
 /// `text`; a click on Fetch leaves it open with the box's keyboard and shows `Fetching…` (a
@@ -140,7 +140,7 @@ fn branch_switcher_scene() {
         "main · current",
         "feature/rows · ↑2 ↓1",
         "spike · local only",
-        "feature/old · conflict 3 file(s)",
+        "feature/old · 3 files in the way",
         "ORIGIN",
         "fix-login",
     ];
@@ -397,8 +397,8 @@ fn branch_switcher_scene() {
     }
 }
 
-/// The ways to open the branch switcher (M11o Task 5), over `switcher_workspace` with claude (its
-/// first, with a program running in it), tests and shell (the focused one) pointed at a real scratch
+/// The ways to open the branch switcher (M11o Task 5), over `switcher_workspace` with one more
+/// terminal, claude (the focused one, a program running in it), and with it tests and shell pointed at a real scratch
 /// repo (`main` and `feature`, reached through `/var`, which git sees as `/private/var`), in the
 /// first theme: `branch-switcher-open`, ⌘K's switcher open, `feature` chosen, the confirmation
 /// up.
@@ -470,14 +470,19 @@ fn branch_switcher_open_scene() {
         assert!(!is_listed(cx), "{n}: no command outside a repo");
         press_keys(cx, window, "escape");
 
-        // claude (a program runs in it) and shell (focused) are in the repo, by its path
+        // claude (a program runs in it, focused) and shell are in the repo, by its path
         // through `/var`.
-        let (claude, tests, shell, ssh) = cx.read(|cx| {
+        let (tests, shell, ssh) = cx.read(|cx| {
             let ids: Vec<u64> = ws.read(cx).sessions.items().iter().map(|s| s.id).collect();
-            (ids[0], ids[2], ids[3], vec![ids[6], ids[7]])
+            (ids[2], ids[3], vec![ids[6], ids[7]])
         });
-        cx.update_window(window, |_, _, cx| {
+        cx.update_window(window, |_, window, cx| {
             ws.update(cx, |ws, cx| {
+                // Really in the repo: who runs there is asked of the Mac, not of the places.
+                let sleep = ["/bin/sleep", "600"].map(String::from).to_vec();
+                let (name, at) = (Some("claude"), Some(folder.as_path()));
+                let new = crate::workspace::At::New;
+                let claude = ws.open_shot_program(name, None, sleep, at, "", new, window, cx);
                 for (id, at) in [(claude, &folder), (tests, &folder2), (shell, &folder)] {
                     ws.places.set_folder(id, Some(at.clone()), Instant::now());
                 }
@@ -573,7 +578,7 @@ fn branch_switcher_open_scene() {
             settle_until(cx, window, 10, |cx| cx.read(|cx| sw
                 .read(cx)
                 .line_texts()
-                .contains(&"feature \u{b7} local only".to_string()))),
+                .contains(&"feature \u{b7} in main".to_string()))),
             "{n}: the repo is read: {:?}",
             cx.read(|cx| sw.read(cx).line_texts())
         );
@@ -589,6 +594,10 @@ fn branch_switcher_open_scene() {
             press_keys(cx, window, "down");
         }
         press_keys(cx, window, "enter");
+        assert!(
+            settle_until(cx, window, 10, |cx| !cx.read(|cx| sw.read(cx).busy())),
+            "{n}: who runs here is looked up"
+        );
         assert_eq!(
             cx.read(|cx| sw.read(cx).confirm_texts()),
             Some(vec![
@@ -655,7 +664,7 @@ fn branch_switcher_confirm_scene() {
         "main · current",
         "feature/rows · ↑2 ↓1",
         "spike · local only",
-        "feature/old · conflict 3 file(s)",
+        "feature/old · 3 files in the way",
         "ORIGIN",
         "fix-login",
     ];
@@ -988,7 +997,7 @@ pub(super) fn scratch_git(git: &std::path::Path, dir: &std::path::Path, args: &[
 ///   view, never counted): choosing `other` while a read of a clean tree lands drops that
 ///   count (never shown) and counts again on the new read (`Switch to other?`, nothing
 ///   carried); with the dirty read back, choosing `other` counts it first (busy meanwhile),
-///   then ends on the list with `other · conflict 1 file(s)` (disabled), no confirmation,
+///   then ends on the list with `other · 1 file in the way` (disabled), no confirmation,
 ///   nothing switched;
 /// - with `a.txt` back and an untracked `notes.txt`, choosing `other` shows `Switch to other?`
 ///   and `1 uncommitted file(s) come along`; a read landing with a second untracked file
@@ -1171,7 +1180,7 @@ fn branch_switcher_real_scene() {
         assert!(
             settle_until(cx, window, 10, |cx| cx
                 .read(|cx| sw.read(cx).line_texts())
-                .contains(&"other · conflict 1 file(s)".to_string())),
+                .contains(&"other · 1 file in the way".to_string())),
             "{n}: other conflicts: {:?}",
             cx.read(|cx| sw.read(cx).line_texts())
         );

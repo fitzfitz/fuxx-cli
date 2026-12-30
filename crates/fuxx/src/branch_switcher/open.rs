@@ -12,8 +12,12 @@ use crate::workspace::Workspace;
 use fuxx_base::paths::home_relative;
 use fuxx_git::run::branch_at;
 use fuxx_term::procs::ProgramState;
+use fuxx_workspace::model::TabId;
 
+use super::tree::Offers;
 use super::{BranchSwitcher, BranchSwitcherEvent, RepoAt};
+use crate::workspace_agent::ask_agent;
+use crate::worktrees::{Opens, choices, first_choice};
 
 /// Whether `folder` is inside the repo whose top folder is `root` (as git gives it, the real
 /// path): by its path, or by its real one (a folder reached through a symlink, like macOS's
@@ -27,9 +31,16 @@ impl Overlay<Workspace> for Entity<BranchSwitcher> {
     fn render(
         ws: &mut Workspace,
         _: &mut Window,
-        _: &mut Context<Workspace>,
+        cx: &mut Context<Workspace>,
     ) -> Option<AnyElement> {
         let open = ws.overlay.get::<Self>()?.clone();
+        // Read again with each frame the window draws: the words for who works where stay live.
+        let live = ws.seats_now(open.read(cx).seats_asked(), cx);
+        let offers = ws.worktree_offers(cx);
+        open.update(cx, |popup, _| {
+            popup.seats_are(live);
+            popup.offers_are(offers);
+        });
         Some(popup::top_centre(open).into_any_element())
     }
 }
@@ -84,10 +95,23 @@ impl Workspace {
             dir: folder,
             label,
         };
-        let running = self.running_programs();
-        let switcher = cx
-            .new(|cx| BranchSwitcher::new(repo, Vec::new(), window, cx).with_running(running, cx));
+        self.look_for_agents(cx);
+        let (own, programs) = (cx.entity().downgrade(), self.running_programs());
+        let switcher =
+            cx.new(|cx| BranchSwitcher::new(repo, Vec::new(), window, cx).with_tabs(own, programs));
         self.show_branch_switcher(switcher, window, cx);
+    }
+
+    /// What the popup can open a worktree with; the agent used last is chosen.
+    fn worktree_offers(&self, cx: &App) -> Offers {
+        let agents = self.agent_rows(cx);
+        let mut all = choices(&agents);
+        all.retain(|(opens, _)| *opens != Opens::Nothing);
+        let last = ask_agent(None, self.agents.last_provider());
+        Offers {
+            first: first_choice(&agents, last),
+            all,
+        }
     }
 
     /// The folder the branch switcher opens on for `terminal`: its folder as the sidebar finds
@@ -106,12 +130,9 @@ impl Workspace {
         self.places.branch(&folder).is_some().then_some(folder)
     }
 
-    /// Each local terminal that runs a program: its folder (as last looked up, else the one it
-    /// started in) and what to call the program: the terminal's title, else the program's name,
-    /// else `a program`. Which are inside the repo is told once its top folder is read (the
-    /// switcher's `refresh_programs`, with the folders resolved on the background executor):
-    /// no git, and no file system, on this thread.
-    fn running_programs(&self) -> Vec<(PathBuf, String)> {
+    /// Each local terminal that runs a program: its tab and what to call the program: the terminal's title, else the
+    /// program's name, else `a program`. Which run in the popup's folder is told once it has looked round.
+    fn running_programs(&self) -> Vec<(TabId, String)> {
         self.sessions
             .items()
             .iter()
@@ -120,17 +141,12 @@ impl Workspace {
                 let ProgramState::Running(name) = self.programs.state(s.id) else {
                     return None;
                 };
-                let folder = self
-                    .places
-                    .folder(s.id)
-                    .or(s.project.as_deref())?
-                    .to_path_buf();
                 let label = match &s.title {
                     Some(title) if !title.is_empty() => title.to_string(),
                     _ if !name.is_empty() => name,
                     _ => "a program".to_string(),
                 };
-                Some((folder, label))
+                Some((self.tab_of_terminal(s.id)?, label))
             })
             .collect()
     }
@@ -166,10 +182,19 @@ impl Workspace {
             switcher.focus_handle(cx).focus(window, cx);
             return;
         }
+        if let BranchSwitcherEvent::Open(job) = event {
+            let at = job.at.clone();
+            let begun = self.run_worktree_job(job.clone(), window, cx);
+            switcher.update(cx, |popup, cx| popup.opens(begun.then_some(at), cx));
+            return;
+        }
         self.overlay.close();
         self.focus_active(window, cx);
         if let BranchSwitcherEvent::Switched { root } = event {
             self.refresh_branches_in(root.clone(), cx);
+        }
+        if let BranchSwitcherEvent::GoTo(seat) = event {
+            self.go_to_seat(seat, window, cx);
         }
         cx.notify();
     }

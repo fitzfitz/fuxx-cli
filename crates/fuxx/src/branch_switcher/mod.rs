@@ -19,13 +19,17 @@
 //! do nothing (`Workspace::branch_switcher_busy`); and if its box lost the keyboard, it gets
 //! it back when git is done (`Refocus`).
 
+mod act;
+mod around;
 mod fetch;
+mod job;
 mod list;
 mod open;
 mod read;
 #[cfg(feature = "ui-shots")]
 mod shots;
 mod switch;
+mod tree;
 mod view;
 
 use std::cell::Cell;
@@ -39,9 +43,14 @@ use gpui::{
     Subscription, Window, actions, prelude::*,
 };
 
+use crate::worktrees::Seat;
+use act::Facts;
+use around::{Around, Tabs};
 use fuxx_git::branch_list::{FileState, InWay, Row, Target};
 use fuxx_git::branches::{self as branch_git, Snapshot};
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
+use job::Job;
+use tree::Offers;
 
 // Bound in main.rs with the "BranchSwitcher" key context; Enter and Escape are the box's own.
 actions!(branch_switcher, [SelectPrev, SelectNext]);
@@ -54,9 +63,13 @@ pub struct RepoAt {
     pub label: String,
 }
 
-pub enum BranchSwitcherEvent {
+pub(crate) enum BranchSwitcherEvent {
     /// The repo at `root` is on another branch now.
     Switched { root: PathBuf },
+    /// Go to this tab.
+    GoTo(Box<Seat>),
+    /// Open a branch in a worktree; the popup stays until that is done.
+    Open(Job),
     /// Escape, a click outside, the box lost focus, or the folder is no repo any more.
     Cancel,
     /// git finished a choice with the panel still open, and its box lost the keyboard
@@ -88,6 +101,15 @@ enum Step {
     Confirm(Confirm),
 }
 
+/// A choice that waits for the look round.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Wait {
+    /// The branch whose row was chosen: who is in its worktree decides.
+    Row(Target),
+    /// The question before a switch: who works here is part of it.
+    Question { target: Target, typed: bool },
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Confirm {
     target: Target,
@@ -102,12 +124,21 @@ struct Confirm {
 /// The ⌘K-like panel that switches a repo's branch.
 pub struct BranchSwitcher {
     repo: RepoAt,
-    /// The programs running in this repo's terminals (the confirmation's warning): the first
-    /// `seeded` as given, then those of `running` inside the repo as last read.
+    /// Programs said to run here beside those the tabs tell of (the screenshots').
     programs: Vec<String>,
-    seeded: usize,
-    /// The programs running in any terminal (folder as its real path, label), once resolved.
-    running: Vec<(PathBuf, String)>,
+    /// The window's tabs; none in the screenshots that have none.
+    tabs: Option<Tabs>,
+    /// Who works where, as last looked, and what may be done with each branch (none before the first look).
+    around: Around,
+    facts: Option<Facts>,
+    /// The read (`generation`) that look was for.
+    looked_at: u64,
+    /// What waits for the look.
+    waits: Option<Wait>,
+    /// What a worktree can be opened with.
+    offers: Offers,
+    /// The worktree a job of this popup is on: its folder.
+    opening: Option<PathBuf>,
     /// git may run (a seeded switcher, for the screenshots, runs none).
     live: bool,
     /// A seeded switcher's switch: git's message to fail with, or none to succeed.
@@ -229,9 +260,14 @@ impl BranchSwitcher {
         let input_changes = cx.observe(&input, |this, _, cx| this.query_changed(cx));
         Self {
             repo,
-            seeded: programs.len(),
             programs,
-            running: Vec::new(),
+            tabs: None,
+            around: Around::default(),
+            facts: None,
+            looked_at: 0,
+            waits: None,
+            offers: Offers::default(),
+            opening: None,
             live,
             fail_switch: None,
             step: Step::List,

@@ -238,3 +238,52 @@ fn what_went_wrong_beside_it_is_said_once() {
     read(&mut panel, "/r", &["/r/a", AT]);
     assert_eq!(notice(&panel), None);
 }
+
+/// The branch popup makes one, whatever this tab shows.
+#[test]
+fn one_at_a_time_with_the_popup() {
+    let mut panel = filled();
+    assert!(panel.begin_job("feat/x"));
+    assert_eq!(panel.being_made(), Some("feat/x"), "the + is dim");
+    assert!(!panel.can_create());
+    assert_eq!(panel.attempt(), None);
+    assert!(!panel.begin_job("other"));
+    panel.end_job(Path::new("/r"), "feat/x", Ok(&whole()), false);
+    assert_eq!(panel.being_made(), None);
+    // The other way round.
+    assert!(panel.attempt().is_some());
+    assert!(!panel.begin_job("feat/x"));
+}
+
+#[test]
+fn a_popups_worktree_leaves_the_form() {
+    let mut panel = filled();
+    panel.begin_job("feat/x");
+    panel.end_job(Path::new("/r"), "feat/x", Ok(&whole()), false);
+    assert_eq!(paths(&panel), ["/r", "/r/a", AT].map(Path::new));
+    let form = panel.form_shown().expect("half typed, and still there");
+    assert_eq!((form.name.as_str(), form.from), ("x", 1));
+}
+
+/// The popup is closed by then; `told`: it isn't, and says it itself.
+#[test]
+fn a_popups_failure_is_said_here_once_it_is_closed() {
+    let no = NotMade::Git("fatal: no".into());
+    let fail = |panel: &mut WorktreesPanel, told| {
+        panel.begin_job("feat/x");
+        panel.end_job(Path::new("/r"), "feat/x", Err(&no), told);
+    };
+    let said = Some(("feat/x has no worktree", "fatal: no\nNothing was made."));
+    let mut panel = filled();
+    fail(&mut panel, true);
+    assert_eq!((notice(&panel), panel.being_made()), (None, None));
+    fail(&mut panel, false);
+    assert_eq!(notice(&panel), said);
+    // Another project is shown, or none yet: once its own is.
+    let mut panel = WorktreesPanel::new();
+    fail(&mut panel, false);
+    read(&mut panel, "/other", &[]);
+    assert_eq!(notice(&panel), None);
+    read(&mut panel, "/r", &["/r/a"]);
+    assert_eq!(notice(&panel), said);
+}

@@ -9,9 +9,10 @@ use gpui::Context;
 use fuxx_git::branch_list::{self, InWay, Target};
 use fuxx_git::branches::{self as branch_git};
 
-use super::{BranchSwitcher, BranchSwitcherEvent, Confirm, Step};
+use super::{BranchSwitcher, BranchSwitcherEvent, Confirm, Step, Wait};
 
-pub(super) const COUNTING: &str = "Counting conflicts\u{2026}";
+/// While the files in a branch's way are counted, or who works here is looked up.
+pub(super) const CHECKING: &str = "Checking\u{2026}";
 pub(super) const SWITCHING: &str = "Switching\u{2026}";
 
 /// The confirmation of `target`: with a conflict (a typed branch's), its title and the count,
@@ -52,6 +53,13 @@ impl BranchSwitcher {
     /// count of this read; else (a dirty tree, its count not of this read) after counting it
     /// (`count_then_confirm`). A seeded switcher counts nothing: its seeded count, or unknown.
     pub(super) fn confirm_fresh(&mut self, target: Target, typed: bool, cx: &mut Context<Self>) {
+        let question = Wait::Question {
+            target: target.clone(),
+            typed,
+        };
+        if self.waits_for_look(question) {
+            return;
+        }
         if self.dirty.is_empty() {
             self.confirm(target, Some(0), typed);
         } else if self.fresh.contains(target.name()) || !self.live {
@@ -81,7 +89,7 @@ impl BranchSwitcher {
         let confirm = confirmation(
             target,
             conflict,
-            self.programs_here(),
+            &self.programs_here(),
             self.dirty.len(),
             orphans,
         );
@@ -99,7 +107,7 @@ impl BranchSwitcher {
         let Some(root) = self.snapshot.as_ref().map(|s| s.root.clone()) else {
             return;
         };
-        self.busy = Some(COUNTING.to_string());
+        self.busy = Some(CHECKING.to_string());
         let (git, dirty) = (self.repo.git.clone(), self.dirty.clone());
         let generation = self.generation;
         let task = cx.background_executor().spawn(async move {

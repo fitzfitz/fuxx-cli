@@ -11,7 +11,7 @@ use fuxx_git::branches::Snapshot;
 use fuxx_ui::components::name_input::NameInputEvent;
 
 use super::fetch::typed_text;
-use super::view::{CANCEL, ORIGIN_HEADING, SWITCH, right_text};
+use super::view::{CANCEL, ORIGIN_HEADING, SWITCH};
 use super::{BranchSwitcher, Line, RepoAt, Step};
 
 /// The UI screenshots' look inside.
@@ -58,7 +58,7 @@ impl BranchSwitcher {
             .map(|line| match line {
                 Line::Row(i) => {
                     let row = &self.rows[*i];
-                    match right_text(row) {
+                    match self.right_text(row) {
                         Some(mark) => format!("{} \u{b7} {mark}", row.label),
                         None => row.label.clone(),
                     }

@@ -4,7 +4,6 @@
 
 use std::collections::HashSet;
 use std::ops::RangeInclusive;
-use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use gpui::Context;
@@ -19,25 +18,6 @@ use super::{BranchSwitcher, BranchSwitcherEvent, Line, Step};
 
 /// How many conflict counts run at once.
 pub(super) const COUNTS_AT_ONCE: usize = 4;
-
-/// The labels of the programs of `running` (folder as its real path, label) whose folder is in
-/// the repo at `root` (git's real path): by path only, no file system.
-pub(super) fn programs_under(running: &[(PathBuf, String)], root: &Path) -> Vec<String> {
-    running
-        .iter()
-        .filter(|(folder, _)| folder.starts_with(root))
-        .map(|(_, label)| label.clone())
-        .collect()
-}
-
-/// `running` with each folder as its real path (a folder that can't be resolved stays as it
-/// is). Touches the file system: not for the UI thread.
-pub(super) fn resolved(running: Vec<(PathBuf, String)>) -> Vec<(PathBuf, String)> {
-    running
-        .into_iter()
-        .map(|(folder, label)| (std::fs::canonicalize(&folder).unwrap_or(folder), label))
-        .collect()
-}
 
 /// The lines in view before the list has been drawn: as many as fit in its tallest.
 pub(super) fn unlaid_view() -> RangeInclusive<usize> {
@@ -69,41 +49,6 @@ pub(super) fn to_count(
 }
 
 impl BranchSwitcher {
-    /// Name too the programs of `running` (folder, label) that run inside the repo. Their
-    /// folders are resolved to real paths on the background executor; the ones inside the repo
-    /// are known once that and the first read have both landed.
-    pub fn with_running(self, running: Vec<(PathBuf, String)>, cx: &mut Context<Self>) -> Self {
-        if running.is_empty() {
-            return self;
-        }
-        let task = cx
-            .background_executor()
-            .spawn(async move { resolved(running) });
-        cx.spawn(async move |this, cx| {
-            let running = task.await;
-            let _ = this.update(cx, |this, cx| {
-                this.running = running;
-                this.refresh_programs();
-                cx.notify();
-            });
-        })
-        .detach();
-        self
-    }
-
-    /// The seeded programs, then those of `running` inside the repo as read.
-    pub(super) fn refresh_programs(&mut self) {
-        self.programs.truncate(self.seeded);
-        if let Some(s) = &self.snapshot {
-            self.programs.extend(programs_under(&self.running, &s.root));
-        }
-    }
-
-    /// The programs running in this repo's terminals, for the confirmation's warning.
-    pub(super) fn programs_here(&self) -> &[String] {
-        &self.programs
-    }
-
     /// Run `read` on the background executor; its answer lands in `got_snapshot` unless the
     /// switcher is gone by then. `first`: the read as it opens (the automatic fetch follows).
     pub(super) fn read_with(
@@ -136,6 +81,7 @@ impl BranchSwitcher {
         };
         let fetch = first && snapshot.has_origin;
         self.set_snapshot(snapshot);
+        self.look_around(cx);
         // A confirmation showing is rebuilt from the new read (what comes along, commits on no
         // branch, a conflict now); not while git works on it (a switch, a count: a count of the
         // old read is counted again when it lands).
@@ -175,7 +121,6 @@ impl BranchSwitcher {
                 .retain(|name, _| names.contains(name.as_str()));
         }
         self.snapshot = Some(snapshot);
-        self.refresh_programs();
         self.asked.clear();
         self.fresh.clear();
         self.rebuild_rows();

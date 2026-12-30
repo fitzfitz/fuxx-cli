@@ -1,5 +1,4 @@
 use std::collections::HashSet;
-use std::path::{Path, PathBuf};
 
 use fuxx_git::branch_list::{Mark, Row, Target};
 
@@ -66,37 +65,4 @@ fn only_rows_in_view_are_counted_and_each_once() {
 fn before_the_list_is_drawn_the_rows_that_fit_are_in_view() {
     // 420 pt at most, 30 pt a row (28 + 2): 14 lines.
     assert_eq!(unlaid_view(), 0..=13);
-}
-
-#[test]
-fn only_programs_in_folders_of_the_repo_are_named() {
-    let running = vec![
-        (PathBuf::from("/nonexistent/repo/src"), "claude".to_string()),
-        (PathBuf::from("/nonexistent/repo-2"), "vim".to_string()),
-        (PathBuf::from("/nonexistent/repo"), "a program".to_string()),
-    ];
-    assert_eq!(
-        programs_under(&running, Path::new("/nonexistent/repo")),
-        ["claude", "a program"]
-    );
-    assert!(programs_under(&[], Path::new("/nonexistent/repo")).is_empty());
-}
-
-#[test]
-fn running_folders_resolve_to_real_paths() {
-    let base = fuxx_base::test_temp::dir("fuxx-resolved");
-    let _ = std::fs::remove_dir_all(&base);
-    let root = base.join("repo");
-    std::fs::create_dir_all(&root).unwrap();
-    let link = base.join("link");
-    std::os::unix::fs::symlink(&root, &link).unwrap();
-    let real = std::fs::canonicalize(&root).unwrap();
-    let got = resolved(vec![
-        (link.clone(), "claude".into()),
-        (PathBuf::from("/nonexistent/x"), "vim".into()),
-    ]);
-    assert_eq!(got[0].0, real, "through a symlink");
-    assert_eq!(got[1].0, Path::new("/nonexistent/x"), "unresolved stays");
-    assert_eq!(programs_under(&got, &real), ["claude"]);
-    let _ = std::fs::remove_dir_all(&base);
 }

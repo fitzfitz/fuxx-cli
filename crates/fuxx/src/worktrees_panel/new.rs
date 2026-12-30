@@ -29,6 +29,15 @@ pub(super) enum Said {
     Form { line: String, left: Option<PathBuf> },
 }
 
+impl Said {
+    /// It in one piece, where there is no form to say it in.
+    pub(super) fn line(self) -> String {
+        match self {
+            Said::Name(line) | Said::Form { line, .. } => line,
+        }
+    }
+}
+
 /// The box the name is typed in, with what listens to it.
 pub(super) struct NameBox {
     pub input: Entity<NameInput>,
@@ -172,18 +181,28 @@ pub(super) fn some_of(files: &[PathBuf]) -> String {
     }
 }
 
+/// Why `name` can't be.
+fn bad_name(bad: &BadName, name: &str) -> String {
+    match bad {
+        BadName::Empty => "Type a name".into(),
+        BadName::Refused => "git doesn't take this name".into(),
+        BadName::Branch => "A branch has this name".into(),
+        BadName::Beside(other) => format!("Branch {other} is in the way"),
+        BadName::Folder => format!("{FOLDER}/{name} is there already"),
+        BadName::Inside(other) => format!("{other} is a worktree: this would go inside it"),
+    }
+}
+
+/// Why there is no worktree on `branch`, in one piece.
+pub(crate) fn not_made(no: &NotMade, branch: &str) -> String {
+    words(no, branch).line()
+}
+
 /// Why `name` wasn't made.
 pub(super) fn words(no: &NotMade, name: &str) -> Said {
     let form = |line: String| Said::Form { line, left: None };
     match no {
-        NotMade::Name(bad) => Said::Name(match bad {
-            BadName::Empty => "Type a name".into(),
-            BadName::Refused => "git doesn't take this name".into(),
-            BadName::Branch => "A branch has this name".into(),
-            BadName::Beside(other) => format!("Branch {other} is in the way"),
-            BadName::Folder => format!("{FOLDER}/{name} is there already"),
-            BadName::Inside(other) => format!("{other} is a worktree: this would go inside it"),
-        }),
+        NotMade::Name(bad) => Said::Name(bad_name(bad, name)),
         NotMade::NoCommit => {
             form("Commit something first: a worktree starts from a commit.".into())
         }

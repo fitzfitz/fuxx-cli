@@ -189,10 +189,15 @@ impl Workspace {
                 self.open_in_worktree(opens, path, home, pane, window, cx);
             }
         }
+        self.refresh_shown_worktrees(cx);
+        cx.notify();
+    }
+
+    /// Reads the panel again where it shows: a worktree came or went.
+    pub(crate) fn refresh_shown_worktrees(&mut self, cx: &mut Context<Self>) {
         if self.right_panel_works(KEY, cx) {
             self.refresh_worktrees(cx);
         }
-        cx.notify();
     }
 
     /// Says why there is none, in `project`'s form; a bad name under Name, which has the keyboard again.

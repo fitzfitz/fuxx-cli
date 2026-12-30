@@ -127,6 +127,16 @@ impl Workspace {
         .collect()
     }
 
+    /// `seats` as they are now: this window's read again, another window's as last seen; none: closed since.
+    pub(crate) fn seats_now(&self, seats: &[Seat], cx: &App) -> Vec<Option<Seat>> {
+        let own = self.worktree_seats(None, cx);
+        let now = |seat: &Seat| match seat.window {
+            Some(_) => Some(seat.clone()),
+            None => own.iter().find(|s| s.tab == seat.tab).cloned(),
+        };
+        seats.iter().map(now).collect()
+    }
+
     fn terminal_who(&self, id: u64, cx: &App) -> Who {
         let (reported, pid) = self.reported_folder(id, cx).unwrap_or_default();
         let agent = self.programs.agent(id).and_then(providers::by_name);

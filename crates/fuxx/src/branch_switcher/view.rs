@@ -25,6 +25,7 @@ use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::text;
 
+use super::act::mark;
 use super::fetch::typed_text;
 use super::{
     BranchSwitcher, BranchSwitcherEvent, Confirm, FetchState, Line, SelectNext, SelectPrev, Step,
@@ -45,15 +46,16 @@ pub(super) fn folder_name(path: &Path) -> String {
         .unwrap_or_else(|| "/".into())
 }
 
-/// A row's text at its right: its conflict count while it has one, else its mark.
-pub(super) fn right_text(row: &Row) -> Option<String> {
-    match row.conflict.filter(|&n| n > 0) {
-        Some(n) => Some(branch_list::conflict_text(n)),
-        None => branch_list::mark_text(&row.mark),
-    }
-}
-
 impl BranchSwitcher {
+    /// A row's text at its right.
+    pub(super) fn right_text(&self, row: &Row) -> Option<String> {
+        if row.mark == Mark::Current {
+            return Some("current".into());
+        }
+        let mark = mark(row, self.facts.as_ref(), &self.around.seats())?;
+        Some(mark.words(false))
+    }
+
     /// `Switch branch · <repo folder>` (the repo's name once it has been read).
     pub fn title(&self) -> String {
         match &self.snapshot {
@@ -92,7 +94,7 @@ impl BranchSwitcher {
                 frame
                     .when(conflict.is_some(), |el| el.text_color(hsla(ui.text_faint)))
                     .child(name_cell(&row.label, positions, chosen))
-                    .when_some(right_text(row), |el, right| {
+                    .when_some(self.right_text(row), |el, right| {
                         el.child(
                             div()
                                 .flex_none()
@@ -199,7 +201,7 @@ impl BranchSwitcher {
         ui: &UiColors,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let running = branch_list::running_line(self.programs_here());
+        let running = branch_list::running_line(&self.programs_here());
         let idle = self.busy.is_none();
         let mut lines = confirm.lines.iter();
         let title = lines.next().cloned().unwrap_or_default();
@@ -396,7 +398,3 @@ impl Render for BranchSwitcher {
             )
     }
 }
-
-#[cfg(test)]
-#[path = "view_tests.rs"]
-mod tests;

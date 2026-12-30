@@ -2,12 +2,22 @@
 //!
 //! Must not: run git, or draw.
 
+use std::path::Path;
+
 use gpui::Context;
 
 use fuxx_git::branch_list::{self, Mark, Target};
 use fuxx_ui::components::list;
 
-use super::{BranchSwitcher, BranchSwitcherEvent, Line, Step};
+use super::act::{Act, act};
+use super::{BranchSwitcher, BranchSwitcherEvent, Line, Step, Wait};
+
+/// Why Enter does nothing on a branch whose worktree's folder is gone.
+pub(super) fn missing(at: &Path) -> String {
+    let home = fuxx_base::paths::home();
+    let at = fuxx_base::paths::home_relative(at, home.as_deref());
+    format!("{at} isn't on this disk")
+}
 
 impl BranchSwitcher {
     /// The box changed: list again if its text did, from the first row (a note under the box
@@ -75,14 +85,37 @@ impl BranchSwitcher {
         };
         self.note = None;
         match line {
-            Line::Row(i) => {
-                let target = self.rows[i].target.clone();
-                self.confirm_fresh(target, false, cx);
-            }
+            Line::Row(i) => self.choose_row(i, cx),
             Line::Typed(name) => self.fetch_typed(name, cx),
             Line::OriginHeading => {}
         }
         cx.notify();
+    }
+
+    /// What Enter does on row `i` (`act`).
+    fn choose_row(&mut self, i: usize, cx: &mut Context<Self>) {
+        let row = &self.rows[i];
+        let target = row.target.clone();
+        match act(row, self.facts.as_ref()) {
+            Act::Ask | Act::Way => self.confirm_fresh(target, false, cx),
+            Act::GoTo(n) => {
+                if let Some(seat) = self.around.live.get(n).cloned().flatten() {
+                    cx.emit(BranchSwitcherEvent::GoTo(Box::new(seat)));
+                }
+            }
+            Act::OpenWith(at) => self.open_with(target, at, cx),
+            Act::Missing(at) => self.note = Some(missing(&at)),
+            Act::Wait => {
+                self.waits_for_look(Wait::Row(target));
+            }
+        }
+    }
+
+    /// The row of `target` chosen again, if it is still there.
+    pub(super) fn choose_target(&mut self, target: &Target, cx: &mut Context<Self>) {
+        if let Some(i) = self.rows.iter().position(|r| &r.target == target) {
+            self.choose_row(i, cx);
+        }
     }
 
     /// Whether `target` is a row of the current read that could be switched to (not gone, not

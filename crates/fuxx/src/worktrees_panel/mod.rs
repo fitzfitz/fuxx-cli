@@ -39,6 +39,7 @@ use gpui::ScrollHandle;
 use crate::restore::SavedFold;
 use crate::right_sidebar::{REFRESH, back_off, due};
 use crate::workspace::Workspace;
+pub(crate) use new::not_made;
 use rows::Known;
 
 /// How the sessions file names it (`right_sidebar_panel`).
@@ -105,6 +106,8 @@ pub(crate) struct WorktreesPanel {
     question: Option<delete::Question>,
     /// The new worktree forms that are open, one a project.
     forms: Vec<new::Form>,
+    /// The branch whose worktree the branch popup's job is making.
+    job: Option<String>,
     /// What to say of a worktree made while another project was shown, and its project.
     untold: Option<(PathBuf, delete::Question)>,
     /// It changed between the question and the delete: asked about anew once it is read.
@@ -145,6 +148,7 @@ impl WorktreesPanel {
             look_over: false,
             question: None,
             forms: Vec::new(),
+            job: None,
             untold: None,
             again: None,
             deleting: HashSet::new(),
