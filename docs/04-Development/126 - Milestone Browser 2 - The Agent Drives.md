@@ -293,5 +293,5 @@ Left for later: a page you took over from an agent (Take over) is still loaded a
 2. Write a comment on it while the agent opens it again: your words stay, and the new page comes once the card is done with.
 
 - [x] Built and reviewed, on branch `one-tab-per-local-page`
-- [ ] Your word to merge and push
+- [x] Your word to merge and push: merged and pushed, 2026-12-30; not released
 - [ ] Your check on the real Mac

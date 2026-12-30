@@ -14,8 +14,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-30):** **Chore: one tab per local page** (note 126), built and reviewed on branch `one-tab-per-local-page`: a page on disk an
-  agent opens again is loaded again in its own tab. Not merged, not pushed: waiting for your word.
+- **Latest (2026-12-30):** **Chore: one tab per local page** (note 126), built, reviewed, merged to master and pushed (your "yes, merge dan push,
+  jangan rilis"): a page on disk an agent opens again is loaded again in its own tab. Not released. Your check on the Mac is open.
 - **Before (2026-12-30):** **v0.20.1 released** (your "yes, merge dan push dan rilis langsung aja sebagai patch"): the status in the bottom row, and
   the restored tabs; release commit `2c0e2673`, tag `v0.20.1`, run 52652256687 (the Intel build re-run once: no macOS runner), asset
   `fuxx-0.20.1.zip`. Your checks on the Mac are still open (notes 109–126).
@@ -344,7 +344,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
   from memory.
 - One review, six findings fixed, each with a check that failed first (note 126).
 - Not seen by me: the real window.
-- Next: your word to merge and push; your checks on the real Mac (notes 109–126); then Browser 3.
+- Merged to master and pushed the same day (your "yes, merge dan push, jangan rilis"); not released.
+- Next: your checks on the real Mac (notes 109–126); then Browser 3.
 
 ### 2026-12-30 — v0.20.1 released
 
