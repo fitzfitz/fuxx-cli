@@ -201,7 +201,8 @@ Also for the builder: today's `run_capped_*` drops git's stderr; the fetch failu
 
 ## Not in M11o
 
-- Creating, renaming, deleting, merging, rebasing branches; pulling or pushing; stashing.
+- Creating, renaming, deleting, merging, rebasing branches; pulling or pushing; stashing. *(Creating, renaming and deleting are
+  in scope since 2026-12-30, as M11bp: `docs/superpowers/specs/2026-12-30-branch-popup-design.md`.)*
 - Remotes other than `origin`; choosing a remote.
 - Worktrees (a branch checked out in another worktree: git refuses and its message shows).
 - Submodules.

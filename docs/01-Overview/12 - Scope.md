@@ -86,8 +86,9 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   modal to switch the git branch of a terminal's folder: local branches with ahead/behind or "local only", origin's
   branches not yet local, a box to type one from origin, a disabled "conflict x file(s)" row where a switch would
   collide, a confirmation every time, a background fetch on open and a Fetch button. fuxx's first action that
-  changes a repo; it never stashes, resets, forces or creates a branch from scratch. See
-  [[66 - Milestone 11o - Branch Switcher]].
+  changes a repo; it never stashes, resets, forces or creates a branch from scratch. *(Changed 2026-12-30 by you: it may
+  create, rename and delete a branch, and open one in a worktree: "The branch popup, redrawn" below. Never stash, reset or
+  force stays.)* See [[66 - Milestone 11o - Branch Switcher]].
 - **Chrome caching** (M11p, added 2026-11-10 by you, after M11o: "oke, masukkan ke rencana setelah M11o. selama
   sidebar masih mendapatkan update terkini, saya lanjut"): the window chrome (sidebar, tab bars, status bar, title
   area) is split into cached GPUI views that redraw only when their own data changes, so the breathing cursor stops
@@ -340,6 +341,15 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   Design `docs/superpowers/specs/2026-12-28-worktrees-tab-design.md`. M11bm built 2026-12-29 (note 123): a worktree
   with another one inside it, or with a rebase or merge half done, stays too. M11bn built 2026-12-29 (note 124). Since
   2026-12-29 an agent that works in a worktree by `cd` counts as there too (note 125 "Chores").
+
+- **The branch popup, redrawn** (M11bp, after Browser 2, before Browser 3; your words 2026-12-30: "redesign popup branch dong, bikin jadi
+  sangat cantik"; "bisa ga lu nambain more experiences? kaya gw bisa nambah branch, worktree atau apalah"; "setuju, masukin semua
+  paket yang lu saranin ke mockup"; "lanjut, ubah Scope dan tulis desainnya"): the branch switcher with two-line rows and a calmer look,
+  and five things more: create a branch by typing its name, open one in a worktree, see who works in which and go there, a way out when
+  your changes are in the way, and a menu to copy, rename or delete. A branch is deleted only on your click and only when the default
+  branch has all of it; only one that isn't on origin is renamed. Never forced, never on origin. Not in it: merge, rebase, stash, reset,
+  pull and push from the popup, pull requests and CI, cleaning up many at once, pinning, SSH, other remotes; the other popups keep
+  their look. Design `docs/superpowers/specs/2026-12-30-branch-popup-design.md`, approved 2026-12-30.
 
 - **Resources, Ports and Network, redrawn** (M11bo, after M11bn; your words 2026-12-29: "how can I know it from the popup? …
   make it more beautiful and informative"; "drop Energy"; "ports ini di taruh di kiri aja"; "ga hilang muncul, kalau 0 ya 0";

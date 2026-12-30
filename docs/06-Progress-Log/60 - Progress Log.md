@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-30):** **Chore: what fuxx draws over a page** (note 126), built, reviewed, merged to master and pushed (your "yes, merge dan push,
+- **Latest (2026-12-30):** **The branch popup, redrawn (M11bp): design approved (your "setuju, commit dan lanjut tulis plannya").** Scope and roadmap changed for it (your
+  "lanjut, ubah Scope dan tulis desainnya"). No code yet.
+- **Before (2026-12-30):** **Chore: what fuxx draws over a page** (note 126), built, reviewed, merged to master and pushed (your "yes, merge dan push,
   jangan rilis dulu"): popups and tooltips show in front of a browser tab, and the divider beside one drags from both sides. Not released. Your check on
   the Mac is open.
 - **Before (2026-12-30):** **Chore: every new tab and workspace starts on the New Tab page, and the project popup** (note 126), built, reviewed,
@@ -341,6 +343,14 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-30 — The branch popup, redrawn: the design
+
+- Three rounds of a mockup you could click, now `mockups/branch-popup.html`: two-line rows, five things more to do, then a calmer look and motion.
+- Scope: the branch switcher may create, rename and delete a branch, and open one in a worktree. Never stash, reset or force stays.
+- A second reader found seven gaps in the design; all settled in it. The two that matter: git refuses to push a branch renamed after it went to origin
+  (tried), so only one that isn't there can be renamed; and today's question before a switch misses an agent tab at work in the folder.
+- Approved the same day, with its place before Browser 3. No code. Next: the plan.
 
 ### 2026-12-30 — Chore: what fuxx draws over a page
 
