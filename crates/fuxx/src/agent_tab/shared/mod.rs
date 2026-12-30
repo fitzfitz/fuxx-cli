@@ -151,7 +151,7 @@ impl AgentTab {
     /// Something is to go to the agent: an ended or failed one starts again on its conversation first. True: it waits.
     pub(super) fn waits_to_go(&mut self, cx: &mut Context<Self>) -> bool {
         if !self.holds(cx) && self.process.is_none() && !self.no_process {
-            let resume = self.conversation_id();
+            let resume = self.resumable();
             self.spawn_process(resume, cx);
         }
         self.holds(cx)

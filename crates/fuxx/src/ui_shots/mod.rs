@@ -58,6 +58,7 @@ mod agent_ask;
 mod agent_box;
 mod agent_box_folders;
 mod agent_box_tall;
+mod agent_empty_chat;
 mod agent_festive;
 mod agent_idle;
 mod agent_idle_wake;

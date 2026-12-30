@@ -3621,7 +3621,7 @@ fn run_scene(
             install_shot(theme, cx);
             let tab = cx.new(|cx| AgentTab::for_shots(&CLAUDE, start, window, cx));
             cx.subscribe(&tab, move |_, e: &AgentTabEvent, _| {
-                if let AgentTabEvent::Conversation(id) = e {
+                if let AgentTabEvent::Conversation(Some(id)) = e {
                     heard.borrow_mut().push(id.clone());
                 }
             })
