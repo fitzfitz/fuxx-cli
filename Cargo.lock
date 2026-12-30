@@ -2111,7 +2111,7 @@ dependencies = [
 
 [[package]]
 name = "fuxx"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "alacritty_terminal",
  "block2 0.6.2",
@@ -2148,7 +2148,7 @@ dependencies = [
 
 [[package]]
 name = "fuxx-acp"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "insta",
  "proptest 1.12.0",
@@ -2159,7 +2159,7 @@ dependencies = [
 
 [[package]]
 name = "fuxx-agent"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "futures",
  "fuxx-acp",
@@ -2179,7 +2179,7 @@ dependencies = [
 
 [[package]]
 name = "fuxx-base"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "objc2 0.6.4",
  "objc2-foundation 0.3.2",
@@ -2187,7 +2187,7 @@ dependencies = [
 
 [[package]]
 name = "fuxx-browser"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "fuxx-base",
  "fuxx-wire",
@@ -2200,7 +2200,7 @@ dependencies = [
 
 [[package]]
 name = "fuxx-browser-ui"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "alacritty_terminal",
  "block2 0.6.2",
@@ -2224,7 +2224,7 @@ dependencies = [
 
 [[package]]
 name = "fuxx-calls"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "fuxx-browser",
  "fuxx-wire",
@@ -2236,7 +2236,7 @@ dependencies = [
 
 [[package]]
 name = "fuxx-codex"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "fuxx-acp",
  "insta",
@@ -2245,7 +2245,7 @@ dependencies = [
 
 [[package]]
 name = "fuxx-git"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "fuxx-base",
  "fuxx-text",
@@ -2253,7 +2253,7 @@ dependencies = [
 
 [[package]]
 name = "fuxx-ping"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "fuxx-base",
  "insta",
@@ -2265,7 +2265,7 @@ dependencies = [
 
 [[package]]
 name = "fuxx-plugins"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "fuxx-base",
  "serde",
@@ -2274,7 +2274,7 @@ dependencies = [
 
 [[package]]
 name = "fuxx-remote"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "frankenstein",
  "fuxx-base",
@@ -2290,7 +2290,7 @@ dependencies = [
 
 [[package]]
 name = "fuxx-term"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "alacritty_terminal",
  "block2 0.6.2",
@@ -2310,7 +2310,7 @@ dependencies = [
 
 [[package]]
 name = "fuxx-terminal-ui"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "alacritty_terminal",
  "futures",
@@ -2328,7 +2328,7 @@ dependencies = [
 
 [[package]]
 name = "fuxx-text"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "alacritty_terminal",
  "fuxx-base",
@@ -2342,7 +2342,7 @@ dependencies = [
 
 [[package]]
 name = "fuxx-ui"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "alacritty_terminal",
  "block2 0.6.2",
@@ -2365,7 +2365,7 @@ dependencies = [
 
 [[package]]
 name = "fuxx-wire"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "insta",
  "serde",
@@ -2374,7 +2374,7 @@ dependencies = [
 
 [[package]]
 name = "fuxx-workspace"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "fuxx-base",
  "fuxx-ui",
