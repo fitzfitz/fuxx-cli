@@ -16,7 +16,7 @@
 //! itself (`Window::draw`, what the display link calls). Key and mouse events are made up and
 //! handed to the window the way AppKit hands it real ones.
 //!
-//! `steps` is what is checked, in order, `view` the window's root, `events` the made-up keys and
+//! `steps` is what is checked, in order (`over`: what fuxx draws over the page), `view` the window's root, `events` the made-up keys and
 //! clicks and what AppKit says of them.
 
 use std::cell::{Cell, RefCell};
@@ -47,6 +47,7 @@ mod comments;
 mod cursor;
 mod drive;
 mod events;
+mod over;
 mod pick;
 mod steps;
 mod view;
@@ -160,6 +161,7 @@ pub fn run_probe() -> ! {
                         placeholder: first_place(),
                         overlay: false,
                         hide_under_overlay: false,
+                        popups: false,
                         placed: root.1,
                         moves: root.2,
                         keys: root.3,

@@ -8,6 +8,7 @@ use gpui::{
 };
 
 use crate::components::name_input::NameInput;
+use crate::components::over_page;
 use crate::theme::UiColors;
 use crate::theme::hsla;
 use crate::theme::tokens::text;
@@ -15,14 +16,20 @@ use crate::theme::tokens::text;
 /// The panel itself: `width` wide (less in a narrow window), raised above the window. Children
 /// are the filter box (`filter_box`), then the rest.
 pub fn shell(ui: &UiColors, width: f32) -> Div {
+    shell_rounded(ui, width, 10.0)
+}
+
+/// `shell` with corners of `radius`.
+pub fn shell_rounded(ui: &UiColors, width: f32, radius: f32) -> Div {
     div()
+        .child(over_page::surface(px(radius), px(1.0)))
         .flex()
         .flex_col()
         .w(px(width))
         .max_w_full()
         .p(px(6.0))
         .gap(px(6.0))
-        .rounded(px(10.0))
+        .rounded(px(radius))
         .bg(hsla(ui.panel))
         .border_1()
         .border_color(hsla(ui.panel_border))

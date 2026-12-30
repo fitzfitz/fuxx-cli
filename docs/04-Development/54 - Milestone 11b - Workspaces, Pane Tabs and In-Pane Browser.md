@@ -334,7 +334,7 @@ Not run yet. Batched with M10b, M10c, M11 and the follow-up (your choice). Items
 
 ## Known limitations
 
-- Page tooltips from fuxx's bar are drawn under the page (GPUI tooltips can't go over a native view).
+- ~~Page tooltips from fuxx's bar are drawn under the page.~~ Fixed 2026-12-30: the page is cut where fuxx draws over it (note 126).
 - A browser tab that isn't on screen is throttled by WebKit; an agent's screenshot of it can be blank or stale.
 - The unfocused-pane veil doesn't dim a page.
 - Every restored browser tab loads at launch (not only when first shown).

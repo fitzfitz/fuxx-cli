@@ -150,6 +150,8 @@ impl Probe {
             &(&covered, hidden, &uncovered, shown_again),
         )?;
 
+        let over = self.over_the_page(&content, cx)?;
+
         // 5. A page, and scripts: the page is laid out at the placeholder's size. The page's
         // events go to a channel, as a browser tab's do.
         let (events_tx, mut events_rx) = futures::channel::mpsc::unbounded::<EngineEvent>();
@@ -364,7 +366,7 @@ impl Probe {
         let view: &NSResponder = web;
         view.mouseDown(&down);
         view.mouseUp(&up);
-        let clicked_flag = self.web.clicked();
+        let clicked_flag = self.web.clicked_at() == Some(second_place().center());
         ex.timer(LOAD_POLL).await;
         let mut clicked_told = false;
         while let Ok(event) = events_rx.try_recv() {
@@ -611,6 +613,7 @@ impl Probe {
                 "overlay_point_hits_while_hidden": uncovered,
                 "shown_again": shown_again,
             },
+            "over_the_page": over,
             "page": { "url": home, "title": title, "inner_size": page_size },
             "keys": {
                 "gpui_view_first_responder": { "cmd-w": gpui_has_keys },

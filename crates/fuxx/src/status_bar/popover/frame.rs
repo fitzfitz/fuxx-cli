@@ -76,12 +76,11 @@ pub(in crate::status_bar) fn frame(
             .text_color(hsla(ui.text_dim))
             .child(foot)
     });
-    fuxx_ui::components::overlay_panel::shell(&ui, WIDTH)
+    fuxx_ui::components::overlay_panel::shell_rounded(&ui, WIDTH, RADIUS)
         .id(f.id)
         .occlude()
         .p_0()
         .gap_0()
-        .rounded(px(RADIUS))
         .max_h(px(window_h * MOST))
         .text_size(px(TEXT))
         .font_features(fuxx_ui::components::figures::tabular())

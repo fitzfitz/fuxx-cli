@@ -22,6 +22,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use alacritty_terminal::vte::ansi::Rgb;
+use fuxx_ui::components::over_page;
 use fuxx_ui::components::popup::{self, Buttons};
 use gpui::{
     AnyElement, AnyView, App, Bounds, BoxShadow, ClickEvent, Context, DispatchPhase, Div,
@@ -2855,6 +2856,7 @@ impl Workspace {
             .right(px(-1.0))
             .w(px(RESIZE_STRIP))
             .cursor_col_resize()
+            .child(over_page::strip())
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(|this, _: &MouseDownEvent, _, cx| {

@@ -5,6 +5,7 @@ use super::*;
 use crate::usage_view::{heading, quiet};
 use alacritty_terminal::vte::ansi::Rgb;
 use fuxx_ui::components::hover_delay::{HoverDelay, Part};
+use fuxx_ui::components::over_page;
 use fuxx_ui::components::popup::{self, Placement};
 use fuxx_ui::theme::ActiveTheme;
 use gpui::{Animation, AnimationExt, FontWeight};
@@ -1439,6 +1440,7 @@ fn menu_surface(ui: &UiColors, dark: bool, width: f32) -> Div {
         .max_w_full()
         .p(px(1.))
         .rounded(px(13.))
+        .child(over_page::surface(px(13.), px(0.)))
         .bg(gpui::linear_gradient(
             180.,
             gpui::linear_color_stop(hsla(ui.composer_glow_top), 0.),

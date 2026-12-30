@@ -344,3 +344,40 @@ One review, ten findings, all fixed. For the first eight a check failed without 
 - [x] Built and reviewed, on branch `new-workspace-page`
 - [x] Your word to merge and push ("kalau udah beres, merge dan push"), 2026-12-30; not released
 - [ ] Your check on the real Mac
+
+## Chores (2026-12-30): what fuxx draws over a page
+
+Your two reports: "tooltip, popover, dll, kok munculnya di belakang tab browser ya?" and a divider beside a browser that shows its line but can't be
+dragged from the page's side.
+
+**One cause.** A page is a native view above everything fuxx draws, and takes the clicks there. It was only hidden for a list of popups kept by hand;
+the usage popover, the agent box's menus and every tooltip weren't on it. A divider's 6 pt strip reaches over the page, which took the press.
+
+**The fix.** Whatever fuxx draws over the panes says where it is, and the page lets go of exactly that area: it isn't drawn there, and the clicks are
+fuxx's. The page stays. Nobody lists popups any more: every one goes through `popup::placed`, which tells for it (`over_page` in the UI kit; the
+cutting is `webkit/gaps.rs`).
+
+- **Dividers** (between panes, and both sidebars' edges): the page is still seen under the strip and still scrolls; only the press is the divider's.
+- **A click in a page** now also closes what closes on a click outside it: the agent box's menus, a dropdown, the outline. The page still gets the click.
+- **Unchanged:** the palette, menus with a catcher behind them, and drags still hide the page.
+
+### The review, and what was fixed
+
+One review, seven findings; the last was these notes.
+
+1. My first version gave fuxx every press and scroll in the window while an agent menu was open, so the page lost them. The page keeps both now.
+2. With that, the page got no keyboard from the click that closed a menu. Fixed by the same change.
+3. A dropdown didn't close on a click in a page. The same change covers it; the check is on an agent menu, not on a dropdown.
+4. A name box's error line would have had its corners covered. No check of its own.
+5. Older than this: the right sidebar slid behind a page. The page hides while it slides, as for the left one.
+6. The self-test didn't look at the picture. I photographed a real page once, with two popups over it: right place, round corners.
+
+### Your check
+
+1. The usage popover and a few tooltips beside a browser tab.
+2. Drag the divider beside a page, from the page's side.
+3. The pointer over a popup that lies over a link or text: is it an arrow? **WebKit sets it, and it may differ by macOS version; I couldn't check it.**
+
+- [x] Built and reviewed, on branch `popups-over-pages`
+- [ ] Your word to merge and push
+- [ ] Your check on the real Mac

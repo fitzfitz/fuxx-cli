@@ -12,6 +12,7 @@ use gpui::{
     prelude::*, px, relative,
 };
 
+use fuxx_ui::components::over_page;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::hsla;
 use fuxx_ui::theme::tokens::size::{
@@ -287,6 +288,8 @@ fn render_node(node: &Node<PaneId>, path: Vec<bool>, panes: &Panes) -> AnyElemen
                 .on_hover(move |over: &bool, window, cx| {
                     hover(hover_path.clone(), *over, window, cx)
                 })
+                // Part of it lies over a page beside the line; its presses are the line's.
+                .child(over_page::strip())
                 .when(active, |d| d.child(accent))
                 .map(|d| {
                     if row {

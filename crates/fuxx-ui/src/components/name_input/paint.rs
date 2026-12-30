@@ -173,6 +173,7 @@ pub(super) fn refusal(why: SharedString, ui: &crate::theme::UiColors) -> gpui::D
         .text_size(px(text::UI))
         .text_color(hsla(ui.menu_danger))
         .whitespace_nowrap()
+        .child(crate::components::over_page::surface(px(6.0), px(1.0)))
         .child(why);
     let under = Placement::here().offset(point(px(0.0), px(6.0)));
     div()

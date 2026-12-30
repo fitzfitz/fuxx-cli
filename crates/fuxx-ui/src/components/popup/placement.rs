@@ -3,9 +3,11 @@
 //! window (`over`) when its parent would clip it.
 
 use gpui::{
-    Anchor, AnyElement, Bounds, IntoElement, ParentElement, Pixels, Point, Size, Styled, anchored,
-    deferred, div, px,
+    Anchor, AnyElement, Bounds, ElementId, IntoElement, ParentElement, Pixels, Point, Size, Styled,
+    anchored, deferred, div, px,
 };
+
+use crate::components::over_page::Claimed;
 
 /// How far down the window the top panels (palette, switchers, pickers) sit.
 pub const TOP_PANEL_TOP: Pixels = px(48.0);
@@ -85,8 +87,11 @@ impl Placement {
     }
 }
 
-/// `content` where `placement` says.
+/// `content` where `placement` says, its area fuxx's over any page there (`over_page`).
+#[track_caller]
 pub fn placed(placement: Placement, content: impl IntoElement) -> AnyElement {
+    let id = ElementId::CodeLocation(*std::panic::Location::caller());
+    let content = Claimed::new(id, content.into_any_element());
     let mut a = anchored();
     if let Some(anchor) = placement.anchor {
         a = a.anchor(anchor);

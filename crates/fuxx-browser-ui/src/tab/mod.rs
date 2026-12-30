@@ -23,7 +23,7 @@ use std::time::Instant;
 use futures::StreamExt;
 use futures::channel::mpsc::{self, UnboundedSender};
 use gpui::{
-    App, Bounds, Context, Entity, EventEmitter, FocusHandle, Focusable, KeyBinding, Pixels,
+    App, Bounds, Context, Entity, EventEmitter, FocusHandle, Focusable, KeyBinding, Pixels, Point,
     Subscription, Task, Window, actions, canvas, div, prelude::*, px,
 };
 use objc2::MainThreadMarker;
@@ -123,8 +123,8 @@ pub struct BarState {
 }
 
 pub enum BrowserTabEvent {
-    /// The person clicked in the page: its tab takes the focus, and the page the keyboard.
-    Clicked,
+    /// The person clicked in the page, there in the window: its tab takes the focus, and the page the keyboard.
+    Clicked(Option<Point<Pixels>>),
     /// The page's address or title changed (the tab's title, its saved address, the visited
     /// list), or it started or stopped loading.
     Changed,
@@ -463,7 +463,10 @@ impl BrowserTab {
 
     fn on_page_event(&mut self, event: EngineEvent, cx: &mut Context<Self>) {
         match event {
-            EngineEvent::Clicked => cx.emit(BrowserTabEvent::Clicked),
+            EngineEvent::Clicked => {
+                let at = self.web.as_ref().and_then(|w| w.clicked_at());
+                cx.emit(BrowserTabEvent::Clicked(at))
+            }
             EngineEvent::Changed => self.refresh(cx),
             EngineEvent::Asked => self.on_asked(cx),
             EngineEvent::Said(said) => self.on_said(&said, cx),

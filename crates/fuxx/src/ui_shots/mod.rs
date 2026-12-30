@@ -104,6 +104,7 @@ mod new_tab_page;
 mod new_workspace_page;
 mod new_worktree;
 mod notes;
+mod over_page;
 mod overlay_falls;
 mod overlays;
 mod palette;

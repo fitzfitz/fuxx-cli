@@ -13,7 +13,10 @@ use fuxx_workspace::overlay::Overlay;
 use gpui::AnyElement;
 use std::time::Duration;
 
-use gpui::{App, Context, Entity, Focusable, Window, prelude::*};
+use gpui::{
+    App, Context, Entity, Focusable, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, Pixels,
+    PlatformInput, Point, Window, prelude::*,
+};
 use objc2::MainThreadMarker;
 
 use crate::workspace::Workspace;
@@ -155,7 +158,10 @@ impl Workspace {
     ) {
         let tab = view.read(cx).tab;
         match event {
-            BrowserTabEvent::Clicked => {
+            BrowserTabEvent::Clicked(at) => {
+                if let Some(at) = *at {
+                    heard_outside(at, window, cx);
+                }
                 self.select_tab(tab, window, cx);
                 self.focus_active(window, cx);
                 view.read(cx).page_takes_keyboard();
@@ -188,6 +194,7 @@ impl Workspace {
         let dragging = self.dragging.is_some()
             || self.sidebar.resizing
             || self.slide.is_some()
+            || self.right_sidebar.slide.is_some()
             || cx.has_active_drag();
         let on_screen: Vec<TabId> = self
             .shown_layout()
@@ -575,4 +582,27 @@ impl Workspace {
             self.focus_active(window, cx);
         }
     }
+}
+
+/// GPUI hears of a press at `at`, on a page: the page took it, so whatever closes on a press outside it (a menu, a
+/// dropdown) wouldn't know. After the update under way: the listeners are the workspace's too.
+fn heard_outside(at: Point<Pixels>, window: &mut Window, cx: &mut App) {
+    window.defer(cx, move |window, cx| {
+        let (button, modifiers, click_count) = (MouseButton::Left, Modifiers::none(), 1);
+        let down = MouseDownEvent {
+            button,
+            position: at,
+            modifiers,
+            click_count,
+            first_mouse: false,
+        };
+        let up = MouseUpEvent {
+            button,
+            position: at,
+            modifiers,
+            click_count,
+        };
+        window.dispatch_event(PlatformInput::MouseDown(down), cx);
+        window.dispatch_event(PlatformInput::MouseUp(up), cx);
+    });
 }

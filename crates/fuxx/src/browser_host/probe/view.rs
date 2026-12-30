@@ -9,6 +9,8 @@ use gpui::{
 };
 
 use fuxx_browser_ui::webkit::PaneWebView;
+use fuxx_ui::components::over_page;
+use fuxx_ui::components::popup::{self, Placement};
 
 /// The placeholder before and after its bounds change.
 pub(super) fn first_place() -> Bounds<Pixels> {
@@ -24,6 +26,21 @@ pub(super) fn overlay_place() -> Bounds<Pixels> {
     Bounds::new(point(px(100.0), px(150.0)), size(px(200.0), px(100.0)))
 }
 
+/// Two popups over the placeholder, one partly over the other (a tooltip over a panel).
+pub(super) fn popup_places() -> [Bounds<Pixels>; 2] {
+    [
+        Bounds::new(point(px(100.0), px(150.0)), size(px(200.0), px(100.0))),
+        Bounds::new(point(px(250.0), px(200.0)), size(px(120.0), px(80.0))),
+    ]
+}
+
+/// A resize strip half over the placeholder's left edge, as a divider's beside a page is.
+pub(super) fn strip_place() -> Bounds<Pixels> {
+    let page = second_place();
+    let left = page.left() - px(3.0);
+    Bounds::new(point(left, page.top()), size(px(6.0), page.size.height))
+}
+
 /// The probe window's root: a placeholder whose `canvas` places the web view, and maybe an
 /// overlay over it.
 pub(super) struct ProbeView {
@@ -32,6 +49,8 @@ pub(super) struct ProbeView {
     pub(super) overlay: bool,
     /// The hide rule: the web view hides while the overlay shows.
     pub(super) hide_under_overlay: bool,
+    /// Popups and a resize strip over the placeholder, drawn as fuxx draws them (`over_page`).
+    pub(super) popups: bool,
     /// The bounds the placeholder's prepaint last placed the web view at.
     pub(super) placed: Rc<Cell<Option<Bounds<Pixels>>>>,
     /// Where GPUI saw the mouse move, in GPUI's coordinates.
@@ -88,6 +107,23 @@ impl Render for ProbeView {
                         .size_full(),
                     ),
             )
+            .when(self.popups, |d| {
+                let at = strip_place();
+                let strip = div()
+                    .absolute()
+                    .left(at.left())
+                    .top(at.top())
+                    .w(at.size.width)
+                    .h(at.size.height)
+                    .child(over_page::strip());
+                let popups = popup_places().into_iter().enumerate().map(|(i, at)| {
+                    let panel = div().w(at.size.width).h(at.size.height);
+                    let place = Placement::at(at.origin).over();
+                    let popup = popup::placed(place, panel.bg(rgb(0xf38ba8)));
+                    div().id(("popup", i)).child(popup)
+                });
+                d.child(strip).children(popups)
+            })
             .when(self.overlay, |d| {
                 d.child(
                     div()

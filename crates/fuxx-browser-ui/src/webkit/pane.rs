@@ -4,8 +4,9 @@
 //! GPUI draws the whole window into one Metal-backed view; a web view added beside it, above it,
 //! in the window's content view covers whatever GPUI draws in that rectangle (and takes its
 //! clicks). So the placeholder's `canvas` places the web view on each frame (see
-//! [`native_frame`]), and it is hidden whenever something of fuxx's would be drawn under it
-//! (`crate::showing`).
+//! [`native_frame`]), and it lets go of what is fuxx's there (`gaps`): it draws nothing under a
+//! popup or a tooltip, and leaves their clicks, and a resize strip's, to GPUI's view. For a drag,
+//! and what takes the whole window, it is hidden (`crate::showing`).
 //!
 //! The keyboard: AppKit's first responder is GPUI's view, except while the page has it. The page
 //! takes it on a click in it (the `PageView` says so, as `EngineEvent::Clicked`) or after a
@@ -17,18 +18,20 @@
 //! the app's `browser_host`. Must not: know the tab, or what is drawn round the page.
 
 use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 
 use futures::channel::mpsc::UnboundedSender;
-use gpui::{Bounds, Global, Pixels};
+use gpui::{Bounds, Global, Pixels, Point, point, px};
 use objc2::rc::{Retained, Weak};
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
 use objc2_app_kit::{
-    NSAutoresizingMaskOptions, NSEvent, NSEventModifierFlags, NSResponder, NSView,
-    NSWindowOrderingMode,
+    NSApplication, NSAutoresizingMaskOptions, NSEvent, NSEventModifierFlags, NSEventType,
+    NSResponder, NSView, NSWindowOrderingMode,
 };
 use objc2_foundation::{NSObject, NSPoint, NSRect, NSSize};
 use objc2_web_kit::{WKWebView, WKWebViewConfiguration};
 
+use super::gaps;
 use super::page::Page;
 use crate::engine::{Engine, EngineEvent};
 use fuxx_ui::platform::reduce_motion;
@@ -78,6 +81,8 @@ pub struct PaneWebView {
     /// None once `into_page` has given it away.
     page: Option<Page>,
     view: Retained<PageView>,
+    /// Cuts the page again when what is over it changes (`over_page::watch`).
+    _recut: Rc<dyn Fn()>,
 }
 
 impl PaneWebView {
@@ -88,9 +93,11 @@ impl PaneWebView {
         let frame = NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(0.0, 0.0));
         let view = PageView::new(mtm, frame, &config);
         let page = Page::new(Retained::into_super(view.clone()), keep_data, mtm);
+        let recut = gaps::watched(&view, |view| &view.ivars().cut);
         PaneWebView {
             page: Some(page),
             view,
+            _recut: recut,
         }
     }
 
@@ -129,6 +136,7 @@ impl PaneWebView {
         if self.view.frame() != frame {
             self.view.setFrame(frame);
         }
+        self.view.ivars().cut.place(Some(bounds), &self.view);
         if self.view.isHidden() {
             self.view.setHidden(false);
         }
@@ -210,11 +218,16 @@ impl PaneWebView {
     /// The page was clicked and fuxx hasn't caught up yet (its keyboard isn't to be taken away
     /// meanwhile); `settle_click` once it has.
     pub fn clicked(&self) -> bool {
+        self.clicked_at().is_some()
+    }
+
+    /// Where that click was, in GPUI's coordinates.
+    pub fn clicked_at(&self) -> Option<Point<Pixels>> {
         self.view.ivars().clicked.get()
     }
 
     pub fn settle_click(&self) {
-        self.view.ivars().clicked.set(false);
+        self.view.ivars().clicked.set(None);
     }
 
     /// The page, out of fuxx's window and no longer talking to GPUI (Pop Out: a browser window
@@ -227,6 +240,8 @@ impl PaneWebView {
         let state = self.view.ivars();
         state.gpui.take();
         state.events.take();
+        // Whole again: nothing of fuxx's is over a browser window.
+        state.cut.place(None, &self.view);
         self.view.removeFromSuperview();
         let page = self
             .page
@@ -239,6 +254,11 @@ impl PaneWebView {
     /// The web view itself.
     pub fn view(&self) -> &WKWebView {
         &self.view
+    }
+
+    /// Whether some of it is cut out now.
+    pub fn is_cut(&self) -> bool {
+        self.view.ivars().cut.is_masked()
     }
 
     /// How many key equivalents the web view has handled itself (not passed to GPUI first).
@@ -268,8 +288,10 @@ struct PageViewState {
     gpui: RefCell<Option<Weak<NSView>>>,
     /// Told about clicks in the page (`listen`).
     events: RefCell<Option<UnboundedSender<EngineEvent>>>,
-    /// Clicked, and fuxx hasn't caught up yet.
-    clicked: Cell<bool>,
+    /// What it lets go of: the areas over it that are fuxx's.
+    cut: gaps::Cut,
+    /// Clicked there (in GPUI's coordinates), and fuxx hasn't caught up yet.
+    clicked: Cell<Option<Point<Pixels>>>,
     /// Key equivalents the web view handled itself.
     seen: Cell<usize>,
 }
@@ -290,6 +312,14 @@ define_class!(
             self.key_equivalent(event)
         }
 
+        // What is fuxx's over the page gets its own clicks: the page isn't there.
+        #[unsafe(method_id(hitTest:))]
+        fn hit_test(&self, at: NSPoint) -> Option<Retained<NSView>> {
+            // SAFETY: WKWebView's own `hitTest:`, with the point it was given.
+            let page = || unsafe { msg_send![super(self), hitTest: at] };
+            (!self.lets_go_of(at)).then(page).flatten()
+        }
+
         #[unsafe(method(mouseMoved:))]
         fn mouse_moved(&self, event: &NSEvent) {
             // SAFETY: WKWebView's own `mouseMoved:`, with the event it was given.
@@ -304,7 +334,8 @@ define_class!(
         #[unsafe(method(mouseDown:))]
         fn mouse_down(&self, event: &NSEvent) {
             if let Some(events) = &*self.ivars().events.borrow() {
-                self.ivars().clicked.set(true);
+                let at = self.local(event.locationInWindow(), None);
+                self.ivars().clicked.set(self.ivars().cut.in_window(at));
                 let _ = events.unbounded_send(EngineEvent::Clicked);
             }
             // SAFETY: WKWebView's own `mouseDown:`, with the event it was given.
@@ -350,6 +381,22 @@ impl PageView {
         self.ivars().seen.set(self.ivars().seen.get() + 1);
         // SAFETY: WKWebView's own `performKeyEquivalent:`, with the event it was given.
         unsafe { msg_send![super(self), performKeyEquivalent: event] }
+    }
+
+    /// `at`, in `from`'s coordinates (None: the window's), from its own top left corner: it is flipped, as GPUI is.
+    fn local(&self, at: NSPoint, from: Option<&NSView>) -> Point<Pixels> {
+        let at = self.convertPoint_fromView(at, from);
+        point(px(at.x as f32), px(at.y as f32))
+    }
+
+    /// Whether `at` (in its superview's coordinates) is over an area of fuxx's.
+    fn lets_go_of(&self, at: NSPoint) -> bool {
+        // SAFETY: main thread; the superview outlives the call.
+        let superview = unsafe { self.superview() };
+        let event = NSApplication::sharedApplication(self.mtm()).currentEvent();
+        let wheel = event.is_some_and(|e| e.r#type() == NSEventType::ScrollWheel);
+        let at = self.local(at, superview.as_deref());
+        self.ivars().cut.lets_go_of(at, wheel)
     }
 
     /// GPUI's view, when events are routed to it.

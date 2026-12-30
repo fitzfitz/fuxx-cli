@@ -8,6 +8,7 @@ use gpui::{
 
 use crate::panes;
 use crate::workspace::Workspace;
+use fuxx_ui::components::over_page;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::theme::tokens::size::{
     CARD_INSET, CARD_RADIUS, DIVIDER_ACTIVE, HAIRLINE, RIGHT_SIDEBAR_DEFAULT_WIDTH,
@@ -146,6 +147,7 @@ impl Workspace {
             .left(px((HAIRLINE - panes::GRAB) / 2.0))
             .w(px(panes::GRAB))
             .cursor_col_resize()
+            .child(over_page::strip())
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(|this, _: &MouseDownEvent, _, cx| {

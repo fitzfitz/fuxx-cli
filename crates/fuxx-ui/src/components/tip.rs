@@ -2,6 +2,7 @@
 
 use gpui::{Context, Div, SharedString, Window, div, prelude::*, px};
 
+use crate::components::over_page;
 use crate::theme::tokens::text;
 use crate::theme::{ActiveTheme, UiColors, hsla};
 
@@ -16,6 +17,7 @@ pub static SHOWN_TIP: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(N
 /// side padding.
 pub const TIP_MAX: f32 = 420.0;
 const TIP_PAD_X: f32 = 8.0;
+const TIP_CORNER: f32 = 6.0;
 
 /// Whether a tooltip whose widest line is `widest` pt wide wraps at `TIP_MAX`: when it, its
 /// padding and its 1 pt edges wouldn't fit.
@@ -63,13 +65,14 @@ pub fn tip_box(text: SharedString, ui: &UiColors) -> Div {
     div()
         .px(px(TIP_PAD_X))
         .py(px(4.0))
-        .rounded(px(6.0))
+        .rounded(px(TIP_CORNER))
         .bg(hsla(ui.panel))
         .border_1()
         .border_color(hsla(ui.panel_border))
         .text_size(px(text::META))
         .text_color(hsla(ui.text))
         .whitespace_nowrap()
+        .child(over_page::surface(px(TIP_CORNER), px(1.0)))
         .child(text)
 }
 
