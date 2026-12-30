@@ -1,5 +1,5 @@
 //! The only code that adds a worktree: `.fuxx/worktrees/<name>` in the project's main folder, on a new branch of that
-//! name, with what `.worktreeinclude` lists. All of it, or nothing: a failure takes back what this attempt made. The
+//! name or on one that is there (`On`), with what `.worktreeinclude` lists. All of it, or nothing: a failure takes back what this attempt made. The
 //! branch is made first and create-only, so one that was there, or came meanwhile, is never taken for its own (git
 //! itself leaves the branch behind when a `worktree add -b` fails).
 //!
@@ -12,12 +12,14 @@ use std::time::Duration;
 
 use super::include::{NotCopied, copy_in};
 use super::remove::{Rest, take_back};
-use super::{Listed, Listing, base, included, list};
+use super::spot::{bad_place, main_of, placed};
+use super::{Listed, base, included, list};
 use crate::branch_name::{BadName, bad_branch};
 use crate::branches::names;
 use crate::run::{SWITCH_CAP, run_git, run_git_checked, run_git_hooked};
 use crate::status::ignored;
 use crate::sync::refusal;
+use crate::track::{Tracking, track};
 
 /// Where fuxx's worktrees go, in the main folder.
 pub const FOLDER: &str = ".fuxx/worktrees";
@@ -123,52 +125,108 @@ fn starts(refs: &str, first: Option<&str>) -> Vec<Start> {
     all
 }
 
-/// Makes the worktree `name` of the repository at `home`, on a new branch at `from` (`Start::full`).
-pub fn make(git: &Path, home: &Path, name: &str, from: &str) -> Result<Made, NotMade> {
-    make_checked(git, home, name, from, &|| ())
+/// The branch a new worktree is on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum On<'a> {
+    /// One it makes, at `from` (`Start::full`, or HEAD).
+    New { name: &'a str, from: &'a str },
+    /// One that is there.
+    Local(&'a str),
+    /// One origin has: a local branch that tracks it is made first.
+    Origin(&'a str),
 }
 
-/// `make`, with `checked` called once every check has passed and nothing is made yet: the tests' way in between.
+impl<'a> On<'a> {
+    fn name(&self) -> &'a str {
+        match *self {
+            On::New { name, .. } | On::Local(name) | On::Origin(name) => name,
+        }
+    }
+
+    /// Where it is or starts.
+    fn start(&self) -> String {
+        match self {
+            On::New { from, .. } => from.to_string(),
+            On::Local(name) => format!("refs/heads/{name}"),
+            On::Origin(name) => format!("refs/remotes/origin/{name}"),
+        }
+    }
+}
+
+/// Makes the worktree `name` of the repository at `home`, on a new branch at `from` (`Start::full`), in the folder of its
+/// name.
+pub fn make(git: &Path, home: &Path, name: &str, from: &str) -> Result<Made, NotMade> {
+    make_checked(git, home, &On::New { name, from }, None, &|| ())
+}
+
+/// Makes a worktree of the repository at `home` in the folder `at` (`spot`), on `on`.
+pub fn make_on(git: &Path, home: &Path, on: &On, at: &Path) -> Result<Made, NotMade> {
+    make_checked(git, home, on, Some(at), &|| ())
+}
+
+/// What an attempt made of the branch: only that is taken back.
+enum Own {
+    /// It was there before.
+    Nothing,
+    New,
+    Twin(Tracking),
+}
+
+/// `make_on`, `at` none: the folder of its name. `checked` is called once every check has passed and nothing is made yet:
+/// the tests' way in between.
 fn make_checked(
     git: &Path,
     home: &Path,
-    name: &str,
-    from: &str,
+    on: &On,
+    at: Option<&Path>,
     checked: &dyn Fn(),
 ) -> Result<Made, NotMade> {
     let silent = || NotMade::Git("git gave no answer".into());
     let listing = list(git, home).ok_or_else(silent)?;
     let main = main_of(&listing).ok_or_else(silent)?.path.clone();
+    let name = on.name();
+    let path = at.map_or_else(|| main.join(FOLDER).join(name), Path::to_path_buf);
+    let bad = |branches: &[String]| {
+        let bad = match on {
+            On::Local(_) => name.starts_with('-').then_some(BadName::Refused),
+            _ => bad_branch(git, &main, name, branches),
+        };
+        bad.or_else(|| bad_place(&main, &path, &listing.worktrees))
+    };
     let branches = names(git, &main).ok_or_else(silent)?;
-    if let Some(bad) = bad_name(git, &main, name, &branches, &listing.worktrees) {
+    if let Some(bad) = bad(&branches) {
         return Err(NotMade::Name(bad));
     }
+    let from = on.start();
     let start = format!("{from}^{{commit}}");
     let Some(commit) = run_git(git, &main, &["rev-parse", "-q", "--verify", &start]) else {
-        return Err(match branches.is_empty() {
-            true => NotMade::NoCommit,
-            false => NotMade::Git(format!("{from} is there no more")),
+        return Err(match (branches.is_empty(), on) {
+            (true, On::New { .. }) => NotMade::NoCommit,
+            (false, On::New { .. }) => NotMade::Git(format!("{from} is there no more")),
+            _ => NotMade::Git(format!("{name} is there no more")),
         });
     };
     let commit = commit.trim();
     let files = included(git, &main).ok_or_else(silent)?;
-    keep_out_of_status(git, &main, name).map_err(NotMade::Git)?;
+    keep_out_of_status(git, &main, &path).map_err(NotMade::Git)?;
     checked();
 
-    let full = format!("refs/heads/{name}");
-    // The zeros say it must not exist: git checks that in the same step.
-    let none = "0".repeat(commit.len());
-    let why = format!("branch: Created from {from}");
-    let branch = ["update-ref", "-m", &why, &full, commit, &none];
-    if let Err(words) = run_git_checked(git, &main, &branch, SWITCH_CAP, &[]) {
+    let own = match on {
+        On::Local(_) => Ok(Own::Nothing),
+        On::Origin(_) => track(git, &main, name).map(Own::Twin),
+        On::New { .. } => new_branch(git, &main, name, &from, commit).map(|()| Own::New),
+    };
+    let own = own.map_err(|words| {
         let now = names(git, &main).unwrap_or_default();
-        let bad = bad_name(git, &main, name, &now, &listing.worktrees);
-        return Err(bad.map_or(NotMade::Git(words), NotMade::Name));
-    }
-
-    let path = main.join(FOLDER).join(name);
+        bad(&now).map_or(NotMade::Git(words), NotMade::Name)
+    })?;
     let or_left = |no: NotMade, why: String| {
-        let path = match take_back(git, &main, &path, name, commit) {
+        let made = matches!(own, Own::New).then_some(commit);
+        let rest = match (take_back(git, &main, &path, name, made), &own) {
+            (Rest::Nothing, Own::Twin(twin)) if !twin.undo(git, &main) => Rest::Branch,
+            (rest, _) => rest,
+        };
+        let path = match rest {
             Rest::Nothing => return no,
             Rest::Branch => None,
             Rest::Folder => Some(path.clone()),
@@ -207,63 +265,20 @@ fn make_checked(
     }
 }
 
-fn main_of(listing: &Listing) -> Option<&Listed> {
-    listing.worktrees.iter().find(|l| l.main)
+/// Makes branch `name` at `commit`, only if there is none.
+fn new_branch(git: &Path, main: &Path, name: &str, from: &str, commit: &str) -> Result<(), String> {
+    let full = format!("refs/heads/{name}");
+    // The zeros say it must not exist: git checks that in the same step.
+    let none = "0".repeat(commit.len());
+    let why = format!("branch: Created from {from}");
+    let branch = ["update-ref", "-m", &why, &full, commit, &none];
+    run_git_checked(git, main, &branch, SWITCH_CAP, &[]).map(|_| ())
 }
 
-/// The worktree listed at `path`.
-pub(super) fn placed<'a>(listing: &'a Listing, path: &Path) -> Option<&'a Listed> {
-    let path = real(path);
-    listing.worktrees.iter().find(|l| real(&l.path) == path)
-}
-
-/// `path` as the disk has it, its last parts as they are where they don't exist yet.
-fn real(path: &Path) -> PathBuf {
-    match (fs::canonicalize(path), path.parent(), path.file_name()) {
-        (Ok(real), ..) => real,
-        (Err(_), Some(above), Some(name)) => real(above).join(name),
-        _ => path.to_path_buf(),
-    }
-}
-
-/// Nothing there, or an empty folder: git takes both.
-pub(super) fn vacant(path: &Path) -> bool {
-    match fs::symlink_metadata(path) {
-        Ok(m) => m.is_dir() && fs::read_dir(path).is_ok_and(|mut d| d.next().is_none()),
-        Err(e) => e.kind() == io::ErrorKind::NotFound,
-    }
-}
-
-/// Why `name` can't be, beside these `branches` and worktrees; none: it can.
-fn bad_name(
-    git: &Path,
-    main: &Path,
-    name: &str,
-    branches: &[String],
-    listed: &[Listed],
-) -> Option<BadName> {
-    let bad = bad_branch(git, main, name, branches);
-    if bad.is_some() {
-        return bad;
-    }
-    let folder = main.join(FOLDER);
-    let path = real(&folder.join(name));
-    let mut linked = listed.iter().filter(|l| !l.main);
-    let around = linked.find(|l| {
-        let at = real(&l.path);
-        path != at && path.starts_with(at)
-    });
-    if let Some(l) = around {
-        let shown = l.path.strip_prefix(&folder).unwrap_or(&l.path);
-        return Some(BadName::Inside(shown.display().to_string()));
-    }
-    (!vacant(&path)).then_some(BadName::Folder)
-}
-
-/// Sees to it that `git status` says nothing of the worktree `name`: a line in the repository's own `info/exclude`,
+/// Sees to it that `git status` says nothing of the worktree at `path`: a line in the repository's own `info/exclude`,
 /// where git doesn't ignore its folder already.
-fn keep_out_of_status(git: &Path, main: &Path, name: &str) -> Result<(), String> {
-    let folder = Path::new(FOLDER).join(name);
+fn keep_out_of_status(git: &Path, main: &Path, path: &Path) -> Result<(), String> {
+    let folder = path.strip_prefix(main).unwrap_or(path).to_path_buf();
     let silent = || "git gave no answer".to_string();
     if !ignored(git, main, &[folder]).ok_or_else(silent)?.is_empty() {
         return Ok(());
@@ -293,3 +308,7 @@ fn add_line(file: &Path, line: &str) -> io::Result<()> {
 #[cfg(test)]
 #[path = "make_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "on_tests.rs"]
+mod on_tests;

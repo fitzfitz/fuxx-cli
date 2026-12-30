@@ -6,6 +6,7 @@
 use crate::branch_list::{FileState, Head, LocalRef, RemoteRef, Target, parse_refs};
 use crate::run::{FETCH_CAP, SWITCH_CAP, run_git, run_git_bytes, run_git_checked};
 use crate::status::{Mark, parse_sides};
+use crate::track::track;
 use crate::worktrees::Base;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -268,14 +269,8 @@ pub fn fetch_branch(git: &Path, root: &Path, name: &str, mode: FetchMode) -> Res
 /// it. A name that could be read as an option is refused here (branch names from refs can't
 /// start with `-`).
 ///
-/// An origin branch is first made into a local one, as `--track` would make it, by commands
-/// that never touch the tree: `branch --no-track <name> refs/remotes/origin/<name>` (which
-/// refuses cleanly if a local branch has the name, or clashes with it as a folder:
-/// `feature` against `feature/x`), then its upstream (`branch.<name>.remote` = origin,
-/// `branch.<name>.merge` = `refs/heads/<name>`), which works whatever origin's fetch refspecs
-/// are. Then the switch. If the upstream can't be written, or git refuses the switch, what was
-/// just made is taken back (`unmake`): the repo is as it was, and git's first refusal is the
-/// answer.
+/// An origin branch is first made into a local one that tracks it (`track`). Then the switch. If git refuses that, what
+/// was just made is taken back: the repo is as it was, and git's first refusal is the answer.
 pub fn switch(git: &Path, root: &Path, target: &Target) -> Result<(), String> {
     let name = target.name();
     if name.starts_with('-') {
@@ -286,66 +281,10 @@ pub fn switch(git: &Path, root: &Path, target: &Target) -> Result<(), String> {
     if matches!(target, Target::Local(_)) {
         return switch_to();
     }
-    let local = format!("refs/heads/{name}");
-    let remote = format!("refs/remotes/origin/{name}");
-    run_git_checked(
-        git,
-        root,
-        &["branch", "--no-track", name, &remote],
-        SWITCH_CAP,
-        &[],
-    )?;
-    // The commit it was made at: only a branch still there is taken back.
-    let Some(made_at) = run_git(git, root, &["rev-parse", "--verify", "-q", &local])
-        .map(|oid| oid.trim().to_string())
-    else {
-        return Err("git could not read the branch it made".to_string());
-    };
-    let mut written = Vec::new();
-    for (key, value) in [("remote", "origin"), ("merge", local.as_str())] {
-        let key = format!("branch.{name}.{key}");
-        let before = run_git(git, root, &["config", "--get", &key]).map(|v| v.trim().to_string());
-        match run_git_checked(git, root, &["config", &key, value], SWITCH_CAP, &[]) {
-            Ok(_) => written.push((key, before)),
-            Err(e) => {
-                unmake(git, root, name, &made_at, &written);
-                return Err(e);
-            }
-        }
-    }
-    switch_to().inspect_err(|_| unmake(git, root, name, &made_at, &written))
-}
-
-/// Take back the branch `switch` just made (and the upstream keys it wrote, to their values
-/// before): the branch is deleted only while it still points at `made_at` (git checks, in the
-/// same step) and HEAD isn't on it; nothing else is ever deleted.
-fn unmake(
-    git: &Path,
-    root: &Path,
-    name: &str,
-    made_at: &str,
-    written: &[(String, Option<String>)],
-) {
-    let local = format!("refs/heads/{name}");
-    let on_it = run_git(git, root, &["symbolic-ref", "-q", "HEAD"])
-        .is_some_and(|head| head.trim() == local);
-    if on_it {
-        return;
-    }
-    for (key, before) in written.iter().rev() {
-        let args: Vec<&str> = match before {
-            Some(value) => vec!["config", key, value],
-            None => vec!["config", "--unset", key],
-        };
-        let _ = run_git_checked(git, root, &args, SWITCH_CAP, &[]);
-    }
-    let _ = run_git_checked(
-        git,
-        root,
-        &["update-ref", "-d", &local, made_at],
-        SWITCH_CAP,
-        &[],
-    );
+    let made = track(git, root, name)?;
+    switch_to().inspect_err(|_| {
+        made.undo(git, root);
+    })
 }
 
 #[cfg(test)]
