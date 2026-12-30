@@ -30,7 +30,7 @@ fn the_keys_say_what_they_do_on_the_lit_row() {
     let at = PathBuf::from("/w");
     let free = words(Lit::Branch(Act::OpenWith(at.clone())));
     assert_eq!(free, ["↵ open", "→ more"]);
-    for nothing in [Act::Missing(at), Act::Wait] {
+    for nothing in [Act::Missing(at), Act::Making, Act::Wait] {
         assert_eq!(words(Lit::Branch(nothing)), ["→ more", "esc close"]);
     }
     assert_eq!(words(Lit::Typed), ["↵ check out", "esc close"]);

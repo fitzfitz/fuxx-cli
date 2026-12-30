@@ -153,6 +153,11 @@ impl BranchSwitcher {
         -f32::from(self.way_scroll.offset().y)
     }
 
+    /// Whether it knows who works where for what it shows.
+    pub fn looked_for_shots(&self) -> bool {
+        self.knows_who()
+    }
+
     /// Enter, with nothing of what it began done yet.
     pub fn press_enter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.enter(false, window, cx);

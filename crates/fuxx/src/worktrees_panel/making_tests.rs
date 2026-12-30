@@ -287,3 +287,22 @@ fn a_popups_failure_is_said_here_once_it_is_closed() {
     read(&mut panel, "/r", &["/r/a"]);
     assert_eq!(notice(&panel), said);
 }
+
+/// The tab is closed while git is at it, and next opened from another project: what came of it waits for its own.
+#[test]
+fn what_nobody_saw_waits_for_its_project() {
+    let no = NotMade::Git("no space left".into());
+    let mut panel = filled();
+    assert!(panel.begin_job("x"));
+    panel.end_job(Path::new("/r"), "x", Err(&no), false);
+    read(&mut panel, "/other", &[]);
+    assert_eq!(notice(&panel), None);
+    // Another one meanwhile, of a third project.
+    assert!(panel.begin_job("y"));
+    panel.end_job(Path::new("/third"), "y", Err(&no), false);
+    read(&mut panel, "/r", &["/r/a"]);
+    let title = |panel: &WorktreesPanel| notice(panel).map(|(title, _)| title.to_string());
+    assert_eq!(title(&panel).as_deref(), Some("x has no worktree"));
+    read(&mut panel, "/third", &[]);
+    assert_eq!(title(&panel).as_deref(), Some("y has no worktree"));
+}

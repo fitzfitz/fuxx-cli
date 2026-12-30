@@ -109,6 +109,7 @@ impl BranchSwitcher {
         };
         // The pointer lights it when it moves there, never a row drawn under a still one; a click does what Enter does.
         row.id(("branch-row", at))
+            .debug_selector(|| at.to_string())
             .cursor_pointer()
             .on_mouse_move(cx.listener(move |this, _: &MouseMoveEvent, _, cx| {
                 this.point_at(place, cx);

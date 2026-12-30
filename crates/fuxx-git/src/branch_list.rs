@@ -36,6 +36,8 @@ pub struct LocalRef {
     pub commit: String,
     /// The worktree it is checked out in, the project's main folder too; its folder may be gone.
     pub worktree: Option<PathBuf>,
+    /// One branch under two names: it is only another name for one (`git symbolic-ref`), or one has it for another name.
+    pub linked: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -74,7 +76,8 @@ pub(crate) fn parse_track(s: &str) -> Track {
 
 /// Parse `git for-each-ref` in `branches::REFS_FORMAT`. `refs/remotes/origin/HEAD` is dropped.
 pub fn parse_refs(out: &str) -> (Vec<LocalRef>, Vec<RemoteRef>) {
-    let (mut locals, mut remotes) = (Vec::new(), Vec::new());
+    let (mut locals, mut remotes) = (Vec::<LocalRef>::new(), Vec::new());
+    let mut led_to = HashSet::new();
     for line in out.lines() {
         let mut f = line.split('\0');
         let (Some(refname), Some(upstream), Some(track), Some(date)) =
@@ -85,6 +88,7 @@ pub fn parse_refs(out: &str) -> (Vec<LocalRef>, Vec<RemoteRef>) {
         let date = date.trim().parse::<i64>().unwrap_or(0);
         let mut text = || f.next().unwrap_or_default().to_string();
         let (subject, author, worktree, commit) = (text(), text(), text(), text());
+        let leads_to = text();
         if let Some(name) = refname.strip_prefix("refs/heads/") {
             let (upstream, track) = if upstream.is_empty() {
                 (None, Track::None)
@@ -100,7 +104,9 @@ pub fn parse_refs(out: &str) -> (Vec<LocalRef>, Vec<RemoteRef>) {
                 subject,
                 commit,
                 worktree: (!worktree.is_empty()).then(|| worktree.into()),
+                linked: !leads_to.is_empty(),
             });
+            led_to.extend(leads_to.strip_prefix("refs/heads/").map(String::from));
         } else if let Some(name) = refname.strip_prefix("refs/remotes/origin/")
             && name != "HEAD"
         {
@@ -111,6 +117,9 @@ pub fn parse_refs(out: &str) -> (Vec<LocalRef>, Vec<RemoteRef>) {
                 author,
             });
         }
+    }
+    for b in &mut locals {
+        b.linked |= led_to.contains(&b.name);
     }
     (locals, remotes)
 }

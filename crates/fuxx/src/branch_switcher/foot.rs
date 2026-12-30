@@ -64,7 +64,7 @@ pub(super) fn hints(lit: Lit) -> Vec<(&'static str, &'static str)> {
         }
         Lit::Branch(Act::GoTo(_)) => [enter("go there"), vec![more]].concat(),
         Lit::Branch(Act::OpenWith(_)) => [enter("open"), vec![more]].concat(),
-        Lit::Branch(Act::Missing(_) | Act::Wait) => vec![more, close],
+        Lit::Branch(Act::Missing(_) | Act::Making | Act::Wait) => vec![more, close],
         Lit::New { bad: true, .. } => vec![close],
         Lit::New { both, .. } => {
             let from = both.then_some(("\u{21e5}", "start from"));

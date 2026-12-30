@@ -635,3 +635,24 @@ fn merged_is_by_either_default_branch_and_not_by_a_squash() {
     assert!(!has(&base(&["refs/heads/trunk"]), "feature"));
     assert_eq!(merged(&git, &work, &base(&["refs/heads/none"])), None);
 }
+
+/// git names a submodule's own folder for the branch in its main one; the read gives the folder you work in.
+#[test]
+fn a_submodules_branch_is_where_you_work() {
+    let Some(repo) = crate::worktrees::repo_tests::Repo::new("read-submodule") else {
+        return println!("skipped: no git");
+    };
+    let lib = repo.other("lib");
+    let add = ["submodule", "--quiet", "add", lib.to_str().unwrap(), "lib"];
+    repo.run(&repo.root, &add);
+    let sub = repo.root.join("lib");
+    let linked = repo.base.join("sub-wt");
+    let add = ["worktree", "add", "-q", "-b", "x", linked.to_str().unwrap()];
+    repo.run(&sub, &add);
+    let read = read(&repo.git, &linked).unwrap();
+    let at = |name: &str| {
+        let b = read.local.iter().find(|b| b.name == name);
+        b.and_then(|b| b.worktree.clone())
+    };
+    assert_eq!((at("main"), at("x")), (Some(sub), Some(linked)));
+}

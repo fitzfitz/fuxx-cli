@@ -11,6 +11,7 @@ fn local(name: &str) -> LocalRef {
         subject: String::new(),
         commit: "c1".into(),
         worktree: None,
+        linked: false,
     }
 }
 

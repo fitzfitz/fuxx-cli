@@ -31,6 +31,7 @@ pub(super) fn branch(name: &str) -> LocalRef {
         subject: "Work".into(),
         commit: format!("c-{name}"),
         worktree: None,
+        linked: false,
     }
 }
 
@@ -220,6 +221,11 @@ impl Kit {
             let top = list.top() + p.scroll.offset().y + px(p.heights.tops[at]);
             Bounds::new(point(list.left(), top), size(list.size.width, px(ROW)))
         })
+    }
+
+    /// Whether the line at `at` was drawn.
+    pub(super) fn drawn(&mut self, at: &'static str) -> bool {
+        self.cx.debug_bounds(at).is_some()
     }
 
     /// Each line as it reads.

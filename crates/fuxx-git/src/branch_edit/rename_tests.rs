@@ -21,6 +21,7 @@ fn branch(name: &str, upstream: Option<&str>, track: Track) -> LocalRef {
         subject: String::new(),
         commit: "1".into(),
         worktree: None,
+        linked: false,
     }
 }
 
@@ -101,10 +102,42 @@ fn some_keep_their_name() {
         author: String::new(),
     };
     assert_eq!(may(&feat, &[there], Some(&none)), Err(NoRename::OnOrigin));
+    let fork = branch("feat", Some("fork/feat"), Track::Even);
+    assert_eq!(may(&fork, &[], Some(&none)), Err(NoRename::OnOrigin));
     let gone = branch("feat", Some("origin/feat"), Track::Gone);
     assert_eq!(may(&gone, &[], Some(&none)), Ok(()));
     let held = HashSet::from(["feat".to_string()]);
     assert_eq!(may(&feat, &[], Some(&held)), Err(NoRename::Held));
     // No answer is no.
     assert_eq!(may(&feat, &[], None), Err(NoRename::Held));
+}
+
+/// Cut from origin's main, git makes that its upstream; it isn't on origin itself.
+#[test]
+fn one_cut_from_origins_main_gets_a_new_name() {
+    let Some(repo) = repo("cut") else {
+        return println!("skipped: no git");
+    };
+    let run = |args: &[&str]| repo.run(&repo.root, args);
+    let origin = repo.base.join("origin.git");
+    run(&["init", "-q", "--bare", origin.to_str().unwrap()]);
+    run(&["remote", "add", "origin", origin.to_str().unwrap()]);
+    run(&["push", "-q", "-u", "origin", "main"]);
+    run(&["branch", "-q", "--track", "cut", "origin/main"]);
+    rename(&repo.git, &repo.root, "cut", "other").unwrap();
+    let up = run(&["for-each-ref", "--format=%(upstream)", "refs/heads/other"]);
+    assert_eq!(up, "refs/remotes/origin/main");
+}
+
+#[test]
+fn one_under_two_names_keeps_them() {
+    let Some(repo) = repo("linked") else {
+        return println!("skipped: no git");
+    };
+    let link = ["symbolic-ref", "refs/heads/old", "refs/heads/feat"];
+    repo.run(&repo.root, &link);
+    for name in ["old", "feat"] {
+        let done = rename(&repo.git, &repo.root, name, "new");
+        assert_eq!(done, Err(NotDone::Rename(NoRename::Linked)), "{name}");
+    }
 }

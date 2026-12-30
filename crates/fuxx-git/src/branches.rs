@@ -7,7 +7,7 @@ use crate::branch_list::{FileState, Head, LocalRef, RemoteRef, Target, parse_ref
 use crate::run::{FETCH_CAP, SWITCH_CAP, run_git, run_git_bytes, run_git_checked};
 use crate::status::{Mark, parse_sides};
 use crate::track::track;
-use crate::worktrees::Base;
+use crate::worktrees::{Base, list};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -29,7 +29,7 @@ pub struct Snapshot {
 }
 
 const REFS_FORMAT: &str = "--format=%(refname)%00%(upstream)%00%(upstream:track)%00%(committerdate:unix)\
-    %00%(contents:subject)%00%(authorname)%00%(worktreepath)%00%(objectname)";
+    %00%(contents:subject)%00%(authorname)%00%(worktreepath)%00%(objectname)%00%(symref)";
 
 /// The repository's local branches and origin's.
 pub(crate) fn refs(git: &Path, root: &Path) -> Option<(Vec<LocalRef>, Vec<RemoteRef>)> {
@@ -42,6 +42,25 @@ pub(crate) fn refs(git: &Path, root: &Path) -> Option<(Vec<LocalRef>, Vec<Remote
     // Lossy: a commit's first line may be in any encoding.
     let out = run_git_bytes(git, root, &args).success()?;
     Some(parse_refs(&String::from_utf8_lossy(&out)))
+}
+
+/// git names the repository's own folder for a branch checked out in the main one, where that is elsewhere (a
+/// submodule's): the folder you work in instead, where git can tell it.
+fn in_their_folders(git: &Path, root: &Path, local: &mut [LocalRef]) {
+    let own = |at: &Path| at.exists() && !at.join(".git").exists();
+    let theirs = local.iter_mut().filter_map(|b| b.worktree.as_mut());
+    let mut theirs = theirs.filter(|at| own(at)).peekable();
+    if theirs.peek().is_none() {
+        return;
+    }
+    let Some(listing) = list(git, root) else {
+        return;
+    };
+    if let Some(main) = listing.worktrees.iter().find(|l| l.main) {
+        theirs
+            .filter(|at| **at == listing.home)
+            .for_each(|at| *at = main.path.clone());
+    }
 }
 
 /// The local branches' names.
@@ -107,7 +126,8 @@ pub fn read(git: &Path, dir: &Path) -> Option<Snapshot> {
                 .to_string(),
         ),
     };
-    let (local, origin) = refs(git, &root)?;
+    let (mut local, origin) = refs(git, &root)?;
+    in_their_folders(git, &root, &mut local);
     let mut pushed = HashMap::new();
     for branch in local.iter().filter(|b| b.upstream.is_none()) {
         if origin.iter().any(|o| o.name == branch.name) {

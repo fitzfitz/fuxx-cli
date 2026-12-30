@@ -18,6 +18,7 @@ use crate::agent_detect::Found;
 use crate::agent_settings::PresetSettings;
 use crate::agent_tab::tab_item::AgentData;
 use crate::branch_switcher::BranchSwitcher;
+use crate::workspace::At;
 use crate::worktrees_panel::KEY;
 
 /// This file, as `file!()` gives it (`registry::AREAS`).
@@ -315,7 +316,8 @@ fn delete() {
 
 /// `branch-popup-real`, on a real repository: a new branch in a worktree opens its agent there, `.env` and all; a
 /// terminal opens on a branch that was there, its popup closed and its pane gone meanwhile; the branch of that worktree
-/// leads to its tab; and a branch that is all in main is renamed, then goes.
+/// leads to its tab; a branch that is all in main is renamed, then goes; files in the way stay as they are while their
+/// branch opens elsewhere; one only origin has tracks origin's; and a worktree moved away is told of.
 fn real() {
     let n = "branch-popup-real";
     let Some(repo) = repository("fuxx-ui-shots-branch-popup") else {
@@ -449,6 +451,103 @@ fn real() {
         });
         assert!(gone, "{n}: {:?}", cx.read(|cx| sw.read(cx).foot()));
         assert_eq!(branches(), "feat\nmain\nmy-fix");
+        press_keys(cx, window, "escape");
+
+        // feat's worktree has a tab: Enter on feat goes there. A scene's own terminals stand in your home folder, so this
+        // one is started in the worktree.
+        on_ws(cx, window, &ws, |ws, window, cx| {
+            let cat = vec!["/bin/cat".to_string()];
+            let tab = At::Tab(ws.model.focused_pane().expect("a pane"));
+            ws.open_shot_program(None, None, cat, Some(&at("feat")), "", tab, window, cx);
+        });
+        let line =
+            |cx: &mut VisualTestAppContext, sw: &gpui::Entity<BranchSwitcher>, name: &str| {
+                let mark = |cx: &mut VisualTestAppContext| {
+                    let lines = cx.read(|cx| sw.read(cx).line_texts());
+                    let start = format!("{name} \u{b7} ");
+                    lines.into_iter().find(|line| line.starts_with(&start))
+                };
+                settle_until(cx, window, 5, |cx| {
+                    cx.read(|cx| sw.read(cx).looked_for_shots()) && mark(cx).is_some()
+                });
+                mark(cx)
+            };
+        let theirs = cx
+            .read(|cx| ws.read(cx).model.focused_tab())
+            .expect("feat's");
+        let first = cx.read(|cx| ws.read(cx).model.tabs().map(|t| t.id).next());
+        on_ws(cx, window, &ws, |ws, window, cx| {
+            ws.select_tab(first.expect("a tab"), window, cx)
+        });
+        let sw = open(cx);
+        cx.simulate_input(window, "feat");
+        let there = line(cx, &sw, "feat");
+        assert_eq!(there.as_deref(), Some("feat \u{b7} Terminal open"), "{n}");
+        press_keys(cx, window, "enter");
+        assert!(branch_switcher_of(cx, &ws).is_none(), "{n}: it went there");
+        let now = cx.read(|cx| ws.read(cx).model.focused_tab());
+        assert_eq!(now, Some(theirs), "{n}: feat's tab");
+
+        // Files in the way: the branch opens in a folder of its own, and yours stay as they are.
+        scratch_git(&git, &root, &["switch", "-q", "-c", "clash"]);
+        std::fs::write(root.join("src/a.rs"), "theirs\n").expect("write");
+        scratch_git(&git, &root, &["commit", "-q", "-am", "theirs"]);
+        scratch_git(&git, &root, &["switch", "-q", "main"]);
+        std::fs::write(root.join("src/a.rs"), "mine\n").expect("write");
+        let sw = open(cx);
+        cx.simulate_input(window, "clash");
+        line(cx, &sw, "clash");
+        press_keys(cx, window, "enter");
+        assert_eq!(
+            step(cx, &sw),
+            ["1 file is in the way of clash", "src/a.rs modified"]
+        );
+        press_keys(cx, window, "cmd-enter");
+        let asked = settle_until(cx, window, 10, |cx| {
+            cx.read(|cx| sw.read(cx).confirm_texts().is_some_and(|t| t[0] == "clash"))
+        });
+        assert!(asked, "{n}: what opens in it");
+        press_keys(cx, window, "left enter");
+        let closed = settle_until(cx, window, 10, |cx| branch_switcher_of(cx, &ws).is_none());
+        assert!(closed, "{n}: made");
+        let read = |at: PathBuf| std::fs::read_to_string(at.join("src/a.rs")).expect("read");
+        assert_eq!(
+            (read(at("clash")), read(root.clone())),
+            ("theirs\n".into(), "mine\n".into())
+        );
+        let here = scratch_git(&git, &root, &["branch", "--show-current"]);
+        assert_eq!(here, "main", "{n}: this folder stays");
+
+        // A branch only origin has: here, on its own folder, it tracks origin's.
+        let bare = root.join(".git/other.git");
+        let bare = bare.to_str().expect("a path");
+        scratch_git(&git, &root, &["init", "-q", "--bare", bare]);
+        scratch_git(&git, &root, &["remote", "add", "origin", bare]);
+        scratch_git(&git, &root, &["push", "-q", "origin", "main:shared"]);
+        scratch_git(&git, &root, &["fetch", "-q", "origin"]);
+        let sw = open(cx);
+        cx.simulate_input(window, "shared");
+        press_keys(cx, window, "cmd-enter");
+        assert_eq!(step(cx, &sw)[0], "shared");
+        press_keys(cx, window, "left enter");
+        let closed = settle_until(cx, window, 10, |cx| branch_switcher_of(cx, &ws).is_none());
+        assert!(closed, "{n}: made");
+        let up = ["rev-parse", "--abbrev-ref", "shared@{upstream}"];
+        assert_eq!(scratch_git(&git, &root, &up), "origin/shared", "{n}");
+
+        // Its folder is moved away: the row says so, and Enter where it was.
+        std::fs::rename(at("shared"), root.join(".git/moved")).expect("move it");
+        let sw = open(cx);
+        cx.simulate_input(window, "shared");
+        let gone = line(cx, &sw, "shared");
+        assert_eq!(
+            gone.as_deref(),
+            Some("shared \u{b7} worktree folder missing"),
+            "{n}"
+        );
+        press_keys(cx, window, "enter");
+        let why = cx.read(|cx| sw.read(cx).note()).unwrap_or_default();
+        assert!(why.ends_with("shared isn't on this disk"), "{n}: {why}");
         press_keys(cx, window, "escape");
         acting.borrow_mut().take();
     };

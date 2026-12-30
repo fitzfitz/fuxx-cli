@@ -56,7 +56,7 @@ pub(crate) fn look(git: &Path, root: &Path, mut seats: Vec<Seat>, making: &Makin
 }
 
 /// `path` with its links followed, as far down as it is there: a file since deleted is where its folder is.
-fn real_path(path: &Path) -> PathBuf {
+pub(super) fn real_path(path: &Path) -> PathBuf {
     let there = path.ancestors().find_map(|up| {
         let real = std::fs::canonicalize(up).ok()?;
         Some(real.join(path.strip_prefix(up).ok()?))

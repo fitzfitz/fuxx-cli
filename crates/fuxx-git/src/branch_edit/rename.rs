@@ -20,6 +20,8 @@ pub enum NoRename {
     OnOrigin,
     /// Being rebased or bisected, or nobody can tell.
     Held,
+    /// `LocalRef::linked`: the other name would lead nowhere.
+    Linked,
 }
 
 /// Whether branch `b` may be renamed. `held`: `held()`'s answer.
@@ -32,8 +34,13 @@ pub fn may_rename(
     if base.is_some_and(|base| base.name == b.name) {
         return Err(NoRename::Default);
     }
-    // An upstream that is a branch of this repository is named in full.
-    let tracks = |up: &String| !up.starts_with("refs/") && b.track != Track::Gone;
+    if b.linked {
+        return Err(NoRename::Linked);
+    }
+    // An upstream that is a branch of this repository is named in full; one of another name is where it was cut from.
+    let own = format!("/{}", b.name);
+    let tracks =
+        |up: &String| !up.starts_with("refs/") && up.ends_with(&own) && b.track != Track::Gone;
     if b.upstream.as_ref().is_some_and(tracks) || origin.iter().any(|o| o.name == b.name) {
         return Err(NoRename::OnOrigin);
     }

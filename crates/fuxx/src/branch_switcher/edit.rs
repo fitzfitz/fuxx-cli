@@ -15,6 +15,7 @@ use crate::worktrees_panel::bad_name;
 const RENAMING: &str = "Renaming\u{2026}";
 pub(super) const DELETING: &str = "Deleting\u{2026}";
 const REBASE: &str = "In the middle of a rebase";
+const LINKED: &str = "Another branch name leads to it";
 
 /// Why it keeps its name.
 pub(super) fn no_rename(no: &NoRename) -> &'static str {
@@ -22,6 +23,7 @@ pub(super) fn no_rename(no: &NoRename) -> &'static str {
         NoRename::Default => "The default branch keeps its name",
         NoRename::OnOrigin => "It is on origin too",
         NoRename::Held => REBASE,
+        NoRename::Linked => LINKED,
     }
 }
 
@@ -31,6 +33,7 @@ pub(super) fn no_delete(no: &NoDelete, main: &str) -> String {
         NoDelete::Default => "The default branch stays".into(),
         NoDelete::Worktree => "Open in a worktree".into(),
         NoDelete::Held => REBASE.into(),
+        NoDelete::Linked => LINKED.into(),
         NoDelete::Ahead(1) => format!("1 commit isn't in {main}"),
         NoDelete::Ahead(n) => format!("{n} commits aren't in {main}"),
         NoDelete::Unknown => "Can't tell if it is merged".into(),

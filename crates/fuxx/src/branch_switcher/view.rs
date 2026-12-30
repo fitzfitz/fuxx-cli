@@ -27,8 +27,8 @@ use super::measure::{ROW, list_most};
 use super::motion::{ASIDE, Follow, GLIDE, STEP};
 use super::row_view::{self, RADIUS, name_text};
 use super::{
-    BranchSwitcher, BranchSwitcherEvent, FetchState, Flip, InWorktree, Left, Right, SelectNext,
-    SelectPrev, Step,
+    BranchSwitcher, BranchSwitcherEvent, FetchState, Flip, InWorktree, Left, Line, Right,
+    SelectNext, SelectPrev, Step,
 };
 
 const PLACEHOLDER: &str = "Search, or name a new branch";
@@ -171,11 +171,27 @@ impl BranchSwitcher {
                 .rounded(px(RADIUS))
                 .bg(washes(ui).pick)
         });
-        let first = self.heights.tops.first().copied().unwrap_or_default();
-        let lines = self.lines.iter().enumerate();
+        // Those in view alone, each where it is among all: a repository may have thousands.
+        let seen = self.view();
+        let first = self.heights.tops.get(*seen.start()).copied();
+        let first = first.unwrap_or_default();
+        let lines = self.lines.iter().enumerate().skip(*seen.start());
         let rows: Vec<AnyElement> = lines
+            .take(seen.count())
             .map(|(at, line)| self.line_view(at, line, narrow, ui, cx))
             .collect();
+        // A box that isn't drawn loses the keyboard: the row being renamed is there wherever the list is scrolled to.
+        let named = self.rename.as_ref().and_then(|rename| {
+            let of =
+                |line: &Line| matches!(line, Line::Row(i) if self.rows[*i].target == rename.target);
+            self.lines.iter().position(of)
+        });
+        let away = named.filter(|at| !self.view().contains(at)).map(|at| {
+            let line = self.line_view(at, &self.lines[at], narrow, ui, cx);
+            let place = div().absolute().left(px(8.0)).right(px(8.0));
+            let place = place.top(px(self.heights.tops[at]));
+            place.flex().flex_col().child(line)
+        });
         let (by, view) = self.scrolled();
         let more = self.heights.all - by - view > 4.0;
         let panel = hsla(ui.panel);
@@ -193,7 +209,8 @@ impl BranchSwitcher {
             .pt(px(first))
             .px(px(8.0))
             .children(light)
-            .children(rows);
+            .children(rows)
+            .children(away);
         let list = div()
             .id("branch-rows")
             .flex_initial()

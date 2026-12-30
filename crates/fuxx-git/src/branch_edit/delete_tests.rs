@@ -22,6 +22,7 @@ fn branch(name: &str) -> LocalRef {
         subject: String::new(),
         commit: "1".into(),
         worktree: None,
+        linked: false,
     }
 }
 
@@ -45,6 +46,7 @@ fn what_may_go() {
     assert_eq!(may_delete(&f), Err(NoDelete::Default));
     let open = LocalRef {
         worktree: Some("/w".into()),
+        linked: false,
         ..feat.clone()
     };
     let f = DeleteFacts {
@@ -233,4 +235,34 @@ fn a_branch_that_moved_stays() {
     assert!(repo.has_ref("refs/heads/feat"));
     let no = delete(&repo.git, &repo.root, "never", &asked);
     assert_eq!(no, Err(NotDone::Moved));
+}
+
+/// `git symbolic-ref` keeps an old name for a branch after a rename. git follows it: to delete the name is to delete the
+/// branch, and to delete the branch leaves the name to nothing.
+#[test]
+fn one_under_two_names_stays() {
+    let Some(repo) = Repo::new("delete-linked") else {
+        return println!("skipped: no git");
+    };
+    let run = |args: &[&str]| repo.run(&repo.root, args);
+    // Another name for main, which is checked out.
+    run(&["symbolic-ref", "refs/heads/old", "refs/heads/main"]);
+    assert_eq!(repo.delete("old"), Err(NotDone::Delete(NoDelete::Linked)));
+    assert!(repo.has_ref("refs/heads/main"), "the branch itself");
+    // The name is the default one, and the branch it leads to has a commit nobody else has.
+    run(&["switch", "-q", "-c", "work"]);
+    run(&["symbolic-ref", "-d", "refs/heads/old"]);
+    run(&["branch", "-m", "main", "real"]);
+    repo.commit(&repo.root, "b.txt", "mine");
+    run(&["update-ref", "refs/heads/real", "work"]);
+    run(&["reset", "-q", "--hard", "HEAD~1"]);
+    run(&["symbolic-ref", "refs/heads/main", "refs/heads/real"]);
+    let commit = repo.commit_of("real");
+    assert_eq!(repo.delete("real"), Err(NotDone::Delete(NoDelete::Linked)));
+    assert_eq!(repo.commit_of("real"), commit);
+    // The way a worktree's branch goes with it.
+    for name in ["main", "real"] {
+        assert!(!drop_branch(&repo.git, &repo.root, name, &commit), "{name}");
+        assert_eq!(repo.commit_of(name), commit);
+    }
 }

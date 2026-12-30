@@ -16,6 +16,9 @@ use super::measure::Heights;
 use super::subject::Subject;
 use super::{BranchSwitcher, BranchSwitcherEvent, Group, Line, Step, Wait};
 
+/// Why Enter does nothing on a branch whose worktree git is still at.
+const MAKING: &str = "Its worktree is still being made";
+
 /// Why Enter does nothing on a branch whose worktree's folder is gone.
 pub(super) fn missing(at: &Path) -> String {
     let home = fuxx_base::paths::home();
@@ -138,6 +141,7 @@ impl BranchSwitcher {
             }
             Act::OpenWith(at) => self.ask_with_what(target, at),
             Act::Missing(at) => self.refuse(missing(&at)),
+            Act::Making => self.refuse(MAKING.into()),
             Act::Wait => {
                 self.waits_for_look(Wait::Row(target, tree));
             }
@@ -259,8 +263,10 @@ impl BranchSwitcher {
 
     /// How far the list is scrolled, and how much of it is seen.
     pub(super) fn scrolled(&self) -> (f32, f32) {
+        let view = self.heights.all.min(self.list_most);
+        // Fewer rows than when it was scrolled: no further than they go.
         let by = -f32::from(self.scroll.offset().y);
-        (by, self.heights.all.min(self.list_most))
+        (by.clamp(0.0, self.heights.all - view), view)
     }
 
     /// Scrolls so the lit row is seen.

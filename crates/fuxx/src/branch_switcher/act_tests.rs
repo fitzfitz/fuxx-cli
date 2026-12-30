@@ -136,7 +136,8 @@ fn what_enter_does() {
     assert_eq!(there(There::Free), Act::OpenWith(AT.into()));
     assert_eq!(there(There::Outside), Act::OpenWith(AT.into()));
     assert_eq!(there(There::Missing), Act::Missing(AT.into()));
-    assert_eq!(there(There::Making), Act::Wait);
+    assert_eq!(there(There::Making), Act::Making);
+    assert_eq!(there(There::Nowhere), Act::Way, "as with no worktree");
     assert_eq!(act(&in_worktree(), None), Act::Wait, "not looked yet");
     let mut plain = row(Behind::Even);
     assert_eq!(act(&plain, None), Act::Ask);
@@ -181,7 +182,7 @@ fn a_worktree_s_tabs_are_found_as_they_are_now() {
     let at = PathBuf::from(AT);
     let who = |look: &Look, live: &[Option<Seat>], gone: &[&str]| {
         let gone = gone.iter().map(PathBuf::from).collect();
-        there([&at].into_iter(), Some(look), live, &gone)[&at]
+        there([&at].into_iter(), Some(look), live, &gone, &HashSet::new())[&at]
     };
     assert_eq!(who(&all, &live, &[]), There::Here(2), "it waits for you");
     live[2] = None;
@@ -196,8 +197,11 @@ fn a_worktree_s_tabs_are_found_as_they_are_now() {
     let mut making = outside.clone();
     making.listed.pop();
     making.places.pop();
-    assert_eq!(who(&making, &[], &[]), There::Making);
-    let none = there([&at].into_iter(), None, &[], &HashSet::new());
+    assert_eq!(who(&making, &[], &[]), There::Nowhere);
+    let (nothing, made) = (HashSet::new(), HashSet::from([at.clone()]));
+    let found = there([&at].into_iter(), Some(&making), &[], &nothing, &made);
+    assert_eq!(found[&at], There::Making);
+    let none = there([&at].into_iter(), None, &[], &nothing, &nothing);
     assert_eq!(none[&at], There::Free, "git gave no list");
 }
 

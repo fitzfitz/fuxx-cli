@@ -25,6 +25,8 @@ pub(super) enum There {
     Missing,
     /// It is still being made.
     Making,
+    /// No folder of the project (a bare repository's own): git has the last word on a switch.
+    Nowhere,
 }
 
 /// What the pass after the first read found.
@@ -96,10 +98,19 @@ pub(super) fn called(agent: &str) -> String {
     by_name(agent).map_or(agent, |p| p.info().who.1).to_string()
 }
 
+/// The worktree `row`'s branch is checked out in, and who is there, if that is known.
+fn worktree<'a>(
+    row: &'a Row,
+    facts: Option<&'a Facts>,
+) -> Option<(&'a PathBuf, Option<&'a There>)> {
+    let at = row.worktree.as_ref()?;
+    let there = facts.and_then(|f| f.at.get(at));
+    (there != Some(&There::Nowhere)).then_some((at, there))
+}
+
 /// `row`'s mark; `facts`: none before the pass. Even with origin says nothing.
 pub(super) fn mark(row: &Row, facts: Option<&Facts>, seats: &[Seat]) -> Option<Mark> {
-    if let Some(at) = &row.worktree {
-        let there = facts.and_then(|f| f.at.get(at));
+    if let Some((_, there)) = worktree(row, facts) {
         return Some(match there {
             Some(There::Here(n)) => match seats.get(*n).map(|s| (s.agent, s.status)) {
                 Some((Some(agent), status)) => Mark::Who(called(agent), status),
@@ -108,7 +119,7 @@ pub(super) fn mark(row: &Row, facts: Option<&Facts>, seats: &[Seat]) -> Option<M
             },
             Some(There::Outside) => Mark::Outside,
             Some(There::Missing) => Mark::Missing,
-            Some(There::Free | There::Making) | None => Mark::Worktree,
+            Some(There::Free | There::Making | There::Nowhere) | None => Mark::Worktree,
         });
     }
     if let Some(n) = row.conflict.filter(|&n| n > 0) {
@@ -148,32 +159,36 @@ pub(super) enum Act {
     OpenWith(PathBuf),
     /// Nothing: its worktree's folder isn't on this disk.
     Missing(PathBuf),
-    /// Nothing yet: who is in its worktree isn't known, or it is still being made.
+    /// Nothing yet: who is in its worktree isn't known.
     Wait,
+    /// Nothing yet: its worktree is still being made.
+    Making,
 }
 
 pub(super) fn act(row: &Row, facts: Option<&Facts>) -> Act {
-    let Some(at) = &row.worktree else {
+    let Some((at, there)) = worktree(row, facts) else {
         return match row.conflict {
             Some(n) if n > 0 => Act::Way,
             _ => Act::Ask,
         };
     };
-    match facts.and_then(|f| f.at.get(at)) {
+    match there {
         Some(There::Here(n)) => Act::GoTo(*n),
         Some(There::Free | There::Outside) => Act::OpenWith(at.clone()),
         Some(There::Missing) => Act::Missing(at.clone()),
-        Some(There::Making) | None => Act::Wait,
+        Some(There::Making) => Act::Making,
+        Some(There::Nowhere) | None => Act::Wait,
     }
 }
 
 /// Who is in each worktree `branches` are checked out in. `live`: `look.seats` as they are now (none: closed since);
-/// `gone`: the folders that aren't on the disk. No look: nobody known of.
+/// `gone`: the folders that aren't on the disk; `making`: those being made. No look: nobody known of.
 pub(super) fn there<'a>(
     branches: impl Iterator<Item = &'a PathBuf>,
     look: Option<&Look>,
     live: &[Option<Seat>],
     gone: &HashSet<PathBuf>,
+    making: &HashSet<PathBuf>,
 ) -> HashMap<PathBuf, There> {
     let one = |at: &PathBuf| {
         if gone.contains(at) {
@@ -182,9 +197,11 @@ pub(super) fn there<'a>(
         let Some(look) = look else {
             return There::Free;
         };
-        // Listed but for one that is being made.
-        let Some(i) = look.listed.iter().position(|l| l.path == *at) else {
+        if making.contains(at) {
             return There::Making;
+        }
+        let Some(i) = look.listed.iter().position(|l| l.path == *at) else {
+            return There::Nowhere;
         };
         let place = &look.places[i];
         match place.seats(live).first() {

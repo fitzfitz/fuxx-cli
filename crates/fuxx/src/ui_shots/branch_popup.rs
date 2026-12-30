@@ -158,6 +158,7 @@ pub(super) fn local(name: &str, hours: i64, subject: &str) -> LocalRef {
         subject: subject.into(),
         commit: name.into(),
         worktree: None,
+        linked: false,
     }
 }
 
@@ -288,6 +289,7 @@ fn marks() {
         let mut snapshot = switcher_snapshot();
         let held = |name: &str, hours| LocalRef {
             worktree: Some(folder(name)),
+            linked: false,
             ..local(name, hours, "Work on it")
         };
         let gone = LocalRef {
@@ -458,6 +460,7 @@ fn narrow() {
         let mut snapshot = switcher_snapshot();
         let long = LocalRef {
             worktree: Some(folder("long")),
+            linked: false,
             ..local(
                 &long_name(),
                 2,

@@ -11,6 +11,7 @@ fn local(name: &str, up: Option<&str>, track: Track, date: i64) -> LocalRef {
         subject: format!("{name} did it"),
         commit: name.into(),
         worktree: None,
+        linked: false,
     }
 }
 fn remote(name: &str, date: i64) -> RemoteRef {

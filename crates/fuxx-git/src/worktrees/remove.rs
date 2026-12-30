@@ -9,6 +9,8 @@ use std::time::Duration;
 
 use super::spot::{placed, vacant};
 use super::{Block, Branch, Facts, Listed, Lock, Verdict, base, inside, judge, list, read};
+use crate::branch_list::LocalRef;
+use crate::branches::refs;
 use crate::run::{SWITCH_CAP, run_git, run_git_checked, run_git_checked_all};
 use crate::sync::refusal;
 use crate::track::delete_ref;
@@ -162,9 +164,12 @@ pub(super) fn take_back(
     }
 }
 
-/// Deletes branch `name` with its settings, if it still points at `head`. Whether it went.
+/// Deletes branch `name` with its settings, if it still points at `head` and is no other's name, nor has one
+/// (`LocalRef::linked`). Whether it went.
 pub(crate) fn drop_branch(git: &Path, home: &Path, name: &str, head: &str) -> bool {
-    if !delete_ref(git, home, name, head) {
+    let local = refs(git, home).map(|(local, _)| local);
+    let alone = |b: &LocalRef| b.name == name && !b.linked;
+    if !local.is_some_and(|all| all.iter().any(alone)) || !delete_ref(git, home, name, head) {
         return false;
     }
     // No settings of its own is git's error too: nothing to do.

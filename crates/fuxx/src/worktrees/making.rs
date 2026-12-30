@@ -8,6 +8,8 @@ use std::path::{Path, PathBuf};
 use fuxx_git::worktrees::Listed;
 use gpui::{App, Global};
 
+use super::look::real_path;
+
 /// Worktrees being made, whichever window makes them: no row, never deleted. git lists one while it still fills it. Twice
 /// where two windows were asked for the same one.
 #[derive(Clone, Debug, Default)]
@@ -30,6 +32,13 @@ impl Making {
         if let Some(i) = all.iter().position(|p| p == at) {
             all.swap_remove(i);
         }
+    }
+
+    /// Those of `folders` that are being made.
+    pub(crate) fn among(&self, folders: &[PathBuf]) -> HashSet<PathBuf> {
+        let made: HashSet<PathBuf> = self.0.iter().map(|at| real_path(at)).collect();
+        let theirs = folders.iter().filter(|at| made.contains(&real_path(at)));
+        theirs.cloned().collect()
     }
 
     /// `listed` without them, `real` being a path as the disk has it. The main folder always stays.

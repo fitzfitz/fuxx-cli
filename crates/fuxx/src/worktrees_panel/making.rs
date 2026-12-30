@@ -148,7 +148,7 @@ impl WorktreesPanel {
         if self.project.as_deref() == Some(project) {
             self.question = Some(notice);
         } else {
-            self.untold = Some((project.to_path_buf(), notice));
+            self.untold.push((project.to_path_buf(), notice));
         }
     }
 }

@@ -1007,6 +1007,7 @@ fn switcher_snapshot() -> fuxx_git::branches::Snapshot {
         subject: subject.into(),
         commit: name.into(),
         worktree: None,
+        linked: false,
     };
     let remote = |name: &str, hours: i64, subject: &str| RemoteRef {
         name: name.into(),

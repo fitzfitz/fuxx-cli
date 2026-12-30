@@ -78,7 +78,7 @@ pub(super) fn items(of: &Of) -> Vec<Item> {
         Act::Way => Some("See what's in the way"),
         Act::GoTo(_) => Some("Go there"),
         Act::OpenWith(_) => Some(TREE),
-        Act::Missing(_) | Act::Wait => None,
+        Act::Missing(_) | Act::Making | Act::Wait => None,
     };
     let mut all: Vec<Item> = first
         .map(|label| can(Does::Main, label, "\u{21b5}"))

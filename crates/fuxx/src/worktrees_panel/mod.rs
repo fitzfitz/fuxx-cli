@@ -108,8 +108,8 @@ pub(crate) struct WorktreesPanel {
     forms: Vec<new::Form>,
     /// The branch whose worktree the branch popup's job is making.
     job: Option<String>,
-    /// What to say of a worktree made while another project was shown, and its project.
-    untold: Option<(PathBuf, delete::Question)>,
+    /// What to say once its project is shown (again), the oldest first.
+    untold: Vec<(PathBuf, delete::Question)>,
     /// It changed between the question and the delete: asked about anew once it is read.
     again: Option<PathBuf>,
     /// On their way out: those of `jobs`, and the one git is at (`at_work`).
@@ -149,7 +149,7 @@ impl WorktreesPanel {
             question: None,
             forms: Vec::new(),
             job: None,
-            untold: None,
+            untold: Vec::new(),
             again: None,
             deleting: HashSet::new(),
             jobs: VecDeque::new(),
@@ -188,14 +188,16 @@ impl WorktreesPanel {
         for form in &mut self.forms {
             form.menu = None;
         }
-        self.project = None;
+        // Said, but not answered: the tab may not have been shown since.
+        let said = self.question.take();
+        let said = said.filter(|q| matches!(q, delete::Question::Refused { .. }));
+        self.untold.extend(self.project.take().zip(said));
         self.known = None;
         self.pass += 1;
         self.reading = false;
         self.refreshed = None;
         self.wait = REFRESH;
         self.open = None;
-        self.question = None;
         self.again = None;
         self.turned = [0; 2];
         self.scroll = ScrollHandle::new();
@@ -247,10 +249,11 @@ impl WorktreesPanel {
         let changed = self.known.as_ref() != Some(&found);
         self.known = Some(found);
         self.settle_question();
-        let told = self
-            .untold
-            .take_if(|(p, _)| Some(&*p) == self.project.as_ref());
-        self.question = told.map(|(_, notice)| notice).or(self.question.take());
+        let mut untold = self.untold.iter();
+        let next = untold.position(|(p, _)| Some(p) == self.project.as_ref());
+        if let Some(i) = next.filter(|_| self.question.is_none()) {
+            self.question = Some(self.untold.remove(i).1);
+        }
         changed
     }
 

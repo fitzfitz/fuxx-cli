@@ -69,9 +69,10 @@ impl Tracking {
     }
 }
 
-/// Deletes branch `name` if it still points at `head` (git checks that in the same step). Whether it went.
+/// Deletes branch `name` if it still points at `head` (git checks that in the same step), never one it is only another
+/// name for. Whether it went.
 pub(crate) fn delete_ref(git: &Path, home: &Path, name: &str, head: &str) -> bool {
     let full = format!("refs/heads/{name}");
-    let args = ["update-ref", "-d", &full, head];
+    let args = ["update-ref", "--no-deref", "-d", &full, head];
     run_git_checked(git, home, &args, SWITCH_CAP, &[]).is_ok()
 }

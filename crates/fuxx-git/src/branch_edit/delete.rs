@@ -29,6 +29,8 @@ pub enum NoDelete {
     /// Checked out in a worktree, whether its folder is there or not.
     Worktree,
     Held,
+    /// `LocalRef::linked`: git would take the other one's commits along, or leave the name to nothing.
+    Linked,
     Ahead(u32),
     Unknown,
 }
@@ -40,6 +42,9 @@ pub fn may_delete(f: &DeleteFacts) -> Result<(), NoDelete> {
     }
     if f.branch.worktree.is_some() {
         return Err(NoDelete::Worktree);
+    }
+    if f.branch.linked {
+        return Err(NoDelete::Linked);
     }
     match (f.held, f.base, f.ahead) {
         (Some(true), ..) => Err(NoDelete::Held),

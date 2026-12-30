@@ -32,6 +32,8 @@ pub(super) struct Around {
     pub live: Vec<Option<Seat>>,
     /// The worktree folders that aren't on the disk.
     pub gone: HashSet<PathBuf>,
+    /// Those still being made.
+    pub making: HashSet<PathBuf>,
 }
 
 impl Around {
@@ -63,12 +65,14 @@ pub(super) fn gather(
         base,
         ..Facts::default()
     };
+    let making = making.among(&folders);
     let gone = folders.into_iter().filter(|at| !at.exists()).collect();
     let live = look.iter().flat_map(|l| l.seats.iter().cloned().map(Some));
     let around = Around {
         live: live.collect(),
         look,
         gone,
+        making,
     };
     (around, facts)
 }
@@ -171,9 +175,14 @@ impl BranchSwitcher {
 
     fn place_tabs(&mut self) {
         let folders = self.folders();
-        let Around { look, live, gone } = &self.around;
+        let Around {
+            look,
+            live,
+            gone,
+            making,
+        } = &self.around;
         if let Some(facts) = &mut self.facts {
-            facts.at = there(folders.iter(), look.as_ref(), live, gone);
+            facts.at = there(folders.iter(), look.as_ref(), live, gone, making);
         }
     }
 
