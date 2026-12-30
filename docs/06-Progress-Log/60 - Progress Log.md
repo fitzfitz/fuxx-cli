@@ -14,9 +14,13 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-30):** **Chore: the status in the bottom row** (note 126 "Chores (2026-12-30)"), built and reviewed on branch
-  `status-bottom-row`: one 36 pt row along the window's bottom, the usage as rings. Gate green, suite 5051/5051, screenshots 581/581. Not merged,
-  not pushed: waiting for your word.
+- **Latest (2026-12-30):** **Chore: one tab per local page** (note 126), built and reviewed on branch `one-tab-per-local-page`: a page on disk an
+  agent opens again is loaded again in its own tab. Not merged, not pushed: waiting for your word.
+- **Before (2026-12-30):** **v0.20.1 released** (your "yes, merge dan push dan rilis langsung aja sebagai patch"): the status in the bottom row, and
+  the restored tabs; release commit `2c0e2673`, tag `v0.20.1`, run 52652256687 (the Intel build re-run once: no macOS runner), asset
+  `fuxx-0.20.1.zip`. Your checks on the Mac are still open (notes 109–126).
+- **Before (2026-12-30):** **Chore: the status in the bottom row** built and reviewed (note 126 "Chores (2026-12-30)"): one 36 pt row along the
+  window's bottom, the usage as rings.
 - **Before (2026-12-30):** **Chore: a restored agent tab starts when you open it** (note 126 "Chores (2026-12-30)"), built, reviewed, merged to
   master and pushed (your "yes, merge dan push"). Not released. Your check on the Mac is open.
 - **Before (2026-12-30):** **v0.20.0 released** (your "merge ke master lalu push dan rilis langsung aja"): the New Tab page; release commit
@@ -332,6 +336,24 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-30 — Chore: one tab per local page
+
+- An agent that changes a mockup and opens it again gets the tab it is in, loaded again with its stylesheets, whatever `?v=3` or `#part` follows.
+- WebKit had two surprises, both found by the self-test on real pages: a changed `#` alone loads nothing, and a new `?v=` takes the old stylesheet
+  from memory.
+- One review, six findings fixed, each with a check that failed first (note 126).
+- Not seen by me: the real window.
+- Next: your word to merge and push; your checks on the real Mac (notes 109–126); then Browser 3.
+
+### 2026-12-30 — v0.20.1 released
+
+- **What:** version 0.20.0 → 0.20.1: the status in one row along the window's bottom with the usage as rings, and restored agent tabs that start when
+  you open them. `status-bottom-row` merged to master as it was (fast-forward). Gate green on the tagged tree, 5051 tests; release commit
+  `2c0e2673`, tag `v0.20.1`.
+- Run 52652256687: the tests and the Apple Silicon build green; the Intel build got no macOS runner, `gh run rerun --failed` was green, tag unmoved.
+  Release: https://github.com/fitzfitz/fuxx-cli/releases/tag/v0.20.1 with `fuxx-0.20.1.zip` (44 MB).
+- **Next:** your checks on the real Mac (notes 109–126 "Your check").
 
 ### 2026-12-30 — Chore: the status in the bottom row
 

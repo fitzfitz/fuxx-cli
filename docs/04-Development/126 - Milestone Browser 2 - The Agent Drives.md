@@ -217,7 +217,7 @@ and `agent-rest-later` failed first.
 4. Worktrees right after a start: the worktree of a resting tab's agent is under **In use**.
 
 - [x] Built and reviewed, on branch `restored-tabs-start-when-shown`
-- [x] Your word to merge and push (2026-12-30)
+- [x] Your word to merge and push (2026-12-30); released in v0.20.1
 - [ ] Your check on the real Mac
 
 ## Chores (2026-12-30): the status in the bottom row
@@ -260,6 +260,38 @@ Left for later: no scene checks where the status stands half way through the sid
 4. A narrow window, a terminal tab, split panes, a long workspace list.
 5. Settings → General → Status Bar off: all as before.
 
-- [x] Built and reviewed, on branch `status-bottom-row`
+- [x] Built and reviewed
+- [x] Your word to merge and push: merged, pushed and released in v0.20.1, 2026-12-30
+- [ ] Your check on the real Mac
+
+## Chores (2026-12-30): one tab per local page
+
+You noticed that each time an agent changes a mockup and opens it, it is a new tab. Design:
+`docs/superpowers/specs/2026-12-30-one-tab-per-local-page-design.md`.
+
+- **The same file is the same tab**, anywhere in the workspace, whatever follows `?` or `#`. fuxx loads it again there, its stylesheets too, and
+  its pill flashes.
+- **Your focus stays.** With the page in the agent's own pane, it loads behind the chat and only the pill says so.
+- **Unchanged:** web pages, localhost, and the links you click.
+
+### The review, and what was fixed
+
+One review: nothing critical, five findings that mattered and a small one. All are fixed; a check for each failed first.
+
+1. A comment you were writing on the page was lost. The page now waits until your card is closed, kept or sent.
+2. Comments you had kept disappeared when the agent added `?v=2`. They belong to the file now.
+3. With the page in the terminal's own pane, it came in front and took your keys.
+4. The page's pane became the one where your next web links open.
+5. A question open on another page (`alert`) held the page up, and it could pull you back after you had gone somewhere else.
+6. `/tmp/a.html` and `/private/tmp/a.html` were two tabs. It is one file.
+
+Left for later: a page you took over from an agent (Take over) is still loaded again when an agent opens it.
+
+### Your check
+
+1. Ask an agent to change a mockup and open it, twice: one tab, the new page each time, your focus where it was.
+2. Write a comment on it while the agent opens it again: your words stay, and the new page comes once the card is done with.
+
+- [x] Built and reviewed, on branch `one-tab-per-local-page`
 - [ ] Your word to merge and push
 - [ ] Your check on the real Mac

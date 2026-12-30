@@ -45,3 +45,8 @@ When a program or an agent opens a page on disk (`open page.html`, a `file://` a
 ## Your check
 
 Ask an agent to change a mockup and open it, twice: one tab, the new page each time, your focus where it was.
+
+## As built (2026-12-30)
+
+As designed, with three additions from the review: the page waits while you write a comment on it, kept comments belong to the file whatever its
+`?…`, and with the page in the agent's own pane it loads behind the chat. The rest is in note 126, "Chores (2026-12-30): one tab per local page".

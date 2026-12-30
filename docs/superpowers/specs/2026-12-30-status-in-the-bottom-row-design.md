@@ -1,6 +1,6 @@
 # The status moves into the bottom row
 
-**Status:** approved 2026-12-30 ("setuju, commit lalu langsung kerjain sebagai chore"). Built as a chore. The mockup:
+**Status:** approved 2026-12-30 ("setuju, commit lalu langsung kerjain sebagai chore"). Built as a chore, released in v0.20.1. The mockup:
 `mockups/status-bar-place.html`, choice C.
 
 ## Why
