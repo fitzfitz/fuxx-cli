@@ -14,8 +14,7 @@ use fuxx_git::sync::ago_label;
 use fuxx_git::worktrees::{Base, Facts, Holds, Listed, Lock, Verdict, inside, judge};
 use fuxx_term::status::{Status, age_label, urgency};
 
-use super::place::{Held, Placement};
-use super::seats::Seat;
+use crate::worktrees::{Held, Look, Placement, Seat};
 
 /// Nothing there yet: it is being read, or git gave no answer.
 const READING: &str = "\u{2026}";
@@ -32,6 +31,19 @@ pub(crate) struct Known {
     pub places: Vec<Placement>,
     /// What each holds, by its path: none there, not read yet; none inside, git gave no answer.
     pub holds: HashMap<PathBuf, Option<Holds>>,
+}
+
+impl From<Look> for Known {
+    fn from(look: Look) -> Self {
+        Self {
+            home: look.home,
+            listed: look.listed,
+            base: look.base,
+            seats: look.seats,
+            places: look.places,
+            holds: HashMap::new(),
+        }
+    }
 }
 
 /// What the rows are made of.

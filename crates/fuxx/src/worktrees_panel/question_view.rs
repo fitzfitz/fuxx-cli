@@ -11,9 +11,9 @@ use gpui::{ClickEvent, Context, Div, FontWeight, SharedString, div, prelude::*, 
 use super::buttons::{button_shape, plain_button};
 use super::delete::{Question, Way, clean_up_words};
 use super::rows::{Row, name};
-use super::seats::Seat;
 use crate::changes_panel::bar_inks;
 use crate::workspace::Workspace;
+use crate::worktrees::Seat;
 
 const GAP: f32 = 9.0;
 /// How tall Clean up's list grows before it scrolls.

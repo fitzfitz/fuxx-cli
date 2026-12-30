@@ -50,7 +50,7 @@ pub struct AgentData {
     pub handle: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub renamed: Option<String>,
-    /// The worktrees its agent worked in, turn by turn, the latest first (`worktrees_panel::worked`): where it is until
+    /// The worktrees its agent worked in, turn by turn, the latest first (`worktrees::worked`): where it is until
     /// its chat is in. None: not known (an older fuxx saved it).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub worked: Option<Vec<Vec<PathBuf>>>,

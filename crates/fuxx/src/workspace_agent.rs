@@ -91,7 +91,7 @@ pub(crate) struct AgentSlot {
     pub asleep: bool,
     /// How many things it still runs now that its agent is finished, as the tab last told it (M11bl).
     pub running: usize,
-    /// The folders its agent worked in, being worked out to keep (`worktrees_panel::worked`).
+    /// The folders its agent worked in, being worked out to keep (`worktrees::worked`).
     pub keeping: Option<gpui::Task<()>>,
 }
 

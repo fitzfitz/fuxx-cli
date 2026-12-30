@@ -2,7 +2,7 @@ use super::*;
 use crate::palette_items::Focused;
 use crate::tab_bar::TabIcon;
 
-pub(in crate::worktrees_panel) fn seat(tab: u64, folder: &str, pid: u32) -> Seat {
+pub(in crate::worktrees) fn seat(tab: u64, folder: &str, pid: u32) -> Seat {
     Seat {
         window: None,
         tab: TabId(tab),

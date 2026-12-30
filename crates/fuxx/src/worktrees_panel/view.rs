@@ -24,8 +24,8 @@ use super::detail::{Detail, detail};
 use super::new_view::no_worktrees;
 use super::row_view::{Inks, ROW, tip, worktree_row};
 use super::rows::{Known, Section, Seen, count, sections};
-use super::seats::Seat;
 use crate::workspace::Workspace;
+use crate::worktrees::Seat;
 
 /// The list's room above, beside and below its groups.
 const LIST_TOP: f32 = 2.0;

@@ -141,6 +141,7 @@ mod workspace_menu;
 mod workspace_panels;
 mod workspace_sessions;
 mod workspace_tabs;
+mod worktrees;
 mod worktrees_panel;
 
 use crate::agent_settings::PresetSettings;

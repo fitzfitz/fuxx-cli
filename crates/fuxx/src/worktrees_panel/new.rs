@@ -11,15 +11,7 @@ use gpui::{Entity, Subscription};
 
 use super::WorktreesPanel;
 use crate::new_tab::AgentRow;
-
-/// What opens in the new worktree.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Opens {
-    /// The agent of this preset.
-    Agent(usize),
-    Terminal,
-    Nothing,
-}
+use crate::worktrees::{Opens, choices, first_choice};
 
 /// One of the form's lists.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -158,25 +150,6 @@ impl WorktreesPanel {
         let shown = self.project.as_ref();
         self.forms.retain(|f| Some(&f.project) != shown);
     }
-}
-
-/// What Open offers: the agents you have, in the presets' order, then a terminal, then nothing.
-pub(super) fn choices(agents: &[AgentRow]) -> Vec<(Opens, String)> {
-    let there = agents.iter().filter(|a| a.enabled());
-    let mut all: Vec<_> = there
-        .map(|a| (Opens::Agent(a.preset), a.name.clone()))
-        .collect();
-    all.push((Opens::Terminal, "Terminal".into()));
-    all.push((Opens::Nothing, "Nothing".into()));
-    all
-}
-
-/// The agent `last` (used last), else the first you have, else a terminal.
-pub(super) fn first_choice(agents: &[AgentRow], last: &str) -> Opens {
-    let mut there = agents.iter().filter(|a| a.enabled());
-    let used = there.clone().find(|a| a.provider == Some(last));
-    used.or_else(|| there.next())
-        .map_or(Opens::Terminal, |a| Opens::Agent(a.preset))
 }
 
 /// Where it goes, and what is copied into it.

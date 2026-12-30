@@ -1,7 +1,7 @@
 use std::path::Path;
 
-use super::place::Placement;
 use super::*;
+use crate::worktrees::Placement;
 
 fn listed(path: &str, main: bool) -> Listed {
     Listed {

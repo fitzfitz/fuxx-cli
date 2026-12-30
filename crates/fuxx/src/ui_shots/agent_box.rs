@@ -148,7 +148,7 @@ const BRANCH: &[&str] = &[
     "crates/fuxx/src/composer.rs",
     "crates/fuxx/src/workspace_git.rs",
     "crates/fuxx-git/src/run.rs",
-    "crates/fuxx/src/branch_switcher.rs",
+    "crates/fuxx/src/branch_switcher/",
     "crates/fuxx/src/workspace_agent.rs",
     "crates/fuxx-agent/src/providers/mod.rs",
     "crates/fuxx-agent/src/providers/event.rs",

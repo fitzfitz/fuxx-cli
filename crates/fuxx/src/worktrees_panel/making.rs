@@ -3,52 +3,14 @@
 //!
 //! Must not: run git, open a tab, or draw.
 
-use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-use fuxx_git::worktrees::{FOLDER, Listed, Made, Offer};
-use gpui::{App, Global};
+use fuxx_git::worktrees::{FOLDER, Made, Offer};
 
 use super::delete::{Question, Words};
 use super::new::{Form, Said, some_of};
-use super::place::Placement;
 use super::{Whole, WorktreesPanel};
-
-/// Worktrees being made, whichever window makes them: no row, never deleted. git lists one while it still fills it. Twice
-/// where two windows were asked for the same one.
-#[derive(Clone, Debug, Default)]
-pub(super) struct Making(Vec<PathBuf>);
-
-impl Global for Making {}
-
-impl Making {
-    /// Those of now.
-    pub(super) fn now(cx: &App) -> Making {
-        cx.try_global::<Making>().cloned().unwrap_or_default()
-    }
-
-    pub(super) fn begin(at: PathBuf, cx: &mut App) {
-        cx.default_global::<Making>().0.push(at);
-    }
-
-    pub(super) fn end(at: &Path, cx: &mut App) {
-        let all = &mut cx.default_global::<Making>().0;
-        if let Some(i) = all.iter().position(|p| p == at) {
-            all.swap_remove(i);
-        }
-    }
-
-    /// `listed` without them, `real` being a path as the disk has it. The main folder always stays.
-    pub(super) fn leave_out(
-        &self,
-        mut listed: Vec<Listed>,
-        real: &dyn Fn(&Path) -> PathBuf,
-    ) -> Vec<Listed> {
-        let made: HashSet<PathBuf> = self.0.iter().map(|at| real(at)).collect();
-        listed.retain(|l| l.main || made.is_empty() || !made.contains(&real(&l.path)));
-        listed
-    }
-}
+use crate::worktrees::Placement;
 
 /// What Create asks for.
 #[derive(Clone, Debug, PartialEq, Eq)]

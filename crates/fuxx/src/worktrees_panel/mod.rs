@@ -1,9 +1,8 @@
 //! The right sidebar's Worktrees panel (M11bm): every working folder of the open git project, who works in each and what
 //! it holds that the default branch doesn't.
 //!
-//! Here: its record in the sidebar's list and what it keeps between frames. `refresh` reads, `seats` are the tabs, `steps`
-//! says where their agents worked and `place` who is where, `rows` puts it in words, `view`, `row_view`, `detail` and
-//! `question_view` draw, `actions` does what a click asks, `delete` asks before one goes and `delete_run` lets it go; `new`
+//! Here: its record in the sidebar's list and what it keeps between frames. `refresh` reads (who is where: `crate::worktrees`),
+//! `rows` puts it in words, `view`, `row_view`, `detail` and `question_view` draw, `actions` does what a click asks, `delete` asks before one goes and `delete_run` lets it go; `new`
 //! is the form for a new one (M11bn), `new_view` draws it, `new_run` runs it and `making` is what is kept meanwhile.
 //!
 //! Must not: judge what may be deleted, or run git's deletes itself (`fuxx_git::worktrees`).
@@ -19,17 +18,13 @@ mod new_run;
 #[cfg(feature = "ui-shots")]
 pub(crate) mod new_shots;
 mod new_view;
-mod place;
 mod question_view;
 mod refresh;
 mod row_view;
 mod rows;
-mod seats;
 #[cfg(feature = "ui-shots")]
 pub(crate) mod shots;
-mod steps;
 mod view;
-mod worked;
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};

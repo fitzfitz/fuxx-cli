@@ -19,9 +19,9 @@ use super::Whole;
 use super::buttons::{BUTTON, BUTTON_GAP, Offer, offer_button, offers};
 use super::row_view::{Inks, age, tip};
 use super::rows::{Known, Row, files};
-use super::seats::Seat;
 use crate::changes_panel::{CountsLabel, counts_label, mark_letter, opens_diff, split_path};
 use crate::workspace::Workspace;
+use crate::worktrees::Seat;
 
 /// Lines a list shows before `⟨n⟩ more`.
 const FEW: usize = 3;

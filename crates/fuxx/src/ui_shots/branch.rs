@@ -15,7 +15,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/branch_switcher.rs",
+            "crates/fuxx/src/branch_switcher/",
             "crates/fuxx-git/src/branch_list.rs",
             "crates/fuxx-git/src/branches.rs",
             "crates/fuxx-ui/src/components/overlay_panel.rs",
@@ -31,7 +31,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::Visual,
         sources: &[
-            "crates/fuxx/src/branch_switcher.rs",
+            "crates/fuxx/src/branch_switcher/",
             "crates/fuxx-git/src/branch_list.rs",
             "crates/fuxx-git/src/branches.rs",
             "crates/fuxx-ui/src/components/overlay_panel.rs",
@@ -45,7 +45,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/branch_switcher.rs",
+            "crates/fuxx/src/branch_switcher/",
             "crates/fuxx-git/src/branches.rs",
             "crates/fuxx-git/src/branch_list.rs",
             "crates/fuxx/src/workspace_git.rs",
@@ -59,7 +59,7 @@ pub(super) const SCENES: &[Scene] = &[
         serial: false,
         kind: Kind::State,
         sources: &[
-            "crates/fuxx/src/branch_switcher.rs",
+            "crates/fuxx/src/branch_switcher/",
             "crates/fuxx/src/palette.rs",
             "crates/fuxx/src/palette_items.rs",
             "crates/fuxx/src/sidebar.rs",
