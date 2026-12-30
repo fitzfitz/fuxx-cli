@@ -452,5 +452,5 @@ Left for later:
 5. → on a branch: Rename, and Delete on one that is all in `main`.
 
 - [x] Built and reviewed, on branch `m11bp-branch-popup`
-- [ ] Your word to merge and push
+- [x] Your word to merge and push ("yes, merge dan push, jangan rilis dulu"): merged (`8a9b816e`) and pushed, 2026-12-30; not released
 - [ ] Your check on the real Mac

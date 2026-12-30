@@ -14,8 +14,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-30):** **The branch popup, redrawn (M11bp): built and reviewed** on branch `m11bp-branch-popup`, as a chore (note 126 "Chores").
-  Not merged, not pushed: waiting for your word. Your check on the Mac is open.
+- **Latest (2026-12-30):** **The branch popup, redrawn (M11bp): built and reviewed** as a chore (note 126 "Chores"), merged
+  to master (`8a9b816e`) and pushed (your "yes, merge dan push, jangan rilis dulu"). Not released. Your check on the Mac is open.
 - **Before (2026-12-30):** **The branch popup, redrawn (M11bp): design approved (your "setuju, commit dan lanjut tulis plannya").** Scope and roadmap changed for it (your
   "lanjut, ubah Scope dan tulis desainnya"). The plan is written ([[M11bp Plan - Branch Popup]], 7 tasks).
 - **Before (2026-12-30):** **Chore: what fuxx draws over a page** (note 126), built, reviewed, merged to master and pushed (your "yes, merge dan push,
@@ -354,7 +354,7 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
   deleted the branch.
 - Found on the way, in the released app too: a read with fewer branches could crash the popup.
 - The gate is green; the popup's 23 scenes pass, 37 pictures as their references. Learned: a list has to draw only what is in view; 2,000 rows cost 315 ms a key.
-- Next: your word to merge and push, your check, then Browser 3.
+- Merged and pushed the same day, on your word; not released. Next: your check, then Browser 3.
 
 ### 2026-12-30 — The branch popup, redrawn: the plan
 
