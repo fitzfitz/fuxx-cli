@@ -115,7 +115,10 @@ pub(super) fn replay(thread: &Value, events: &mut Vec<AcpEvent>) {
         .flat_map(|t| t["items"].as_array().into_iter().flatten())
     {
         match item["type"].as_str() {
-            Some("userMessage") => events.push(AcpEvent::PastUser(user_words(item))),
+            Some("userMessage") => events.push(AcpEvent::PastUser {
+                text: user_words(item),
+                id: None,
+            }),
             Some("agentMessage") => {
                 let (message, words) = (text(item, "id"), text(item, "text"));
                 events.push(AcpEvent::TextDelta {

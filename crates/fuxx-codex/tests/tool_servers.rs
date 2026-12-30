@@ -28,6 +28,7 @@ fn open(resume: Option<&str>, tools: Option<ToolServer>) -> (CodexClient, Vec<St
     let mut c = CodexClient::new(OpenOptions {
         cwd: "/tmp/fx".into(),
         resume: resume.map(|s| SessionId(s.into())),
+        branch: None,
         client_version: "0.13.17".into(),
         prompt_suggestions: true,
         instructions: None,

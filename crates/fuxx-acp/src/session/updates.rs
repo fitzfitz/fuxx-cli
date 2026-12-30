@@ -67,12 +67,7 @@ impl AcpClient {
                     self.messages.thought_chunk(text, events);
                 }
             }
-            SessionUpdate::UserMessageChunk(chunk) => {
-                self.messages.close(events);
-                if let Some(text) = chunk.content.text() {
-                    events.push(AcpEvent::PastUser(text.to_string()));
-                }
-            }
+            SessionUpdate::UserMessageChunk(chunk) => self.past_message(chunk, events),
             SessionUpdate::ToolCall(wire) => self.tool(wire, true, None, events),
             SessionUpdate::ToolCallUpdate(wire) => self.tool(wire, false, None, events),
             update @ (SessionUpdate::Plan { .. }
@@ -130,6 +125,7 @@ impl AcpClient {
             SessionUpdate::SubagentUpdate(wire) => self.on_subagent(wire, events),
             SessionUpdate::SessionMessage(wire) => self.on_session_message(wire, events),
             SessionUpdate::CompactionUpdate(wire) => events.extend(wire.into_event()),
+            SessionUpdate::CursorUpdate(cursor) => self.on_cursor(cursor, events),
             SessionUpdate::Other => {}
         }
     }

@@ -13,6 +13,7 @@ fn client_for(profile: &'static dyn AcpProfile) -> AcpClient {
         OpenOptions {
             cwd: "/tmp/fx".into(),
             resume: None,
+            branch: None,
             client_version: "0.13.17".into(),
             prompt_suggestions: true,
             instructions: None,

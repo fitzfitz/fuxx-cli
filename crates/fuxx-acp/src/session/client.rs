@@ -4,6 +4,7 @@
 //! is open, and messages until it is open and no turn runs. Owns: pending requests, held work, the running turn, the
 //! session's tool calls and menus. Must not: do I/O.
 
+use super::branching::{BranchAt, Cuts};
 use super::leaving::Leaving;
 use super::lifecycle::{Pending, Phase};
 use super::subagents::Lane;
@@ -17,6 +18,7 @@ use crate::ids::{RpcId, SessionId, ToolCallId};
 use crate::profiles::AcpProfile;
 use crate::tool_server::ToolServer;
 use crate::wire::Payload;
+use crate::wire::quota::QuotaStatus;
 use crate::wire::rpc::{self, Incoming, Outgoing};
 use crate::wire::types::{
     self, AgentCapabilities, ConfigOptionsResult, MODELS_OPTION, PromptResult,
@@ -31,6 +33,8 @@ pub struct OpenOptions {
     pub cwd: PathBuf,
     /// The session to resume, if any.
     pub resume: Option<SessionId>,
+    /// Open the session as a branch of another (Rewind, Fork); it wins over `resume`.
+    pub branch: Option<BranchAt>,
     /// fuxx's version, for `clientInfo`.
     pub client_version: String,
     /// fuxx's "Prompt suggestions" setting: off, the agent isn't asked for them and none are passed on.
@@ -79,6 +83,8 @@ pub struct AcpClient {
     pub(super) keep: Option<Kept>,
     /// The sessions fresh ones replaced.
     pub(super) leaving: Leaving,
+    /// Where your messages can be cut.
+    pub(super) cuts: Cuts,
     /// The running turn's prompt request.
     pub(super) turn: Option<RpcId>,
     /// A turn the agent started by itself is running: Main spoke with no prompt open (Claude Code's turn for a
@@ -109,6 +115,7 @@ impl AcpClient {
             held: VecDeque::new(),
             keep: None,
             leaving: Leaving::default(),
+            cuts: Cuts::default(),
             turn: None,
             own_turn: false,
         }
@@ -140,6 +147,15 @@ impl AcpClient {
             Some(Incoming::Notification { method, params }) if method == "session/update" => {
                 self.on_update(params, &mut o);
             }
+            Some(Incoming::Notification { method, params }) if method == "quota/status_update" => {
+                if let Ok(quota) = params.read::<QuotaStatus>() {
+                    let profile = self.profile();
+                    let windows =
+                        quota.windows(|pool, label, m| profile.limit_name(pool, label, m));
+                    o.events
+                        .extend(windows.into_iter().map(AcpEvent::RateLimit));
+                }
+            }
             Some(Incoming::Notification { method, params })
                 if self.profile().passes_on(&method) =>
             {
@@ -167,11 +183,13 @@ impl AcpClient {
                 text,
                 images,
                 files,
+                tag,
             } => {
                 self.held.push_back(Queued::Prompt {
                     text,
                     images,
                     files,
+                    tag,
                 });
                 self.flush(&mut o);
             }
@@ -214,7 +232,7 @@ impl AcpClient {
                     types::cancel(&lane),
                 ));
             }
-            // Its windows come with its usage updates (`AcpProfile::rate_limits`), not on request; no ACP agent stops
+            // Its windows come while it works (`AcpProfile::rate_limits`, `quota/status_update`), not on request; no ACP agent stops
             // a shell on request (M11bj).
             AcpAction::ReadLimits | AcpAction::StopShell { .. } => {}
         }
@@ -272,12 +290,13 @@ impl AcpClient {
         if self.turn.is_some() {
             return;
         }
-        let (text, images, files) = match self.held.pop_front() {
+        let (text, images, files, tag) = match self.held.pop_front() {
             Some(Queued::Prompt {
                 text,
                 images,
                 files,
-            }) => (text, images, files),
+                tag,
+            }) => (text, images, files, tag),
             Some(Queued::NewSession) => return self.start_fresh(o),
             Some(Queued::Compact) => return self.flush(o),
             None => return,
@@ -289,6 +308,12 @@ impl AcpClient {
         self.turn = Some(id);
         self.own_turn = false;
         o.lines.push(line);
+        self.prompt_goes(tag, &mut o.events);
+    }
+
+    /// Forget the messages waiting to go (a branch that was refused: the app has them).
+    pub(super) fn drop_held(&mut self) {
+        self.held.clear();
     }
 
     fn on_response(&mut self, id: &RpcId, result: Result<Payload, AcpError>, o: &mut Output) {
@@ -296,6 +321,7 @@ impl AcpClient {
             Some(Pending::Initialize) => self.on_initialized(result, o),
             Some(Pending::Load) => self.on_loaded(result, o),
             Some(Pending::New) => self.on_new(result, o),
+            Some(Pending::Fork) => self.on_forked(result, o),
             Some(Pending::Prompt) => self.on_turn_end(result, o),
             Some(Pending::SetMode(mode)) => {
                 let refused = result.err().map(|e| e.to_string());

@@ -71,6 +71,11 @@ impl AcpProfile for Claude {
             .map(|tasks| tasks.iter().any(is_command))
     }
 
+    /// `before:<message>`; the other kind is `after:<entry>`, the end of what is stored.
+    fn cuts_prompt(&self, cursor: &str) -> bool {
+        cursor.starts_with("before:")
+    }
+
     fn login_hint(&self) -> Option<&'static str> {
         Some("Claude isn't logged in: run `claude` in a terminal and type /login")
     }
@@ -113,6 +118,20 @@ impl AcpProfile for Claude {
         Some(LaneRef::Call(parent.to_string()))
     }
 
+    /// The plan's session and week, and each model's own week (`seven_day_fable`, "Fable weekly"); extra usage is money,
+    /// not a window.
+    fn limit_name(&self, pool: &str, label: &str, meter: &str) -> Option<String> {
+        match (pool, meter) {
+            ("plan", "five_hour") => Some(SESSION.into()),
+            ("plan", "seven_day") => Some(WEEK.into()),
+            (own, "seven_day") if own.starts_with("seven_day_") => {
+                let model = label.strip_suffix(" weekly")?;
+                Some(format!("Current week ({model})"))
+            }
+            _ => None,
+        }
+    }
+
     fn rate_limits(&self, meta: Option<&Value>) -> Vec<RateWindow> {
         let Some(info) = meta.and_then(|m| m.get("_claude/rateLimit")) else {
             return Vec::new();
@@ -131,6 +150,10 @@ impl AcpProfile for Claude {
     }
 }
 
+/// The two windows every plan has, by the names its usage reading gives them.
+const SESSION: &str = "Current session";
+const WEEK: &str = "Current week (all models)";
+
 /// Whether background task `v` (a start, or an entry of the list) is a command's, and one of yours: an `ambient` one is
 /// Claude's own.
 pub fn is_command(v: &Value) -> bool {
@@ -146,8 +169,8 @@ fn window(kind: &str, w: &Value) -> Option<RateWindow> {
         _ => return None,
     };
     let limit = match kind {
-        "five_hour" => "Current session",
-        "seven_day" => "Current week (all models)",
+        "five_hour" => SESSION,
+        "seven_day" => WEEK,
         other => other,
     };
     Some(RateWindow {

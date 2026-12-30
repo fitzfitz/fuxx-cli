@@ -34,6 +34,7 @@ pub(crate) struct AgentCapabilities {
 #[serde(default)]
 pub(crate) struct SessionCapabilities {
     pub(crate) close: Option<serde::de::IgnoredAny>,
+    pub(crate) fork: Option<serde::de::IgnoredAny>,
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize)]
@@ -222,7 +223,7 @@ pub(crate) struct PromptResult {
 /// `initialize`'s params: what fuxx is and the drafts it takes part in (no `fs`, no `terminal`: note 95), and that it
 /// runs an agent's terminal login (M11aw: `auth.terminal`, and the older `_meta["terminal-auth"]`).
 pub(crate) fn initialize(client_version: &str, suggestions: bool) -> Payload {
-    let mut session = json!({"notices": {}, "compaction": {}});
+    let mut session = json!({"notices": {}, "compaction": {}, "cursors": {}});
     if suggestions {
         session["promptSuggestions"] = json!({});
     }
@@ -269,6 +270,19 @@ pub(crate) fn load_session(
         json!({"sessionId": session, "cwd": cwd, "mcpServers": tool_servers(tools)}),
         meta,
     )
+}
+
+/// `session/fork`'s params: `session` kept up to `cursor`, opened as a load is.
+pub(crate) fn fork_session(
+    session: &SessionId,
+    cursor: &str,
+    cwd: &Path,
+    tools: Option<&ToolServer>,
+    meta: Option<Value>,
+) -> Payload {
+    let mut params = load_session(session, cwd, tools, meta);
+    params.0["cursorId"] = json!(cursor);
+    params
 }
 
 fn with_meta(mut params: Value, meta: Option<Value>) -> Payload {

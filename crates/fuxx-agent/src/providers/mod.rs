@@ -165,6 +165,8 @@ pub struct Branch {
 pub struct BranchPoint {
     pub message: String,
     pub parent: Option<String>,
+    /// The conversation it is in, when that isn't the one resumed (a message kept by a rewind, in a Native tab).
+    pub from: Option<String>,
 }
 
 /// The agent's answer to `Action::RewindFiles` (Claude's `rewind_files`): whether it can (or, not

@@ -93,6 +93,11 @@ pub trait AcpProfile: Sync {
     fn rate_limits(&self, _meta: Option<&Value>) -> Vec<RateWindow> {
         Vec::new()
     }
+    /// The limit that meter `meter` of quota pool `pool` (`label` its name on screen) is, named as the agent's usage reading
+    /// names it (`quota/status_update`). Default: none (not shown).
+    fn limit_name(&self, _pool: &str, _label: &str, _meter: &str) -> Option<String> {
+        None
+    }
     /// The environment the agent's own process always needs (M11bj: Claude's Task tools). Default: none.
     fn process_env(&self) -> Vec<(String, String)> {
         Vec::new()
@@ -134,6 +139,11 @@ pub trait AcpProfile: Sync {
     /// The subagent tool call `call` starts, when the agent starts one as a call of its own (M11bj). Default: none.
     fn subagent_call(&self, _call: &ToolCall) -> Option<SubagentCall> {
         None
+    }
+    /// Whether `cursor`, announced while your message's turn runs, is the one before that message (a fork at it drops the
+    /// message) rather than the one after the turn. Default: no.
+    fn cuts_prompt(&self, _cursor: &str) -> bool {
+        false
     }
     /// Whether the plan `plan_id` (a `plan_update` / `plan_removed`) is the session's task list rather than another
     /// plan of the agent's (M11bj). Default: every plan is.

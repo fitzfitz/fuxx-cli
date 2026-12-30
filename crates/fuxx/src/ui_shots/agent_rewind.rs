@@ -78,7 +78,7 @@ pub(super) const SCENES: &[Scene] = &[
     },
 ];
 
-const DIMS: (f32, f32) = (720.0, 640.0);
+pub(super) const DIMS: (f32, f32) = (720.0, 640.0);
 const FIRST: &str = "Fix the failing parser test";
 const SECOND: &str = "Now refactor the parser into modules";
 /// The reply's entry in the fake transcript (the cut's `parentUuid`).
@@ -95,7 +95,7 @@ fn value(argv: &[String], flag: &str) -> Option<String> {
 }
 
 /// Your messages' ids, in order.
-fn ids(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<String> {
+pub(super) fn ids(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<String> {
     cx.read(|cx| {
         tab.read(cx)
             .shot_items()
@@ -108,7 +108,7 @@ fn ids(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<String> {
     })
 }
 
-fn index_of(cx: &VisualTestAppContext, tab: &Entity<AgentTab>, text: &str) -> usize {
+pub(super) fn index_of(cx: &VisualTestAppContext, tab: &Entity<AgentTab>, text: &str) -> usize {
     cx.read(|cx| {
         tab.read(cx)
             .shot_items()
@@ -118,11 +118,11 @@ fn index_of(cx: &VisualTestAppContext, tab: &Entity<AgentTab>, text: &str) -> us
     })
 }
 
-fn box_text(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> String {
+pub(super) fn box_text(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> String {
     cx.read(|cx| tab.read(cx).shot_composer().read(cx).text().to_string())
 }
 
-fn notices(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<String> {
+pub(super) fn notices(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<String> {
     cx.read(|cx| {
         tab.read(cx)
             .shot_items()
@@ -135,7 +135,7 @@ fn notices(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<String> {
     })
 }
 
-fn reply(text: &str) -> Vec<Event> {
+pub(super) fn reply(text: &str) -> Vec<Event> {
     vec![
         Event::TextDelta {
             message: format!("m-{text}"),
@@ -150,7 +150,7 @@ fn reply(text: &str) -> Vec<Event> {
     ]
 }
 
-fn turn_done(ok: bool) -> Event {
+pub(super) fn turn_done(ok: bool) -> Event {
     Event::TurnDone { ok, message: None }
 }
 
@@ -225,7 +225,7 @@ fn talk_and_stop_with(
 }
 
 /// Click what the tab laid out under `label` ("rewind:2", "stopped-rewind:5").
-fn click(
+pub(super) fn click(
     cx: &mut VisualTestAppContext,
     window: AnyWindowHandle,
     tab: &Entity<AgentTab>,

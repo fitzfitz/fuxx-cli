@@ -345,7 +345,9 @@ fn codex_resume_reopens_the_thread() {
         .iter()
         .position(|e| matches!(e, AcpEvent::Started { .. }))
         .unwrap();
-    assert!(matches!(&events[0], AcpEvent::PastUser(t) if t.starts_with("Reply with exactly")));
+    assert!(
+        matches!(&events[0], AcpEvent::PastUser { text: t, .. } if t.starts_with("Reply with exactly"))
+    );
     assert!(events[..started].iter().any(|e| matches!(
         e,
         AcpEvent::MessageDone { text, .. } if text == "hello from fuxx"
@@ -433,6 +435,7 @@ fn images_go_as_data_urls() {
                 path: "/tmp/fx/a.png".into(),
             }],
             files: Vec::new(),
+            tag: None,
         })
         .lines;
     let input = &sent(&out, "turn/start")[0]["params"]["input"];

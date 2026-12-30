@@ -8,6 +8,7 @@ license = "MIT OR Apache-2.0"
 description = "fuxx's ACP (Agent Client Protocol) client: a GPUI-free, sans-IO state machine (M11av)."
 
 [dependencies]
+fuxx-base = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 # preserve_order: a form's questions keep the schema's order (the app has it on through another crate).
 serde_json = { workspace = true, features = ["preserve_order"] }

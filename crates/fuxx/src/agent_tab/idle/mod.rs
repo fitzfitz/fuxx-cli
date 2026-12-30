@@ -195,7 +195,9 @@ impl AgentTab {
             queued: !self.queued.is_empty(),
             held_shared: self.fresh != shared::FreshWait::None,
             // A Rewind or Fork's branch is made by its first message: until then it stays awake.
-            starting: self.starts_up() || self.ending || (self.run.branched && !self.run.started),
+            starting: self.starts_up()
+                || self.ending
+                || (self.run.branch.is_some() && !self.run.started),
         }
     }
 

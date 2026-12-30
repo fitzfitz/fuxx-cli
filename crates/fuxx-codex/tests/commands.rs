@@ -197,6 +197,7 @@ fn files_stay_text() {
             text: "read src/main.rs".into(),
             images: Vec::new(),
             files: vec!["/tmp/fx/src/main.rs".into()],
+            tag: None,
         })
         .lines;
     assert_eq!(

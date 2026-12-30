@@ -263,6 +263,15 @@ pub enum Event {
     Taken {
         id: Option<String>,
     },
+    /// Your message sent as `message` (`Action::Send`'s `id`) is `id` in the agent's record: read, and where Rewind and
+    /// Fork find it (a Native tab, whose agent names messages its own way).
+    MessageNamed {
+        message: String,
+        id: String,
+    },
+    /// The branch this process was started for (`Start::branch`) can't be made: the agent's words. No conversation was
+    /// opened in its place.
+    BranchRefused(String),
     /// The answer to `Action::CancelQueued` for message `id` (batch 3, wave 3): whether it
     /// went (false: the agent had taken it in already, or refused).
     QueuedCancelled {

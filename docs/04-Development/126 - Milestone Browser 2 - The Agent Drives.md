@@ -482,3 +482,31 @@ every limit, but with none before a session is open, and `agy acp` 1.6.6 doesn't
 - [x] Built, on branch `fix-claude-usage`
 - [x] Your word to merge and push ("yes, commit, merge dan push, jangan rilis dulu"), 2026-12-30; not released
 - [ ] Your check on the real Mac
+
+## Chores (2026-12-30): Rewind, Fork and live limits in Native tabs
+
+Your words: "setelah itu kerjain 2 point ini dari master langsung di worktree". Plan, with what was tried first and what was decided:
+[[Native Rewind Plan - Rewind, Fork and Live Limits]].
+
+- **Rewind and Fork in a Native Claude tab**, from any of your messages, as in Terminal Agentic: the hover buttons, "Rewind to edit your message" after a
+  stop, Esc Esc, Undo. It is ACP's `session/fork` at a place the agent names (a *cursor*), sent as the branch's process opens.
+- **Files stay as they are.** The adapter can't undo them for a client, so nothing is asked about them, and the tooltip says it.
+- **A command (`/…`) can't be rewound to**: the agent names no place for it.
+- **A branch the agent refuses never becomes a new conversation**: a rewind puts the old chat back; a fork's tab says why and tries again on your next
+  send.
+- **Limits move while Claude works**, the Fable week too: the agent pushes them (`quota/status_update`) in a turn, when they change. With no turn
+  running, the reading every few minutes is still what you see.
+- **agy keeps Edit.** `agy acp` 1.6.6 can fork, but only the whole chat: it ignores where. Tried, not guessed. It pushes no limits either.
+- **Found by running it against the real Claude**: the first message after a rewind got no place from the agent, so it couldn't be rewound again. Its
+  place is where the branch was, so fuxx uses that.
+
+### Your check
+
+1. A Native Claude tab, three messages. Hover the second: Rewind. Its text is back in the box, and Claude no longer knows what came after.
+2. Send it changed, then rewind that one again. Then Undo.
+3. Fork from a message: a new tab, the old one untouched.
+4. Watch the bottom row's percent during a long turn.
+
+- [x] Built, on branch `native-rewind-fork`
+- [ ] Your word to merge and push
+- [ ] Your check on the real Mac

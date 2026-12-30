@@ -10,7 +10,7 @@ use futures::future::{self, Either};
 use super::called::said_in;
 use super::*;
 use fuxx_agent::agent_conversation::{Conversation, Cut, Item};
-use fuxx_agent::providers::{Branch, Branching, FileRewind};
+use fuxx_agent::providers::{BranchPoint, Branching, FileRewind};
 
 /// The notice a stopped turn leaves (the provider's, and Force stop's).
 pub(crate) const STOPPED_NOTICE: &str = "Stopped";
@@ -259,6 +259,14 @@ pub(crate) fn double_esc(last: Option<Instant>, now: Instant) -> bool {
     last.is_some_and(|t| now.saturating_duration_since(t) <= DOUBLE_ESC)
 }
 
+/// The branch that ends at `point`: of the conversation the message is in, else of `from`, the one resumed.
+fn branch_at(point: BranchPoint, from: &str) -> Branch {
+    Branch {
+        from: point.from.unwrap_or_else(|| from.to_string()),
+        at: point.parent,
+    }
+}
+
 /// What the tab keeps for Rewind and Fork.
 #[derive(Default)]
 pub(crate) struct State {
@@ -336,6 +344,12 @@ impl std::fmt::Debug for Seed {
 }
 
 impl AgentTab {
+    /// Scenes: the branch this run of the agent was started for.
+    #[cfg(feature = "ui-shots")]
+    pub(crate) fn shot_branch(&self) -> Option<Branch> {
+        self.run.branch.clone()
+    }
+
     /// What its agent can do to go back (nothing without one).
     pub(crate) fn branching(&self) -> Branching {
         self.provider.map(|p| p.branching()).unwrap_or_default()
@@ -379,6 +393,12 @@ impl AgentTab {
                     && let Some((_, _, tx)) = self.rw.files.take()
                 {
                     tx.send(outcome.clone()).ok();
+                }
+            }
+            // What it carried, under the name it has now.
+            Event::MessageNamed { message, id } => {
+                if let Some(attachments) = self.rw.sent.remove(message) {
+                    self.rw.sent.insert(id.clone(), attachments);
                 }
             }
             // The branch started and a message went to it: no going back to the old one.
@@ -645,7 +665,7 @@ impl AgentTab {
                 };
             }
             this.update(cx, |this, cx| {
-                this.rewound(ix, &message, from, point.parent, note, cx)
+                this.rewound(ix, &message, from, point, note, cx)
             })
             .ok();
         }));
@@ -666,13 +686,13 @@ impl AgentTab {
 
     /// The rewind itself: the chat cut before message `ix` (still `message`), its text back in
     /// the box, the "Rewound" notice (and `note`, a file undo that failed), and the agent started
-    /// on a branch of conversation `from` kept up to `at`.
+    /// on a branch of its conversation kept up to `point`; Undo goes back to conversation `from`.
     fn rewound(
         &mut self,
         ix: usize,
         message: &str,
         from: String,
-        at: Option<String>,
+        point: BranchPoint,
         note: Option<String>,
         cx: &mut Context<Self>,
     ) {
@@ -694,13 +714,14 @@ impl AgentTab {
         if let Some(note) = note {
             self.conversation.apply(Event::Notice(note));
         }
+        let branch = branch_at(point, &from);
         self.rw.undo = Some(Undo {
-            from: from.clone(),
+            from,
             cut,
             notice,
             undoable: true,
         });
-        self.rw.branch_next = Some(Branch { from, at });
+        self.rw.branch_next = Some(branch);
         self.spawn_process(None, cx);
         self.put_back(text, attachments, cx);
         self.after_change(true, cx);
@@ -754,7 +775,7 @@ impl AgentTab {
     /// conversation back (never a fresh one), and what was sent to the branch back in the box.
     /// False when this run was no rewind's.
     pub(super) fn rewind_failed(&mut self, why: &str, cx: &mut Context<Self>) -> bool {
-        if !self.run.branched || self.run.started {
+        if self.run.branch.is_none() || self.run.started {
             return false;
         }
         let Some(undo) = self.rw.undo.take() else {
@@ -764,16 +785,40 @@ impl AgentTab {
         self.go_back_to(undo, cx);
         self.conversation
             .apply(Event::Notice(format!("Couldn't rewind: {why}")));
-        if !sends.is_empty() {
-            let text = sends
-                .iter()
-                .map(|(t, _)| t.as_str())
-                .collect::<Vec<_>>()
-                .join("\n\n");
-            let attachments = sends.into_iter().flat_map(|(_, a)| a).collect();
-            self.put_back(text, attachments, cx);
-        }
+        self.sends_back(sends, cx);
         true
+    }
+
+    /// What was sent to a branch that never started, back in the box.
+    fn sends_back(&mut self, sends: Vec<(String, Vec<Attachment>)>, cx: &mut Context<Self>) {
+        if sends.is_empty() {
+            return;
+        }
+        let texts: Vec<&str> = sends.iter().map(|(t, _)| t.as_str()).collect();
+        let text = texts.join("\n\n");
+        let attachments = sends.into_iter().flat_map(|(_, a)| a).collect();
+        self.put_back(text, attachments, cx);
+    }
+
+    /// The agent can't make the branch this run was started for (`why`; its process still runs). A rewind's: the old
+    /// conversation back. A fork's: the tab says why, and your next send tries the same branch again: a new
+    /// conversation would know nothing of the chat it shows.
+    pub(super) fn branch_refused(&mut self, why: &str, cx: &mut Context<Self>) {
+        self.catalog_unanswered(cx);
+        self.end_process();
+        if self.rewind_failed(why, cx) {
+            return;
+        }
+        self.exited = true;
+        self.rw.branch_next = self.run.branch.clone();
+        let sends = std::mem::take(&mut self.run.sends);
+        if !sends.is_empty() {
+            self.conversation.keep_first(self.run.first_item);
+        }
+        let why = format!("Couldn't fork: {why}");
+        self.conversation.failed_to_start(&why);
+        self.failed(why, cx);
+        self.sends_back(sends, cx);
     }
 
     /// Fork (batch 3, chore 2) from before your message `ix`: where it sits is read off the UI
@@ -819,7 +864,7 @@ impl AgentTab {
             this.update(cx, |this, cx| {
                 this.rw.task = None;
                 match point {
-                    Ok(point) => this.forked(ix, &message, from, point.parent, cx),
+                    Ok(point) => this.forked(ix, &message, branch_at(point, &from), cx),
                     Err(why) => this.rewind_ended(Some(format!("Couldn't fork: {why}")), cx),
                 }
             })
@@ -829,14 +874,7 @@ impl AgentTab {
     }
 
     /// The fork's seed, told to the Workspace.
-    fn forked(
-        &mut self,
-        ix: usize,
-        message: &str,
-        from: String,
-        at: Option<String>,
-        cx: &mut Context<Self>,
-    ) {
+    fn forked(&mut self, ix: usize, message: &str, branch: Branch, cx: &mut Context<Self>) {
         if self.conversation.items().get(ix).and_then(branch_id) != Some(message) {
             return;
         }
@@ -858,7 +896,7 @@ impl AgentTab {
             .collect();
         let seed = ForkSeed {
             conversation,
-            branch: Branch { from, at },
+            branch,
             text,
             attachments,
             images,

@@ -118,7 +118,8 @@ workspaces live in `~/Library/Application Support/fuxx/sessions.json` if you wan
   chat, or send it a message and wait for the answer. Both chats show who asked what, each tab keeps its own
   permissions, and Stop works from either side. (agy: in its Native tabs.)
 - **Rewind and Fork** from any of your messages (Claude): go back to before it, and undo the agent's file changes too
-  if you like, or fork the conversation into a new tab. **Esc Esc** picks a message from the keyboard. agy gets Edit.
+  if you like, or fork the conversation into a new tab. **Esc Esc** picks a message from the keyboard. In Native tabs the
+  files stay as they are. agy gets Edit.
 - Sent something while the agent was busy? **×** takes it back, as long as the agent hasn't read it yet.
 - **Questions come as a card**: when the agent wants you to choose, pick with a digit, a click or the arrow keys, or
   type your own answer. Claude's questions work this way, and so do agy's (answered by message).

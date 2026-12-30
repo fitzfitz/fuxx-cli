@@ -38,6 +38,7 @@ fn claude_client(resume: Option<&str>) -> AcpClient {
         OpenOptions {
             cwd: "/tmp/fx".into(),
             resume: resume.map(|s| SessionId(s.into())),
+            branch: None,
             client_version: "0.14.4".into(),
             prompt_suggestions: true,
             instructions: Some("Be brief.".into()),

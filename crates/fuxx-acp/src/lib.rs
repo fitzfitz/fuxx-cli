@@ -24,5 +24,5 @@ pub use event::{
 };
 pub use ids::{RpcId, SessionId, ToolCallId};
 pub use profiles::{AccountWays, AcpProfile, BackgroundShell, LaneRef, SignIn, SubagentCall};
-pub use session::{AcpClient, OpenOptions, RESUME_NOTICE};
+pub use session::{AcpClient, BranchAt, OpenOptions, RESUME_NOTICE};
 pub use tool_server::ToolServer;

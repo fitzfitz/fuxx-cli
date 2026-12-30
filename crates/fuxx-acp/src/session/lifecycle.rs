@@ -1,4 +1,5 @@
-//! Opening the session: `initialize`, then `session/load` (a resume the agent can take) or `session/new`. A resume
+//! Opening the session: `initialize`, then `session/fork` (a branch: `branching`), `session/load` (a resume the agent
+//! can take) or `session/new`. A resume
 //! that can't happen starts a new conversation and says so. The open answer brings the session's menus; held
 //! settings go first, then held messages. Owns: the phases. Must not: run turns.
 
@@ -28,6 +29,8 @@ pub(super) enum Pending {
     Initialize,
     Load,
     New,
+    /// `session/fork`: a branch of another session.
+    Fork,
     Prompt,
     /// `session/set_mode` to this mode.
     SetMode(String),
@@ -58,6 +61,9 @@ impl AcpClient {
             o.events.push(AcpEvent::LoginMethods(logins));
         }
         self.phase = Phase::Opening;
+        if let Some(at) = self.opts.branch.clone() {
+            return self.open_branch(&at, o);
+        }
         match self.opts.resume.clone() {
             Some(session) if self.caps.load_session => {
                 let (tools, meta) = (self.opts.tools.as_ref(), self.instructions_meta());
@@ -77,7 +83,10 @@ impl AcpClient {
             result.and_then(Payload::read::<OpenResult>),
             self.opts.resume.clone(),
         ) {
-            (Ok(open), Some(session)) => self.ready(session, open, o),
+            (Ok(open), Some(session)) => {
+                self.cuts.heard = true;
+                self.ready(session, open, o)
+            }
             _ => {
                 o.events.push(AcpEvent::Notice(RESUME_NOTICE.into()));
                 self.open_new(o);
@@ -114,7 +123,7 @@ impl AcpClient {
 
     /// The `_meta` a session opens with: the agent's own (`AcpProfile::session_meta`) and fuxx's extra instructions,
     /// for an agent that takes them, side by side.
-    fn instructions_meta(&self) -> Option<serde_json::Value> {
+    pub(super) fn instructions_meta(&self) -> Option<serde_json::Value> {
         let own = self.profile().session_meta();
         let told = self
             .opts
@@ -131,13 +140,14 @@ impl AcpClient {
     }
 
     pub(super) fn open_new(&mut self, o: &mut Output) {
+        self.cuts = Default::default();
         let (tools, meta) = (self.opts.tools.as_ref(), self.instructions_meta());
         let params = types::new_session(&self.opts.cwd, tools, meta);
         self.request(Pending::New, "session/new", params, o);
     }
 
     /// The session is open: a load's replayed reply ends here, its menus are known, held work goes.
-    fn ready(&mut self, session: SessionId, open: OpenResult, o: &mut Output) {
+    pub(super) fn ready(&mut self, session: SessionId, open: OpenResult, o: &mut Output) {
         self.messages.close(&mut o.events);
         if let Some(modes) = open.modes {
             self.catalog.current_mode = modes.current_mode_id;
@@ -232,13 +242,18 @@ impl AcpClient {
     /// The session can't open: said once, and every message held (and any sent later) fails with the same words,
     /// so nothing waits on a session that won't come.
     fn fail(&mut self, e: AcpError, o: &mut Output) {
-        // ACP's "auth required" (-32000): the agent's profile says how to log in, when it knows.
-        let login = matches!(e, AcpError::Rpc { code: -32000, .. })
-            .then(|| self.profile().login_hint())
-            .flatten();
-        let why = login.map_or_else(|| e.to_string(), String::from);
+        let why = self.failure(&e);
         self.phase = Phase::Failed(why.clone());
         o.events.push(AcpEvent::Error(why));
         self.flush(o);
+    }
+
+    /// Why the session can't open: the error's words, or how to log in for ACP's "auth required" (-32000), when the
+    /// agent's profile knows.
+    pub(super) fn failure(&self, e: &AcpError) -> String {
+        let login = matches!(e, AcpError::Rpc { code: -32000, .. })
+            .then(|| self.profile().login_hint())
+            .flatten();
+        login.map_or_else(|| e.to_string(), String::from)
     }
 }
