@@ -167,8 +167,8 @@ current tabnya jadi nanti tinggal di enter". Design: `docs/superpowers/specs/202
 5. Type `co` and Enter: codex. An address: it opens.
 6. Type something, ⌘Tab to another app and back: it is still there.
 
-- [x] Built, on branch `new-tab-page`
-- [ ] Your word to merge and push
+- [x] Built and reviewed
+- [x] Your word to merge and push: merged, pushed and released in v0.20.0, 2026-12-30
 - [ ] Your check on the real Mac
 
 ## Chores (2026-12-30): a restored agent tab starts when you open it

@@ -16,8 +16,11 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 - **Latest (2026-12-30):** **Chore: a restored agent tab starts when you open it** (note 126 "Chores (2026-12-30)"), built, reviewed, merged to
   master and pushed (your "yes, merge dan push"). Not released. Your check on the Mac is open.
-- **Before (2026-12-29):** **Chore: the New Tab page** built and reviewed on branch `new-tab-page` (note 126 "Chores"): ⌘T opens a page with the
-  + menu's choices, the last tab's kind already chosen. Not merged, not pushed: waiting for your word.
+- **Before (2026-12-30):** **v0.20.0 released** (your "merge ke master lalu push dan rilis langsung aja"): the New Tab page; release commit
+  `f5c92085`, tag `v0.20.0`, run 52631573821 (re-run twice: no macOS runner), asset `fuxx-0.20.0.zip`. Your checks on the Mac are still open
+  (notes 109–126).
+- **Before (2026-12-29):** **Chore: the New Tab page** built and reviewed (note 126 "Chores"): ⌘T opens a page with the + menu's choices, the last
+  tab's kind already chosen.
 - **Before (2026-12-29):** **v0.19.0 released** (your "rilis dulu aja, nanti gw cek live"): M11bo with its two chores, and Browser 2; release
   commit `ba013d30`, tag `v0.19.0`, run 52480163154 (two jobs re-run once: no macOS runner), asset `fuxx-0.19.0.zip`. Your
   checks on the Mac are still open (notes 109–126).
@@ -337,6 +340,14 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 - Not seen by me: the real window with your own tabs.
 - Merged to master and pushed on your word, not released.
 - Next: your checks on the real Mac (notes 109–126); then Browser 3.
+
+### 2026-12-30 — v0.20.0 released
+
+- **What:** version 0.19.0 → 0.20.0 (new since v0.19.0: ⌘T opens the New Tab page). `new-tab-page` merged to master as it was (fast-forward to
+  `a6c6bbba`). Gate green on the tagged tree, 5028 tests; release commit `f5c92085`, tag `v0.20.0`. The restored tabs chore came after the tag.
+- Run 52631573821: the Intel build green; the tests and the Apple Silicon build got no macOS runner twice, the second `gh run rerun --failed` was
+  green, tag unmoved. Release: https://github.com/fitzfitz/fuxx-cli/releases/tag/v0.20.0 with `fuxx-0.20.0.zip` (44 MB).
+- **Next:** your checks on the real Mac (notes 109–126 "Your check"); the plan for Browser 3 on your word.
 
 ### 2026-12-29 — Chore: the New Tab page
 
