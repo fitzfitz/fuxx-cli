@@ -44,6 +44,7 @@ const BOX: &[&str] = &[
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_box/menus.rs",
+    "crates/fuxx/src/agent_box/folder_menu.rs",
     "crates/fuxx-agent/src/agent_conversation/",
     "crates/fuxx-agent/src/providers/mod.rs",
     "crates/fuxx-agent/src/providers/event.rs",
@@ -100,7 +101,7 @@ const PASTE: &[&str] = &[
 
 /// The files the folder picker is made of: the box's, the picker's lists, its search box, and
 /// the version and folder lists the providers read.
-const FOLDER: &[&str] = &[
+pub(super) const FOLDER: &[&str] = &[
     "crates/fuxx/src/agent_tab/mod.rs",
     "crates/fuxx/src/agent_box/mod.rs",
     "crates/fuxx/src/agent_box/menus.rs",
@@ -1570,7 +1571,7 @@ pub(super) fn part(
 }
 
 /// `inner` lies inside `outer`.
-fn inside(inner: Bounds<Pixels>, outer: Bounds<Pixels>) -> bool {
+pub(super) fn inside(inner: Bounds<Pixels>, outer: Bounds<Pixels>) -> bool {
     inner.left() >= outer.left()
         && inner.right() <= outer.right()
         && inner.top() >= outer.top()
@@ -2738,12 +2739,12 @@ pub(super) fn agent_box_long_text() {
 // ---- The folder chip and picker (Task 6) ----
 
 /// A made-up folder under your home (`~/code/<name>`); nothing is read from it.
-fn folder(name: &str) -> PathBuf {
+pub(super) fn folder(name: &str) -> PathBuf {
     cwd().with_file_name(name)
 }
 
 /// What the tab told of its folder: `Folder`, and `NewConversationIn` (as `true`).
-type Moves = Rc<RefCell<Vec<(PathBuf, bool)>>>;
+pub(super) type Moves = Rc<RefCell<Vec<(PathBuf, bool)>>>;
 
 /// Shoot folder scene `name` in both themes: the layout scenes' Claude tab in `~/code/my-app`,
 /// fuxx knowing (made-up) `~/code/my-app` and `~/code/scratch` as Recent and as projects, Claude
@@ -2755,10 +2756,23 @@ fn folder_scene(
     + Clone
     + 'static,
 ) {
+    folder_scene_of(name, &["my-app", "scratch"], DIMS.1, act)
+}
+
+/// `folder_scene` with `recent` as Recent's folders, in a window `height` tall.
+pub(super) fn folder_scene_of(
+    name: &str,
+    recent: &[&str],
+    height: f32,
+    act: impl Fn(&str, &mut VisualTestAppContext, AnyWindowHandle, &Entity<AgentTab>, &Moves)
+    + Clone
+    + 'static,
+) {
     for &(slug, theme_name) in shot_themes() {
         let theme = shot_theme(theme_name);
         let slot: Slot = Rc::default();
         let keep = slot.clone();
+        let all: Vec<PathBuf> = recent.iter().map(|name| folder(name)).collect();
         let moves: Moves = Rc::default();
         let heard = moves.clone();
         let n = format!("{name}-{slug}");
@@ -2767,11 +2781,11 @@ fn folder_scene(
             name,
             slug,
             &theme,
-            size(px(DIMS.0), px(DIMS.1)),
+            size(px(DIMS.0), px(height)),
             move |window, cx| {
                 install_shot(theme, cx);
                 cx.bind_keys(crate::key_bindings());
-                let both = vec![folder("my-app"), folder("scratch")];
+                let both = all;
                 cx.set_global(KnownFolders {
                     recent: both.clone(),
                     projects: both,
@@ -2809,7 +2823,7 @@ fn folder_scene(
 }
 
 /// Click the folder chip (a real click), and draw what opened.
-fn click_folder_chip(
+pub(super) fn click_folder_chip(
     n: &str,
     cx: &mut VisualTestAppContext,
     window: AnyWindowHandle,
@@ -2829,15 +2843,24 @@ fn click_row(
     tab: &Entity<AgentTab>,
     label: &str,
 ) {
-    let row = cx
-        .read(|cx| tab.read(cx).shot_menu_row(label))
-        .unwrap_or_else(|| panic!("{n}: no row {label} was drawn"));
+    let row = menu_row(n, cx, tab, label);
     cx.simulate_click(window, row.center(), Modifiers::none());
     cx.run_until_parked();
     let _ = frame_fresh(cx, window);
 }
 
-fn rows(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<PickerRow> {
+/// Where the open menu's row `label` was drawn.
+pub(super) fn menu_row(
+    n: &str,
+    cx: &VisualTestAppContext,
+    tab: &Entity<AgentTab>,
+    label: &str,
+) -> Bounds<Pixels> {
+    cx.read(|cx| tab.read(cx).shot_menu_row(label))
+        .unwrap_or_else(|| panic!("{n}: no row {label} was drawn"))
+}
+
+pub(super) fn rows(cx: &VisualTestAppContext, tab: &Entity<AgentTab>) -> Vec<PickerRow> {
     cx.read(|cx| tab.read(cx).shot_picker_rows())
 }
 

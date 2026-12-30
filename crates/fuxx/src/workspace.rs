@@ -44,6 +44,7 @@ use crate::api_server;
 use crate::file_tab::data::file_of;
 use crate::folder_picker::{KnownFolders, RecentFolders};
 use crate::marks_state::Marks;
+use crate::new_tab::page::tab_item::{self as new_tab_page, NewTabData};
 use crate::notification_list::NotificationList;
 use crate::notifier;
 use crate::palette::Palette;
@@ -97,7 +98,7 @@ use fuxx_workspace::model::groups::{self, GroupKey};
 use fuxx_workspace::model::split_tree::{Axis, Dir, Node, Rect};
 use fuxx_workspace::model::{Model, PaneId, TabDrop, TabId, WorkspaceId};
 use fuxx_workspace::overlay::{OverlaySlot, Refocus};
-use fuxx_workspace::tab::{RenderPolicy, TabRegistry, TabViews, render_policy};
+use fuxx_workspace::tab::{RenderPolicy, TabData, TabRegistry, TabViews, render_policy};
 
 actions!(
     workspace,
@@ -160,8 +161,15 @@ impl Workspace {
     /// The followed terminal's folder, the freshest known (`palette_files::choose_folder`: what
     /// it last reported, as the right sidebar reads it, else where the places last found it,
     /// else the one it started in), and whether it is an SSH one; none with no terminal
-    /// followed or no folder known.
+    /// followed or no folder known. A New Tab page in front: the folder it is for, or its host.
     pub(crate) fn palette_folder(&self, cx: &App) -> Option<(PathBuf, bool)> {
+        if let Some(page) = self.focused_page_origin() {
+            let folder = page.folder.clone().or_else(|| page.project.clone());
+            let ssh = page.ssh.is_some();
+            if ssh || folder.is_some() {
+                return Some((folder.unwrap_or_default(), ssh));
+            }
+        }
         let id = self.right_sidebar.followed?;
         let s = self.sessions.items().iter().find(|s| s.id == id)?;
         let (reported, _) = self.reported_folder(id, cx)?;
@@ -1368,6 +1376,21 @@ impl Workspace {
         placed.then_some(id)
     }
 
+    /// A workspace for `data`, next to its group `key`. It remembers its folder (or host), whatever tabs it holds later
+    /// (the 2026-11-24 chores: a workspace left with an agent tab fell out of its folder). None: `data` is already shown.
+    pub(crate) fn add_workspace(
+        &mut self,
+        data: Box<dyn TabData>,
+        key: Option<GroupKey>,
+    ) -> Option<fuxx_workspace::model::Opened> {
+        let keys = self.sidebar_groups();
+        let shown = key.clone().map(|key| self.places.project_key(key));
+        let at = groups::insert_index(&key_refs(&keys), shown.as_ref());
+        let opened = self.model.new_workspace(at, data)?;
+        self.model.set_home(opened.workspace, key.map(home_of));
+        Some(opened)
+    }
+
     /// Put a new session's view in a tab: of a workspace of its own (next to its group), of a
     /// pane split from a pane, at the end of a pane's tabs, or in a session's place; and make it
     /// active. A pane gone meanwhile: a workspace of its own. False if the session it was to
@@ -1391,20 +1414,14 @@ impl Workspace {
             At::New => None,
         };
         if placed.is_none() {
-            let keys = self.sidebar_groups();
             let key = groups::key(
                 saved.ssh.as_ref().map(|t| t.host.as_str()),
                 saved.project.as_deref(),
             );
-            let shown = key.clone().map(|key| self.places.project_key(key));
-            let at = groups::insert_index(&key_refs(&keys), shown.as_ref());
-            let Some(opened) = self.model.new_workspace(at, data) else {
+            if self.add_workspace(data, key).is_none() {
                 eprintln!("[fuxx] session: s{session_id} is already shown");
                 return false;
-            };
-            // It remembers its folder (or host), whatever tabs it holds later (the 2026-11-24
-            // chores: a workspace left with an agent tab fell out of its folder).
-            self.model.set_home(opened.workspace, key.map(home_of));
+            }
         }
         // A split puts a new divider at the hovered path's place, with no enter event.
         self.divider_hover = None;
@@ -1694,7 +1711,7 @@ impl Workspace {
     /// A workspace's name: yours, else (R11) its first agent tab's provider label when its named
     /// terminal has no name of yours and no preset, else its focused pane's terminal's
     /// (`Session::label`), else its first terminal's, else the shown page's title or file's
-    /// name, else "Browser".
+    /// name, else "New Tab" for the New Tab page, else "Browser".
     pub(crate) fn workspace_label(&self, ws: WorkspaceId) -> SharedString {
         let Some(w) = self.model.workspace(ws) else {
             return fuxx_term::session_name::DEFAULT_NAME.into();
@@ -1731,6 +1748,11 @@ impl Workspace {
                 let tab = self.model.pane(w.focused)?.active;
                 let file = file_of(self.model.tab(tab)?.data.as_ref())?;
                 Some(file.path.file_name()?.to_string_lossy().into_owned().into())
+            })
+            .or_else(|| {
+                let tab = self.model.pane(w.focused)?.active;
+                self.model.data_of::<NewTabData>(tab)?;
+                Some(new_tab_page::TITLE.into())
             })
             .unwrap_or_else(|| sidebar::BROWSER_NAME.into())
     }
@@ -1800,34 +1822,12 @@ impl Workspace {
         }
     }
 
-    pub(crate) fn new_session(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        // Another session to the same host, with the same option.
-        if let Some(target) = self.active_ssh() {
-            self.open_ssh(target, Place::New, window, cx);
-            return;
-        }
-        let saved = SavedSession {
-            project: self.active_project(),
-            cwd: self.active_folder_now(),
-            ..Default::default()
-        };
-        self.open_session(
-            Launch {
-                saved,
-                run_preset: false,
-            },
-            None,
-            window,
-            cx,
-        );
-    }
-
     /// ⌘T: the focused pane's New Tab page (`open_new_tab_page`), what its shown tab is already chosen, so Enter or ⌘T
     /// again makes one like it. With no pane (no workspace open) it is a new workspace.
     pub(crate) fn new_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         match self.model.focused_pane() {
             Some(pane) => self.open_new_tab_page(pane, window, cx),
-            None => self.new_session(window, cx),
+            None => self.new_workspace_page(window, cx),
         }
     }
 
@@ -1839,20 +1839,23 @@ impl Workspace {
             .is_some_and(|(ws, _)| !self.workspace_is_ssh(ws))
     }
 
-    /// ⇧⌘T: a new terminal tab that starts fresh in the workspace's folder, not where the
-    /// current terminal is (⌘T follows it).
+    /// ⇧⌘T: the focused pane's New Tab page, a terminal that starts fresh in the workspace's folder chosen, not where
+    /// the current terminal is (⌘T follows it).
     pub(crate) fn new_tab_in_workspace_folder(
         &mut self,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         match self.model.focused_pane() {
-            Some(pane) => self.new_terminal_tab(pane, false, window, cx),
-            None => self.new_session(window, cx),
+            Some(pane) => {
+                let origin = self.origin_of(pane).fresh();
+                self.show_new_tab_page(pane, origin, window, cx)
+            }
+            None => self.new_workspace_page(window, cx),
         }
     }
 
-    /// Ask for a folder, then open a session in it. Cancel does nothing.
+    /// Ask for a folder, then open a workspace in it, on the New Tab page. Cancel does nothing.
     pub(crate) fn new_session_in_folder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let picked = cx.prompt_for_paths(folder_panel());
         cx.spawn_in(window, async move |this, cx| {
@@ -1871,8 +1874,8 @@ impl Workspace {
         .detach();
     }
 
-    /// The group header's +: a plain session in a folder's group, or another session to a
-    /// host (with the tmux option of the group's first session to it).
+    /// The group header's +: a workspace in a folder's group, or on a host (with the tmux option of the group's first
+    /// session to it), on the New Tab page.
     pub(crate) fn add_to_group(
         &mut self,
         key: &GroupKey,
@@ -1882,31 +1885,16 @@ impl Workspace {
         match key {
             GroupKey::Folder(project) => self.open_in(project.clone(), window, cx),
             GroupKey::Host(host) => {
-                let target = self
-                    .sessions
-                    .items()
-                    .iter()
-                    .find_map(|s| s.ssh.clone().filter(|t| t.host == *host))
-                    .unwrap_or_else(|| SshTarget {
-                        host: host.clone(),
-                        tmux: false,
-                        tmux_name: None,
-                    });
-                self.open_ssh(target, Place::New, window, cx);
+                let origin = self.origin_here().on_host(self.target_for(host));
+                self.open_workspace_page(origin, window, cx);
             }
         }
     }
 
-    /// A plain session in `project`'s group.
+    /// A workspace in folder `project`, on the New Tab page.
     fn open_in(&mut self, project: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
-        let launch = Launch {
-            saved: SavedSession {
-                project: Some(project),
-                ..Default::default()
-            },
-            run_preset: false,
-        };
-        self.open_session(launch, None, window, cx);
+        let origin = self.origin_here().in_folder(project);
+        self.open_workspace_page(origin, window, cx);
     }
 
     /// A plain session in the active session's group, as a new pane beside or under it; or
@@ -3189,7 +3177,9 @@ impl Render for Workspace {
                 }
             }))
             .on_action(
-                cx.listener(|this, _: &NewWorkspace, window, cx| this.new_session(window, cx)),
+                cx.listener(|this, _: &NewWorkspace, window, cx| {
+                    this.new_workspace_page(window, cx)
+                }),
             )
             .on_action(cx.listener(|this, _: &NewTab, window, cx| this.new_tab(window, cx)))
             .on_action(

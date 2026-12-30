@@ -145,3 +145,82 @@ fn a_tab_closed_since_it_was_listed_keeps_the_page() {
     assert!(begin(&mut m, p), "it takes picks again");
     ok(&m);
 }
+
+/// The page made with its workspace (⌘N), from `from`.
+fn own_page(from: Option<TabId>) -> Box<dyn TabData> {
+    let mut origin = Origin::at(None, Whereabouts::default(), true);
+    origin.tab = from;
+    NewTabData::with_workspace(origin).boxed()
+}
+
+#[test]
+fn escape_closes_the_workspace_made_for_the_page() {
+    let mut m = Model::new();
+    let a = m.new_workspace(0, file("/w/a")).unwrap();
+    let b = m.new_workspace(1, file("/w/b")).unwrap();
+    m.select_tab(a.tab);
+    let p = m.new_workspace(2, own_page(Some(a.tab))).unwrap();
+    assert!(fills_workspace(&m, p.tab));
+    assert!(back(&mut m, p.tab));
+    assert!(m.workspace(p.workspace).is_none(), "its workspace is gone");
+    assert_eq!(m.focused_tab(), Some(a.tab), "not {:?}", b.tab);
+    ok(&m);
+}
+
+#[test]
+fn escape_keeps_the_only_workspace() {
+    let mut m = Model::new();
+    let p = m.new_workspace(0, own_page(None)).unwrap();
+    assert!(!back(&mut m, p.tab));
+    assert_eq!(m.focused_tab(), Some(p.tab));
+}
+
+#[test]
+fn a_workspace_with_more_in_it_is_not_the_pages() {
+    // A tab beside the page: Escape closes the page alone.
+    let mut m = Model::new();
+    let a = m.new_workspace(0, file("/w/a")).unwrap();
+    let p = m.new_workspace(1, own_page(Some(a.tab))).unwrap();
+    let b = m.add_tab(p.pane, file("/w/b")).unwrap();
+    m.select_tab(p.tab);
+    assert!(!fills_workspace(&m, p.tab));
+    assert!(back(&mut m, p.tab));
+    assert_eq!(bar(&m, p.pane), [b.tab]);
+    // A split beside it: the page is its pane's only tab, and stays.
+    let q = m.new_workspace(2, own_page(Some(a.tab))).unwrap();
+    m.split(q.pane, Axis::Row, file("/w/c")).unwrap();
+    m.select_tab(q.tab);
+    assert!(!fills_workspace(&m, q.tab));
+    assert!(!back(&mut m, q.tab));
+    ok(&m);
+}
+
+#[test]
+fn what_is_picked_stays_in_the_pages_workspace() {
+    let mut m = Model::new();
+    let a = m.new_workspace(0, file("/w/a")).unwrap();
+    let p = m.new_workspace(1, own_page(Some(a.tab))).unwrap();
+    let t = m.add_tab(p.pane, term(9)).unwrap().tab;
+    assert!(take(&mut m, p.tab, t, true));
+    assert_eq!(m.locate(t), Some((p.workspace, p.pane)));
+    // An open tab picked instead: the workspace made for the page goes with it.
+    let q = m.new_workspace(2, own_page(Some(a.tab))).unwrap();
+    m.select_tab(a.tab);
+    assert!(take(&mut m, q.tab, a.tab, false));
+    assert!(m.workspace(q.workspace).is_none());
+    assert_eq!(m.focused_tab(), Some(a.tab));
+    ok(&m);
+}
+
+#[test]
+fn escape_waits_for_what_is_opening() {
+    let mut m = Model::new();
+    let a = m.new_workspace(0, file("/w/a")).unwrap();
+    let p = m.new_workspace(1, own_page(Some(a.tab))).unwrap();
+    assert!(begin(&mut m, p.tab));
+    assert!(!back(&mut m, p.tab), "the terminal needs its place");
+    assert_eq!(m.focused_tab(), Some(p.tab));
+    give_back(&mut m, p.tab);
+    assert!(back(&mut m, p.tab), "it didn't open");
+    ok(&m);
+}

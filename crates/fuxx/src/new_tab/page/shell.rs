@@ -1,5 +1,5 @@
 //! The New Tab page in the workspace: ⌘T opens it (one per pane), its picks and Escape, and what it is told while it is
-//! open. Must not: draw it (the view does).
+//! open. Must not: draw it (the view does), or make its workspace (`own_workspace.rs`).
 
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -23,16 +23,25 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let shown = self.model.pane(pane).map(|p| p.active);
-        let page = place::page_in(&self.model, pane);
-        if page.is_some() && page == shown {
-            if let Some(view) = page.and_then(|tab| self.new_tab_page(tab)).cloned() {
-                view.update(cx, |view, cx| view.confirm(cx));
-            }
-            return;
-        }
         let origin = self.origin_of(pane);
-        if let Some(page) = page {
+        self.show_new_tab_page(pane, origin, window, cx);
+    }
+
+    /// `pane`'s New Tab page, starting from `origin`. Shown already and starting there: the same key again, so Enter.
+    pub(crate) fn show_new_tab_page(
+        &mut self,
+        pane: PaneId,
+        origin: Origin,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let shown = self.model.pane(pane).map(|p| p.active);
+        if let Some(page) = place::page_in(&self.model, pane) {
+            let from = self.model.data_of::<NewTabData>(page).map(|d| &d.origin);
+            if Some(page) == shown && from == Some(&origin) {
+                self.confirm_new_tab_page(page, cx);
+                return;
+            }
             place::retarget(&mut self.model, page, origin.clone());
             if let Some(view) = self.new_tab_page(page).cloned() {
                 let last = self.last_rows(&origin, cx);
@@ -52,6 +61,13 @@ impl Workspace {
         self.make_missing_views(window, cx);
         self.activate(window, cx);
         cx.notify();
+    }
+
+    /// Enter on New Tab page `page`.
+    pub(super) fn confirm_new_tab_page(&mut self, page: TabId, cx: &mut Context<Self>) {
+        if let Some(view) = self.new_tab_page(page).cloned() {
+            view.update(cx, |view, cx| view.confirm(cx));
+        }
     }
 
     /// New Tab page `tab`'s view, starting from `origin`.

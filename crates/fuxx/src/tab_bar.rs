@@ -1279,25 +1279,12 @@ impl Workspace {
         self.close_kind_tab(tab, ask, window, cx);
     }
 
-    /// A bar's "new terminal tab": a plain terminal at the end of `pane`'s tabs, where a new tab there starts
-    /// (`origin_of`): in the group of the terminal the pane shows; or, for an SSH one, another session to its host.
-    /// With `follow`, it starts where the pane's terminal (else the active one) is now; without,
-    /// fresh in the workspace's folder (⇧⌘T).
-    pub(crate) fn new_terminal_tab(
-        &mut self,
-        pane: PaneId,
-        follow: bool,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.new_terminal_tab_then(pane, follow, None, window, cx);
-    }
-
-    /// `new_terminal_tab`, then `then` once it opened (or didn't).
+    /// A plain terminal at the end of `pane`'s tabs, where a new tab there starts (`origin_of`: where the pane's terminal,
+    /// else the active one, is now; ⇧⌘T's page, fresh in the workspace's folder); or, for an SSH one, another session to
+    /// its host. Then `then` once it opened (or didn't).
     pub(crate) fn new_terminal_tab_then(
         &mut self,
         pane: PaneId,
-        follow: bool,
         then: Option<Opened>,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -1310,7 +1297,7 @@ impl Workspace {
         let launch = Launch {
             saved: SavedSession {
                 project: origin.project,
-                cwd: origin.folder.filter(|_| follow),
+                cwd: origin.folder,
                 ..Default::default()
             },
             run_preset: false,

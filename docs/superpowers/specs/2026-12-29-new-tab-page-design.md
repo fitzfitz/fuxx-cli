@@ -51,7 +51,8 @@ Today ⌘T copies the tab you are on. For anything else you need the mouse and t
 | ⌘T with a page already in this pane | Goes to that page, with this tab's kind chosen: one page per pane |
 | Restart fuxx | A page you never used isn't opened again |
 
-Unchanged: the + button's menu, ⇧⌘T, ⌘N, and ⌘T with no workspace open (a new workspace). File → New Tab and the palette's New Tab do
+Unchanged: the + button's menu, ⇧⌘T, ⌘N, and ⌘T with no workspace open (a new workspace); since 2026-12-30 all three open this page
+(`2026-12-30-new-workspace-page-design.md`). File → New Tab and the palette's New Tab do
 what ⌘T does. An agent that isn't installed is greyed and can't be chosen.
 
 **On another host (SSH):** Terminal, Browser and File as the + menu has them there; no agents and no Continue.

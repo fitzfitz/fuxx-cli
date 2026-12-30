@@ -646,7 +646,7 @@ fn welcome_keys_scene() {
             let first = Origin::FirstRun { over: over.get() };
             let count = |cx: &mut VisualTestAppContext| welcome_layout(cx, &ws).0.len();
             open_welcome_on(cx, window, &ws, first);
-            for (keys, want) in [("cmd-t cmd-t", 2), ("cmd-n", 3)] {
+            for (keys, want) in [("cmd-t cmd-t", 2), ("cmd-n cmd-n", 3)] {
                 press_keys(cx, window, keys);
                 assert_eq!(count(cx), want, "{n}: {keys} opened a terminal");
                 assert!(welcome_of(cx, &ws).is_some(), "{n}: {keys} leaves it open");

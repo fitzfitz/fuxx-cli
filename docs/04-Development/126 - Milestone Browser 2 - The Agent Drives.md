@@ -295,3 +295,52 @@ Left for later: a page you took over from an agent (Take over) is still loaded a
 - [x] Built and reviewed, on branch `one-tab-per-local-page`
 - [x] Your word to merge and push: merged and pushed, 2026-12-30; not released
 - [ ] Your check on the real Mac
+
+## Chores (2026-12-30): every new tab and workspace starts on the New Tab page, and the project popup
+
+You asked for ⌘N to go the way of ⌘T, a new folder workspace too ("apapun itu yang new tab/workspace, harus lewat sini"), and for a prettier
+project popup. Design: `docs/superpowers/specs/2026-12-30-new-workspace-page-design.md`.
+
+- **A new workspace opens on the page:** ⌘N, New Workspace in Folder…, a group's **+** and New SSH Workspace…, each already in its folder or on
+  its host. ⇧⌘T is the page too, Terminal chosen, in the workspace's folder.
+- **The same key again is Enter:** ⌘N ⌘N from a claude tab is a claude workspace. It was always a terminal.
+- **Esc** closes the new workspace and shows the tab you came from.
+- **The project popup:** Recent's eight folders fit, the three actions stay in sight under them, one left edge, plain keys, a line of what the keys
+  do. With little room only the folders scroll.
+- **Unchanged:** agent presets, the + and ⋯ menus' choices, ⌘D and ⇧⌘D, the Welcome card, scripting, a worktree's agent. They already say what to
+  open.
+
+### The review, and what was fixed
+
+One review, ten findings, all fixed. For the first eight a check failed without the fix; 9 and 10 have no such proof.
+
+1. An old bug: the folder you went to with ↑/↓ in the popup went dark at the caret's next blink, and ↵ opened the first one.
+2. File on a page for another folder looked in the folder you came from.
+3. ⌘N from a browser tab beside an SSH terminal wasn't on the host.
+4. Picking Browser first on a host forgot that you wanted tmux.
+5. Esc while a terminal was opening closed its workspace, and the terminal came up in one of its own. Esc waits now; closed with × or ⌘W, the
+   terminal ends.
+6. ⌘N while fuxx reopened its sessions gave a page that vanished. It does nothing until they are back.
+7. The popup stayed scrolled down after you typed.
+8. Quitting with a new workspace in front opened fuxx on another one the next time. It is the one beside it now.
+9. The popup went by the window's height, not by the room over its chip.
+10. A worktree's folder stood in a group of its own for up to a second.
+
+### What I decided on the way, and what it costs
+
+| Decided | If it is wrong |
+|---|---|
+| ⇧⌘T is the page as well | a fresh terminal takes two presses, not one |
+| A workspace with nothing in it says "New Tab" and "Nothing open yet" in the sidebar | words |
+| ⌘D from a browser tab in a host's workspace opens on that host | a split on this Mac there needs the + menu of a local workspace |
+| How a host was reached (tmux) is kept for this run only | after a restart a host with no terminal open is reached plainly |
+
+### Your check
+
+1. ⌘N, then ⌘N ⌘N: does it feel right? **I only saw still pictures.**
+2. The popup in your theme and your window: ↑/↓ through the folders, wait a second, ↵.
+3. A group's **+**, New Workspace in Folder…, and a host of yours (I never connected to one).
+
+- [x] Built and reviewed, on branch `new-workspace-page`
+- [x] Your word to merge and push ("kalau udah beres, merge dan push"), 2026-12-30; not released
+- [ ] Your check on the real Mac

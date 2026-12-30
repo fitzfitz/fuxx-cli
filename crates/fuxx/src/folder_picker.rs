@@ -176,6 +176,17 @@ pub fn moved(rows: &[PickerRow], at: Option<usize>, down: bool) -> Option<usize>
     list::step(at, rows.len(), if down { 1 } else { -1 }, &rule).or(at)
 }
 
+/// Where the row at `at` of `old` is in `new`, the same rows made again: a folder's by its path (its first place).
+pub fn still_at(old: &[PickerRow], at: usize, new: &[PickerRow]) -> Option<usize> {
+    let was = old.get(at)?;
+    let same = |row: &PickerRow| match (was, row) {
+        (PickerRow::Folder { path: a, .. }, PickerRow::Folder { path: b, .. }) => a == b,
+        _ => was == row,
+    };
+    // Where it was, if it is still there: a folder can be listed twice.
+    (new.get(at).is_some_and(same).then_some(at)).or_else(|| new.iter().position(same))
+}
+
 /// The picker's rows for `query`. With none: Recent (its folders that `exists`), then This
 /// Computer ▸, New Project and No Project. With one, every section is filtered (fuzzy, on the
 /// shown path or the row's words): Recent's folders, This Computer's (`computer`, those not in

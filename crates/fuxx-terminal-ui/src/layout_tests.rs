@@ -100,7 +100,7 @@ fn to_saved_leaves_out_only_the_terminals_without_a_session() {
             focused: 0,
         }]
     );
-    // The focused workspace had nothing to save.
+    // The focused workspace had nothing to save: the one before it has the focus in the file.
     assert_eq!(m.focused_workspace(), Some(only.workspace));
-    assert_eq!(active, None);
+    assert_eq!(active, Some(0));
 }

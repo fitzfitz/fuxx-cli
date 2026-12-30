@@ -29,7 +29,7 @@ use crate::new_tab::{AgentRow, Choice, Lit, MenuModel, NewKind, NewTabPlan};
 use crate::workspace::Workspace;
 
 const DAY: i64 = 24 * 60 * 60;
-const MY_APP: &str = "/Users/me/code/my-app";
+pub(super) const MY_APP: &str = "/Users/me/code/my-app";
 
 pub(super) const FILE: &str = file!();
 
@@ -147,7 +147,7 @@ fn page_at(name: &'static str, hour: i64) {
 }
 
 /// A workspace whose pane shows a claude tab in my-app, with two chats there to go on with and a page.
-fn from_claude(
+pub(super) fn from_claude(
     theme: fuxx_ui::theme::Theme,
     slot: Slot,
 ) -> impl FnOnce(&mut Window, &mut App) -> AnyView {
@@ -209,7 +209,10 @@ fn from_claude(
 }
 
 /// The New Tab page the focused pane shows.
-fn page_shown(cx: &mut VisualTestAppContext, ws: &Entity<Workspace>) -> Option<Entity<NewTabPage>> {
+pub(super) fn page_shown(
+    cx: &mut VisualTestAppContext,
+    ws: &Entity<Workspace>,
+) -> Option<Entity<NewTabPage>> {
     cx.read(|cx| {
         let ws = ws.read(cx);
         ws.new_tab_page(ws.model.focused_tab()?).cloned()
@@ -398,7 +401,10 @@ fn typing(
     .expect("the window")
 }
 
-fn look(cx: &mut VisualTestAppContext, page: &Entity<NewTabPage>) -> (MenuModel, PageLayout) {
+pub(super) fn look(
+    cx: &mut VisualTestAppContext,
+    page: &Entity<NewTabPage>,
+) -> (MenuModel, PageLayout) {
     cx.read(|cx| {
         let page = page.read(cx);
         (page.model().clone(), page.shown().clone())

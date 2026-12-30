@@ -20,7 +20,7 @@ use crate::agent_catalog::{Catalogs, Lookup};
 use crate::agent_tab::{AgentTab, AgentTabEvent, Colors, chip, tab_pills::tab_query};
 use crate::folder_picker::{
     FolderChecks, KnownFolders, NEW_PROJECT, NO_PROJECT, PickerRow, THIS_COMPUTER,
-    computer_folders, folder_row, picker_rows,
+    computer_folders, folder_row, picker_rows, still_at,
 };
 use crate::palette_items::FileHit;
 pub use crate::shared_commands::{SlashRow, slash_rows};
@@ -101,7 +101,7 @@ const SLASH_NAME_W: f32 = 180.0;
 const COMPUTER_ROWS: &str = "box-computer";
 
 /// The folder picker's words (§2), and the choice it asks after the first message.
-const SEARCH: &str = "Search";
+const SEARCH: &str = "Search projects";
 pub const NEW_CONVERSATION: &str = "New conversation";
 
 /// The model menu's words (§4).
@@ -182,8 +182,12 @@ pub(crate) struct FolderPicker {
     search: Entity<NameInput>,
     rows: Vec<PickerRow>,
     computer: Option<(Vec<PickerRow>, bool)>,
+    /// The search the rows are for: another one starts from the top.
+    query: String,
     /// The row ↑/↓ moved to (the 2026-11-25 chores); none: ↵ takes the first folder.
     selected: Option<usize>,
+    /// The folders' own scroll: ↑/↓ keep the lit one in sight.
+    scroll: gpui::ScrollHandle,
     /// Which of the folders it may list are there (checked off the UI thread), and the check
     /// running (it ends with the picker).
     checks: FolderChecks,
@@ -1076,13 +1080,19 @@ impl AgentTab {
         let changeable = folder_changeable(self.provider.is_some(), self.spoken());
         let home = fuxx_base::paths::home();
         let path_tip = fuxx_base::paths::home_relative(&self.start.cwd, home.as_deref());
+        let at = self.folder_chip_at.clone();
+        let chip_at = gpui::canvas(move |b, _, _| at.set(Some(b)), |_, _, _, _| {})
+            .absolute()
+            .size_full();
         let folder = self
             .marked(
                 "folder",
-                pill("agent-folder", Icon::Folder, texts.folder.clone()).tooltip(move |_, cx| {
-                    cx.new(|_| fuxx_ui::components::tip::Tip(path_tip.clone().into()))
-                        .into()
-                }),
+                pill("agent-folder", Icon::Folder, texts.folder.clone())
+                    .child(chip_at)
+                    .tooltip(move |_, cx| {
+                        cx.new(|_| fuxx_ui::components::tip::Tip(path_tip.clone().into()))
+                            .into()
+                    }),
             )
             // Before the first message it opens the picker; after it the folder is fixed.
             .when(changeable, |d| {
@@ -2302,6 +2312,7 @@ impl AgentTab {
     }
 }
 
+mod folder_menu;
 pub(crate) mod menus;
 mod tab_rows;
 
@@ -2318,6 +2329,14 @@ impl AgentTab {
     /// The picker's row ↑/↓ moved to, while open.
     pub fn shot_picker_selected(&self) -> Option<usize> {
         self.picker.as_ref().and_then(|p| p.selected)
+    }
+
+    /// What a blink of its search's caret does: the search alone is drawn again (no scene's window is in front, so no
+    /// caret blinks by itself).
+    pub fn shot_picker_blink(&self, cx: &mut Context<Self>) {
+        if let Some(picker) = &self.picker {
+            picker.search.update(cx, |_, cx| cx.notify());
+        }
     }
 
     /// This Computer's rows beside the picker, while open.

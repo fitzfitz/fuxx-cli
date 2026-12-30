@@ -46,7 +46,7 @@ pub struct SavedPane {
 impl Model {
     /// The model for the file, workspaces in sidebar order, and the focused one's index. Each tab saves as its kind
     /// says, reading and writing `sink`; one its kind leaves out goes, and a pane or workspace left empty by that with
-    /// it.
+    /// it (the focused one: the one before it is focused, else the first).
     pub fn to_saved(&self, sink: &mut SaveSink) -> (Vec<SavedWorkspace>, Option<usize>) {
         let mut saved = Vec::new();
         let mut active = None;
@@ -73,10 +73,11 @@ impl Model {
                     }
                 })
             });
-            let Some(layout) = layout else { continue };
             if self.focused == Some(ws.id) {
-                active = Some(saved.len());
+                let left_out = usize::from(layout.is_none());
+                active = Some(saved.len().saturating_sub(left_out));
             }
+            let Some(layout) = layout else { continue };
             saved.push(SavedWorkspace {
                 name: ws.name.clone(),
                 color: ws.color,
@@ -87,6 +88,7 @@ impl Model {
                 focused: kept.iter().position(|&p| p == ws.focused).unwrap_or(0),
             });
         }
+        let active = active.filter(|_| !saved.is_empty());
         (saved, active)
     }
 

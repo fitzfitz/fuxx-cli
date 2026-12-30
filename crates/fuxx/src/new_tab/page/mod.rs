@@ -3,6 +3,7 @@
 
 mod draw;
 pub mod layout;
+pub(crate) mod own_workspace;
 pub mod place;
 mod scenery;
 mod shell;

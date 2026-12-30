@@ -117,3 +117,52 @@ fn the_origin_outlives_its_tab() {
     assert!(!now.local);
     assert_eq!(now.tab, Some(TabId(1)));
 }
+
+#[test]
+fn a_page_for_a_folder_starts_everything_there() {
+    let claude = agent(None, None);
+    let from = Origin::at(Some((TabId(4), claude.as_ref())), whereabouts(), true);
+    let there = from.clone().in_folder("/w/other".into());
+    assert_eq!(
+        there.plan,
+        NewTabPlan::Agent {
+            provider: "claude",
+            cwd: "/w/other".into(),
+            model: None,
+            effort: None
+        }
+    );
+    assert_eq!(there.project, Some("/w/other".into()));
+    assert_eq!(there.folder, None, "not where you came from is now");
+    assert_eq!(there.tab, from.tab, "Escape goes back there");
+    // From a host's workspace: the folder is on this Mac.
+    let mut far = from;
+    (far.local, far.ssh) = (false, Some(devbox()));
+    let there = far.in_folder("/w/other".into());
+    assert!(there.local && there.ssh.is_none());
+}
+
+#[test]
+fn a_page_for_a_host_has_no_agent_or_folder() {
+    let claude = agent(None, None);
+    let from = Origin::at(Some((TabId(4), claude.as_ref())), whereabouts(), true);
+    let there = from.on_host(devbox());
+    assert_eq!(there.plan, NewTabPlan::Terminal);
+    assert_eq!((there.project, there.folder), (None, None));
+    assert_eq!(there.ssh, Some(devbox()));
+    assert!(!there.local);
+    let page = web("https://a.dev");
+    let from = Origin::at(Some((TabId(4), page.as_ref())), whereabouts(), true);
+    assert_eq!(from.on_host(devbox()).plan, NewTabPlan::Browser);
+}
+
+#[test]
+fn a_fresh_page_is_a_terminal_in_the_workspaces_folder() {
+    let claude = agent(None, None);
+    let from = Origin::at(Some((TabId(4), claude.as_ref())), whereabouts(), true);
+    let fresh = from.fresh();
+    assert_eq!(fresh.plan, NewTabPlan::Terminal);
+    assert_eq!(fresh.project, Some("/w/app".into()));
+    assert_eq!(fresh.folder, None);
+    assert_eq!(fresh.clone().fresh(), fresh, "the same key again is Enter");
+}

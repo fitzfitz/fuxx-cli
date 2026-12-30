@@ -56,13 +56,26 @@ pub fn take(model: &mut Model, page: TabId, opened: TabId, fresh: bool) -> bool 
     true
 }
 
-/// Escape on `page`: the tab you came from shows, if it is still open, and the page goes. False: it is its pane's only tab
-/// and stays (closing it would close the pane, or the window).
+/// `page` was made with its workspace, and nothing else is in there.
+pub fn fills_workspace(model: &Model, page: TabId) -> bool {
+    let made_with = (model.data_of::<NewTabData>(page)).is_some_and(|data| data.own_workspace);
+    let workspace = (model.locate(page)).and_then(|(ws, _)| model.workspace(ws));
+    made_with
+        && workspace.is_some_and(|w| matches!(w.panes.as_slice(), [pane] if pane.tabs.len() == 1))
+}
+
+/// Escape on `page`: the tab you came from shows, if it is still open, and the page goes, with the workspace made for it.
+/// False: it is its pane's only tab and stays (closing it would close the pane, or the window), or what was picked is
+/// opening and needs its place.
 pub fn back(model: &mut Model, page: TabId) -> bool {
     let Some((_, pane)) = model.locate(page) else {
         return false;
     };
-    if model.pane(pane).is_none_or(|p| p.tabs.len() < 2) {
+    if (model.data_of::<NewTabData>(page)).is_some_and(|data| data.opening) {
+        return false;
+    }
+    let only = model.pane(pane).is_none_or(|p| p.tabs.len() < 2);
+    if only && !(fills_workspace(model, page) && model.workspaces().len() > 1) {
         return false;
     }
     let from = model.data_of::<NewTabData>(page).and_then(|d| d.origin.tab);

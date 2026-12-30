@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-30):** **Chore: one tab per local page** (note 126), built, reviewed, merged to master and pushed (your "yes, merge dan push,
+- **Latest (2026-12-30):** **Chore: every new tab and workspace starts on the New Tab page, and the project popup** (note 126), built, reviewed,
+  merged to master and pushed (your "kalau udah beres, merge dan push"). Not released. Your check on the Mac is open.
+- **Before (2026-12-30):** **Chore: one tab per local page** (note 126), built, reviewed, merged to master and pushed (your "yes, merge dan push,
   jangan rilis"): a page on disk an agent opens again is loaded again in its own tab. Not released. Your check on the Mac is open.
 - **Before (2026-12-30):** **v0.20.1 released** (your "yes, merge dan push dan rilis langsung aja sebagai patch"): the status in the bottom row, and
   the restored tabs; release commit `2c0e2673`, tag `v0.20.1`, run 52652256687 (the Intel build re-run once: no macOS runner), asset
@@ -336,6 +338,16 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-30 — Chore: every new tab and workspace starts on the New Tab page, and the project popup
+
+- ⌘N, a folder, a host, a group's + and ⇧⌘T all open the New Tab page; the same key again is Enter, Esc takes the new workspace away.
+- The agent box's project popup: all eight recent folders, the actions always in sight, one left edge.
+- One review, ten findings fixed (note 126). The oldest: the lit folder went dark at each blink of the caret, so ↵ opened the wrong one.
+- A scene's window is never in front, so its caret never blinks: the first check for that bug passed with the bug in. Found by turning each fix off.
+- Not seen by me: the real window, and a real host.
+- Merged to master and pushed (your word); not released.
+- Next: your checks on the real Mac (notes 109–126); then Browser 3.
 
 ### 2026-12-30 — Chore: one tab per local page
 

@@ -1976,14 +1976,10 @@ impl Workspace {
         }
     }
 
-    /// Whether workspace `ws` runs on another host (any terminal of it is an SSH session's):
-    /// agent tabs are this Mac's only (spec §1.6).
+    /// Whether workspace `ws` runs on another host (any terminal of it is an SSH session's, or it has none and was made on
+    /// one): agent tabs are this Mac's only (spec §1.6).
     pub(crate) fn workspace_is_ssh(&self, ws: WorkspaceId) -> bool {
-        let terminals = self.model.terminals(ws);
-        self.sessions
-            .items()
-            .iter()
-            .any(|s| terminals.contains(&s.id) && s.ssh.is_some())
+        self.host_of(ws).is_some()
     }
 
     /// Open `launch` `at` a place as `launch_plan_for` says: a provider preset opens a plain

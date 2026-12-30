@@ -57,3 +57,28 @@ fn an_appended_workspace_leaves_the_focus() {
     assert_eq!(m.append_workspace(term(1)), None, "shown already");
     ok(&m);
 }
+
+/// The focused workspace isn't saved (nothing in it is): the one before it is the focused one in the file, else the
+/// first; none with nothing saved.
+#[test]
+fn a_focused_workspace_left_out_gives_its_neighbour_the_focus() {
+    let saved_focus = |left_out: u64| {
+        let mut m = Model::new();
+        for id in 1..=3 {
+            m.new_workspace(id as usize - 1, term(id)).unwrap();
+        }
+        let front = m.workspaces()[left_out as usize - 1].id;
+        m.focus_workspace(front);
+        let place = |id| (id != left_out).then_some(id as usize);
+        let (saved, active) = to_saved(&m, place);
+        assert_eq!(saved.len(), 2);
+        active
+    };
+    assert_eq!(saved_focus(3), Some(1), "the second");
+    assert_eq!(saved_focus(2), Some(0), "the first");
+    assert_eq!(saved_focus(1), Some(0), "the second, first in the file");
+    let mut alone = Model::new();
+    alone.new_workspace(0, term(1)).unwrap();
+    let (saved, active) = to_saved(&alone, |_| None);
+    assert_eq!((saved.len(), active), (0, None));
+}

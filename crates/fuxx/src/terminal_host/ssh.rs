@@ -25,8 +25,8 @@ use fuxx_term::status::Status;
 use fuxx_terminal_ui::host_picker::{HostPicker, HostPickerEvent};
 use fuxx_terminal_ui::view::TerminalView;
 use fuxx_wire::events::{Event, Subject};
-use fuxx_workspace::model::PaneId;
 use fuxx_workspace::model::split_tree::Axis;
+use fuxx_workspace::model::{PaneId, Placed, WorkspaceId};
 
 /// A held SSH session (M10b): its screen stays, with the reconnect line.
 pub(crate) struct Disconnected {
@@ -298,7 +298,8 @@ impl Workspace {
         }
         self.overlay.close();
         if let HostPickerEvent::Open(target) = event {
-            self.open_ssh(target.clone(), Place::New, window, cx);
+            let origin = self.origin_here().on_host(target.clone());
+            self.open_workspace_page(origin, window, cx);
         }
         self.focus_active(window, cx);
         cx.notify();
@@ -317,12 +318,51 @@ impl Workspace {
             .say(Some(format!("SSH session not started: {why}")));
     }
 
-    /// The active session's SSH target, if it is an SSH session (a New Tab page's: where it came from).
+    /// The active session's SSH target, if it is an SSH session (a New Tab page's: where it came from; another tab's: its
+    /// workspace's host).
     pub(crate) fn active_ssh(&self) -> Option<SshTarget> {
-        match self.sessions.active() {
-            Some(session) => session.ssh.clone(),
-            None => self.focused_page_origin()?.ssh.clone(),
+        if let Some(session) = self.sessions.active() {
+            return session.ssh.clone();
         }
+        match self.focused_page_origin() {
+            Some(page) => page.ssh.clone(),
+            None => self.host_of(self.model.focused_workspace()?),
+        }
+    }
+
+    /// The host workspace `ws` is on: its first SSH terminal's; with no terminal in it, the one it was made on, reached as
+    /// it last was.
+    pub(crate) fn host_of(&self, ws: WorkspaceId) -> Option<SshTarget> {
+        let terminals = self.model.terminals(ws);
+        if !terminals.is_empty() {
+            let mut here = self.sessions.items().iter();
+            return here.find_map(|s| s.ssh.clone().filter(|_| terminals.contains(&s.id)));
+        }
+        match self.model.workspace(ws)?.home.as_ref()? {
+            Placed::Host(host) => {
+                let used = self.places.host(host).cloned();
+                Some(used.unwrap_or_else(|| self.target_for(host)))
+            }
+            Placed::Folder(_) | Placed::Ungrouped => None,
+        }
+    }
+
+    /// The host the workspace of `pane` is on (`host_of`).
+    pub(crate) fn host_around(&self, pane: PaneId) -> Option<SshTarget> {
+        let shown = self.model.pane(pane)?.active;
+        self.host_of(self.model.locate(shown)?.0)
+    }
+
+    /// How to reach `host`: as the first session to it does (its tmux option), else as it last was, else plainly.
+    pub(crate) fn target_for(&self, host: &str) -> SshTarget {
+        let mut sessions = self.sessions.items().iter();
+        let known = sessions.find_map(|s| s.ssh.clone().filter(|t| t.host == host));
+        let known = known.or_else(|| self.places.host(host).cloned());
+        known.unwrap_or_else(|| SshTarget {
+            host: host.to_string(),
+            tmux: false,
+            tmux_name: None,
+        })
     }
 
     /// SSH session `index`'s connection failed (ssh exited 255), or ssh failed early (`held`):

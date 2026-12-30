@@ -262,3 +262,20 @@ fn computer_folders_dedupe() {
     );
     assert!(computer_folders(&[], &[]).is_empty());
 }
+
+/// The rows made again (the caret's blink): the lit one is found where it is now, a folder by its path.
+#[test]
+fn the_lit_row_is_found_again() {
+    let make = |recent: &[PathBuf], computer: &[PathBuf], current: &str| {
+        picker_rows("", recent, computer, &p(current), None, |_| true)
+    };
+    // # Recent, /a, /b, This Computer, New Project, No Project
+    let old = make(&[p("/a"), p("/b")], &[], "/x");
+    assert_eq!(still_at(&old, 2, &old), Some(2));
+    let new = make(&[p("/c"), p("/a"), p("/b")], &[], "/b");
+    assert_eq!(still_at(&old, 2, &new), Some(3), "one more, and /b current");
+    assert_eq!(still_at(&old, 4, &new), Some(5), "New Project");
+    let gone = make(&[p("/a")], &[], "/x");
+    assert_eq!(still_at(&old, 2, &gone), None);
+    assert_eq!(still_at(&old, 99, &new), None);
+}

@@ -30,6 +30,7 @@ use gpui::{
     linear_gradient, point, prelude::*, px, relative,
 };
 
+use crate::new_tab::page::tab_item::NewTabData;
 use crate::palette_items::Scope;
 use crate::preferences;
 use crate::rename_box::{RenameBox, Renaming};
@@ -69,6 +70,7 @@ use fuxx_ui::typeface::Typeface;
 use fuxx_workspace::model::drag_gap::{self, Slid};
 use fuxx_workspace::model::groups::{self, GroupKey, Row};
 use fuxx_workspace::model::{Model, TabDrop, TabId, WorkspaceId};
+use fuxx_workspace::tab::data_as;
 
 /// What the sidebar needs to know of one workspace, in display order: its name, colour and
 /// group, and the rest from the terminal its ring is (its most urgent: `subject`), or (R3) from
@@ -132,6 +134,8 @@ pub enum Who {
     },
     Program(String),
     Shell(String),
+    /// A workspace with only the New Tab page in it.
+    Nothing,
 }
 
 impl Who {
@@ -141,9 +145,13 @@ impl Who {
             Who::Agent { glyph, name, .. } => format!("{glyph} {name}"),
             Who::Program(name) => format!("\u{203a} {name}"),
             Who::Shell(name) => format!("\u{203a}_ {name}"),
+            Who::Nothing => NOTHING_OPEN.to_string(),
         }
     }
 }
+
+/// Line two of a workspace with nothing opened in it yet.
+const NOTHING_OPEN: &str = "Nothing open yet";
 
 /// Line two's "who · where" (`·` with a space each side), or who alone with no where.
 pub fn who_where(who: &Who, place: Option<&str>) -> String {
@@ -1323,6 +1331,12 @@ impl Workspace {
     /// it was started with, else `$SHELL`'s name). A change of
     /// active tab notifies the workspace, which rebuilds the rows (`rows_generation`).
     fn row_who(&self, ws: WorkspaceId) -> Who {
+        let mut tabs = (self.model.workspace(ws).into_iter())
+            .flat_map(|w| &w.panes)
+            .flat_map(|pane| &pane.tabs);
+        if tabs.all(|tab| data_as::<NewTabData>(tab.data.as_ref()).is_some()) {
+            return Who::Nothing;
+        }
         let items = self.sessions.items();
         let active = (self.model.workspace(ws))
             .and_then(|w| self.model.pane(w.focused))
@@ -2713,7 +2727,7 @@ impl Workspace {
             )
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                 this.close_new_menu(cx);
-                this.new_session(window, cx)
+                this.new_workspace_page(window, cx)
             }))
             .into_any_element(),
             item(

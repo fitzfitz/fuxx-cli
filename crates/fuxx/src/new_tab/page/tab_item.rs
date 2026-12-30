@@ -57,6 +57,45 @@ impl Origin {
             local,
         }
     }
+
+    /// For a workspace in `folder` on this Mac: an agent starts there too, not where you came from.
+    pub fn in_folder(mut self, folder: PathBuf) -> Self {
+        if let NewTabPlan::Agent { cwd, .. } = &mut self.plan {
+            cwd.clone_from(&folder);
+        }
+        Self {
+            project: Some(folder),
+            folder: None,
+            ssh: None,
+            local: true,
+            ..self
+        }
+    }
+
+    /// For a workspace on host `target`: agents run only on this Mac, so a terminal in place of one.
+    pub fn on_host(self, target: SshTarget) -> Self {
+        let plan = match self.plan {
+            NewTabPlan::Browser => NewTabPlan::Browser,
+            NewTabPlan::Terminal | NewTabPlan::Agent { .. } => NewTabPlan::Terminal,
+        };
+        Self {
+            plan,
+            project: None,
+            folder: None,
+            ssh: Some(target),
+            local: false,
+            ..self
+        }
+    }
+
+    /// ⇧⌘T: a terminal in the workspace's folder, not where the current one is.
+    pub fn fresh(self) -> Self {
+        Self {
+            plan: NewTabPlan::Terminal,
+            folder: None,
+            ..self
+        }
+    }
 }
 
 /// A New Tab page's data.
@@ -65,6 +104,8 @@ pub struct NewTabData {
     pub origin: Origin,
     /// What was picked is opening (a terminal's background service answers later): other picks wait.
     pub opening: bool,
+    /// The workspace was made for it (⌘N): Escape closes that too, while nothing else is in it.
+    pub own_workspace: bool,
 }
 
 impl NewTabData {
@@ -72,6 +113,15 @@ impl NewTabData {
         Self {
             origin,
             opening: false,
+            own_workspace: false,
+        }
+    }
+
+    /// The page a new workspace is made with.
+    pub fn with_workspace(origin: Origin) -> Self {
+        Self {
+            own_workspace: true,
+            ..Self::new(origin)
         }
     }
 

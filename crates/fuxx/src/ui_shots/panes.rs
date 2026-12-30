@@ -3295,7 +3295,7 @@ fn new_tab_menu_search_scene() {
 
 /// ⌘T makes a tab like the focused pane's active one (chore 2026-11-23): in a Claude tab, a
 /// Claude tab in its folder with its model and effort, in Auto; in an agy tab, agy; after a
-/// browser tab, a browser tab; after a file or a terminal, a terminal. ⇧⌘T in an agent tab is a
+/// browser tab, a browser tab; after a file or a terminal, a terminal. ⇧⌘T twice in an agent tab is a
 /// terminal. Enter on the + menu with nothing typed does what ⌘T does. Since 2026-12-29 ⌘T opens the
 /// New Tab page and Enter there (or ⌘T again) makes that tab in its place; Escape goes back.
 fn new_tab_like_last_scene() {
@@ -3371,7 +3371,12 @@ fn new_tab_like_last_scene() {
             made("claude"),
         ),
         ("escape", agent("claude"), "cmd-t escape", None),
-        ("claude-shift", agent("claude"), "cmd-shift-t", None),
+        (
+            "claude-shift",
+            agent("claude"),
+            "cmd-shift-t cmd-shift-t",
+            None,
+        ),
         ("claude-menu", agent("claude"), "menu", made("claude")),
     ];
     for (case, start, keys, want) in starts {

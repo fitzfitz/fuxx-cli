@@ -17,6 +17,7 @@ use crate::workspace::Workspace;
 use fuxx_git::run::{branch_at, find_git};
 use fuxx_git::worktrees::Home;
 use fuxx_term::process_cwd::process_cwd;
+use fuxx_term::ssh_target::SshTarget;
 use fuxx_ui::platform::reduce_motion::WindowVisible;
 use fuxx_workspace::model::groups::GroupKey;
 
@@ -70,6 +71,8 @@ pub struct Places {
     branches: HashMap<PathBuf, (Option<String>, Instant)>,
     /// The linked worktree each folder is in, looked up once (none: in none, or not known yet).
     homes: HashMap<PathBuf, Option<Home>>,
+    /// How each SSH host was last reached by a new workspace (its tmux option), this run.
+    hosts: HashMap<String, SshTarget>,
     /// git, once looked for (inner none: not on this Mac).
     git: Option<Option<PathBuf>>,
     /// Nothing is looked up (the UI screenshots set what they show).
@@ -105,6 +108,16 @@ impl Places {
         }
         self.next_check = Some(now + CHECK);
         true
+    }
+
+    /// `target` is how its host is reached from now on.
+    pub fn reached(&mut self, target: SshTarget) {
+        self.hosts.insert(target.host.clone(), target);
+    }
+
+    /// How `host` was last reached.
+    pub fn host(&self, host: &str) -> Option<&SshTarget> {
+        self.hosts.get(host)
     }
 
     /// Terminal `id`'s working folder as last found.

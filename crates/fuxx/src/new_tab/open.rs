@@ -8,6 +8,7 @@ use gpui::{Context, Window};
 
 use super::menu::OpenNewTabMenu;
 use super::model::{Choice, NewKind, NewTabPlan};
+use super::page::own_workspace::PagePick;
 use super::page::place;
 use super::page::tab_item::{NewTabData, Origin, Whereabouts};
 use crate::agent_settings::PresetSettings;
@@ -37,10 +38,17 @@ impl Workspace {
                 folder: self.folder_now(s),
                 ssh: s.ssh.clone(),
             },
-            None => Whereabouts {
-                project: self.active_project(),
-                folder: self.active_folder_now(),
-                ssh: None,
+            // No terminal shown: on its workspace's host, else where you are.
+            None => match self.host_around(pane) {
+                Some(host) => Whereabouts {
+                    ssh: Some(host),
+                    ..Default::default()
+                },
+                None => Whereabouts {
+                    project: self.active_project(),
+                    folder: self.active_folder_now(),
+                    ssh: None,
+                },
             },
         };
         let shown = shown.map(|t| (t.id, t.data.as_ref()));
@@ -135,7 +143,8 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.new_terminal_tab_then(pane, true, page.map(lands_on), window, cx);
+        let then = page.map(|page| lands_on(self.page_picked(page)));
+        self.new_terminal_tab_then(pane, then, window, cx);
     }
 
     /// `tab` at the end of `pane`'s bar: a provider's preset as its agent tab (unless `in_terminal`);
@@ -187,14 +196,12 @@ impl Workspace {
             },
             run_preset: true,
         };
-        self.open_session_then(launch, At::Tab(pane), page.map(lands_on), window, cx);
+        let then = page.map(|page| lands_on(self.page_picked(page)));
+        self.open_session_then(launch, At::Tab(pane), then, window, cx);
     }
 }
 
-/// Once a terminal picked on New Tab page `page` has opened, it takes the page's place; if it didn't, the page stays.
-fn lands_on(page: TabId) -> Opened {
-    Box::new(move |ws, session, _, cx| {
-        let tab = session.and_then(|id| ws.tab_of_terminal(id));
-        ws.take_page_place(page, tab, true, cx);
-    })
+/// Once a terminal picked on a New Tab page has opened, or failed to (`Workspace::land_pick`).
+fn lands_on(to: PagePick) -> Opened {
+    Box::new(move |ws, session, window, cx| ws.land_pick(to, session, window, cx))
 }

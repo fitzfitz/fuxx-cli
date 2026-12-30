@@ -1767,6 +1767,8 @@ pub struct AgentTab {
     /// is observed on every redraw: its caret's breath, the keyboard coming back).
     sweep_text: String,
     pub(crate) effort_panel_at: std::rc::Rc<std::cell::Cell<Option<gpui::Bounds<gpui::Pixels>>>>,
+    /// The folder chip as last drawn: the picker opens up from it.
+    pub(crate) folder_chip_at: std::rc::Rc<std::cell::Cell<Option<gpui::Bounds<gpui::Pixels>>>>,
     /// The top bar (spec A §C): what its animations start from (`agent_top::TopState`), its
     /// status mark and the clock that turns it (a still one of its own until the Workspace
     /// gives it the shared one, `use_clock`), and its width as last laid out (`agent_top::trim`).
@@ -2656,6 +2658,7 @@ impl AgentTab {
             sweeps: 0,
             sweep_text: String::new(),
             effort_panel_at: Default::default(),
+            folder_chip_at: Default::default(),
             top: crate::agent_top::TopState::default(),
             top_mark,
             modal_mark,
