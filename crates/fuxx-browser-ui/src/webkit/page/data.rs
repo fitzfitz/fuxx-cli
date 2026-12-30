@@ -6,8 +6,8 @@ use block2::RcBlock;
 use futures::channel::oneshot;
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
-use objc2_foundation::{NSDate, NSSet};
-use objc2_web_kit::{WKWebsiteDataStore, WKWebsiteDataTypeMemoryCache};
+use objc2_foundation::NSDate;
+use objc2_web_kit::WKWebsiteDataStore;
 
 thread_local! {
     /// The run's one in-memory data store (`browser-keep-data = off`), made on first use. Only
@@ -57,18 +57,4 @@ pub fn forget_saved_data(mtm: MainThreadMarker) -> oneshot::Receiver<()> {
             );
     }
     rx
-}
-
-/// Forget the stylesheets, scripts and images `store`'s pages keep in memory (nothing else: cookies, logins and site data
-/// stay), then call `then`: the next page reads them afresh.
-pub(crate) fn forget_read_files(store: &WKWebsiteDataStore, then: impl Fn() + 'static) {
-    let done = RcBlock::new(then);
-    // SAFETY: main thread (the store's); WebKit copies the block and calls it once, on the main thread.
-    unsafe {
-        store.removeDataOfTypes_modifiedSince_completionHandler(
-            &NSSet::setWithObject(WKWebsiteDataTypeMemoryCache),
-            &NSDate::distantPast(),
-            &done,
-        );
-    }
 }

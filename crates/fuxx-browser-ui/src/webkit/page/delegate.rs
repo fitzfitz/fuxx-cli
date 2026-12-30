@@ -30,6 +30,7 @@ use fuxx_browser::dialog::Asks;
 pub(crate) fn navigate(view: &WKWebView, page: &BrowserDelegate, url: &str) {
     page.ivars().requested.replace(Some(url.to_string()));
     page.ivars().failure.take();
+    page.ivars().again.take();
     page.stop_asking(false);
     match NSURL::URLWithString(&NSString::from_str(url)) {
         // SAFETY: main thread; the view copies the request.
@@ -58,6 +59,11 @@ pub(crate) struct DelegateState {
     /// Why the last navigation failed (cleared when the browser starts a new one, and when a
     /// page arrives, however it was asked for).
     pub(crate) failure: RefCell<Option<String>>,
+    /// The address of the page that is there (the last one that arrived).
+    pub(crate) arrived: RefCell<String>,
+    /// A page on disk on its way, to be read once more when it arrives (`Engine::show_again`); any other way the page is
+    /// sent ends that.
+    pub(crate) again: RefCell<Option<String>>,
     /// What the page asks, until it is answered.
     pub(crate) asking: RefCell<Asking>,
 }
@@ -133,9 +139,18 @@ define_class!(
 
         // A page arrived (a load, a click, a form, a redirect): any earlier failure is over.
         #[unsafe(method(webView:didCommitNavigation:))]
-        fn did_commit_navigation(&self, _web_view: &WKWebView, _navigation: Option<&WKNavigation>) {
+        fn did_commit_navigation(&self, web_view: &WKWebView, _navigation: Option<&WKNavigation>) {
             self.ivars().failure.take();
             self.stop_asking(true);
+            // SAFETY: main thread (WebKit calls its delegates there); a plain property read.
+            let url = unsafe { web_view.URL() }.and_then(|url| url.absoluteString());
+            let url = url.map(|url| url.to_string()).unwrap_or_default();
+            let again = self.ivars().again.take();
+            if again.is_some_and(|again| fuxx_browser::address::same_local_page(&again, &url)) {
+                // SAFETY: main thread.
+                unsafe { web_view.reloadFromOrigin() };
+            }
+            self.ivars().arrived.replace(url);
             self.changed();
         }
 

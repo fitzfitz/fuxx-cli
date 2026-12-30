@@ -282,7 +282,7 @@ fn parse_link(args: &[String], caller: Option<u64>) -> Result<Cli, String> {
     let page = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
     let url = fuxx_browser::address::page_url(&page)
         .filter(|_| path.is_absolute())
-        .unwrap_or_else(|| url.clone());
+        .unwrap_or_else(|| fuxx_browser::address::real_page(url));
     let mut params = Map::new();
     params.insert("url".into(), json!(url));
     if let Some(c) = caller {

@@ -7,6 +7,7 @@ use std::time::Instant;
 
 use fuxx_browser_ui::links::{
     LinkFrom, LinkPlace, SPLIT_BELOW, focus_before, keep_focus, link_place, may_open,
+    put_focus_back,
 };
 use fuxx_browser_ui::settings::BrowserSettings;
 use fuxx_terminal_ui::layout::TerminalLayout;
@@ -115,15 +116,8 @@ impl crate::workspace::Workspace {
                 (tab, pane, true)
             }
             LinkPlace::Refresh(tab) => {
-                let Some((_, pane)) = self.model.locate(tab) else {
-                    return;
-                };
-                self.model.select_tab(tab);
-                if let Some(view) = self.browser_tab(tab).cloned() {
-                    view.update(cx, |view, cx| view.show_again(url, cx));
-                }
-                follow_page(&mut self.model, tab, url);
-                (tab, pane, true)
+                self.refresh_page(tab, url, (before, ws_before), cx);
+                return;
             }
             LinkPlace::TabIn(pane) => {
                 let Some(opened) = self.model.add_tab(pane, kind()) else {
@@ -149,14 +143,42 @@ impl crate::workspace::Workspace {
         }
         self.use_browser_tab(tab, cx);
         self.links.opened(ws, pane);
-        let still =
-            cx.reduce_motion() || !fuxx_ui::platform::reduce_motion::Motion::get(cx).animations;
-        if (reused || origin == LinkFrom::AutoOpen) && !still {
-            self.links.flash(tab, Instant::now());
+        if reused || origin == LinkFrom::AutoOpen {
+            self.flash_tab(tab, cx);
         }
         self.save();
         self.activate(window, cx);
         cx.notify();
+    }
+
+    /// The page on disk in browser tab `tab` is opened again, at `url`: shown, loaded anew, its pill flashing. Your focus
+    /// is `before` again even in the tab's own pane, and links keep the pane they go to.
+    fn refresh_page(
+        &mut self,
+        tab: TabId,
+        url: &str,
+        before: (Option<TabId>, Option<TabId>),
+        cx: &mut gpui::Context<Self>,
+    ) {
+        self.model.select_tab(tab);
+        put_focus_back(&mut self.model, before.0, before.1);
+        self.sync();
+        if let Some(view) = self.browser_tab(tab).cloned() {
+            view.update(cx, |view, cx| view.show_again(url, cx));
+        }
+        follow_page(&mut self.model, tab, url);
+        self.use_browser_tab(tab, cx);
+        self.flash_tab(tab, cx);
+        self.save();
+        cx.notify();
+    }
+
+    /// `tab`'s pill flashes, unless motion is off.
+    fn flash_tab(&mut self, tab: TabId, cx: &gpui::Context<Self>) {
+        let moves = fuxx_ui::platform::reduce_motion::Motion::get(cx).animations;
+        if moves && !cx.reduce_motion() {
+            self.links.flash(tab, Instant::now());
+        }
     }
 
     /// How wide pane `pane` was last drawn (points); none before the first frame or for a pane

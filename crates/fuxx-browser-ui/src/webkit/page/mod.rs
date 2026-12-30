@@ -38,7 +38,7 @@ use fuxx_ui::platform::web_answer::CLOSED;
 use crate::engine::{Answer, Engine, EngineEvent, PageState, World};
 
 use answers::{Slot, Unanswered, answer, answer_script, answers_to, evaluate, is_syntax_error};
-use data::{data_store, forget_read_files};
+use data::data_store;
 use delegate::{BrowserDelegate, navigate};
 
 pub(crate) mod answers;
@@ -144,6 +144,7 @@ impl Page {
     /// It is about to go somewhere else, by a button or an agent.
     fn leaves(&self) {
         self.delegate.ivars().failure.take();
+        self.delegate.ivars().again.take();
         self.delegate.stop_asking(false);
     }
 
@@ -167,24 +168,17 @@ impl Engine for Page {
 
     fn show_again(&self, url: &str) {
         let upto = |url: &str| url.split('#').next().unwrap_or_default().to_string();
-        if upto(&self.state().url) == upto(url) {
+        let same = upto(&self.delegate.ivars().arrived.borrow()) == upto(url);
+        navigate(&self.view, &self.delegate, url);
+        if same {
             // Only what follows `#` may differ, so the load just scrolls there.
-            navigate(&self.view, &self.delegate, url);
             // SAFETY: main thread.
             unsafe { self.view.reloadFromOrigin() };
-            return;
+        } else {
+            // WebKit reads the page anew, but takes its stylesheets, scripts and images from memory: once it is there, again.
+            let again = Some(url.to_string());
+            self.delegate.ivars().again.replace(again);
         }
-        // Another address: WebKit reads the page anew, but takes its stylesheets, scripts and images from memory.
-        let view = objc2::rc::Weak::from_retained(&self.view);
-        let page = objc2::rc::Weak::from_retained(&self.delegate);
-        let url = url.to_string();
-        // SAFETY: main thread; plain property reads.
-        let store = unsafe { self.view.configuration().websiteDataStore() };
-        forget_read_files(&store, move || {
-            if let (Some(view), Some(page)) = (view.load(), page.load()) {
-                navigate(&view, &page, &url);
-            }
-        });
     }
 
     fn eval(&self, js: &str) -> Answer<Value> {
@@ -306,6 +300,7 @@ impl Engine for Page {
     }
 
     fn stop(&self) {
+        self.delegate.ivars().again.take();
         self.delegate.stop_asking(false);
         // SAFETY: main thread.
         unsafe { self.view.stopLoading() };

@@ -144,11 +144,16 @@ impl Comments {
     }
 }
 
-/// The page `url` is, whatever place in it is shown: without its `#part`, unless that is a route of the page's own.
+/// The page `url` is, whatever place in it is shown: without its `#part`, unless that is a route of the page's own. A page
+/// on disk is its file, whatever its `?v=2`.
 pub fn page_key(url: &str) -> String {
-    match url.split_once('#') {
-        Some((page, part)) if !part.starts_with(['/', '!']) => page.to_string(),
-        _ => url.to_string(),
+    let (mut page, part) = url.split_once('#').unwrap_or((url, ""));
+    if crate::address::is_local_page(url) {
+        page = page.split('?').next().unwrap_or(page);
+    }
+    match part.starts_with(['/', '!']) {
+        true => format!("{page}#{part}"),
+        false => page.to_string(),
     }
 }
 

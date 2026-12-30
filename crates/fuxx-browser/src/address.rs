@@ -135,6 +135,17 @@ pub fn is_local_page(url: &str) -> bool {
     scheme.eq_ignore_ascii_case("file://") && is_page_name(path)
 }
 
+/// The page on disk `url` is, as `page_url` names it, its links followed, and what follows it (`?v=3`, `#part`) kept; `url`
+/// itself for anything else, or a file that isn't there. Reads the disk.
+pub fn real_page(url: &str) -> String {
+    let end = url.find(['?', '#']).unwrap_or(url.len());
+    is_local_page(url)
+        .then(|| std::fs::canonicalize(percent_decoded(&url[7..end])).ok())
+        .flatten()
+        .and_then(|file| page_url(&file))
+        .map_or_else(|| url.to_string(), |page| page + &url[end..])
+}
+
 /// Whether `a` and `b` are the same page on disk, whatever follows its file (`?v=3`, `#part`).
 pub fn same_local_page(a: &str, b: &str) -> bool {
     let file = |url: &str| {

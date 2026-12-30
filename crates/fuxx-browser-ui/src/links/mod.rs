@@ -68,15 +68,17 @@ pub fn keep_focus(
     let elsewhere = before
         .and_then(|t| model.locate(t))
         .is_some_and(|(w, _)| w != ws);
-    if pane != from
-        && let Some(t) = ws_before
-    {
-        model.select_tab(t);
+    if pane != from {
+        put_focus_back(model, before, ws_before);
+    } else if elsewhere {
+        put_focus_back(model, before, None);
     }
-    if (pane != from || elsewhere)
-        && let Some(t) = before
-    {
-        model.select_tab(t);
+}
+
+/// The focus as `focus_before` had it, whatever was selected since.
+pub fn put_focus_back(model: &mut Model, before: Option<TabId>, ws_before: Option<TabId>) {
+    for tab in [ws_before, before].into_iter().flatten() {
+        model.select_tab(tab);
     }
 }
 

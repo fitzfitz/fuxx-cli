@@ -73,6 +73,10 @@ fn a_page_is_its_address_without_the_place_in_it() {
         // A route of the page's own.
         ("http://a.test/#/users", "http://a.test/#/users"),
         ("http://a.test/#!users", "http://a.test/#!users"),
+        // A page on disk is its file: an agent opens it again as `?v=2` (2026-12-30).
+        ("file:///x/a.html?v=2#top", "file:///x/a.html"),
+        ("file:///x/a.html?v=2", "file:///x/a.html"),
+        ("file:///x/a.html?v=2#/users", "file:///x/a.html#/users"),
     ] {
         assert_eq!(page_key(url), page);
     }

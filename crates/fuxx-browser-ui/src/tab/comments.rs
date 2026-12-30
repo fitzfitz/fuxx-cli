@@ -64,6 +64,13 @@ pub(super) struct Notes {
     drawn: bool,
 }
 
+impl Notes {
+    /// Whether a new comment is being written, or some are on their way.
+    pub(super) fn writing(&self) -> bool {
+        self.draft.is_some() || self.going.is_some()
+    }
+}
+
 impl BrowserTab {
     /// The unsent comments of the page it shows.
     pub fn comments(&self) -> &[Comment] {
@@ -110,7 +117,10 @@ impl BrowserTab {
         }
         match card.does {
             Does::Edit => {}
-            Does::Closed => self.notes.draft = None,
+            Does::Closed => {
+                self.notes.draft = None;
+                self.again_if_due(cx);
+            }
             Does::Delete => {
                 if let Some(number) = card.number {
                     self.notes.kept.remove(&page, number);
@@ -178,6 +188,7 @@ impl BrowserTab {
                     place,
                 };
                 then(this, card, Some((draft.id, draft.page, new)), cx);
+                this.again_if_due(cx);
             });
         })
         .detach();
@@ -228,6 +239,7 @@ impl BrowserTab {
         if self.notes.draft.is_none() {
             self.stop_picking(cx);
         }
+        self.again_if_due(cx);
     }
 
     /// They weren't: their card stays, and says `why`.

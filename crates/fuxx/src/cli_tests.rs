@@ -53,6 +53,20 @@ fn link_open_parses_with_its_caller() {
     assert_eq!(r.params["url"], "file:///x/my%20app/index.html");
     let (r, ..) = call(p(&["link", "open", "my-app/index.html"]));
     assert_eq!(r.params["url"], "my-app/index.html");
+    // Its file:// address too names the file itself, its links followed: one page, one address (2026-12-30).
+    let dir = fuxx_base::test_temp::dir("link-open");
+    let (real, link) = (dir.join("my app"), dir.join("link"));
+    std::fs::create_dir_all(&real).unwrap();
+    std::fs::write(real.join("a.html"), "").unwrap();
+    let _ = std::fs::remove_file(&link);
+    std::os::unix::fs::symlink(&real, &link).unwrap();
+    let page = fuxx_browser::address::page_url(&real.canonicalize().unwrap().join("a.html"));
+    let (r, ..) = call(p(&[
+        "link",
+        "open",
+        &format!("file://{}/a.html?v=2#top", link.display()),
+    ]));
+    assert_eq!(r.params["url"], format!("{}?v=2#top", page.unwrap()));
     assert!(USAGE.contains("link open URL"));
     assert_eq!(render("link open", &json!({}), false), "");
 }

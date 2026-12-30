@@ -247,3 +247,41 @@ fn a_second_send_leaves_the_first_on_its_way() {
     card_of(2, &tab, "add", "two", None, Some(7), &mut cx);
     assert_eq!(kept(&tab, &mut cx), [(2, "two".into())]);
 }
+
+/// An agent opens the page again (2026-12-30) while you write a comment on it: it is loaded once your card is done with.
+#[gpui::test]
+fn a_page_opened_again_waits_for_the_comment_being_written(cx: &mut TestAppContext) {
+    let waits = |tab: &Entity<BrowserTab>, cx: &mut TestAppContext| {
+        tab.update(cx, |tab, _| tab.pending.take())
+    };
+    let again = |tab: &Entity<BrowserTab>, url: &str, cx: &mut TestAppContext| {
+        tab.update(cx, |tab, cx| tab.show_again(url, cx));
+    };
+    const PAGE: &str = "file:///x/a.html";
+    let (tab, _) = tab(cx);
+    tab.update(cx, |tab, _| {
+        tab.shown.url = PAGE.into();
+        tab.pending = None;
+    });
+    // Nothing being written: at once.
+    again(&tab, "file:///x/a.html?v=1", cx);
+    assert_eq!(waits(&tab, cx).as_deref(), Some("file:///x/a.html?v=1"));
+    // A card is open: after it is closed, and only the last address.
+    comment_on(&tab, "save", cx);
+    again(&tab, "file:///x/a.html?v=2", cx);
+    again(&tab, "file:///x/a.html?v=3", cx);
+    assert_eq!(waits(&tab, cx), None);
+    card(&tab, "closed", "", None, None, cx);
+    assert_eq!(waits(&tab, cx).as_deref(), Some("file:///x/a.html?v=3"));
+    // Kept: the card is done with too.
+    comment_on(&tab, "save", cx);
+    again(&tab, "file:///x/a.html?v=4", cx);
+    card(&tab, "add", "make it blue", None, Some(7), cx);
+    assert_eq!(waits(&tab, cx).as_deref(), Some("file:///x/a.html?v=4"));
+    // You went somewhere else meanwhile: you stay there.
+    comment_on(&tab, "save", cx);
+    again(&tab, "file:///x/a.html?v=5", cx);
+    tab.update(cx, |tab, cx| tab.load("http://a.test/", true, cx));
+    card(&tab, "closed", "", None, None, cx);
+    assert_eq!(waits(&tab, cx).as_deref(), Some("http://a.test/"));
+}

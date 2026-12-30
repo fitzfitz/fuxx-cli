@@ -154,6 +154,8 @@ pub struct BrowserTab {
     web: Option<Rc<PaneWebView>>,
     /// To load once the page exists.
     pending: Option<String>,
+    /// To show again once the comment being written is done with.
+    again: Option<String>,
     /// Made with "Keep history and data" on: the saved data store, and visits are recorded.
     keep_data: bool,
     shown: BarState,
@@ -216,6 +218,7 @@ impl BrowserTab {
                 ..BarState::default()
             },
             pending: url,
+            again: None,
             keep_data,
             editing: None,
             showing: Rc::new(Cell::new(Showing::default())),
@@ -335,6 +338,7 @@ impl BrowserTab {
     /// Go to `url` (already normalised). `by_person`: the person asked (the page then takes the
     /// keyboard once it shows); an agent's leaves the keyboard where it is.
     pub fn load(&mut self, url: &str, by_person: bool, cx: &mut Context<Self>) {
+        self.again = None;
         match self.page() {
             Some(page) => page.load(url),
             None => self.pending = Some(url.to_string()),
@@ -345,8 +349,14 @@ impl BrowserTab {
         self.refresh(cx);
     }
 
-    /// Go to `url`, a page on disk, read afresh (`Engine::show_again`); the keyboard stays where it is.
+    /// Go to `url`, a page on disk, read afresh (`Engine::show_again`); the keyboard stays where it is. While a comment is
+    /// being written on the page, that waits for its card (`again_if_due`).
     pub fn show_again(&mut self, url: &str, cx: &mut Context<Self>) {
+        self.again = None;
+        if self.notes.writing() {
+            self.again = Some(url.to_string());
+            return;
+        }
         match self.page() {
             Some(page) => page.show_again(url),
             None => self.pending = Some(url.to_string()),
@@ -354,9 +364,22 @@ impl BrowserTab {
         self.refresh(cx);
     }
 
+    /// A card is done with: what waited for it is shown, unless the page is on its way somewhere by itself (which is what
+    /// closed the card).
+    fn again_if_due(&mut self, cx: &mut Context<Self>) {
+        if self.notes.writing() {
+            return;
+        }
+        let leaving = self.page().is_some_and(|page| page.state().loading);
+        if let Some(url) = self.again.take().filter(|_| !leaving) {
+            self.show_again(&url, cx);
+        }
+    }
+
     /// Back, forward, reload or stop (the bar's buttons); the first three are navigations the
     /// person started.
     fn go(&mut self, action: fn(&dyn Engine), navigates: bool, cx: &mut Context<Self>) {
+        self.again = None;
         if let Some(page) = self.page() {
             action(page);
             if navigates {

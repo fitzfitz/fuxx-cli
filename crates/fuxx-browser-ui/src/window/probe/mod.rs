@@ -23,6 +23,7 @@ use fuxx_browser::scripts;
 use bar::*;
 use steps::*;
 
+mod again;
 mod bar;
 mod engine;
 mod server;
@@ -536,46 +537,6 @@ fn click(r: &Ref) -> Script {
     drive::act(&Act::Click(r.clone()))
 }
 
-/// Chore 2026-12-30: the page at `url` in `dir`, changed on disk with its stylesheet each time, is shown again at the same
-/// address, at another part of it, and with another query: each time the new page in its new style.
-async fn probe_page_again(
-    b: &Browser,
-    ex: &BackgroundExecutor,
-    dir: &std::path::Path,
-    url: &str,
-) -> Result<(), String> {
-    for (n, after) in ["", "#part", "#part", "?v=2#part", ""]
-        .into_iter()
-        .enumerate()
-    {
-        let page = format!(
-            "<!doctype html><title>local page</title><link rel=\"stylesheet\" href=\"style.css\"><h1 id=\"part\">{n}</h1>"
-        );
-        std::fs::write(dir.join("page.html"), page)
-            .and_then(|()| {
-                std::fs::write(
-                    dir.join("style.css"),
-                    format!("body {{ color: rgb({n}, 2, 3); }}"),
-                )
-            })
-            .map_err(|e| format!("couldn't change the page: {e}"))?;
-        let to = format!("{url}{after}");
-        b.show_again(&to);
-        let js =
-            "[document.querySelector('h1').textContent, getComputedStyle(document.body).color]";
-        let want = json!([n.to_string(), format!("rgb({n}, 2, 3)")]);
-        let seen = settle_value(b, ex, js, |v| *v == want).await;
-        check(
-            seen == Ok(want),
-            "a page shown again is read afresh",
-            &(&to, &seen),
-        )?;
-        let state = settle(b, ex, |s| !s.loading && s.url == to).await?;
-        check(state.error.is_none(), "a page shown again arrives", &state)?;
-    }
-    Ok(())
-}
-
 /// Chore 35: a page on disk (`file://`) with a stylesheet beside it and an image in a folder
 /// under it: the page loads, its style applies, its image decodes. The page's report.
 async fn probe_file_page(b: &Browser, ex: &BackgroundExecutor) -> Result<Value, String> {
@@ -623,7 +584,7 @@ async fn probe_file_page(b: &Browser, ex: &BackgroundExecutor) -> Result<Value, 
     .inspect_err(|_| {
         let _ = std::fs::remove_dir_all(&dir);
     })?;
-    if let Err(e) = probe_page_again(b, ex, &dir, &url).await {
+    if let Err(e) = again::probe_page_again(b, ex, &dir, &url).await {
         let _ = std::fs::remove_dir_all(&dir);
         return Err(e);
     }

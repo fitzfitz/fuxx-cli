@@ -1732,6 +1732,22 @@ fn link_auto_open() {
             "{n}: shown, flashing"
         );
         assert_eq!(focused(cx), Some(term_tab), "{n}: your focus stays");
+        // It is in the terminal's own pane: loaded again behind it, and the next web link goes where links went.
+        cx.update_window(window, |_, _, cx| {
+            ws.update(cx, |ws, _| {
+                let own = ws.model.locate(term_tab).expect("its pane").1;
+                ws.model.move_tab(third, own, 1);
+                ws.model.select_tab(term_tab);
+            })
+        })
+        .expect("moved");
+        assert_eq!(open(cx, json!({"url": page, "caller": id})), Ok(json!({})));
+        assert_eq!(focused(cx), Some(term_tab), "{n}: the terminal stays shown");
+        assert_eq!(flash(cx), Some(third), "{n}: the page's pill says it");
+        assert_eq!(open(cx, json!({"url": docs, "caller": id})), Ok(json!({})));
+        let now = panes(cx);
+        assert_eq!(now[0].1, [page.as_str()], "{n}: no web page came to it");
+        assert_eq!(now[1].1, [url, docs], "{n}: links go where they went");
         // Refused, so the shim runs the real open: no caller, an unknown one, not a web page.
         assert_eq!(open(cx, json!({"url": url})), Err("bad_request"), "{n}");
         assert_eq!(
@@ -1750,7 +1766,7 @@ fn link_auto_open() {
             open(cx, json!({"url": "mailto:team@example.com", "caller": id})),
             Err("bad_request")
         );
-        assert_eq!(panes(cx)[1].1.len(), 3, "{n}: nothing opened for those");
+        assert_eq!(panes(cx)[1].1.len(), 2, "{n}: nothing opened for those");
         // A terminal in another workspace: its page opens beside it; you stay where you are.
         let other = cx
             .update_window(window, |_, window, cx| {
