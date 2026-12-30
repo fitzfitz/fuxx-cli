@@ -206,7 +206,7 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   (↑/↓) and Claude's prompt suggestions; the latest-prompt strip; split buttons in place of the ⋯ menu; one selection
   blue; one right-click menu (terminal, file tab, Files tree, chat and box); links and a program's own browser
   openings landing where "Open links in" says (a split on the right by default); files as pills in the box; Rewind
-  and Fork (Claude; Edit for agy); taking back a queued message; the agent's questions as a card (agy's answered by
+  and Fork (Claude, in Native too since 2026-12-30, your "kerjain 2 point ini"; Edit for agy); taking back a queued message; the agent's questions as a card (agy's answered by
   an ordinary message); subagent lanes that resume, a relay to a running subagent via Main, a closing bar, robot rows
   and "Orchestrating…"; and the agent activity view (file tracks per busy step, honest check outcomes, the turn
   ledger). Each is written up, with what it leaves out, in [[93 - Milestone 11ar - Subagents]] ("Chores after M11ar").
