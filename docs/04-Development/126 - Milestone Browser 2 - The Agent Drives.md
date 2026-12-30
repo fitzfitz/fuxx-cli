@@ -512,6 +512,6 @@ Your words: "setelah itu kerjain 2 point ini dari master langsung di worktree". 
 3. Fork from a message: a new tab, the old one untouched.
 4. Watch the bottom row's percent during a long turn.
 
-- [x] Built and reviewed, on branch `native-rewind-fork`
-- [ ] Your word to merge and push
+- [x] Built and reviewed
+- [x] Merged to master (`7aeb5e31`) and pushed (your "yes, merge dan push, jangan rilis dulu"); not released
 - [ ] Your check on the real Mac

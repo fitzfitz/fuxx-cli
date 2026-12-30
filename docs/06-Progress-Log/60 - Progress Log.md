@@ -14,7 +14,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-30):** **Chore: Rewind, Fork and live limits in Native tabs** (note 126), built and reviewed on branch `native-rewind-fork`. Not merged. Claude
+- **Latest (2026-12-30):** **Chore: Rewind, Fork and live limits in Native tabs** (note 126), built and reviewed, merged to master (`7aeb5e31`) and pushed (your "yes, merge dan push,
+  jangan rilis dulu"). Not released. Your check on the Mac is open. Claude
   only: agy can't fork from a message.
 - **Before (2026-12-30):** **Chore: Claude's usage read as data** (note 126), built, merged to master and pushed (your "yes, commit, merge dan push, jangan rilis dulu"). Not released. Your check on the Mac is open. Claude's
   session and week are bars again, not sentences.
@@ -359,7 +360,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 - The review found ten things: eight fixed, each with a check seen failing first or broken on purpose after; two left as they are, with why (note 126).
   Most were one gap: a branch not open yet was forgotten when its process ended.
 - Not seen by me: the real window.
-- Next: your word to merge, your check (note 126).
+- Merged to master and pushed (your word); not released.
+- Next: your check on the real Mac (note 126).
 
 ### 2026-12-30 — Chore: Claude's usage read as data
 
