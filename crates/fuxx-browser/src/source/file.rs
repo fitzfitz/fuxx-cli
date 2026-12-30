@@ -1,6 +1,7 @@
 //! The file of the workspace's folder that a source map (or a framework) names, each bundler in its own way.
 //! Reads the disk: call it off the UI thread. Must not: name a file outside the folder, whatever the page says.
 
+use crate::address::percent_decoded;
 use std::path::{Component, Path, PathBuf};
 
 /// The file `source` is, from `root`: `source` as a source map names it, for the script at `script_url`, or an address or
@@ -82,23 +83,6 @@ fn own_file(path: &Path, root: &Path) -> Option<PathBuf> {
         .components()
         .any(|c| c == Component::Normal("node_modules".as_ref()));
     (real.is_file() && !library).then(|| own.to_path_buf())
-}
-
-/// `text` with its `%20`s read; one that isn't whole, or doesn't make text, as it was.
-fn percent_decoded(text: &str) -> String {
-    let bytes = text.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        let hex = (bytes[i] == b'%')
-            .then(|| bytes.get(i + 1..i + 3))
-            .flatten()
-            .and_then(|h| std::str::from_utf8(h).ok())
-            .and_then(|h| u8::from_str_radix(h, 16).ok());
-        out.push(hex.unwrap_or(bytes[i]));
-        i += if hex.is_some() { 3 } else { 1 };
-    }
-    String::from_utf8(out).unwrap_or_else(|_| text.to_string())
 }
 
 #[cfg(test)]

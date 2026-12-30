@@ -129,6 +129,12 @@ impl Browser {
         self.refresh_bar();
     }
 
+    /// `Engine::show_again`.
+    pub fn show_again(&self, url: &str) {
+        self.page.show_again(url);
+        self.refresh_bar();
+    }
+
     /// `Engine::eval`.
     pub fn eval(&self, js: &str) -> Answer<Value> {
         self.page.eval(js)

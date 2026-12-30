@@ -1716,6 +1716,22 @@ fn link_auto_open() {
             [url, docs, page.as_str()],
             "{n}: the local page's tab"
         );
+        // The agent changed it and opens it again, its address dressed up: the same tab goes there (2026-12-30).
+        let again = format!("{page}?v=2#part");
+        assert_eq!(open(cx, json!({"url": docs, "caller": id})), Ok(json!({})));
+        assert_eq!(open(cx, json!({"url": again, "caller": id})), Ok(json!({})));
+        let now = panes(cx);
+        assert_eq!(now[1].1, [url, docs, again.as_str()], "{n}: no fourth tab");
+        let (shown, third) = cx.read(|cx| {
+            let pane = ws.read(cx).model.pane(now[1].0).unwrap();
+            (pane.active, pane.tabs[2].id)
+        });
+        assert_eq!(
+            (shown, flash(cx)),
+            (third, Some(third)),
+            "{n}: shown, flashing"
+        );
+        assert_eq!(focused(cx), Some(term_tab), "{n}: your focus stays");
         // Refused, so the shim runs the real open: no caller, an unknown one, not a web page.
         assert_eq!(open(cx, json!({"url": url})), Err("bad_request"), "{n}");
         assert_eq!(

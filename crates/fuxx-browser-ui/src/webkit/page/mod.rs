@@ -38,7 +38,7 @@ use fuxx_ui::platform::web_answer::CLOSED;
 use crate::engine::{Answer, Engine, EngineEvent, PageState, World};
 
 use answers::{Slot, Unanswered, answer, answer_script, answers_to, evaluate, is_syntax_error};
-use data::data_store;
+use data::{data_store, forget_read_files};
 use delegate::{BrowserDelegate, navigate};
 
 pub(crate) mod answers;
@@ -163,6 +163,28 @@ impl Page {
 impl Engine for Page {
     fn load(&self, url: &str) {
         navigate(&self.view, &self.delegate, url);
+    }
+
+    fn show_again(&self, url: &str) {
+        let upto = |url: &str| url.split('#').next().unwrap_or_default().to_string();
+        if upto(&self.state().url) == upto(url) {
+            // Only what follows `#` may differ, so the load just scrolls there.
+            navigate(&self.view, &self.delegate, url);
+            // SAFETY: main thread.
+            unsafe { self.view.reloadFromOrigin() };
+            return;
+        }
+        // Another address: WebKit reads the page anew, but takes its stylesheets, scripts and images from memory.
+        let view = objc2::rc::Weak::from_retained(&self.view);
+        let page = objc2::rc::Weak::from_retained(&self.delegate);
+        let url = url.to_string();
+        // SAFETY: main thread; plain property reads.
+        let store = unsafe { self.view.configuration().websiteDataStore() };
+        forget_read_files(&store, move || {
+            if let (Some(view), Some(page)) = (view.load(), page.load()) {
+                navigate(&view, &page, &url);
+            }
+        });
     }
 
     fn eval(&self, js: &str) -> Answer<Value> {

@@ -174,3 +174,65 @@ fn a_new_tab_in_this_pane_reuses_its_own_tab_of_that_url() {
         LinkPlace::Select(open.tab)
     );
 }
+
+/// Chore 2026-12-30: an agent that changes a mockup and opens it again gets the tab it is in, loaded again.
+#[test]
+fn a_local_page_already_open_is_loaded_again_wherever_its_tab_is() {
+    let page = "file:///x/my-app/mockup.html";
+    let again = "file:///x/my-app/mockup.html?v=2#at=c";
+    let (mut m, ws, p) = one();
+    let right = m.split(p, Axis::Row, browser(Some(URL))).unwrap();
+    let below = m
+        .split(
+            p,
+            Axis::Column,
+            browser(Some("file:///x/my-app/mockup.html#at=a")),
+        )
+        .unwrap();
+    let place = |m: &Model, url, mode, last, used: &dyn Fn(TabId) -> u64| {
+        link_place(m, ws, p, url, mode, last, false, used)
+    };
+    // In another pane than the one links go to, and at another part of it.
+    for mode in [OpenLinksIn::Split, OpenLinksIn::ThisPane] {
+        for url in [page, again] {
+            let got = place(&m, url, mode, Some(right.pane), &NEVER);
+            assert_eq!(got, LinkPlace::Refresh(below.tab), "{mode:?} {url}");
+        }
+    }
+    // Two of it: the one where links go, else the last used.
+    let second = m.add_tab(right.pane, browser(Some(page))).unwrap();
+    let used = |t: TabId| u64::from(t == below.tab);
+    let got = place(&m, again, OpenLinksIn::Split, Some(right.pane), &used);
+    assert_eq!(got, LinkPlace::Refresh(second.tab));
+    let got = place(&m, again, OpenLinksIn::Split, None, &used);
+    assert_eq!(got, LinkPlace::Refresh(below.tab));
+    // Another file, another workspace's tab, and your default browser: as ever.
+    let other = "file:///x/my-app/other.html";
+    let got = place(&m, other, OpenLinksIn::Split, Some(right.pane), &NEVER);
+    assert_eq!(got, LinkPlace::TabIn(right.pane));
+    let there = m.new_workspace(1, Other::boxed(2)).unwrap();
+    let got = link_place(
+        &m,
+        there.workspace,
+        there.pane,
+        page,
+        OpenLinksIn::Split,
+        None,
+        false,
+        NEVER,
+    );
+    assert_eq!(got, LinkPlace::Split(there.pane));
+    let got = place(&m, page, OpenLinksIn::Browser, None, &NEVER);
+    assert_eq!(got, LinkPlace::Os);
+    // A web page is shown, never loaded again: a form in it would be lost.
+    let got = place(&m, URL, OpenLinksIn::Split, Some(right.pane), &NEVER);
+    assert_eq!(got, LinkPlace::Select(right.tab));
+    let got = place(
+        &m,
+        "https://example.com/docs?v=2",
+        OpenLinksIn::Split,
+        Some(right.pane),
+        &NEVER,
+    );
+    assert_eq!(got, LinkPlace::TabIn(right.pane));
+}

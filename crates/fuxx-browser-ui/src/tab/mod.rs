@@ -345,6 +345,15 @@ impl BrowserTab {
         self.refresh(cx);
     }
 
+    /// Go to `url`, a page on disk, read afresh (`Engine::show_again`); the keyboard stays where it is.
+    pub fn show_again(&mut self, url: &str, cx: &mut Context<Self>) {
+        match self.page() {
+            Some(page) => page.show_again(url),
+            None => self.pending = Some(url.to_string()),
+        }
+        self.refresh(cx);
+    }
+
     /// Back, forward, reload or stop (the bar's buttons); the first three are navigations the
     /// person started.
     fn go(&mut self, action: fn(&dyn Engine), navigates: bool, cx: &mut Context<Self>) {

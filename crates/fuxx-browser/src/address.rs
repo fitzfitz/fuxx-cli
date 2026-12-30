@@ -94,6 +94,23 @@ pub fn percent_encode(text: &str, keep: &[u8]) -> String {
     out
 }
 
+/// `text` with its `%20`s read; one that isn't whole, or doesn't make text, as it was.
+pub(crate) fn percent_decoded(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        let hex = (bytes[i] == b'%')
+            .then(|| bytes.get(i + 1..i + 3))
+            .flatten()
+            .and_then(|h| std::str::from_utf8(h).ok())
+            .and_then(|h| u8::from_str_radix(h, 16).ok());
+        out.push(hex.unwrap_or(bytes[i]));
+        i += if hex.is_some() { 3 } else { 1 };
+    }
+    String::from_utf8(out).unwrap_or_else(|_| text.to_string())
+}
+
 /// Whether `name` ends in `.html` or `.htm` (any case): a page fuxx's browser shows (chore 35).
 pub fn is_page_name(name: &str) -> bool {
     let lower = name.to_ascii_lowercase();
@@ -116,6 +133,15 @@ pub fn is_local_page(url: &str) -> bool {
     };
     let path = url[7..].split(['?', '#']).next().unwrap_or("");
     scheme.eq_ignore_ascii_case("file://") && is_page_name(path)
+}
+
+/// Whether `a` and `b` are the same page on disk, whatever follows its file (`?v=3`, `#part`).
+pub fn same_local_page(a: &str, b: &str) -> bool {
+    let file = |url: &str| {
+        let end = url.find(['?', '#']).unwrap_or(url.len());
+        is_local_page(url).then(|| percent_decoded(&url[7..end]))
+    };
+    file(a).is_some_and(|a| file(b) == Some(a))
 }
 
 /// Whether a browser page may go to `url` (the navigation policy, after the chores 33–35

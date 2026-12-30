@@ -12,7 +12,7 @@ use fuxx_browser_ui::settings::BrowserSettings;
 use fuxx_terminal_ui::layout::TerminalLayout;
 use serde_json::{Value, json};
 
-use fuxx_browser_ui::tab::BrowserData;
+use fuxx_browser_ui::tab::{BrowserData, follow_page};
 use fuxx_wire::params::{opt_str, required_str};
 use fuxx_wire::scripting::{ApiError, Target, parse_target};
 use fuxx_workspace::model::{Model, PaneId, TabId};
@@ -112,6 +112,17 @@ impl crate::workspace::Workspace {
                     return;
                 };
                 self.model.select_tab(tab);
+                (tab, pane, true)
+            }
+            LinkPlace::Refresh(tab) => {
+                let Some((_, pane)) = self.model.locate(tab) else {
+                    return;
+                };
+                self.model.select_tab(tab);
+                if let Some(view) = self.browser_tab(tab).cloned() {
+                    view.update(cx, |view, cx| view.show_again(url, cx));
+                }
+                follow_page(&mut self.model, tab, url);
                 (tab, pane, true)
             }
             LinkPlace::TabIn(pane) => {

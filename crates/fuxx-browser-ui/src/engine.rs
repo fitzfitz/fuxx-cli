@@ -51,6 +51,8 @@ pub trait Engine {
     /// Go to `url` (already normalised to http or https). Returns at once; `state` tells when
     /// the page has loaded, or that it failed to.
     fn load(&self, url: &str);
+    /// Go to `url`, a page on disk, and read it and what it uses afresh, even when it is the page already shown.
+    fn show_again(&self, url: &str);
     /// Go back a page (nothing happens on the first page).
     fn back(&self);
     /// Go forward a page (nothing happens on the last one).

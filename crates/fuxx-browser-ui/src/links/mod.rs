@@ -6,6 +6,8 @@
 use fuxx_workspace::model::split_tree::Dir;
 use fuxx_workspace::model::{Model, PaneId, TabId, WorkspaceId};
 
+use fuxx_browser::address::same_local_page;
+
 use crate::settings::OpenLinksIn;
 use crate::tab::browser_of;
 
@@ -23,6 +25,8 @@ pub enum LinkPlace {
     Os,
     /// That URL is already open in the target pane: its tab is shown.
     Select(TabId),
+    /// That page on disk is already open in the workspace: its tab is shown and loads it again.
+    Refresh(TabId),
     /// A new browser tab at the end of this pane's bar.
     TabIn(PaneId),
     /// A new browser pane split right of this one.
@@ -99,7 +103,8 @@ pub fn same_url(a: &str, b: &str) -> bool {
 ///   more recent; a tie goes to the right neighbour, else the first in reading order), else a
 ///   new split right of `from`, or, when `from` is too narrow to split (`from_narrow`), `from`.
 ///
-/// In a pane, a tab already showing that URL is shown instead of a new one.
+/// In a pane, a tab already showing that URL is shown instead of a new one. A page on disk already open anywhere in `ws`
+/// is loaded again in its tab (2026-12-30): of several, the one in the pane links go to, else the last used.
 #[allow(clippy::too_many_arguments)]
 pub fn link_place(
     model: &Model,
@@ -114,7 +119,8 @@ pub fn link_place(
     let lower = url.to_ascii_lowercase();
     let web = lower.starts_with("http://") || lower.starts_with("https://");
     // A local page (chore 35) goes where a web link would.
-    let web = web || fuxx_browser::address::is_local_page(url);
+    let local = fuxx_browser::address::is_local_page(url);
+    let web = web || local;
     if !web || mode == OpenLinksIn::Browser {
         return LinkPlace::Os;
     }
@@ -135,6 +141,26 @@ pub fn link_place(
             .find(|(_, u)| u.is_some_and(|u| same_url(u, url)))
             .map_or(LinkPlace::TabIn(pane), |(tab, _)| LinkPlace::Select(tab))
     };
+    if local {
+        let first = if mode == OpenLinksIn::ThisPane {
+            Some(from)
+        } else {
+            last
+        };
+        let shows = |tab: &TabId| {
+            model
+                .tab(*tab)
+                .and_then(|t| browser_of(t.data.as_ref())?.url.as_deref())
+                .is_some_and(|u| same_local_page(u, url))
+        };
+        let rank = |tab: &TabId| {
+            let pane = model.locate(*tab).map(|(_, pane)| pane);
+            (pane.is_some() && pane == first, used(*tab))
+        };
+        if let Some(tab) = model.tabs_of(ws).into_iter().filter(shows).max_by_key(rank) {
+            return LinkPlace::Refresh(tab);
+        }
+    }
     if mode == OpenLinksIn::ThisPane {
         return in_pane(from);
     }

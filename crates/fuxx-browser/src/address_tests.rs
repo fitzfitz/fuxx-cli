@@ -70,6 +70,35 @@ fn a_local_page_is_a_file_address_to_an_html_file() {
     }
 }
 
+/// Chore 2026-12-30: an agent opens the page it just changed as `page.html?v=3` or `page.html#part`: still that file.
+#[test]
+fn a_local_page_is_the_same_whatever_follows_its_file() {
+    let page = "file:///x/my%20app/page.html";
+    for same in [
+        page,
+        "file:///x/my%20app/page.html?v=3",
+        "file:///x/my%20app/page.html#at=c&n=5",
+        "file:///x/my%20app/page.html?v=5#at=c",
+        "FILE:///x/my app/page.html",
+    ] {
+        assert!(same_local_page(page, same), "{same}");
+        assert!(same_local_page(same, page), "{same}");
+    }
+    for other in [
+        "file:///x/my%20app/other.html",
+        "file:///x/page.html",
+        "https://x/my%20app/page.html",
+        "",
+    ] {
+        assert!(!same_local_page(page, other), "{other}");
+    }
+    // A web page isn't one, even the very same.
+    assert!(!same_local_page(
+        "http://localhost:3000/a.html",
+        "http://localhost:3000/a.html"
+    ));
+}
+
 #[test]
 fn localhost_and_ips_get_http() {
     assert_eq!(
