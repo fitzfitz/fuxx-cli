@@ -24,7 +24,7 @@ use super::events::check;
 use super::hands::{Devtools, Hands};
 use super::pick::Picker;
 use super::view::ProbeView;
-use super::{ANSWER_LIMIT, LOAD_POLL, asks, comments, cursor, drive, open_window, pick};
+use super::{ANSWER_LIMIT, LOAD_POLL, asks, comments, cursor, drawn, drive, open_window, pick};
 
 const DEADLINE: Duration = Duration::from_secs(60);
 /// The page's size in these steps, as WebKit's is there.
@@ -139,6 +139,7 @@ async fn run(profile: &Path, mtm: MainThreadMarker, cx: &mut AsyncApp) -> Result
     };
     let picking = pick::steps(bench.picker(false), &home).await?;
     in_a_tab(&chromium, &bench, &home, cx).await?;
+    drawn::steps(&home, cx).await?;
 
     let mut driven = bench.picker(false);
     let driving = drive::steps(&mut driven, &home).await?;

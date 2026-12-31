@@ -474,15 +474,30 @@ fn a_browser_that_is_gone_leaves_only_the_address() {
 }
 
 #[test]
-fn a_frame_of_the_stream_is_passed_on() {
-    let mut page = arrived();
-    let frame = json!({"data": "/9j/", "metadata": {}, "sessionId": 7});
+fn a_frame_of_the_stream_is_a_picture_and_its_size() {
+    let size = json!({"deviceWidth": 400, "deviceHeight": 300.5, "pageScaleFactor": 1});
+    let mut frame = json!({"data": "/9j/", "metadata": size, "sessionId": 7});
+    assert_eq!(Frame::of("Page.frameNavigated", &mut frame), None);
     assert_eq!(
-        hears(&mut page, &[("Page.screencastFrame", frame)]),
-        [Heard::Frame {
+        Frame::of(FRAMES, &mut frame),
+        Some(Frame {
             data: "/9j/".into(),
+            size: (400.0, 300.5),
             ack: 7
-        }]
+        })
+    );
+    // Its page's model has nothing to say of it.
+    assert_eq!(hears(&mut arrived(), &[(FRAMES, frame)]), []);
+    assert_eq!(Frame::of(FRAMES, &mut json!({"sessionId": 7})), None);
+}
+
+#[test]
+fn any_frame_says_what_the_hands_in_it_come_to() {
+    let said =
+        json!({"name": HANDS, "payload": r#"{"pointer":"pointer"}"#, "executionContextId": 77});
+    assert_eq!(
+        hears(&mut arrived(), &[("Runtime.bindingCalled", said)]),
+        [Heard::Hands(Told::Pointer("pointer".into()))]
     );
 }
 

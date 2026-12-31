@@ -6,6 +6,7 @@ use std::time::Instant;
 
 use serde_json::{Value, json};
 
+use super::hands::{self, Told};
 use crate::dialog::{Asks, Dialog, Insistence, Reply};
 
 /// What fuxx's scripts in a page speak through: something for fuxx (JSON), and the page's title when it changes (Chrome
@@ -18,6 +19,9 @@ pub const READS: &str = "fuxxReads";
 
 /// Whether fuxx's layer is up in the page (`true`): what it says as the page is left never comes.
 pub const WAKES: &str = "fuxxWakes";
+
+/// And what a person's mouse and keys come to in it (`hands`), said by any frame.
+pub const HANDS: &str = "fuxxHands";
 
 /// The name of fuxx's own world in a page.
 pub const FUXX: &str = "fuxx";
@@ -51,12 +55,42 @@ pub enum Heard {
     Said(Value),
     /// fuxx's own script in it needs the text at this address (`fuxxHas` gets it).
     Reads { id: u64, url: String },
+    /// What a person's mouse or key came to in it.
+    Hands(Told),
     /// It wants this address in a window of its own.
     Opens(String),
-    /// A picture of it (JPEG in base64), to be answered with `ack`.
-    Frame { data: String, ack: u64 },
     /// Its process ended: nothing in it answers any more.
     Crashed,
+}
+
+/// The event each picture of a page comes with, while it is streamed (`Page.startScreencast`).
+pub const FRAMES: &str = "Page.screencastFrame";
+
+/// One of those pictures.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Frame {
+    /// A JPEG, in base64.
+    pub data: String,
+    /// How large the page was then, in CSS pixels.
+    pub size: (f64, f64),
+    /// What it is answered with (`Page.screencastFrameAck`): Chrome sends the next ones after that.
+    pub ack: u64,
+}
+
+impl Frame {
+    /// The picture that `method` with `params` is, taken out of them; none for any other event.
+    pub fn of(method: &str, params: &mut Value) -> Option<Self> {
+        if method != FRAMES {
+            return None;
+        }
+        let ack = params["sessionId"].as_u64()?;
+        let side = |of: &str| params["metadata"][of].as_f64();
+        let size = (side("deviceWidth")?, side("deviceHeight")?);
+        let Value::String(data) = params["data"].take() else {
+            return None;
+        };
+        Some(Self { data, size, ack })
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -207,10 +241,6 @@ impl PageModel {
                 let url = params["url"].as_str()?;
                 is_web(url).then(|| Heard::Opens(url.to_string()))
             }
-            "Page.screencastFrame" => Some(Heard::Frame {
-                data: params["data"].as_str()?.to_string(),
-                ack: params["sessionId"].as_u64()?,
-            }),
             "Inspector.targetCrashed" => {
                 self.stops("the page crashed: load it again");
                 Some(Heard::Crashed)
@@ -342,6 +372,9 @@ impl PageModel {
 
     fn says(&mut self, said: &Value) -> Option<Heard> {
         let from = said["executionContextId"].as_u64()?;
+        if said["name"] == HANDS {
+            return hands::told(said["payload"].as_str()?, from).map(Heard::Hands);
+        }
         if self.fuxx.as_ref()?.number != from {
             return None;
         }

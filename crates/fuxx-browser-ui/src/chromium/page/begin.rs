@@ -6,7 +6,8 @@ use std::rc::{Rc, Weak};
 use serde_json::{Value, json};
 
 use fuxx_browser::cdp::SessionId;
-use fuxx_browser::cdp::page::{FUXX, READS, SAYS, TITLED, WAKES, at_start, world_js};
+use fuxx_browser::cdp::hands::hands_js;
+use fuxx_browser::cdp::page::{FUXX, HANDS, READS, SAYS, TITLED, WAKES, at_start, world_js};
 use fuxx_browser::{drive, pick, scripts};
 
 use super::super::helper::{Context, Helper, Listens};
@@ -94,17 +95,18 @@ impl Inner {
         if let Some(agent) = helper.agent() {
             sets("Emulation.setUserAgentOverride", agent);
         }
-        for name in [SAYS, TITLED, READS, WAKES] {
+        for name in [SAYS, TITLED, READS, WAKES, HANDS] {
             let binding = json!({ "name": name, "executionContextName": FUXX });
             sets("Runtime.addBinding", binding);
         }
         for (world, source) in [
-            (World::Page, scripts::window_open_shim()),
-            (World::Page, drive::recorder_js()),
-            (World::Fuxx, world_js()),
-            (World::Fuxx, pick::guard_js()),
+            (World::Page, at_start(scripts::window_open_shim())),
+            (World::Page, at_start(drive::recorder_js())),
+            (World::Fuxx, at_start(world_js())),
+            (World::Fuxx, at_start(pick::guard_js())),
+            (World::Fuxx, hands_js().to_string()),
         ] {
-            let mut script = json!({ "source": at_start(source), "runImmediately": true });
+            let mut script = json!({ "source": source, "runImmediately": true });
             if world == World::Fuxx {
                 script["worldName"] = FUXX.into();
             }
@@ -135,6 +137,7 @@ impl Inner {
 
     pub(super) fn lays_out(&self) {
         self.tell(METRICS, self.metrics());
+        self.streams_anew();
     }
 
     pub(super) fn takes_colours(&self) {

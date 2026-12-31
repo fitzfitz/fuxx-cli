@@ -54,6 +54,11 @@ pub fn load(cx: &mut App) {
     load_from(cx, fuxx_base::paths::home(), env_path("XDG_CONFIG_HOME"));
 }
 
+/// Every setting as it is before anyone changed one: for a self-test that draws fuxx's own views.
+pub fn load_defaults(cx: &mut App) {
+    load_from(cx, None, None);
+}
+
 /// `load`, with `home` and `xdg` for `$HOME` and `$XDG_CONFIG_HOME`.
 fn load_from(cx: &mut App, home: Option<PathBuf>, xdg: Option<PathBuf>) {
     let read_file = |p: &Path| std::fs::read_to_string(p).ok();

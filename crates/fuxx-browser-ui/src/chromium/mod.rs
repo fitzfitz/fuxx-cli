@@ -13,10 +13,15 @@ use gpui::{ForegroundExecutor, Global};
 
 use helper::Helper;
 
+mod decode;
 mod helper;
+mod keys;
+mod menu;
 mod page;
+mod view;
 
 pub use page::ChromiumPage;
+pub use view::{PageClicked, PageView};
 
 /// What a Chrome is run with.
 #[derive(Clone, Debug, PartialEq)]

@@ -123,6 +123,7 @@ const FEATURES: &[Feature] = &[
             "fuxx/src/browser_host/probe/chromium.rs",
             "fuxx/src/browser_host/probe/comments.rs",
             "fuxx/src/browser_host/probe/cursor.rs",
+            "fuxx/src/browser_host/probe/drawn.rs",
             "fuxx/src/browser_host/probe/drive.rs",
             "fuxx/src/browser_host/probe/hands.rs",
             "fuxx/src/browser_host/probe/mod.rs",

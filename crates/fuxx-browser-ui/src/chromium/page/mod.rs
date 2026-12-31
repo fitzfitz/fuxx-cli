@@ -22,7 +22,8 @@ use fuxx_browser::pick::{self, PageRect};
 use fuxx_browser::scripts;
 
 use super::Chromium;
-use super::helper::{Helper, Listens};
+use super::decode::Picture;
+use super::helper::{Helper, Listens, Seen};
 use crate::answers::{Pending, Slot, answer, answer_from, answer_text};
 use crate::engine::{Answer, Engine, EngineEvent, OFF_SCREEN, PageState, World};
 use crate::surface::Surface;
@@ -31,6 +32,10 @@ use crate::webkit::page::system_is_dark;
 
 mod begin;
 mod reading;
+mod stream;
+
+pub(super) use stream::Comes;
+use stream::Newest;
 
 /// A page's size until its tab is drawn, in points.
 const UNPLACED: (f64, f64) = (1000.0, 700.0);
@@ -86,6 +91,10 @@ struct Inner {
     pending: Pending,
     events: RefCell<Option<UnboundedSender<EngineEvent>>>,
     look: Cell<Look>,
+    /// The most pixels its pictures are asked for in; none while it doesn't show.
+    streaming: Cell<Option<(u32, u32)>>,
+    newest: RefCell<Newest<Seen>>,
+    drawer: RefCell<Option<UnboundedSender<Comes>>>,
     /// Read from the network, not from memory, until the page has stopped (`show_again`).
     afresh: Cell<bool>,
 }
@@ -111,6 +120,9 @@ impl ChromiumPage {
                 zoom: 1.0,
                 dark: system_is_dark(mtm),
             }),
+            streaming: Cell::new(None),
+            newest: RefCell::default(),
+            drawer: RefCell::default(),
             afresh: Cell::new(false),
         });
         inner.begin();
@@ -120,6 +132,32 @@ impl ChromiumPage {
     /// Tell `events` about the page's navigations, questions and what fuxx's scripts say in it.
     pub fn listen(&self, events: UnboundedSender<EngineEvent>) {
         self.0.events.replace(Some(events));
+    }
+
+    /// Tell `drawer` of what comes, its pictures while it shows.
+    pub(super) fn drawn_by(&self, drawer: UnboundedSender<Comes>) {
+        self.0.drawn_by(drawer);
+    }
+
+    /// Its newest picture and how large it was in CSS pixels, if that isn't drawn yet.
+    pub(super) fn draws(&self) -> Option<(Picture, (f64, f64))> {
+        let seen = self.0.draws()?;
+        Some((seen.picture?, seen.size))
+    }
+
+    /// How many points one of its CSS pixels is.
+    pub(super) fn zoomed(&self) -> f64 {
+        self.0.look.get().zoom
+    }
+
+    /// `option` of the list it asked about last, in `world`, is chosen; none: it was closed.
+    pub(super) fn chooses(&self, option: Option<usize>, world: u64) {
+        let chooses = json!({
+            "functionDeclaration": "(option) => globalThis.fuxxChooses(option)",
+            "arguments": [{ "value": option }],
+            "executionContextId": world,
+        });
+        self.0.tell("Runtime.callFunctionOn", chooses);
     }
 
     /// What a person did to it.
@@ -215,6 +253,7 @@ impl Inner {
         }
         self.target.take();
         self.ready.set(false);
+        self.streaming.set(None);
         self.model.take();
         self.helper.replace(self.chromium.helper());
         self.begin();
@@ -397,9 +436,11 @@ impl Listens for Inner {
             .borrow_mut()
             .hears(method, params, Instant::now());
         match heard {
-            None | Some(Heard::Frame { .. }) => {}
+            None => {}
             Some(Heard::Changed) => self.say(EngineEvent::Changed),
+            Some(Heard::Hands(told)) => self.tells_drawer(Comes::Told(told)),
             Some(Heard::Arrived { awake }) => {
+                self.tells_drawer(Comes::Left);
                 if awake {
                     self.say(EngineEvent::Said(pick::left()));
                 }
@@ -421,6 +462,10 @@ impl Listens for Inner {
             Some(Heard::Opens(url)) => self.goes_to(&url),
             Some(Heard::Crashed) => self.gives_up("the page crashed"),
         }
+    }
+
+    fn sees(&self, seen: Seen) {
+        self.has(seen);
     }
 
     fn loses_chrome(&self, why: &str) {
@@ -561,11 +606,15 @@ impl Surface for ChromiumPage {
             self.0.look.set(Look { size, ..look });
             self.0.lays_out();
         }
+        self.0.streams(!hidden);
     }
 
-    fn hide(&self) {}
+    fn hide(&self) {
+        self.0.streams(false);
+    }
 
     fn remove(&self) {
+        self.hide();
         self.stop();
     }
 

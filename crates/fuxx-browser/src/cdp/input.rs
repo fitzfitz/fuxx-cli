@@ -1,6 +1,7 @@
 //! What a person does to a page, as Chrome's DevTools is told of it (Browser 3): the mouse, keys with what macOS's own
 //! editing keys do in a field (a Chrome without a window has no menu that would), and words an input method makes.
-//! Must not: know where in the window the page is, or which keys are fuxx's.
+//! And where in its tab a page is seen (`Fit`).
+//! Must not: know where in the window that tab is, or which keys are fuxx's.
 
 use std::ops::Range;
 
@@ -40,6 +41,62 @@ impl Mods {
             | u8::from(self.ctrl) << 1
             | u8::from(self.cmd) << 2
             | u8::from(self.shift) << 3
+    }
+}
+
+/// A page's place in its tab: in the middle, as large as it is, made smaller only when it wouldn't fit; never stretched.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Fit {
+    /// The tab, in points.
+    pub shown: (f64, f64),
+    /// The page, in CSS pixels.
+    pub page: (f64, f64),
+    /// How many points one of those is.
+    pub zoom: f64,
+}
+
+impl Fit {
+    /// How many points a CSS pixel of the page is as it is seen.
+    fn scale(&self) -> f64 {
+        let fits = |shown: f64, page: f64| shown / (page * self.zoom);
+        let most = fits(self.shown.0, self.page.0).min(fits(self.shown.1, self.page.1));
+        self.zoom * most.min(1.0)
+    }
+
+    /// Where the page is seen: its top left in the tab, and its size, in points.
+    pub fn place(&self) -> ((f64, f64), (f64, f64)) {
+        let scale = self.scale();
+        let size = (self.page.0 * scale, self.page.1 * scale);
+        let left = (self.shown.0 - size.0) / 2.0;
+        let top = (self.shown.1 - size.1) / 2.0;
+        ((left, top), size)
+    }
+
+    /// Where in the tab `at` of the page is seen.
+    pub fn to_tab(&self, at: (f64, f64)) -> (f64, f64) {
+        let ((left, top), _) = self.place();
+        let scale = self.scale();
+        (left + at.0 * scale, top + at.1 * scale)
+    }
+
+    /// How far the page moves for `by` points: as far as it looks.
+    pub fn by_page(&self, by: (f64, f64)) -> (f64, f64) {
+        let scale = self.scale();
+        (by.0 / scale, by.1 / scale)
+    }
+
+    /// What of the page is at `at` of the tab; none beside it.
+    pub fn to_page(&self, at: (f64, f64)) -> Option<(f64, f64)> {
+        let (x, y) = self.toward(at);
+        let inside = |at: f64, most: f64| most > 0.0 && (0.0..=most).contains(&at);
+        (inside(x, self.page.0) && inside(y, self.page.1)).then_some((x, y))
+    }
+
+    /// The same, however far beside it `at` is: a drag that has left the page goes on.
+    pub fn toward(&self, at: (f64, f64)) -> (f64, f64) {
+        let ((left, top), _) = self.place();
+        let scale = self.scale();
+        ((at.0 - left) / scale, (at.1 - top) / scale)
     }
 }
 
@@ -143,7 +200,7 @@ type Named = (
 );
 
 /// Keys that have a name: GPUI's, then the page's name for it and its place, Windows' number, and what it types.
-const NAMED: [Named; 14] = [
+const NAMED: [Named; 18] = [
     ("enter", "Enter", "Enter", 13, Some("\r")),
     ("tab", "Tab", "Tab", 9, None),
     ("space", " ", "Space", 32, Some(" ")),
@@ -158,6 +215,10 @@ const NAMED: [Named; 14] = [
     ("end", "End", "End", 35, None),
     ("pageup", "PageUp", "PageUp", 33, None),
     ("pagedown", "PageDown", "PageDown", 34, None),
+    ("shift", "Shift", "ShiftLeft", 16, None),
+    ("control", "Control", "ControlLeft", 17, None),
+    ("alt", "Alt", "AltLeft", 18, None),
+    ("platform", "Meta", "MetaLeft", 91, None),
 ];
 
 /// Where the key of a character is on a U.S. keyboard, and Windows' number for it; nowhere for one that isn't on it.

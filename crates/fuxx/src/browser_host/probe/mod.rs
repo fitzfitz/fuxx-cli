@@ -16,7 +16,7 @@
 //! itself (`Window::draw`, what the display link calls). Key and mouse events are made up and
 //! handed to the window the way AppKit hands it real ones.
 //!
-//! `steps` is what is checked on WebKit, in order, `chromium` what is on Chromium (`over`: what fuxx draws over the page), `view` the window's root, `events` the made-up keys and
+//! `steps` is what is checked on WebKit, in order, `chromium` what is on Chromium (in its tab: `drawn`) (`over`: what fuxx draws over the page), `view` the window's root, `events` the made-up keys and
 //! clicks and what AppKit says of them, `hands` how a page of each engine gets them.
 
 use std::cell::{Cell, RefCell};
@@ -46,6 +46,7 @@ mod asks;
 pub(crate) mod chromium;
 mod comments;
 mod cursor;
+mod drawn;
 mod drive;
 mod events;
 mod hands;
@@ -76,26 +77,11 @@ struct WindowSees {
     keys: Rc<RefCell<Vec<String>>>,
 }
 
-/// The self-test's window, `web` over a part of it: far off every screen, and never shown or focused.
+/// The self-test's window, `web` over a part of it.
 fn open_window(web: Rc<dyn Surface>, cx: &mut App) -> (WindowHandle<ProbeView>, WindowSees) {
     let sees = WindowSees::default();
     let root = sees.clone();
-    let options = WindowOptions {
-        window_bounds: Some(WindowBounds::Windowed(Bounds::new(
-            point(px(-20000.0), px(-20000.0)),
-            size(px(CONTENT.0), px(CONTENT.1)),
-        ))),
-        // As fuxx's window: the content runs under a transparent title bar.
-        titlebar: Some(TitlebarOptions {
-            title: None,
-            appears_transparent: true,
-            traffic_light_position: None,
-        }),
-        show: false,
-        focus: false,
-        ..Default::default()
-    };
-    let window = cx.open_window(options, move |_, cx| {
+    let window = cx.open_window(unseen(), move |_, cx| {
         cx.new(|cx| ProbeView {
             web,
             placeholder: first_place(),
@@ -110,6 +96,25 @@ fn open_window(web: Rc<dyn Surface>, cx: &mut App) -> (WindowHandle<ProbeView>, 
         })
     });
     (window.expect("open the probe window"), sees)
+}
+
+/// A window far off every screen, never shown or focused.
+fn unseen() -> WindowOptions {
+    WindowOptions {
+        window_bounds: Some(WindowBounds::Windowed(Bounds::new(
+            point(px(-20000.0), px(-20000.0)),
+            size(px(CONTENT.0), px(CONTENT.1)),
+        ))),
+        // As fuxx's window: the content runs under a transparent title bar.
+        titlebar: Some(TitlebarOptions {
+            title: None,
+            appears_transparent: true,
+            traffic_light_position: None,
+        }),
+        show: false,
+        focus: false,
+        ..Default::default()
+    }
 }
 
 /// `fuxx __pane-browser-probe`: never returns. Exits 0 after printing a one-line JSON report, 1

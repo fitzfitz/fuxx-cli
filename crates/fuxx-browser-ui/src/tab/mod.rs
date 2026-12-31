@@ -28,7 +28,7 @@ use gpui::{
 };
 use objc2::MainThreadMarker;
 
-use crate::chromium::{Chromium, ChromiumPage};
+use crate::chromium::{Chromium, ChromiumPage, PageView};
 use crate::engine::{Engine, EngineEvent};
 use crate::history::{self, BrowserHistory, enter_target};
 use crate::settings::BrowserSettings;
@@ -43,6 +43,7 @@ use fuxx_workspace::model::TabId;
 mod bar;
 mod comments;
 mod data;
+mod drawn;
 mod driven;
 mod pick;
 mod source;
@@ -163,6 +164,8 @@ pub struct BrowserTab {
     editing: Option<Editing>,
     /// Whether the page may show this frame: the workspace sets it each frame.
     showing: Rc<Cell<Showing>>,
+    /// What draws the page, if GPUI does.
+    view: Option<Entity<PageView>>,
     /// Give the page the keyboard as soon as it shows (a navigation the person started).
     wants_keyboard: Rc<Cell<bool>>,
     /// The field's bounds as last drawn: the suggestions open under it.
@@ -223,6 +226,7 @@ impl BrowserTab {
             keep_data,
             editing: None,
             showing: Rc::new(Cell::new(Showing::default())),
+            view: None,
             wants_keyboard: Rc::new(Cell::new(false)),
             field_bounds: Rc::new(Cell::new(None)),
             last_used: Cell::new(0),
@@ -646,6 +650,8 @@ impl Render for BrowserTab {
         // What the page asks comes before who uses it.
         let strip = (self.strip(ui, window, cx)).or_else(|| self.driven_strip(ui, cx));
         let surface = self.surface.clone();
+        let view = self.page_view(cx);
+        let is_drawn = view.is_some();
         let showing = self.showing.clone();
         let wants = self.wants_keyboard.clone();
         // The page's place: the web view covers it each frame, or hides (`page_hidden`). Its
@@ -662,7 +668,11 @@ impl Render for BrowserTab {
                 canvas(
                     move |bounds, window, _| {
                         let Some(surface) = &surface else { return };
-                        let hidden = page_hidden(showing.get());
+                        // What GPUI draws is under what it draws over it: only its tab hides it.
+                        let hidden = match is_drawn {
+                            true => !showing.get().tab_shown,
+                            false => page_hidden(showing.get()),
+                        };
                         surface.place(bounds, window.viewport_size().height, hidden);
                         if !hidden && wants.take() {
                             surface.take_keyboard();
@@ -670,8 +680,10 @@ impl Render for BrowserTab {
                     },
                     |_, _, _, _| {},
                 )
+                .absolute()
                 .size_full(),
-            );
+            )
+            .children(view.clone());
         div()
             .flex()
             .flex_col()
@@ -697,6 +709,7 @@ impl Render for BrowserTab {
             .on_action(cx.listener(|this, _: &ZoomOut, _, _| this.zoom(Zoom::Out)))
             .on_action(cx.listener(|this, _: &ResetZoom, _, _| this.zoom(Zoom::Reset)))
             .on_action(cx.listener(|this, _: &PointAt, window, cx| this.toggle_pick(window, cx)))
+            .when_some(view, |tab, view| drawn::keys_to(tab, view, cx))
             .child(bar)
             .children(strip)
             .child(page)

@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
+pub mod hands;
 pub mod input;
 pub mod page;
 

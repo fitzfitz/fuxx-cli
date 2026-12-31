@@ -178,3 +178,31 @@ fn words_come_whole() {
         json!({"text": "にほ", "selectionStart": 1, "selectionEnd": 2})
     );
 }
+
+#[test]
+fn a_click_lands_where_it_is_seen() {
+    let fit = |shown, page, zoom| Fit { shown, page, zoom };
+    // It fills its tab: a point is a pixel of the page's.
+    let whole = fit((800.0, 600.0), (800.0, 600.0), 1.0);
+    assert_eq!(whole.to_page((10.0, 20.5)), Some((10.0, 20.5)));
+    assert_eq!(whole.place(), ((0.0, 0.0), (800.0, 600.0)));
+    // Zoomed to twice, it still fills it, and half as much of it shows.
+    let zoomed = fit((800.0, 600.0), (400.0, 300.0), 2.0);
+    assert_eq!(zoomed.to_page((800.0, 300.0)), Some((400.0, 150.0)));
+    // A page smaller than its tab is in its middle, never stretched; beside it is nothing.
+    let phone = fit((800.0, 600.0), (400.0, 500.0), 1.0);
+    assert_eq!(phone.place(), ((200.0, 50.0), (400.0, 500.0)));
+    assert_eq!(phone.to_page((200.0, 50.0)), Some((0.0, 0.0)));
+    assert_eq!(phone.to_page((199.0, 300.0)), None);
+    assert_eq!(phone.to_page((400.0, 551.0)), None);
+    // One larger than its tab is made small enough, its sides as they were.
+    let tablet = fit((500.0, 600.0), (1000.0, 800.0), 1.0);
+    assert_eq!(tablet.place(), ((0.0, 100.0), (500.0, 400.0)));
+    assert_eq!(tablet.to_page((250.0, 300.0)), Some((500.0, 400.0)));
+    assert_eq!(tablet.to_tab((500.0, 400.0)), (250.0, 300.0));
+    assert_eq!(tablet.by_page((10.0, -20.0)), (20.0, -40.0));
+    // Dragged out of it, the mouse is still somewhere.
+    assert_eq!(phone.toward((100.0, 300.0)), (-100.0, 250.0));
+    // Before anything is there, nothing is hit.
+    assert_eq!(fit((0.0, 0.0), (0.0, 0.0), 1.0).to_page((0.0, 0.0)), None);
+}

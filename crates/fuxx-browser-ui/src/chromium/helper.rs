@@ -19,10 +19,12 @@ use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
 use gpui::{ForegroundExecutor, Task};
 use serde_json::{Value, json};
 
-use fuxx_browser::cdp::page::user_agent;
+use fuxx_base::text::from_base64;
+use fuxx_browser::cdp::page::{Frame, user_agent};
 use fuxx_browser::cdp::{self, CallId, Client, Incoming, SessionId};
 
 use super::Setup;
+use super::decode::{Decoder, Picture};
 
 /// How long a Chrome waits for the one before it to close.
 const BEFORE: Duration = Duration::from_secs(10);
@@ -37,13 +39,25 @@ type WithContext = Box<dyn FnOnce(Result<Context, String>)>;
 /// A page, as the helper knows it.
 pub(super) trait Listens {
     fn hears(&self, method: &str, params: &Value);
+    /// A picture of it came.
+    fn sees(&self, seen: Seen);
     /// Chrome is gone, and the reason.
     fn loses_chrome(&self, why: &str);
+}
+
+/// A picture of a page, made ready on the reading thread.
+pub(super) struct Seen {
+    /// None: it couldn't be read, and is only answered.
+    pub(super) picture: Option<Picture>,
+    /// The page's size then, in CSS pixels.
+    pub(super) size: (f64, f64),
+    pub(super) ack: u64,
 }
 
 /// What the reading thread hears.
 enum Heard {
     Chrome(Incoming),
+    Picture(SessionId, Seen),
     Gone(String),
 }
 
@@ -258,6 +272,12 @@ impl Helper {
                     }
                 }
             }
+            Heard::Picture(on, seen) => {
+                let page = self.pages.borrow().get(&on).and_then(Weak::upgrade);
+                if let Some(page) = page {
+                    page.sees(seen);
+                }
+            }
             Heard::Gone(why) => self.ends(&why),
         }
     }
@@ -341,11 +361,13 @@ fn attend(
         }
     };
     let mut answered = false;
+    let mut decoder = Decoder::default();
     for line in BufReader::with_capacity(256 * 1024, ours).lines() {
         let Ok(line) = line else { break };
         if let Ok(incoming) = cdp::read(&line) {
             answered = true;
-            if tell.unbounded_send(Heard::Chrome(incoming)).is_err() {
+            let heard = seen(incoming, &mut decoder);
+            if tell.unbounded_send(heard).is_err() {
                 break;
             }
         }
@@ -357,6 +379,28 @@ fn attend(
     };
     let _ = tell.unbounded_send(Heard::Gone(why.to_string()));
     let _ = child.wait();
+}
+
+/// What came, its picture ready to be drawn if it is one.
+fn seen(incoming: Incoming, decoder: &mut Decoder) -> Heard {
+    match incoming {
+        Incoming::Event {
+            on: Some(on),
+            method,
+            mut params,
+        } => match Frame::of(&method, &mut params) {
+            Some(Frame { data, size, ack }) => {
+                let picture = from_base64(&data).and_then(|jpeg| decoder.decode(&jpeg));
+                Heard::Picture(on, Seen { picture, size, ack })
+            }
+            None => Heard::Chrome(Incoming::Event {
+                on: Some(on),
+                method,
+                params,
+            }),
+        },
+        other => Heard::Chrome(other),
+    }
 }
 
 /// The writing thread, until the helper is dropped or gone.

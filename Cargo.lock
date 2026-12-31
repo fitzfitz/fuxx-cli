@@ -2206,6 +2206,8 @@ version = "0.21.0"
 dependencies = [
  "alacritty_terminal",
  "block2 0.6.2",
+ "core-foundation 0.10.1",
+ "core-video",
  "futures",
  "fuxx-base",
  "fuxx-browser",
