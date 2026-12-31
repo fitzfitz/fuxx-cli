@@ -369,10 +369,7 @@ impl BrowserTab {
     /// keyboard once it shows); an agent's leaves the keyboard where it is.
     pub fn load(&mut self, url: &str, by_person: bool, cx: &mut Context<Self>) {
         self.again = None;
-        match self.page() {
-            Some(page) => page.load(url),
-            None => self.pending = Some(url.to_string()),
-        }
+        self.goes(url, |page, url| page.load(url), cx);
         if by_person {
             self.wants_keyboard.set(true);
         }
@@ -387,10 +384,7 @@ impl BrowserTab {
             self.again = Some(url.to_string());
             return;
         }
-        match self.page() {
-            Some(page) => page.show_again(url),
-            None => self.pending = Some(url.to_string()),
-        }
+        self.goes(url, |page, url| page.show_again(url), cx);
         self.refresh(cx);
     }
 
@@ -424,7 +418,7 @@ impl BrowserTab {
     /// first, as a click on the button closes it.
     fn go_by_key(
         &mut self,
-        action: fn(&dyn Engine),
+        action: fn(&mut Self, &mut Context<Self>),
         usable: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -436,7 +430,7 @@ impl BrowserTab {
             self.stop_editing(cx);
             self.focus.focus(window, cx);
         }
-        self.go(action, true, cx);
+        action(self, cx);
     }
 
     /// ⌘= / ⌘- / ⌘0: the page's zoom, a step at a time (`zoomed`).
@@ -717,15 +711,25 @@ impl Render for BrowserTab {
             )
             .on_action(cx.listener(|this, _: &Reload, window, cx| {
                 let usable = !this.shown.url.is_empty();
-                this.go_by_key(|p| p.reload(), usable, window, cx)
+                this.go_by_key(|this, cx| this.reload(true, cx), usable, window, cx)
             }))
             .on_action(cx.listener(|this, _: &GoBack, window, cx| {
                 let usable = this.shown.can_back;
-                this.go_by_key(|p| p.back(), usable, window, cx)
+                this.go_by_key(
+                    |this, cx| this.go(|p| p.back(), true, cx),
+                    usable,
+                    window,
+                    cx,
+                )
             }))
             .on_action(cx.listener(|this, _: &GoForward, window, cx| {
                 let usable = this.shown.can_forward;
-                this.go_by_key(|p| p.forward(), usable, window, cx)
+                this.go_by_key(
+                    |this, cx| this.go(|p| p.forward(), true, cx),
+                    usable,
+                    window,
+                    cx,
+                )
             }))
             .on_action(cx.listener(|this, _: &ZoomIn, _, _| this.zoom(Zoom::In)))
             .on_action(cx.listener(|this, _: &ZoomOut, _, _| this.zoom(Zoom::Out)))

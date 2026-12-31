@@ -313,6 +313,14 @@ impl PageModel {
         self.requested.as_deref()
     }
 
+    /// What to load in a new browser once its own is gone: where it was, or where it was going.
+    pub fn comes_back_to(&self) -> &str {
+        match self.url.as_str() {
+            "" => self.requested().unwrap_or_default(),
+            url => url,
+        }
+    }
+
     /// Whether it can go back, and forward.
     pub fn can_go(&self) -> (bool, bool) {
         (self.entry(-1).is_some(), self.entry(1).is_some())

@@ -43,7 +43,14 @@ impl Drawn<'_> {
                 cx,
             )
             .await?;
-            self.draws_for(Duration::from_millis(500), cx).await?;
+            let view = cx.update(|cx| self.tab.read(cx).view().cloned());
+            let (view, shown) = (view.ok_or("nothing draws the page")?, cx.clone());
+            // A press lands where the page is seen, so the picture of this size has to be there.
+            self.until("the page is drawn that large", cx, async |_| {
+                let zoom = view.read_with(&shown, |view, _| view.fit().zoom);
+                Ok(((zoom - scale).abs() < 0.01, format!("{zoom}, not {scale}")))
+            })
+            .await?;
             // In the middle: nothing of the page is at the tab's own left.
             self.press_at(point(px(13.0), on_phone((13.0, 173.0), scale).y))?;
             self.press_at(on_phone((20.0, 180.0), scale))?;

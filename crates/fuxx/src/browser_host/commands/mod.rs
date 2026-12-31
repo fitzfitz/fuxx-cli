@@ -175,6 +175,8 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Result<Answered, ApiError> {
+        // A tab waits for its Chrome as fuxx starts, and gets its page with the next frame: a minimized window has none.
+        self.ensure_browser_pages(cx);
         let place = caller.place(&self.model, |t| self.browser_used(t, cx));
         let Some(BrowserPlace::Reuse(tab)) = place.filter(|_| step.command.uses()) else {
             return self.browser_step_now(caller, step, place, None, window, cx);
@@ -290,6 +292,12 @@ impl Workspace {
             (BrowserCommand::Tab { n }, Some(_)) => {
                 let tabs = caller.browser_tabs(&self.model);
                 *tabs.get(n - 1).ok_or_else(|| no_tab(*n))?
+            }
+            (BrowserCommand::Reload, Some(BrowserPlace::Reuse(tab))) => {
+                let view =
+                    (self.browser_tab(tab).cloned()).ok_or_else(|| ApiError::refused(CLOSED))?;
+                view.update(cx, |view, cx| view.reload(false, cx));
+                tab
             }
             (_, Some(BrowserPlace::Reuse(tab))) => tab,
             _ => return Err(none()),

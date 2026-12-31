@@ -34,7 +34,7 @@ type Headers = BTreeMap<String, String>;
 #[derive(Clone, Debug)]
 pub struct Entry {
     number: u64,
-    /// Goes up when it begins and when it ends: what is new to someone.
+    /// Goes up when it begins, is answered and ends: what is new to someone.
     changed: u64,
     /// Chrome's own name for it; none once another step or another Chrome may have it.
     id: Option<String>,
@@ -82,11 +82,7 @@ impl Log {
             "Network.requestWillBeSent" => self.begins(id, params),
             "Network.requestWillBeSentExtraInfo" => self.knows(id, true, params),
             "Network.responseReceivedExtraInfo" => self.knows(id, false, params),
-            "Network.responseReceived" => {
-                if let Some(entry) = self.newest(id) {
-                    entry.is_answered(&params["response"]);
-                }
-            }
+            "Network.responseReceived" => self.answered(id, params),
             "Network.loadingFinished" => self.ends(id, params, None),
             "Network.loadingFailed" => {
                 let why = match params["canceled"] == true {
@@ -99,7 +95,7 @@ impl Log {
         }
     }
 
-    /// Those that began or ended after `after` (as this gave it before), and what to ask from next.
+    /// Those that began, were answered or ended after `after` (as this gave it before), and what to ask from next.
     pub fn requests(&self, after: u64) -> (u64, Vec<Request>) {
         let new = self.entries.iter().filter(|e| e.changed > after);
         (self.last.max(after), new.map(Entry::request).collect())
@@ -208,6 +204,17 @@ impl Log {
         }
     }
 
+    fn answered(&mut self, id: &str, params: &Value) {
+        let Some(ms) = self.newest(id).map(|e| e.until(params)) else {
+            return;
+        };
+        let changed = self.next(ms);
+        if let Some(entry) = self.newest(id) {
+            entry.is_answered(&params["response"]);
+            entry.changed = changed;
+        }
+    }
+
     fn ends(&mut self, id: &str, params: &Value, error: Option<String>) {
         let clock = params["timestamp"].as_f64().unwrap_or_default();
         let Some(began) = self.newest(id).filter(|e| e.ms.is_none()).map(|e| e.began) else {
@@ -226,6 +233,12 @@ impl Log {
 impl Entry {
     fn is(&self, id: &str) -> bool {
         self.id.as_deref() == Some(id)
+    }
+
+    /// The time of day of an event of its, in milliseconds.
+    fn until(&self, event: &Value) -> f64 {
+        let clock = event["timestamp"].as_f64().unwrap_or_default();
+        self.began.0 + ((clock - self.began.1) * 1000.0).max(0.0)
     }
 
     fn is_answered(&mut self, response: &Value) {
@@ -284,6 +297,9 @@ impl Entry {
         };
         let kind = self.got.get("content-type").unwrap_or(&self.kind);
         match body {
+            _ if self.ms.is_none() && self.status.is_some() => {
+                got.note = Some("its body is still coming".into());
+            }
             _ if self.ms.is_none() => got.note = Some("no answer yet".into()),
             _ if self.error.is_some() || self.steps => {}
             Err(_) => got.note = Some(GONE.into()),

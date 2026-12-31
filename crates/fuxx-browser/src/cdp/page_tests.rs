@@ -474,6 +474,16 @@ fn a_browser_that_is_gone_leaves_only_the_address() {
 }
 
 #[test]
+fn a_page_whose_browser_never_came_still_knows_where_it_was_to_go() {
+    let mut page = PageModel::default();
+    page.leaves(Some("http://a.test/"));
+    page.ends("Chromium stopped: load the page again");
+    assert_eq!((page.url(), page.comes_back_to()), ("", "http://a.test/"));
+    assert_eq!(arrived().comes_back_to(), "http://a.test/");
+    assert_eq!(PageModel::default().comes_back_to(), "");
+}
+
+#[test]
 fn a_frame_of_the_stream_is_a_picture_and_its_size() {
     let size = json!({"deviceWidth": 400, "deviceHeight": 300.5, "pageScaleFactor": 1});
     let mut frame = json!({"data": "/9j/", "metadata": size, "sessionId": 7});

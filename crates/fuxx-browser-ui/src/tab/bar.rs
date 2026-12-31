@@ -230,7 +230,7 @@ impl BrowserTab {
                     on: false,
                 },
                 ui,
-                |this, _, cx| this.go(|p| p.reload(), true, cx),
+                |this, _, cx| this.reload(true, cx),
                 cx,
             )
         };

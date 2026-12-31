@@ -74,7 +74,10 @@ const [address, home] = process.argv.slice(1);
   const context = await browser.newContext();
   const own = await context.newPage();
   await own.goto(home + 'two');
-  await own.waitForTimeout(1500);
+  await own.waitForTimeout(700);
+  const [popup] = await Promise.all([own.waitForEvent('popup'), own.evaluate(() => { window.open('/', '_blank'); })]);
+  await popup.waitForLoadState();
+  await own.waitForTimeout(700);
   await browser.close();
 })().catch((e) => { console.error(e); process.exit(1); });
 ";
@@ -158,11 +161,22 @@ async fn a_page_a_test_opens(
     check(device.is_err(), STEP, &device)?;
     let shot = within(guest.screenshot(None), ANSWER_LIMIT, p.ex).await?;
     check(shot.len() > 1000, STEP, &shot.len())?;
-    let gone = futures::future::select(guests.next(), timer()).await;
-    let futures::future::Either::Left((Some(Guest::Went(went)), _)) = gone else {
-        return Err(format!("{STEP}: it never went"));
+    // A window it opens is one more, and the page that opened it stays where it was; then both go.
+    let mut told = vec![];
+    while told.len() < 3 {
+        match futures::future::select(guests.next(), timer()).await {
+            futures::future::Either::Left((Some(guest), _)) => told.push(guest),
+            _ => return Err(format!("{STEP}: only {told:?}")),
+        }
+        if told.len() == 1 {
+            check(guest.state().url == two, STEP, &guest.state())?;
+        }
+    }
+    let Guest::Came(popup) = told[0].clone() else {
+        return Err(format!("{STEP}: {told:?}"));
     };
-    check(went == target, STEP, &went)?;
+    let went = |id: &String| told[1..].contains(&Guest::Went(id.clone()));
+    check(went(&popup) && went(&target), STEP, &told)?;
     guest.went();
     Ok("a test clicked, and its page was watched".to_string())
 }

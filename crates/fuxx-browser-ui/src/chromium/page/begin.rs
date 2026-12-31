@@ -98,13 +98,15 @@ impl Inner {
             let binding = json!({ "name": name, "executionContextName": FUXX });
             sets("Runtime.addBinding", binding);
         }
-        for (world, source) in [
-            (World::Page, at_start(scripts::window_open_shim())),
+        // A window of fuxx's own page opens in its tab; another program's gets one, as it expects.
+        let shim = (!self.guest).then(|| (World::Page, at_start(scripts::window_open_shim())));
+        let ours = [
             (World::Page, at_start(drive::recorder_js())),
             (World::Fuxx, at_start(world_js())),
             (World::Fuxx, at_start(pick::guard_js())),
             (World::Fuxx, hands_js().to_string()),
-        ] {
+        ];
+        for (world, source) in shim.into_iter().chain(ours) {
             let mut script = json!({ "source": source, "runImmediately": true });
             if world == World::Fuxx {
                 script["worldName"] = FUXX.into();

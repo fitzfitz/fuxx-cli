@@ -137,6 +137,7 @@ impl fmt::Display for Request {
         }
         write!(f, "{} {}", self.method, self.url)?;
         match (self.ms, &self.error, self.status) {
+            (None, _, Some(status)) => write!(f, " {status}, still coming"),
             (None, ..) => f.write_str(" still going"),
             (Some(ms), Some(error), _) => write!(f, " failed: {error} ({ms} ms)"),
             (Some(ms), None, Some(status)) => write!(f, " {status} ({ms} ms)"),

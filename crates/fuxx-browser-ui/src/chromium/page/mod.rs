@@ -563,7 +563,7 @@ impl Engine for ChromiumPage {
     fn reload(&self) {
         let page = &self.0;
         if page.helper.borrow().is_gone() {
-            let url = page.model.borrow().url().to_string();
+            let url = page.model.borrow().comes_back_to().to_string();
             page.goes_to(&url);
         } else {
             page.moves("Page.reload", json!({}));

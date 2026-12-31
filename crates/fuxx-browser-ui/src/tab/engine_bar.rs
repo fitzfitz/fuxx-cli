@@ -13,7 +13,8 @@ use fuxx_ui::theme::{UiColors, hsla};
 
 use super::strip::{WORDS_W, choice, strip_row};
 use super::{BrowserTab, BrowserTabEvent};
-use crate::chromium::Chromium;
+use crate::chromium::{Chromium, ChromiumPage};
+use crate::engine::Engine;
 
 const METER_W: f32 = 140.0;
 const METER_H: f32 = 4.0;
@@ -222,7 +223,7 @@ impl BrowserTab {
         let this = cx.weak_entity();
         let press = move |button, _: &mut Window, cx: &mut App| {
             let pressed = this.update(cx, |this, cx| match button {
-                Button::Reload => this.starts_anew(cx),
+                Button::Reload => this.reload(true, cx),
                 button => cx.emit(BrowserTabEvent::Engine(button)),
             });
             // A tab that just closed has nothing to press.
@@ -231,23 +232,46 @@ impl BrowserTab {
         Some(engine_line(strip_row(ui), says, done, ui, press).into_any_element())
     }
 
-    /// The page again, after its Chrome stopped: in a new one, or on the engine tabs get now if that isn't this one.
-    pub fn starts_anew(&mut self, cx: &mut Context<Self>) {
+    /// The page again: in a new Chrome when its own stopped, or on the engine tabs get now if that isn't this one.
+    pub fn reload(&mut self, by_person: bool, cx: &mut Context<Self>) {
+        if !self.leaves_a_gone_chrome(cx) {
+            self.go(|page| page.reload(), by_person, cx);
+            return;
+        }
+        match self.shown.url.clone() {
+            url if url.is_empty() => self.ensure_page(cx),
+            url => self.load(&url, by_person, cx),
+        }
+        cx.notify();
+    }
+
+    /// Have the page go to `url`; one that isn't there yet, or whose Chrome is no more, is made for it.
+    pub(super) fn goes(&mut self, url: &str, how: fn(&dyn Engine, &str), cx: &mut Context<Self>) {
+        self.leaves_a_gone_chrome(cx);
+        match self.page() {
+            Some(page) => how(page, url),
+            None => {
+                self.pending = Some(url.to_string());
+                self.ensure_page(cx);
+            }
+        }
+    }
+
+    /// Let go of a page whose Chrome is gone and isn't what tabs get now (its plugin was uninstalled, WebKit was chosen):
+    /// it can't come back there. `ensure_page` makes the next one. Whether it did.
+    fn leaves_a_gone_chrome(&mut self, cx: &App) -> bool {
         let page = self.surface.clone().and_then(|s| s.drawn());
         let now = cx.try_global::<Chromium>();
-        let same = page.is_some_and(|page| now.is_some_and(|now| page.is_on(now)));
-        if same {
-            self.go(|page| page.reload(), true, cx);
-            return;
+        let stays =
+            |page: &ChromiumPage| !page.chrome_is_gone() || now.is_some_and(|now| page.is_on(now));
+        if page.is_none_or(|page| stays(&page)) {
+            return false;
         }
         if let Some(gone) = self.surface.take() {
             gone.remove();
         }
         self.view = None;
-        self.pending = Some(self.shown.url.clone()).filter(|url| !url.is_empty());
-        self.wants_keyboard.set(true);
-        self.ensure_page(cx);
-        cx.notify();
+        true
     }
 }
 

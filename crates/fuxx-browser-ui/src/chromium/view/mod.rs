@@ -105,6 +105,11 @@ impl PageView {
         self.aside = Some(aside);
     }
 
+    /// How the page was last drawn (a self-test waits for it).
+    pub fn fit(&self) -> Fit {
+        self.place.get().1
+    }
+
     /// Whether a list of the page's is open to choose from.
     pub fn is_choosing(&self) -> bool {
         self.menu.is_some()

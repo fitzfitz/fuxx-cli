@@ -121,13 +121,11 @@ impl TabPage {
     ) -> Result<Value, ApiError> {
         match command {
             // `browser_step` has started the load.
-            BrowserCommand::Open { .. } | BrowserCommand::NewTab { .. } => self.loaded().await,
+            BrowserCommand::Open { .. }
+            | BrowserCommand::NewTab { .. }
+            | BrowserCommand::Reload => self.loaded().await,
             BrowserCommand::Back => {
                 self.page(|p| p.back())?;
-                self.loaded().await
-            }
-            BrowserCommand::Reload => {
-                self.page(|p| p.reload())?;
                 self.loaded().await
             }
             BrowserCommand::Snapshot => {

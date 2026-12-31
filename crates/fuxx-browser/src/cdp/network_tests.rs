@@ -261,3 +261,17 @@ fn a_chrome_that_is_gone_takes_the_bodies() {
     hears(&mut log, &[asks("1", "Fetch", 9.0)]);
     assert_eq!(log.requests(0).1.len(), 2);
 }
+
+/// A script that only looks at the status never reads the rest, and Chrome then never says it ended.
+#[test]
+fn one_answered_and_not_read_says_its_status() {
+    let mut log = log(&[asks("1", "Fetch", 1.0)]);
+    let (seen, _) = log.requests(0);
+    hears(&mut log, &[answers("1", 403)]);
+    assert_eq!(
+        lines(&log, seen),
+        ["1. POST http://a.test/api 403, still coming"]
+    );
+    let part = log.find(1).unwrap().exchange(None, Err("x".into())).got;
+    assert_eq!(part.note.as_deref(), Some("its body is still coming"));
+}
