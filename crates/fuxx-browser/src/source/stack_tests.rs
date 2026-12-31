@@ -79,3 +79,27 @@ fn only_the_first_few_are_kept() {
         .collect();
     assert_eq!(own_frames(&deep.join("\n")).len(), MAX_FRAMES);
 }
+
+/// Chromium's: a name and a place in brackets, or the place alone.
+#[test]
+fn a_stack_as_chromium_writes_it() {
+    let stack = "Error: react-stack-top-frame\n    at exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=1:9:9)\n    \
+        at SignIn (http://localhost:5173/src/Card.tsx?t=7:5:25)\n    at async load (http://localhost:5173/@fs/Users/me/x/App.tsx:3:1)\n    \
+        at http://localhost:5173/src/main.tsx:2:7\n    at Object.react_stack_bottom_frame (http://localhost:5173/other.js:1:1)\n    at new Promise (<anonymous>)";
+    let frames: Vec<_> = own_frames(stack)
+        .into_iter()
+        .map(|f| (f.url, f.line, f.column))
+        .collect();
+    assert_eq!(
+        frames,
+        [
+            ("http://localhost:5173/src/Card.tsx?t=7".to_string(), 5, 25),
+            (
+                "http://localhost:5173/@fs/Users/me/x/App.tsx".to_string(),
+                3,
+                1
+            ),
+            ("http://localhost:5173/src/main.tsx".to_string(), 2, 7),
+        ]
+    );
+}

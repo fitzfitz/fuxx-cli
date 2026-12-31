@@ -26,6 +26,8 @@ pub enum Cli {
     BrowserProbe,
     /// M11b spike (hidden): a web view inside an off-screen GPUI window, one JSON line, exit.
     PaneBrowserProbe,
+    /// The same page steps on a Chrome this Mac has (Browser 3).
+    ChromiumProbe,
     /// `fuxx daemon ...`: the background service that keeps sessions (M10a).
     Daemon(DaemonCommand),
     /// Send one request. `stream`: read lines until the reply line or the end (`events`, `wait`).
@@ -361,10 +363,10 @@ pub fn parse(args: &[String], caller: Option<u64>) -> Result<Cli, String> {
         }
         // M11b spike: hidden, not in USAGE.
         "__pane-browser-probe" => {
-            return if leading_json == 0 && rest.len() == 1 {
-                Ok(Cli::PaneBrowserProbe)
-            } else {
-                Err("fuxx: usage: fuxx __pane-browser-probe".to_string())
+            return match &rest[1..] {
+                [] if leading_json == 0 => Ok(Cli::PaneBrowserProbe),
+                [engine] if leading_json == 0 && engine == "chromium" => Ok(Cli::ChromiumProbe),
+                _ => Err("fuxx: usage: fuxx __pane-browser-probe [chromium]".to_string()),
             };
         }
         _ => {}

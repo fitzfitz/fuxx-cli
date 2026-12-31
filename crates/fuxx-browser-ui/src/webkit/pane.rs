@@ -32,8 +32,9 @@ use objc2_foundation::{NSObject, NSPoint, NSRect, NSSize};
 use objc2_web_kit::{WKWebView, WKWebViewConfiguration};
 
 use super::gaps;
-use super::page::Page;
+use super::page::{Page, follow_system_appearance};
 use crate::engine::{Engine, EngineEvent};
+use crate::surface::Surface;
 use fuxx_ui::platform::reduce_motion;
 
 /// Where a web view goes, as an AppKit frame in the window's content view, so it covers the GPUI
@@ -102,7 +103,7 @@ impl PaneWebView {
     }
 
     /// The page: loading, scripts, its state.
-    pub fn page(&self) -> &Page {
+    fn web(&self) -> &Page {
         self.page
             .as_ref()
             .expect("a pane web view has its page until into_page")
@@ -123,48 +124,9 @@ impl PaneWebView {
         );
     }
 
-    /// Cover the placeholder at `bounds` in a window whose content is `content_height` high,
-    /// or hide (`hidden`). Called from the placeholder's prepaint, every frame; AppKit is only
-    /// told what changed. A page that has the keyboard gives it back to GPUI's view before it
-    /// hides.
-    pub fn place(&self, bounds: Bounds<Pixels>, content_height: Pixels, hidden: bool) {
-        if hidden {
-            self.hide();
-            return;
-        }
-        let frame = native_frame(bounds, content_height);
-        if self.view.frame() != frame {
-            self.view.setFrame(frame);
-        }
-        self.view.ivars().cut.place(Some(bounds), &self.view);
-        if self.view.isHidden() {
-            self.view.setHidden(false);
-        }
-    }
-
-    /// Hide it (not placed this frame, or the hide rule), giving the keyboard back to GPUI's
-    /// view first if it had it.
-    pub fn hide(&self) {
-        if self.view.isHidden() {
-            return;
-        }
-        if self.has_keyboard() {
-            self.give_keyboard_back();
-        }
-        self.view.setHidden(true);
-    }
-
-    /// Take it out of the window now, the page stopped (its tab closed): it never shows again,
-    /// whoever still holds it.
-    pub fn remove(&self) {
-        self.hide();
-        self.page().stop();
-        self.view.removeFromSuperview();
-    }
-
     /// Tell `events` about the page's navigations, and about clicks in it.
     pub fn listen(&self, events: UnboundedSender<EngineEvent>) {
-        self.page().set_events(Some(events.clone()));
+        self.web().set_events(Some(events.clone()));
         self.view.ivars().events.replace(Some(events));
     }
 
@@ -176,58 +138,6 @@ impl PaneWebView {
     /// is also where the keyboard goes back to (`give_keyboard_back`).
     pub fn route_events_to(&self, gpui: &NSView) {
         self.view.ivars().gpui.replace(Some(Weak::new(gpui)));
-    }
-
-    /// Whether the page has the keyboard (its window's first responder).
-    pub fn has_keyboard(&self) -> bool {
-        let Some(window) = self.view.window() else {
-            return false;
-        };
-        let view: &NSResponder = &self.view;
-        window
-            .firstResponder()
-            .is_some_and(|r| std::ptr::eq(&*r, view))
-    }
-
-    /// Give the page the keyboard. False (and said) when AppKit refused, or it isn't in a window.
-    pub fn take_keyboard(&self) -> bool {
-        let Some(window) = self.view.window() else {
-            return false;
-        };
-        let view: &NSResponder = &self.view;
-        let took = window.makeFirstResponder(Some(view));
-        if !took {
-            eprintln!("[fuxx] browser: the page couldn't take the keyboard");
-        }
-        took
-    }
-
-    /// Give the keyboard back to GPUI's view. False (and said) when AppKit refused.
-    pub fn give_keyboard_back(&self) -> bool {
-        let (Some(window), Some(gpui)) = (self.view.window(), self.view.gpui()) else {
-            return false;
-        };
-        let gpui: &NSResponder = &gpui;
-        let gave = window.makeFirstResponder(Some(gpui));
-        if !gave {
-            eprintln!("[fuxx] browser: the keyboard couldn't go back to fuxx from the page");
-        }
-        gave
-    }
-
-    /// The page was clicked and fuxx hasn't caught up yet (its keyboard isn't to be taken away
-    /// meanwhile); `settle_click` once it has.
-    pub fn clicked(&self) -> bool {
-        self.clicked_at().is_some()
-    }
-
-    /// Where that click was, in GPUI's coordinates.
-    pub fn clicked_at(&self) -> Option<Point<Pixels>> {
-        self.view.ivars().clicked.get()
-    }
-
-    pub fn settle_click(&self) {
-        self.view.ivars().clicked.set(None);
     }
 
     /// The page, out of fuxx's window and no longer talking to GPUI (Pop Out: a browser window
@@ -264,6 +174,101 @@ impl PaneWebView {
     /// How many key equivalents the web view has handled itself (not passed to GPUI first).
     pub fn key_equivalents_seen(&self) -> usize {
         self.view.ivars().seen.get()
+    }
+}
+
+impl Surface for PaneWebView {
+    fn page(&self) -> &dyn Engine {
+        self.web()
+    }
+
+    /// AppKit is only told what changed.
+    fn place(&self, bounds: Bounds<Pixels>, content_height: Pixels, hidden: bool) {
+        if hidden {
+            self.hide();
+            return;
+        }
+        let frame = native_frame(bounds, content_height);
+        if self.view.frame() != frame {
+            self.view.setFrame(frame);
+        }
+        self.view.ivars().cut.place(Some(bounds), &self.view);
+        if self.view.isHidden() {
+            self.view.setHidden(false);
+        }
+    }
+
+    fn hide(&self) {
+        if self.view.isHidden() {
+            return;
+        }
+        if self.has_keyboard() {
+            self.give_keyboard_back();
+        }
+        self.view.setHidden(true);
+    }
+
+    fn remove(&self) {
+        self.hide();
+        self.page().stop();
+        self.view.removeFromSuperview();
+    }
+
+    /// Whether it is its window's first responder.
+    fn has_keyboard(&self) -> bool {
+        let Some(window) = self.view.window() else {
+            return false;
+        };
+        let view: &NSResponder = &self.view;
+        window
+            .firstResponder()
+            .is_some_and(|r| std::ptr::eq(&*r, view))
+    }
+
+    /// False (and said) when AppKit refused, or it isn't in a window.
+    fn take_keyboard(&self) -> bool {
+        let Some(window) = self.view.window() else {
+            return false;
+        };
+        let view: &NSResponder = &self.view;
+        let took = window.makeFirstResponder(Some(view));
+        if !took {
+            eprintln!("[fuxx] browser: the page couldn't take the keyboard");
+        }
+        took
+    }
+
+    /// To GPUI's view; false (and said) when AppKit refused.
+    fn give_keyboard_back(&self) -> bool {
+        let (Some(window), Some(gpui)) = (self.view.window(), self.view.gpui()) else {
+            return false;
+        };
+        let gpui: &NSResponder = &gpui;
+        let gave = window.makeFirstResponder(Some(gpui));
+        if !gave {
+            eprintln!("[fuxx] browser: the keyboard couldn't go back to fuxx from the page");
+        }
+        gave
+    }
+
+    fn clicked_at(&self) -> Option<Point<Pixels>> {
+        self.view.ivars().clicked.get()
+    }
+
+    fn settle_click(&self) {
+        self.view.ivars().clicked.set(None);
+    }
+
+    fn follow_appearance(&self) {
+        follow_system_appearance(&self.view, MainThreadMarker::from(&*self.view));
+    }
+
+    /// None while a frame still holds it, which can't happen between frames.
+    fn into_window(self: Rc<Self>) -> Result<Page, Rc<dyn Surface>> {
+        match Rc::try_unwrap(self) {
+            Ok(web) => Ok(web.into_page()),
+            Err(web) => Err(web),
+        }
     }
 }
 

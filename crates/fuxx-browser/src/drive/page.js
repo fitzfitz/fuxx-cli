@@ -79,9 +79,10 @@
     changedAt = performance.now();
     watcher.observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
   };
-  const page = () => String(performance.timeOrigin);
-  const still = () => ({ page: page(), quiet: Math.round(performance.now() - changedAt) });
-  const see = () => { watch(false); return { page: page(), snapshot: outline() }; };
+  // Which document this is. Not `performance.timeOrigin` alone: WebKit works that out anew each time, and it can move.
+  const page = `${performance.timeOrigin} ${Math.random()}`;
+  const still = () => ({ page, quiet: Math.round(performance.now() - changedAt) });
+  const see = () => { watch(false); return { page, snapshot: outline() }; };
   const has = (text, what) => clip(text, 1000).toLowerCase().includes(clip(what, 1000).toLowerCase());
   // `el` found: a line of its own, with a ref whatever it is.
   const foundNode = (el) => {

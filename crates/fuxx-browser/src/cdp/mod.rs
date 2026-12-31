@@ -1,10 +1,13 @@
 //! Chrome's DevTools protocol as a state machine without IO (Browser 3): calls become lines to send, lines received
-//! become answers and events. Must not: read or write anything, or know which page or client a session is.
+//! become answers and events. `page` is what they tell of one page, `input` what a person does to it. Must not: read or write anything, or know which page or client a session is.
 
 use std::collections::BTreeSet;
 
 use serde::Deserialize;
 use serde_json::{Value, json};
+
+pub mod input;
+pub mod page;
 
 /// A session with one target (a page, a frame in it, or the browser): what a call is for, and an event is from.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -63,6 +66,23 @@ struct Failure {
     message: String,
 }
 
+/// A line from Chrome, read: it can be megabytes, so this is for whichever thread has the time.
+pub fn read(line: &str) -> Result<Incoming, CdpError> {
+    let line: Line = serde_json::from_str(line).map_err(|_| CdpError::Unreadable)?;
+    if let Some(id) = line.id {
+        let answer = match line.error {
+            Some(failure) => Err(failure.message),
+            None => Ok(line.result),
+        };
+        return Ok(Incoming::Answer(CallId(id), answer));
+    }
+    Ok(Incoming::Event {
+        on: line.session.map(SessionId),
+        method: line.method.ok_or(CdpError::Unreadable)?,
+        params: line.params,
+    })
+}
+
 /// One connection to Chrome: what was asked and isn't answered yet, and what is still to be sent.
 #[derive(Debug, Default)]
 pub struct Client {
@@ -90,23 +110,12 @@ impl Client {
         std::mem::take(&mut self.lines)
     }
 
-    pub fn incoming(&mut self, line: &str) -> Result<Incoming, CdpError> {
-        let line: Line = serde_json::from_str(line).map_err(|_| CdpError::Unreadable)?;
-        if let Some(id) = line.id {
-            if !self.waiting.remove(&CallId(id)) {
-                return Err(CdpError::Unasked(id));
-            }
-            let answer = match line.error {
-                Some(failure) => Err(failure.message),
-                None => Ok(line.result),
-            };
-            return Ok(Incoming::Answer(CallId(id), answer));
+    /// What Chrome said has arrived (`read`): an answer nobody waits for is an error.
+    pub fn takes(&mut self, incoming: &Incoming) -> Result<(), CdpError> {
+        match incoming {
+            Incoming::Answer(id, _) if !self.waiting.remove(id) => Err(CdpError::Unasked(id.0)),
+            _ => Ok(()),
         }
-        Ok(Incoming::Event {
-            on: line.session.map(SessionId),
-            method: line.method.ok_or(CdpError::Unreadable)?,
-            params: line.params,
-        })
     }
 
     /// Chrome is gone: every call still waiting, oldest first. Nothing more is sent.

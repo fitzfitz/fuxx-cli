@@ -60,6 +60,31 @@ pub fn base64(bytes: &[u8]) -> String {
     out
 }
 
+/// What `text` is base64 of, in either alphabet (`+/` or `-_`), padded or not; none when it is no base64.
+pub fn from_base64(text: &str) -> Option<Vec<u8>> {
+    let digits = text.trim_end_matches('=').as_bytes();
+    let mut out = Vec::with_capacity(digits.len() * 3 / 4);
+    for chunk in digits.chunks(4) {
+        let mut bits = 0u32;
+        for digit in chunk {
+            let value = match digit {
+                b'A'..=b'Z' => digit - b'A',
+                b'a'..=b'z' => digit - b'a' + 26,
+                b'0'..=b'9' => digit - b'0' + 52,
+                b'+' | b'-' => 62,
+                b'/' | b'_' => 63,
+                _ => return None,
+            };
+            bits = bits << 6 | u32::from(value);
+        }
+        // One digit alone holds no byte.
+        let whole = chunk.len().checked_sub(1).filter(|n| *n > 0)?;
+        bits <<= 6 * (4 - chunk.len());
+        out.extend_from_slice(&bits.to_be_bytes()[1..=whole]);
+    }
+    Some(out)
+}
+
 #[cfg(test)]
 #[path = "text_tests.rs"]
 mod tests;

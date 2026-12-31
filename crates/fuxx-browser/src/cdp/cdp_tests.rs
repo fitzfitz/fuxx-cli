@@ -10,6 +10,11 @@ fn sent(client: &mut Client) -> Vec<Value> {
         .collect()
 }
 
+fn incoming(client: &mut Client, line: &str) -> Result<Incoming, CdpError> {
+    let incoming = read(line)?;
+    client.takes(&incoming).map(|()| incoming)
+}
+
 #[test]
 fn a_call_is_a_line_with_its_number_and_its_session() {
     let mut client = Client::default();
@@ -32,11 +37,11 @@ fn answers_out_of_order_reach_their_calls() {
     let first = client.call(None, "A.a", json!({}));
     let second = client.call(None, "B.b", json!({}));
     assert_eq!(
-        client.incoming(r#"{"id":2,"result":{"b":true}}"#),
+        incoming(&mut client, r#"{"id":2,"result":{"b":true}}"#),
         Ok(Incoming::Answer(second, Ok(json!({"b": true}))))
     );
     assert_eq!(
-        client.incoming(r#"{"id":1,"result":{}}"#),
+        incoming(&mut client, r#"{"id":1,"result":{}}"#),
         Ok(Incoming::Answer(first, Ok(json!({}))))
     );
 }
@@ -46,7 +51,10 @@ fn an_error_is_its_message() {
     let mut client = Client::default();
     let call = client.call(None, "A.a", json!({}));
     assert_eq!(
-        client.incoming(r#"{"id":1,"error":{"code":-32000,"message":"No target"}}"#),
+        incoming(
+            &mut client,
+            r#"{"id":1,"error":{"code":-32000,"message":"No target"}}"#
+        ),
         Ok(Incoming::Answer(call, Err("No target".into())))
     );
 }
@@ -56,7 +64,7 @@ fn an_event_fuxx_does_not_know_passes() {
     let mut client = Client::default();
     let line = r#"{"method":"New.thing","params":{"x":1},"sessionId":"S9","more":[]}"#;
     assert_eq!(
-        client.incoming(line),
+        incoming(&mut client, line),
         Ok(Incoming::Event {
             on: Some(SessionId::new("S9")),
             method: "New.thing".into(),
@@ -65,7 +73,7 @@ fn an_event_fuxx_does_not_know_passes() {
     );
     // One without parameters or a session, too.
     assert_eq!(
-        client.incoming(r#"{"method":"Bare.event"}"#),
+        incoming(&mut client, r#"{"method":"Bare.event"}"#),
         Ok(Incoming::Event {
             on: None,
             method: "Bare.event".into(),
@@ -78,13 +86,13 @@ fn an_event_fuxx_does_not_know_passes() {
 fn what_is_not_a_message_is_an_error() {
     let mut client = Client::default();
     assert_eq!(
-        client.incoming(r#"{"id":1,"resu"#),
+        incoming(&mut client, r#"{"id":1,"resu"#),
         Err(CdpError::Unreadable)
     );
-    assert_eq!(client.incoming("[]"), Err(CdpError::Unreadable));
-    assert_eq!(client.incoming("{}"), Err(CdpError::Unreadable));
+    assert_eq!(incoming(&mut client, "[]"), Err(CdpError::Unreadable));
+    assert_eq!(incoming(&mut client, "{}"), Err(CdpError::Unreadable));
     assert_eq!(
-        client.incoming(r#"{"id":7,"result":{}}"#),
+        incoming(&mut client, r#"{"id":7,"result":{}}"#),
         Err(CdpError::Unasked(7))
     );
 }
@@ -95,7 +103,7 @@ fn a_dead_chrome_leaves_nobody_waiting() {
     let calls: Vec<_> = (0..3)
         .map(|_| client.call(None, "A.a", json!({})))
         .collect();
-    client.incoming(r#"{"id":2,"result":{}}"#).unwrap();
+    incoming(&mut client, r#"{"id":2,"result":{}}"#).unwrap();
     assert_eq!(client.closed(), [calls[0], calls[2]]);
     assert!(client.closed().is_empty(), "each is told once");
     assert!(

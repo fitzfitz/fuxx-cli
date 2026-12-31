@@ -9,7 +9,8 @@
     channel.port1.onmessage = () => { channel.port1.close(); go(); };
     channel.port2.postMessage(0);
   });
-  const inView = (el) => el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+  // Says nothing: Chrome answers a scroll with a promise.
+  const inView = (el) => { el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }); };
   const middle = (el) => {
     const box = el.getBoundingClientRect();
     return { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 };

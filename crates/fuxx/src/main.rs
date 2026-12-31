@@ -1168,6 +1168,7 @@ fn main() {
         }
         Ok(Cli::BrowserProbe) => fuxx_browser_ui::window::probe::run_probe(),
         Ok(Cli::PaneBrowserProbe) => browser_host::probe::run_probe(),
+        Ok(Cli::ChromiumProbe) => browser_host::probe::chromium::run_probe(),
         Ok(Cli::Mcp) => std::process::exit(mcp::run(client_socket(), caller)),
         Ok(Cli::TabTools) => std::process::exit(tab_tools::run()),
         Ok(Cli::Daemon(command)) => std::process::exit(run_daemon(command)),

@@ -8,7 +8,7 @@ use gpui::{
     Point, Render, Window, canvas, div, point, prelude::*, px, rgb, size,
 };
 
-use fuxx_browser_ui::webkit::PaneWebView;
+use fuxx_browser_ui::surface::Surface;
 use fuxx_ui::components::over_page;
 use fuxx_ui::components::popup::{self, Placement};
 
@@ -44,7 +44,7 @@ pub(super) fn strip_place() -> Bounds<Pixels> {
 /// The probe window's root: a placeholder whose `canvas` places the web view, and maybe an
 /// overlay over it.
 pub(super) struct ProbeView {
-    pub(super) web: Rc<PaneWebView>,
+    pub(super) web: Rc<dyn Surface>,
     pub(super) placeholder: Bounds<Pixels>,
     pub(super) overlay: bool,
     /// The hide rule: the web view hides while the overlay shows.

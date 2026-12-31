@@ -3,6 +3,7 @@
 //! config, the Gateway's identify message and the Keychain script read the secret.
 
 use crate::{ChatKind, RemoteError};
+use fuxx_base::text::from_base64;
 
 /// A checked bot token, and the app it is for.
 #[derive(Clone, PartialEq, Eq)]
@@ -77,18 +78,7 @@ fn discord_ok(raw: &str) -> bool {
 
 /// Unpadded base64url as text (Discord's first token part is the bot's id written in it).
 fn base64url(s: &str) -> Option<String> {
-    const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-    let (mut bits, mut held, mut out) = (0_u32, 0, Vec::new());
-    for c in s.bytes() {
-        let value = ALPHABET.iter().position(|a| *a == c)?;
-        bits = (bits << 6) | u32::try_from(value).ok()?;
-        held += 6;
-        if held >= 8 {
-            held -= 8;
-            out.push(u8::try_from((bits >> held) & 0xff).ok()?);
-        }
-    }
-    String::from_utf8(out).ok()
+    String::from_utf8(from_base64(s)?).ok()
 }
 
 #[cfg(test)]

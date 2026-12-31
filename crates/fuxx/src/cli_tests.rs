@@ -122,6 +122,10 @@ fn the_pane_browser_probe_parses_and_stays_out_of_help() {
         p(&["__pane-browser-probe"]),
         Ok(Cli::PaneBrowserProbe)
     ));
+    assert!(matches!(
+        p(&["__pane-browser-probe", "chromium"]),
+        Ok(Cli::ChromiumProbe)
+    ));
     assert!(p(&["__pane-browser-probe", "--bogus"]).is_err());
     assert!(p(&["--json", "__pane-browser-probe"]).is_err());
     assert!(!USAGE.contains("__pane"));

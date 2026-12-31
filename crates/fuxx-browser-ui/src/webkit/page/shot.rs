@@ -10,20 +10,22 @@ use objc2_web_kit::{WKSnapshotConfiguration, WKWebView};
 use fuxx_browser::pick::{self, PageRect};
 use fuxx_ui::platform::png::{png_of_tiff, tiff_bytes};
 
-use super::answers::{Slot, answer, answer_from};
 use super::content_world;
-use crate::engine::World;
-
-/// The error for a picture of a part of the page that isn't on screen.
-const OFF_SCREEN: &str = "that part of the page isn't on screen";
+use crate::answers::{Slot, answer, answer_from};
+use crate::engine::{OFF_SCREEN, World};
 
 /// The picture of `rect` of `view`'s page, or of all that shows, as a PNG into `slot`.
 pub(super) fn take(view: &WKWebView, rect: Option<PageRect>, slot: Slot<Vec<u8>>) {
     // SAFETY: main thread; a configuration's own initialiser and a plain property write.
     let part = rect.map(|rect| unsafe {
         let config = WKSnapshotConfiguration::new(MainThreadMarker::from(view));
-        on_screen(rect, view.pageZoom(), view.bounds().size).map(|rect| {
-            config.setRect(rect);
+        let size = view.bounds().size;
+        let part = rect.on_screen(view.pageZoom(), size.width, size.height);
+        part.map(|part| {
+            config.setRect(NSRect::new(
+                NSPoint::new(part.x, part.y),
+                NSSize::new(part.width, part.height),
+            ));
             config
         })
     });
@@ -64,23 +66,3 @@ fn hide_layer(view: &WKWebView, hides: bool) {
         );
     }
 }
-
-/// `rect` of a page (CSS pixels) as a part of its view, `view` points large, at `zoom`: whole points, cut to the view;
-/// none when nothing of it is on screen.
-fn on_screen(rect: PageRect, zoom: f64, view: NSSize) -> Option<NSRect> {
-    let edge = |at: f64, most: f64| at.clamp(0.0, most);
-    let left = edge((rect.x * zoom).floor(), view.width);
-    let top = edge((rect.y * zoom).floor(), view.height);
-    let right = edge(((rect.x + rect.width) * zoom).ceil(), view.width);
-    let bottom = edge(((rect.y + rect.height) * zoom).ceil(), view.height);
-    (right > left && bottom > top).then(|| {
-        NSRect::new(
-            NSPoint::new(left, top),
-            NSSize::new(right - left, bottom - top),
-        )
-    })
-}
-
-#[cfg(test)]
-#[path = "shot_tests.rs"]
-mod tests;

@@ -1,4 +1,4 @@
-//! A WebKit stack's frames, each `name@address:line:column`, those of libraries left out where their address says so.
+//! A stack's frames, each `name@address:line:column` in WebKit and `at name (address:line:column)` in Chromium, those of libraries left out where their address says so.
 //! Must not: decide which frame is yours; a bundle's address can't say, its source map does.
 
 /// How many frames are worth looking up: yours comes first, right after the framework's own.
@@ -24,12 +24,25 @@ pub fn own_frames(stack: &str) -> Vec<Frame> {
 
 /// One line of a stack; React's own frames, and those with no address, are none.
 fn frame(line: &str) -> Option<Frame> {
-    // The address may hold an `@` of its own (`/@fs/…`), after its `://`.
-    let scheme = line.find("://")?;
-    let (name, rest) = match line[..scheme].rfind('@') {
-        Some(at) => (&line[..at], &line[at + 1..]),
-        None => ("", line),
+    let line = line.trim();
+    let (name, rest) = match line.strip_prefix("at ") {
+        Some(chromium) => match chromium.strip_suffix(')').and_then(|l| l.split_once(" (")) {
+            // `Object.name`, `exports.name`, `async name`.
+            Some((name, rest)) => (name.rsplit(['.', ' ']).next().unwrap_or(name), rest),
+            None => ("", chromium.strip_prefix("async ").unwrap_or(chromium)),
+        },
+        None => {
+            // The address may hold an `@` of its own (`/@fs/…`), after its `://`.
+            let scheme = line.find("://")?;
+            match line[..scheme].rfind('@') {
+                Some(at) => (&line[..at], &line[at + 1..]),
+                None => ("", line),
+            }
+        }
     };
+    if !rest.contains("://") {
+        return None;
+    }
     if name.starts_with("react_stack_bottom_frame") || name.starts_with("react-stack-") {
         return None;
     }

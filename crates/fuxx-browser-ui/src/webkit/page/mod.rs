@@ -9,13 +9,10 @@
 //! `dialog` what a page asks, `shot` a picture of one.
 //! Must not: know who asked for the page (a tab, a window, an agent).
 
-use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
-use std::rc::{Rc, Weak};
 
 use block2::RcBlock;
 use futures::channel::mpsc::UnboundedSender;
-use futures::channel::oneshot;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, ProtocolObject};
 use objc2::{DefinedClass, MainThreadMarker, msg_send, sel};
@@ -35,9 +32,10 @@ use fuxx_browser::pick::{self, PageRect};
 use fuxx_browser::scripts;
 use fuxx_ui::platform::web_answer::CLOSED;
 
+use crate::answers::{Pending, answer};
 use crate::engine::{Answer, Engine, EngineEvent, PageState, World};
 
-use answers::{Slot, Unanswered, answer, answer_script, answers_to, evaluate, is_syntax_error};
+use answers::{answer_script, answers_to, evaluate, is_syntax_error};
 use data::data_store;
 use delegate::{BrowserDelegate, navigate};
 
@@ -60,7 +58,7 @@ pub struct Page {
     /// Whether it was made with `browser-keep-data` on (it uses the saved data store).
     keep_data: bool,
     /// Scripts and screenshots WebKit hasn't answered yet.
-    pending: RefCell<Vec<Weak<dyn Unanswered>>>,
+    pending: Pending,
 }
 
 impl Page {
@@ -132,7 +130,7 @@ impl Page {
             view,
             delegate,
             keep_data,
-            pending: RefCell::new(Vec::new()),
+            pending: Pending::default(),
         }
     }
 
@@ -146,18 +144,6 @@ impl Page {
         self.delegate.ivars().failure.take();
         self.delegate.ivars().again.take();
         self.delegate.stop_asking(false);
-    }
-
-    /// Keep `tx` where both its completion block and `drop` can answer it, first come first
-    /// served.
-    fn pend<T: 'static>(&self, tx: oneshot::Sender<Result<T, String>>) -> Slot<T> {
-        let slot: Slot<T> = Rc::new(Cell::new(Some(tx)));
-        let mut pending = self.pending.borrow_mut();
-        // Answered requests are gone (WebKit released their blocks): forget them.
-        pending.retain(|request| request.strong_count() > 0);
-        let request: Weak<dyn Unanswered> = Rc::downgrade(&slot) as Weak<_>;
-        pending.push(request);
-        slot
     }
 }
 
@@ -182,8 +168,7 @@ impl Engine for Page {
     }
 
     fn eval(&self, js: &str) -> Answer<Value> {
-        let (tx, rx) = oneshot::channel();
-        let slot = self.pend(tx);
+        let (slot, rx) = self.pending.pend();
         let statements = scripts::eval_statements_js(js);
         // Weak: a block WebKit never calls must not keep the view alive.
         let view = objc2::rc::Weak::from_retained(&self.view);
@@ -252,8 +237,8 @@ impl Engine for Page {
     }
 
     fn call(&self, world: World, body: &str, args: &Map<String, Value>) -> Answer<Value> {
-        let (tx, rx) = oneshot::channel();
-        let block = answers_to(self.pend(tx));
+        let (slot, rx) = self.pending.pend();
+        let block = answers_to(slot);
         let body = scripts::call_js(body, args.keys().map(String::as_str));
         let args = Value::Object(args.clone()).to_string();
         let args: Retained<AnyObject> =
@@ -276,8 +261,8 @@ impl Engine for Page {
     }
 
     fn screenshot(&self, rect: Option<PageRect>) -> Answer<Vec<u8>> {
-        let (tx, rx) = oneshot::channel();
-        shot::take(&self.view, rect, self.pend(tx));
+        let (slot, rx) = self.pending.pend();
+        shot::take(&self.view, rect, slot);
         rx
     }
 
@@ -323,11 +308,7 @@ impl Engine for Page {
 
 impl Drop for Page {
     fn drop(&mut self) {
-        for request in self.pending.take() {
-            if let Some(request) = request.upgrade() {
-                request.give_up();
-            }
-        }
+        self.pending.give_up();
         self.delegate.ivars().events.take();
         self.delegate.stop_asking(false);
         for key in WATCHED {
@@ -377,18 +358,28 @@ const WATCHED: [&str; 5] = ["URL", "title", "canGoBack", "canGoForward", "loadin
 /// appearance (neither GPUI nor fuxx sets the app's own). A property read, with no observer to
 /// keep and let go of, so it is followed whenever the page's bar is brought up to date.
 pub(crate) fn follow_system_appearance(view: &WKWebView, mtm: MainThreadMarker) {
-    let app = NSApplication::sharedApplication(mtm);
-    // SAFETY: AppKit's own appearance names.
-    let names = unsafe { [NSAppearanceNameAqua, NSAppearanceNameDarkAqua] };
-    let Some(system) = app
-        .effectiveAppearance()
-        .bestMatchFromAppearancesWithNames(&NSArray::from_slice(&names))
-    else {
+    let Some(system) = system_appearance(mtm) else {
         return;
     };
     if view.appearance().map(|a| a.name()).as_deref() != Some(&*system) {
         view.setAppearance(NSAppearance::appearanceNamed(&system).as_deref());
     }
+}
+
+/// macOS's own appearance: AppKit's name for light or for dark.
+fn system_appearance(mtm: MainThreadMarker) -> Option<Retained<NSString>> {
+    let app = NSApplication::sharedApplication(mtm);
+    // SAFETY: AppKit's own appearance names.
+    let names = unsafe { [NSAppearanceNameAqua, NSAppearanceNameDarkAqua] };
+    app.effectiveAppearance()
+        .bestMatchFromAppearancesWithNames(&NSArray::from_slice(&names))
+}
+
+/// Whether macOS is dark now, for a page that isn't WebKit's.
+pub(crate) fn system_is_dark(mtm: MainThreadMarker) -> bool {
+    // SAFETY: AppKit's own appearance name.
+    let dark: &NSString = unsafe { NSAppearanceNameDarkAqua };
+    system_appearance(mtm).is_some_and(|name| *name == *dark)
 }
 
 /// Once nothing is loading: `the page failed to load: <reason>` with WebKit's reason for the

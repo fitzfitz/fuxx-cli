@@ -1,4 +1,4 @@
-//! The self-test's driving (Browser 2): what an agent does to a page, in real WebKit, on a page that has replaced some of
+//! The self-test's driving (Browser 2): what an agent does to a page, in a real engine, on a page that has replaced some of
 //! JavaScript's own. Must not: act on the page but through `fuxx_browser::drive`, except to look at what came of it.
 
 use std::cell::RefCell;
@@ -12,7 +12,7 @@ use fuxx_browser::drive::{
 use fuxx_browser::scripts::{Node, Snapshot};
 use fuxx_browser_ui::engine::{Engine, World};
 use fuxx_browser_ui::steps::{Reach, Steps};
-use fuxx_browser_ui::webkit::PaneWebView;
+use fuxx_browser_ui::surface::Surface;
 use fuxx_browser_ui::window::probe::unused_port;
 use fuxx_ui::platform::web_answer::within;
 use fuxx_wire::scripting::ApiError;
@@ -41,6 +41,8 @@ pub(super) async fn steps(p: &mut Picker<'_>, home: &str) -> Result<Value, Strin
     a_click_says_what_changed(p).await?;
     let restless = a_restless_page_answers_in_time(p).await?;
     a_click_that_leaves_waits_for_the_page(p, home).await?;
+    // Chrome shows its own page where one didn't come; WebKit keeps the one before.
+    p.open(&format!("{home}drive")).await?;
     // A new page has no refs of the old one's.
     let old = named(&outline(p).await?, "button", "Add a row")?;
     p.open(&format!("{home}two")).await?;
@@ -55,13 +57,13 @@ pub(super) async fn steps(p: &mut Picker<'_>, home: &str) -> Result<Value, Strin
 
 /// The page as an agent's tab reaches it.
 pub(super) struct Driven<'a> {
-    web: &'a PaneWebView,
+    web: &'a dyn Surface,
     kept: RefCell<Option<Seen>>,
     pub(super) driver: RefCell<Driver>,
 }
 
 impl<'a> Driven<'a> {
-    pub(super) fn new(web: &'a PaneWebView) -> Self {
+    pub(super) fn new(web: &'a dyn Surface) -> Self {
         let (kept, driver) = Default::default();
         Self { web, kept, driver }
     }
@@ -88,7 +90,7 @@ impl Reach for Driven<'_> {
 /// What `act` causes, by the path every agent's act takes.
 async fn caused(p: &Picker<'_>, act: Act) -> Result<Caused, String> {
     let steps = Steps {
-        page: &Driven::new(&p.web),
+        page: &Driven::new(&*p.web),
         executor: p.ex,
         by: None,
     };

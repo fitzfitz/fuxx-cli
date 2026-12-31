@@ -11,13 +11,15 @@ use objc2_app_kit::{NSApplication, NSEventModifierFlags, NSEventType, NSResponde
 use objc2_foundation::NSSize;
 use serde_json::{Value, json};
 
-use fuxx_browser_ui::engine::{Engine, EngineEvent};
-use fuxx_browser_ui::webkit::{PaneWebView, native_frame};
+use fuxx_browser_ui::engine::EngineEvent;
+use fuxx_browser_ui::surface::Surface;
+use fuxx_browser_ui::webkit::{NativeWindow, PaneWebView, native_frame};
 use fuxx_browser_ui::window::probe::serve_probe_pages;
 use fuxx_browser_ui::window::{BarLook, Browser};
 use fuxx_ui::platform::reduce_motion;
 use fuxx_ui::platform::web_answer::within;
 
+use super::hands::{Cocoa, Hands};
 use super::*;
 
 impl Probe {
@@ -570,10 +572,21 @@ impl Probe {
         )?;
         drop(popped);
         // 10. Picking a part of a page (Browser 1).
-        let picking = pick::steps(&ns_window, &content, &gpui_view, &home, self.mtm, &ex).await?;
-        comments::steps(self.window, &ns_window, &content, &gpui_view, &home, cx).await?;
+        let picker = || pick::Picker::over(&ns_window, &content, &gpui_view, self.mtm, &ex);
+        let picking = pick::steps(picker()?, &home).await?;
+        cx.update(|cx| {
+            cx.set_global(NativeWindow {
+                content: content.clone(),
+                gpui: gpui_view.clone(),
+            });
+        });
+        let cocoa = |_| {
+            let hands = Cocoa::newest(ns_window.clone(), &gpui_view)?;
+            Ok(Box::new(hands) as Box<dyn Hands>)
+        };
+        comments::steps(self.window, cocoa, &home, cx).await?;
         // 11. An agent's hands (Browser 2).
-        let mut driven = pick::Picker::over(&ns_window, &content, &gpui_view, self.mtm, &ex);
+        let mut driven = picker()?;
         let driving = drive::steps(&mut driven, &home).await?;
         let cursor = cursor::steps(&mut driven, &home).await?;
         asks::steps(&mut driven, &home).await?;

@@ -1,4 +1,5 @@
-// Run in fuxx's world: the script at `url` as the page's own network rules let it be read, and its source map without the
+// Run in fuxx's world: the script at `url`, by `fuxxRead` where the engine has it, else as the page's own network rules let
+// it be read, and its source map without the
 // sources' text. Kept for as long as the page is. The body of an async function whose parameter is `url`.
 const MOST = 20 * 1024 * 1024;
 const LONGEST = 8000;
@@ -7,7 +8,12 @@ const kept = globalThis.fuxxScripts || (globalThis.fuxxScripts = new Map());
 const read = async (address) => {
   const stop = new AbortController();
   const late = setTimeout(() => stop.abort(), LONGEST);
+  const tooLate = new Promise((done) => stop.signal.addEventListener('abort', () => done(null)));
   try {
+    if (globalThis.fuxxRead) {
+      const text = await Promise.race([globalThis.fuxxRead(address), tooLate]);
+      return text !== null && text.length > MOST ? null : text;
+    }
     const answer = await fetch(address, { credentials: 'same-origin', signal: stop.signal });
     if (!answer.ok || Number(answer.headers.get('content-length')) > MOST) return null;
     const text = await answer.text();

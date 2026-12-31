@@ -7,7 +7,6 @@ use serde_json::json;
 
 use fuxx_browser::dialog::{Asks, Reply};
 use fuxx_browser::drive::{self, Act, Cursor};
-use fuxx_browser_ui::engine::Engine;
 use fuxx_browser_ui::steps::Steps;
 
 use super::drive::{Driven, named, outline};
@@ -30,7 +29,7 @@ pub(super) async fn steps(p: &mut Picker<'_>, home: &str) -> Result<(), String> 
 
 async fn a_page_that_asks(p: &Picker<'_>) -> Result<(), String> {
     const STEP: &str = "a_page_that_asks";
-    let (page, unseen) = (Driven::new(&p.web), Cursor::default());
+    let (page, unseen) = (Driven::new(&*p.web), Cursor::default());
     let agent = Steps {
         page: &page,
         executor: p.ex,
@@ -70,7 +69,7 @@ async fn a_page_that_asks(p: &Picker<'_>) -> Result<(), String> {
 
 async fn a_prompt_gets_words(p: &Picker<'_>) -> Result<(), String> {
     const STEP: &str = "a_prompt_gets_words";
-    let (page, unseen) = (Driven::new(&p.web), Cursor::default());
+    let (page, unseen) = (Driven::new(&*p.web), Cursor::default());
     let agent = Steps {
         page: &page,
         executor: p.ex,

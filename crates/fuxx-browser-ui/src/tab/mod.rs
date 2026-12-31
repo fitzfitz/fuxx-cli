@@ -28,11 +28,12 @@ use gpui::{
 };
 use objc2::MainThreadMarker;
 
+use crate::chromium::{Chromium, ChromiumPage};
 use crate::engine::{Engine, EngineEvent};
 use crate::history::{self, BrowserHistory, enter_target};
 use crate::settings::BrowserSettings;
 use crate::showing::{Showing, page_hidden};
-use crate::webkit::page::follow_system_appearance;
+use crate::surface::Surface;
 use crate::webkit::{NativeWindow, Page, PaneWebView};
 use fuxx_browser::message::PagePart;
 use fuxx_ui::components::name_input::{NameInput, NameInputEvent};
@@ -151,7 +152,7 @@ pub struct BrowserTab {
     pub tab: TabId,
     focus: FocusHandle,
     /// The page; none until fuxx's window is known (and never in the UI screenshots).
-    web: Option<Rc<PaneWebView>>,
+    surface: Option<Rc<dyn Surface>>,
     /// To load once the page exists.
     pending: Option<String>,
     /// To show again once the comment being written is done with.
@@ -212,7 +213,7 @@ impl BrowserTab {
         let mut this = Self {
             tab,
             focus: cx.focus_handle(),
-            web: None,
+            surface: None,
             shown: BarState {
                 url: url.clone().unwrap_or_default(),
                 ..BarState::default()
@@ -239,43 +240,51 @@ impl BrowserTab {
         this
     }
 
-    /// Make the page once fuxx's window is known (at once, or on a later frame), and load what
-    /// was asked for meanwhile.
+    /// Make the page, on Chromium when there is one (`Chromium`), else once fuxx's window is known (at once, or on a later
+    /// frame), and load what was asked for meanwhile.
     pub fn ensure_page(&mut self, cx: &mut App) {
-        if self.web.is_some() {
+        if self.surface.is_some() {
             return;
         }
-        let Some(native) = cx.try_global::<NativeWindow>() else {
-            return;
+        let on_main = || MainThreadMarker::new().expect("GPUI's App lives on the main thread");
+        let chromium = cx.try_global::<Chromium>().cloned();
+        let surface: Rc<dyn Surface> = match (chromium, cx.try_global::<NativeWindow>()) {
+            (Some(chromium), _) => {
+                let page = ChromiumPage::new(chromium, self.keep_data, on_main());
+                page.listen(self.events.clone());
+                Rc::new(page)
+            }
+            (None, Some(native)) => {
+                let web = PaneWebView::new(self.keep_data, on_main());
+                web.attach(&native.content, &native.gpui);
+                web.route_events_to(&native.gpui);
+                web.listen(self.events.clone());
+                web.follow_appearance();
+                Rc::new(web)
+            }
+            (None, None) => return,
         };
-        let mtm = MainThreadMarker::new().expect("GPUI's App lives on the main thread");
-        let web = PaneWebView::new(self.keep_data, mtm);
-        web.attach(&native.content, &native.gpui);
-        web.route_events_to(&native.gpui);
-        web.listen(self.events.clone());
-        follow_system_appearance(web.view(), mtm);
         if let Some(url) = self.pending.take() {
-            web.page().load(&url);
+            surface.page().load(&url);
         }
-        self.web = Some(Rc::new(web));
+        self.surface = Some(surface);
     }
 
     /// The page takes macOS's light or dark (its `prefers-color-scheme`), as it is now.
     pub fn follow_appearance(&self) {
-        if let Some(web) = &self.web {
-            let mtm = MainThreadMarker::new().expect("GPUI's App lives on the main thread");
-            follow_system_appearance(web.view(), mtm);
+        if let Some(surface) = &self.surface {
+            surface.follow_appearance();
         }
     }
 
     /// The page, once made.
     pub fn page(&self) -> Option<&dyn Engine> {
-        Some(self.web.as_deref()?.page())
+        Some(self.surface.as_deref()?.page())
     }
 
     /// The page as it is placed and pressed (the self-test does both).
-    pub fn web(&self) -> Option<Rc<PaneWebView>> {
-        self.web.clone()
+    pub fn surface(&self) -> Option<Rc<dyn Surface>> {
+        self.surface.clone()
     }
 
     /// Whether it was made with "Keep history and data" on.
@@ -464,7 +473,7 @@ impl BrowserTab {
     fn on_page_event(&mut self, event: EngineEvent, cx: &mut Context<Self>) {
         match event {
             EngineEvent::Clicked => {
-                let at = self.web.as_ref().and_then(|w| w.clicked_at());
+                let at = self.surface.as_ref().and_then(|s| s.clicked_at());
                 cx.emit(BrowserTabEvent::Clicked(at))
             }
             EngineEvent::Changed => self.refresh(cx),
@@ -476,10 +485,10 @@ impl BrowserTab {
     /// The person clicked in the page and its tab has the focus now: the page keeps the
     /// keyboard AppKit gave it (or takes it).
     pub fn page_takes_keyboard(&self) {
-        if let Some(web) = &self.web {
-            web.settle_click();
-            if !web.has_keyboard() {
-                web.take_keyboard();
+        if let Some(surface) = &self.surface {
+            surface.settle_click();
+            if !surface.has_keyboard() {
+                surface.take_keyboard();
             }
         }
     }
@@ -488,31 +497,30 @@ impl BrowserTab {
     /// (a click on a terminal, ⌘1, a box opening), unless a click in it hasn't been caught up
     /// with yet.
     pub fn sync_keyboard(&self, window: &Window) {
-        if let Some(web) = &self.web
-            && web.has_keyboard()
-            && !web.clicked()
+        if let Some(surface) = &self.surface
+            && surface.has_keyboard()
+            && surface.clicked_at().is_none()
             && !self.focus.is_focused(window)
         {
-            web.give_keyboard_back();
+            surface.give_keyboard_back();
         }
     }
 
     /// Hide the page now (its tab isn't on screen this frame).
     pub fn hide_page(&self) {
-        if let Some(web) = &self.web {
-            web.hide();
+        if let Some(surface) = &self.surface {
+            surface.hide();
         }
     }
 
     /// Its tab closed: the page leaves the window now and stops.
     pub fn close_page(&mut self) {
-        if let Some(web) = self.web.take() {
-            web.remove();
+        if let Some(surface) = self.surface.take() {
+            surface.remove();
         }
     }
 
-    /// The page, out of fuxx's window (Pop Out); none without one (or if a frame still holds
-    /// it, which can't happen between frames).
+    /// The page, out of fuxx's window (Pop Out); none without one, or if it can't leave.
     pub fn take_page(&mut self, cx: &mut Context<Self>) -> Option<Page> {
         self.stop_picking(cx);
         // Nobody hears a card or a marker in a window of the page's own.
@@ -522,11 +530,10 @@ impl BrowserTab {
         while let Some(page) = self.page().filter(|p| p.dialog().is_some()) {
             page.reply(fuxx_browser::dialog::Reply::Dismiss);
         }
-        let web = self.web.take()?;
-        match Rc::try_unwrap(web) {
-            Ok(web) => Some(web.into_page()),
-            Err(web) => {
-                self.web = Some(web);
+        match self.surface.take()?.into_window() {
+            Ok(page) => Some(page),
+            Err(surface) => {
+                self.surface = Some(surface);
                 None
             }
         }
@@ -638,7 +645,7 @@ impl Render for BrowserTab {
         let popover = self.popover(ui, cx);
         // What the page asks comes before who uses it.
         let strip = (self.strip(ui, window, cx)).or_else(|| self.driven_strip(ui, cx));
-        let web = self.web.clone();
+        let surface = self.surface.clone();
         let showing = self.showing.clone();
         let wants = self.wants_keyboard.clone();
         // The page's place: the web view covers it each frame, or hides (`page_hidden`). Its
@@ -654,11 +661,11 @@ impl Render for BrowserTab {
             .child(
                 canvas(
                     move |bounds, window, _| {
-                        let Some(web) = &web else { return };
+                        let Some(surface) = &surface else { return };
                         let hidden = page_hidden(showing.get());
-                        web.place(bounds, window.viewport_size().height, hidden);
+                        surface.place(bounds, window.viewport_size().height, hidden);
                         if !hidden && wants.take() {
-                            web.take_keyboard();
+                            surface.take_keyboard();
                         }
                     },
                     |_, _, _, _| {},

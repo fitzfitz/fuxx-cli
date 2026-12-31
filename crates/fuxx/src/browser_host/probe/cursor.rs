@@ -9,7 +9,6 @@ use objc2_app_kit::NSEventModifierFlags;
 use serde_json::{Value, json};
 
 use fuxx_browser::drive::{Act, Cursor, Driver, Ref, Shows, Who};
-use fuxx_browser_ui::engine::Engine;
 use fuxx_browser_ui::steps::{Asked, Steps};
 use fuxx_ui::platform::web_answer::within;
 
@@ -112,7 +111,7 @@ async fn taking_over_stops_a_step_on_its_way(p: &Picker<'_>) -> Result<(), Strin
     let rows = || p.eval("document.querySelectorAll('#rows li').length");
     let before = rows().await?;
     for stops in ["taken", "over"] {
-        let page = Driven::new(&p.web);
+        let page = Driven::new(&*p.web);
         let by = asked_now();
         let agent = Steps {
             page: &page,
@@ -143,7 +142,7 @@ async fn taking_over_stops_a_step_on_its_way(p: &Picker<'_>) -> Result<(), Strin
 
 async fn typing_holds_the_agent(p: &Picker<'_>) -> Result<(), String> {
     const STEP: &str = "typing_holds_the_agent";
-    let page = Driven::new(&p.web);
+    let page = Driven::new(&*p.web);
     let who = claude();
     let turn = || async {
         let by = asked_now();
@@ -165,6 +164,16 @@ async fn typing_holds_the_agent(p: &Picker<'_>) -> Result<(), String> {
     p.eval("document.getElementById('name').focus(); 1").await?;
     p.web.take_keyboard();
     p.key("a", KEY_A, NSEventModifierFlags::empty())?;
+    // Chrome hears a key on another way than a script.
+    let deadline = Instant::now() + ANSWER_LIMIT;
+    while p
+        .eval("document.getElementById('name').value.endsWith('a')")
+        .await?
+        != json!(true)
+    {
+        check(Instant::now() < deadline, STEP, &"the key never came")?;
+        p.ex.timer(LOAD_POLL).await;
+    }
     let start = Instant::now();
     let meanwhile = async {
         p.ex.timer(Duration::from_millis(500)).await;

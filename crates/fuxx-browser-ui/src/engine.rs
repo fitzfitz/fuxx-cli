@@ -1,6 +1,5 @@
-//! What fuxx drives a page through, whatever draws it (Browser 1, design 2026-12-10 §1): `webkit` is the engine built in.
-//! How a page is drawn over its pane is still WebKit's own (`webkit::PaneWebView`), until a second engine shows what the
-//! two share. Must not: name an engine, or know who asked for the page.
+//! What fuxx drives a page through, whatever draws it (Browser 1, design 2026-12-10 §1): `webkit` is the engine built in,
+//! `chromium` the one a plugin brings. How a page is shown in its tab is `crate::surface`'s. Must not: name an engine, or know who asked for the page.
 
 use futures::channel::oneshot;
 use serde_json::{Map, Value, json};
@@ -12,6 +11,9 @@ use fuxx_wire::scripting::ApiError;
 /// What a page answers later. It never times out by itself: the caller limits the wait (`web_answer::within`). A page
 /// closed meanwhile answers `browser closed`.
 pub type Answer<T> = oneshot::Receiver<Result<T, String>>;
+
+/// The error for a picture of a part of the page that isn't on screen.
+pub(crate) const OFF_SCREEN: &str = "that part of the page isn't on screen";
 
 /// Whose JavaScript a script runs beside. Both see the same page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -61,7 +61,7 @@ impl BrowserTab {
     /// The page asks something, or what it asked has been answered.
     pub(super) fn on_asked(&mut self, cx: &mut Context<Self>) {
         let asked = self.page().and_then(|p| p.dialog());
-        let had = self.web.as_ref().is_some_and(|w| w.has_keyboard());
+        let had = self.surface.as_ref().is_some_and(|s| s.has_keyboard());
         self.set_asked(asked, had, cx);
     }
 
@@ -120,8 +120,8 @@ impl BrowserTab {
             let typed = this.strip.typed.as_ref().map(|t| t.input.focus_handle(cx));
             let strip = typed.unwrap_or_else(|| this.strip.focus.clone());
             if asks {
-                if let Some(web) = &this.web {
-                    web.give_keyboard_back();
+                if let Some(surface) = &this.surface {
+                    surface.give_keyboard_back();
                 }
                 strip.focus(window, cx);
             } else if this.strip.focus.contains_focused(window, cx) || window.focused(cx).is_none()

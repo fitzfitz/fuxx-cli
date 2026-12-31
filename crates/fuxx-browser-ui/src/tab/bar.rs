@@ -182,7 +182,7 @@ impl BrowserTab {
     pub(super) fn bar(&self, ui: UiColors, cx: &mut Context<Self>) -> AnyElement {
         let address_bar = cx.global::<BrowserSettings>().address_bar;
         let s = self.shown.clone();
-        let has_page = self.web.is_some();
+        let has_page = self.surface.is_some();
         let back = self.button(
             BarButton {
                 id: "browser-back",

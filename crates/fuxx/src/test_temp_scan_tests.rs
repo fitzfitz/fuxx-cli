@@ -15,7 +15,8 @@ fn tests_make_their_folders_in_the_run_folder() {
         // The browser self-test's pictures, kept for a person to look at, and its page on disk.
         "fuxx-browser-ui/src/window/probe/mod.rs",
         "fuxx-browser-ui/src/window/probe/bar.rs",
-        // The pane browser's self-test's folder, removed at once.
+        // The pane browser's self-test's folders, removed at once.
+        "src/browser_host/probe/chromium.rs",
         "src/browser_host/probe/pick.rs",
         // An updater runs there, away from any project's settings.
         "src/agent_updates/host.rs",

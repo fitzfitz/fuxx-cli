@@ -42,6 +42,14 @@ fn base64_vectors() {
         ("foobar", "Zm9vYmFy"),
     ] {
         assert_eq!(base64(plain.as_bytes()), coded, "{plain:?}");
+        assert_eq!(from_base64(coded).as_deref(), Some(plain.as_bytes()));
+        let bare = coded.trim_end_matches('=');
+        assert_eq!(from_base64(bare).as_deref(), Some(plain.as_bytes()));
     }
     assert_eq!(base64(&[0xfb, 0xff, 0xfe]), "+//+", "the + and / digits");
+    assert_eq!(from_base64("+//+"), Some(vec![0xfb, 0xff, 0xfe]));
+    assert_eq!(from_base64("-__-"), Some(vec![0xfb, 0xff, 0xfe]));
+    for wrong in ["Zm9v!", "Z", "Zm9vY", "Zm 9v", "Zg==Zg=="] {
+        assert_eq!(from_base64(wrong), None, "{wrong}");
+    }
 }

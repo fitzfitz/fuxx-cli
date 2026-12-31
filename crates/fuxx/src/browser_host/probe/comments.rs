@@ -8,20 +8,19 @@ use std::time::{Duration, Instant};
 
 use futures::channel::mpsc;
 use gpui::{AsyncApp, Entity, WindowHandle, prelude::*};
-use objc2::{Message, msg_send};
-use objc2_app_kit::{NSEventModifierFlags, NSView, NSWindow};
-use objc2_foundation::{NSNotFound, NSRange, ns_string};
+use objc2_app_kit::NSEventModifierFlags;
 use serde_json::{Map, Value, json};
 
 use fuxx_browser::comments::Intent;
 use fuxx_browser::pick::PageRect;
-use fuxx_browser_ui::engine::{Engine, World};
+use fuxx_browser_ui::engine::World;
+use fuxx_browser_ui::surface::Surface;
 use fuxx_browser_ui::tab::{Asks, BrowserTab, BrowserTabEvent, PageSend, SendTo};
-use fuxx_browser_ui::webkit::NativeWindow;
 use fuxx_ui::platform::web_answer::within;
 use fuxx_workspace::model::TabId;
 
-use super::events::{check, rect};
+use super::events::check;
+use super::hands::Hands;
 use super::pick::{KEY_ESCAPE, KEY_RETURN, Picker};
 use super::view::ProbeView;
 use super::{ANSWER_LIMIT, SETTLE_LIMIT};
@@ -65,9 +64,7 @@ struct Tab<'a> {
 
 pub(super) async fn steps(
     window: WindowHandle<ProbeView>,
-    ns_window: &NSWindow,
-    content: &NSView,
-    gpui: &NSView,
+    hands: impl FnOnce(Rc<dyn Surface>) -> Result<Box<dyn Hands>, String>,
     home: &str,
     cx: &mut AsyncApp,
 ) -> Result<(), String> {
@@ -75,10 +72,6 @@ pub(super) async fn steps(
     let ex = cx.background_executor().clone();
     let sent: Rc<RefCell<Vec<PageSend>>> = Rc::default();
     let tab = cx.update(|cx| {
-        cx.set_global(NativeWindow {
-            content: content.retain(),
-            gpui: gpui.retain(),
-        });
         let tab = cx.new(|cx| {
             let mut tab = BrowserTab::new(TabId(1), Some(url.clone()), false, cx);
             let asks = Asks {
@@ -99,13 +92,11 @@ pub(super) async fn steps(
         told.detach();
         tab
     });
-    let web = cx.update(|cx| tab.read(cx).web());
+    let web = cx.update(|cx| tab.read(cx).surface());
     let web = web.ok_or("the browser tab has no page")?;
-    web.view().setFrame(rect(100.0, 100.0, 400.0, 300.0));
-    web.view().setHidden(false);
     let t = Tab {
         p: Picker {
-            window: ns_window,
+            hands: hands(web.clone())?,
             web,
             // The tab hears the page here.
             said: mpsc::unbounded().1,
@@ -180,10 +171,7 @@ pub(super) async fn steps(
     // What comes without a key (a menu's Paste, dictation) isn't the field's either.
     t.p.eval("(clearInterval(window.thief), document.getElementById('pass').focus())")
         .await?;
-    let text = ns_string!("typed");
-    let nowhere = NSRange::new(NSNotFound as usize, 0);
-    // SAFETY: main thread; a web view takes text by `NSTextInputClient`'s own method.
-    let _: () = unsafe { msg_send![t.p.web.view(), insertText: text, replacementRange: nowhere] };
+    t.p.hands.insert("typed");
     let field = t.p.eval("document.getElementById('pass').value").await?;
     check(field == json!("hunter2-hunter2"), step, &field)?;
     // The card may have had the focus back by then: the text is its own.

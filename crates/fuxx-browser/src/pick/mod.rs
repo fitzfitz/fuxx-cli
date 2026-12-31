@@ -87,6 +87,11 @@ pub fn hide_js(hides: bool) -> String {
     )
 }
 
+/// What the picker says when its page is left, for an engine that doesn't let it.
+pub fn left() -> Value {
+    json!({ "kind": "stopped" })
+}
+
 /// How the picker looks in the page.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Look {
@@ -236,6 +241,24 @@ pub struct PageRect {
     pub y: f64,
     pub width: f64,
     pub height: f64,
+}
+
+impl PageRect {
+    /// This part of a page as a part of its view, `width` by `height` large, at `zoom`: whole units, cut to the view; none
+    /// when nothing of it is on screen.
+    pub fn on_screen(self, zoom: f64, width: f64, height: f64) -> Option<PageRect> {
+        let edge = |at: f64, most: f64| at.clamp(0.0, most);
+        let left = edge((self.x * zoom).floor(), width);
+        let top = edge((self.y * zoom).floor(), height);
+        let right = edge(((self.x + self.width) * zoom).ceil(), width);
+        let bottom = edge(((self.y + self.height) * zoom).ceil(), height);
+        (right > left && bottom > top).then_some(PageRect {
+            x: left,
+            y: top,
+            width: right - left,
+            height: bottom - top,
+        })
+    }
 }
 
 /// What was picked, and on which page.

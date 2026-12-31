@@ -6,19 +6,21 @@ use std::time::Instant;
 
 use futures::channel::mpsc::{self, UnboundedReceiver};
 use gpui::BackgroundExecutor;
-use objc2_app_kit::{NSEvent, NSEventModifierFlags, NSEventType, NSView, NSWindow};
-use objc2_foundation::NSPoint;
+use objc2::Message;
+use objc2_app_kit::{NSEventModifierFlags, NSEventType, NSView, NSWindow};
 use serde_json::{Value, json};
 
 use fuxx_browser::dialog::Dialog;
 use fuxx_browser::message;
 use fuxx_browser::pick::{self, Colors, Look, PageRect, Picked, Said, Target};
-use fuxx_browser_ui::engine::{Engine, EngineEvent, World};
+use fuxx_browser_ui::engine::{EngineEvent, World};
+use fuxx_browser_ui::surface::Surface;
 use fuxx_browser_ui::tab::find_source;
 use fuxx_browser_ui::webkit::PaneWebView;
 use fuxx_ui::platform::web_answer::within;
 
-use super::events::{check, key_event_of, mouse_event_with, rect};
+use super::events::check;
+use super::hands::{Cocoa, Hands};
 use super::{ANSWER_LIMIT, LOAD_POLL, SETTLE_LIMIT};
 
 pub(super) const KEY_ESCAPE: u16 = 0x35;
@@ -29,22 +31,14 @@ const SILENT: std::time::Duration = std::time::Duration::from_millis(400);
 
 /// The page over part of the window, and what it says.
 pub(super) struct Picker<'a> {
-    pub(super) window: &'a NSWindow,
-    pub(super) web: Rc<PaneWebView>,
+    pub(super) web: Rc<dyn Surface>,
+    pub(super) hands: Box<dyn Hands>,
     pub(super) said: UnboundedReceiver<EngineEvent>,
     pub(super) ex: &'a BackgroundExecutor,
 }
 
 /// Every step on `home`'s `/pick`, each checked; what was seen.
-pub(super) async fn steps(
-    window: &NSWindow,
-    content: &NSView,
-    gpui: &NSView,
-    home: &str,
-    mtm: objc2::MainThreadMarker,
-    ex: &BackgroundExecutor,
-) -> Result<Value, String> {
-    let mut p = Picker::over(window, content, gpui, mtm, ex);
+pub(super) async fn steps(mut p: Picker<'_>, home: &str) -> Result<Value, String> {
     p.open(&format!("{home}pick")).await?;
     p.start().await?;
     let mut seen = serde_json::Map::new();
@@ -141,7 +135,7 @@ pub(super) async fn steps(
 
     // A modal dialog makes all outside it unusable: the picker goes in.
     p.eval("document.getElementById('ask').showModal()").await?;
-    ex.timer(std::time::Duration::from_millis(300)).await;
+    p.ex.timer(std::time::Duration::from_millis(300)).await;
     let yes = p
         .eval("(() => { const r = document.getElementById('yes').getBoundingClientRect(); return [r.x + 50, r.y + 15]; })()")
         .await?;
@@ -176,7 +170,7 @@ pub(super) async fn steps(
     p.over_a_components_dialog().await?;
 
     // Nothing of it is left, and the page has its mouse back.
-    ex.timer(SILENT).await;
+    p.ex.timer(SILENT).await;
     let left = p
         .eval("[document.querySelectorAll('[data-fuxx-layer], [data-fuxx-pick]').length, window.heard]")
         .await?;
@@ -202,25 +196,23 @@ pub(super) async fn steps(
 impl<'a> Picker<'a> {
     /// A page of its own over part of `window`.
     pub(super) fn over(
-        window: &'a NSWindow,
+        window: &NSWindow,
         content: &NSView,
         gpui: &NSView,
         mtm: objc2::MainThreadMarker,
         ex: &'a BackgroundExecutor,
-    ) -> Self {
+    ) -> Result<Self, String> {
         let web = PaneWebView::new(false, mtm);
         web.attach(content, gpui);
         web.route_events_to(gpui);
         let (events, said) = mpsc::unbounded();
         web.listen(events);
-        web.view().setFrame(rect(100.0, 100.0, 400.0, 300.0));
-        web.view().setHidden(false);
-        Picker {
-            window,
+        Ok(Picker {
             web: Rc::new(web),
+            hands: Box::new(Cocoa::newest(window.retain(), gpui)?),
             said,
             ex,
-        }
+        })
     }
 
     pub(super) async fn open(&mut self, url: &str) -> Result<(), String> {
@@ -234,7 +226,7 @@ impl<'a> Picker<'a> {
             check(
                 Instant::now() < deadline,
                 "the page never loaded",
-                &state.url,
+                &(url, &state),
             )?;
             self.ex.timer(LOAD_POLL).await;
         }
@@ -352,43 +344,13 @@ impl<'a> Picker<'a> {
         within(self.web.page().eval(js), ANSWER_LIMIT, self.ex).await
     }
 
-    /// `x`, `y` of the page as a place in the window.
-    fn place(&self, x: f64, y: f64) -> NSPoint {
-        let view = self.web.view();
-        let y = if view.isFlipped() {
-            y
-        } else {
-            view.bounds().size.height - y
-        };
-        view.convertPoint_toView(NSPoint::new(x, y), None)
-    }
-
-    fn mouse(
-        &self,
-        kind: NSEventType,
-        (x, y): (f64, f64),
-        flags: NSEventModifierFlags,
-    ) -> Result<(), String> {
-        let event = mouse_event_with(self.window, kind, self.place(x, y), flags)?;
-        // A move goes to who has the keyboard, and a window that isn't key passes none on.
-        let view: &NSView = self.web.view();
-        let hear: &NSEvent = &event;
-        match kind {
-            NSEventType::MouseMoved => view.mouseMoved(hear),
-            NSEventType::LeftMouseDown => view.mouseDown(hear),
-            NSEventType::LeftMouseDragged => view.mouseDragged(hear),
-            _ => view.mouseUp(hear),
-        }
-        Ok(())
-    }
-
     pub(super) fn click(&self, x: f64, y: f64, flags: NSEventModifierFlags) -> Result<(), String> {
         for kind in [
             NSEventType::MouseMoved,
             NSEventType::LeftMouseDown,
             NSEventType::LeftMouseUp,
         ] {
-            self.mouse(kind, (x, y), flags)?;
+            self.hands.mouse(kind, (x, y), flags)?;
         }
         Ok(())
     }
@@ -396,11 +358,12 @@ impl<'a> Picker<'a> {
     fn drag(&self, from: (f64, f64), to: (f64, f64)) -> Result<(), String> {
         let none = NSEventModifierFlags::empty();
         let middle = ((from.0 + to.0) / 2.0, (from.1 + to.1) / 2.0);
-        self.mouse(NSEventType::MouseMoved, from, none)?;
-        self.mouse(NSEventType::LeftMouseDown, from, none)?;
-        self.mouse(NSEventType::LeftMouseDragged, middle, none)?;
-        self.mouse(NSEventType::LeftMouseDragged, to, none)?;
-        self.mouse(NSEventType::LeftMouseUp, to, none)
+        self.hands.mouse(NSEventType::MouseMoved, from, none)?;
+        self.hands.mouse(NSEventType::LeftMouseDown, from, none)?;
+        self.hands
+            .mouse(NSEventType::LeftMouseDragged, middle, none)?;
+        self.hands.mouse(NSEventType::LeftMouseDragged, to, none)?;
+        self.hands.mouse(NSEventType::LeftMouseUp, to, none)
     }
 
     pub(super) fn key(
@@ -409,22 +372,7 @@ impl<'a> Picker<'a> {
         code: u16,
         flags: NSEventModifierFlags,
     ) -> Result<(), String> {
-        let view: &NSView = self.web.view();
-        let down = key_event_of(self.window, NSEventType::KeyDown, chars, code, flags)?;
-        // As AppKit: a shortcut is offered as one first.
-        if !flags.contains(NSEventModifierFlags::Command)
-            || !self.window.performKeyEquivalent(&down)
-        {
-            view.keyDown(&down);
-        }
-        view.keyUp(&*key_event_of(
-            self.window,
-            NSEventType::KeyUp,
-            chars,
-            code,
-            flags,
-        )?);
-        Ok(())
+        self.hands.key(chars, code, flags)
     }
 
     /// The next thing the picker says, `step` waiting for it.

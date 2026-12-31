@@ -15,7 +15,7 @@ use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
 use objc2_web_kit::WKWebsiteDataStore;
 use serde_json::{Value, json};
 
-use crate::webkit::page::answers::EVAL_REFUSED_HINT;
+use crate::answers::EVAL_REFUSED_HINT;
 use crate::window::{BarLook, Browser, WINDOW_SIZE};
 use fuxx_browser::drive::{self, Act, Ref, Script};
 use fuxx_browser::scripts;

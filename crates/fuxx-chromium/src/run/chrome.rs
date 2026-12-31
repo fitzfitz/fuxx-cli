@@ -41,6 +41,10 @@ impl Chrome {
                 "--no-first-run",
                 "--no-default-browser-check",
                 "--hide-scrollbars",
+                // Its cookies are in a profile of fuxx's own: no question about the person's keychain for them.
+                "--use-mock-keychain",
+                // A page gone back to loads again: one brought back whole tells DevTools nothing of itself.
+                "--disable-features=BackForwardCache",
             ])
             .arg(format!("--force-device-scale-factor={}", options.scale))
             .arg({

@@ -16,8 +16,8 @@
 //! itself (`Window::draw`, what the display link calls). Key and mouse events are made up and
 //! handed to the window the way AppKit hands it real ones.
 //!
-//! `steps` is what is checked, in order (`over`: what fuxx draws over the page), `view` the window's root, `events` the made-up keys and
-//! clicks and what AppKit says of them.
+//! `steps` is what is checked on WebKit, in order, `chromium` what is on Chromium (`over`: what fuxx draws over the page), `view` the window's root, `events` the made-up keys and
+//! clicks and what AppKit says of them, `hands` how a page of each engine gets them.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -33,7 +33,7 @@ use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
 use crate::workspace::{
     CloseSession, NewTab, NewWorkspace, NextTab, PrevPane, RenameSession, SelectSession1,
 };
-use fuxx_browser_ui::engine::Engine;
+use fuxx_browser_ui::surface::Surface;
 use fuxx_browser_ui::tab::{GoBack, Reload, ResetZoom, Zoom, ZoomIn, zoomed};
 use fuxx_browser_ui::webkit::PaneWebView;
 use fuxx_ui::platform::reduce_motion;
@@ -43,10 +43,12 @@ use events::*;
 use view::*;
 
 mod asks;
+pub(crate) mod chromium;
 mod comments;
 mod cursor;
 mod drive;
 mod events;
+mod hands;
 mod over;
 mod pick;
 mod steps;
@@ -65,6 +67,50 @@ const RESEND_WAIT: Duration = Duration::from_millis(300);
 /// The window's content size, in points, and the size it is resized to.
 const CONTENT: (f32, f32) = (800.0, 600.0);
 const TALLER: f64 = 700.0;
+
+/// What the window's root sees.
+#[derive(Clone, Default)]
+struct WindowSees {
+    placed: Rc<Cell<Option<Bounds<Pixels>>>>,
+    moves: Rc<RefCell<Vec<Point<Pixels>>>>,
+    keys: Rc<RefCell<Vec<String>>>,
+}
+
+/// The self-test's window, `web` over a part of it: far off every screen, and never shown or focused.
+fn open_window(web: Rc<dyn Surface>, cx: &mut App) -> (WindowHandle<ProbeView>, WindowSees) {
+    let sees = WindowSees::default();
+    let root = sees.clone();
+    let options = WindowOptions {
+        window_bounds: Some(WindowBounds::Windowed(Bounds::new(
+            point(px(-20000.0), px(-20000.0)),
+            size(px(CONTENT.0), px(CONTENT.1)),
+        ))),
+        // As fuxx's window: the content runs under a transparent title bar.
+        titlebar: Some(TitlebarOptions {
+            title: None,
+            appears_transparent: true,
+            traffic_light_position: None,
+        }),
+        show: false,
+        focus: false,
+        ..Default::default()
+    };
+    let window = cx.open_window(options, move |_, cx| {
+        cx.new(|cx| ProbeView {
+            web,
+            placeholder: first_place(),
+            overlay: false,
+            hide_under_overlay: false,
+            popups: false,
+            placed: root.placed,
+            moves: root.moves,
+            keys: root.keys,
+            focus: cx.focus_handle(),
+            context: "Probe",
+        })
+    });
+    (window.expect("open the probe window"), sees)
+}
 
 /// `fuxx __pane-browser-probe`: never returns. Exits 0 after printing a one-line JSON report, 1
 /// with a message on stderr if something that must hold doesn't, 2 if it takes longer than 30 s.
@@ -132,52 +178,15 @@ pub fn run_probe() -> ! {
             page.page()
                 .set_zoom(zoomed(page.page().zoom(), Zoom::Reset));
         });
-        let placed: Rc<Cell<Option<Bounds<Pixels>>>> = Rc::default();
-        let moves: Rc<RefCell<Vec<Point<Pixels>>>> = Rc::default();
-        let keys: Rc<RefCell<Vec<String>>> = Rc::default();
         let before = reduce_motion::window_numbers();
-        let root = (web.clone(), placed.clone(), moves.clone(), keys.clone());
-        let window = cx
-            .open_window(
-                WindowOptions {
-                    // Far off every screen, and never shown or focused.
-                    window_bounds: Some(WindowBounds::Windowed(Bounds::new(
-                        point(px(-20000.0), px(-20000.0)),
-                        size(px(CONTENT.0), px(CONTENT.1)),
-                    ))),
-                    // As fuxx's window: the content runs under a transparent title bar.
-                    titlebar: Some(TitlebarOptions {
-                        title: None,
-                        appears_transparent: true,
-                        traffic_light_position: None,
-                    }),
-                    show: false,
-                    focus: false,
-                    ..Default::default()
-                },
-                move |_, cx| {
-                    cx.new(|cx| ProbeView {
-                        web: root.0,
-                        placeholder: first_place(),
-                        overlay: false,
-                        hide_under_overlay: false,
-                        popups: false,
-                        placed: root.1,
-                        moves: root.2,
-                        keys: root.3,
-                        focus: cx.focus_handle(),
-                        context: "Probe",
-                    })
-                },
-            )
-            .expect("open the probe window");
+        let (window, seen) = open_window(web.clone(), cx);
         let probe = Probe {
             mtm,
             window,
             web,
-            placed,
-            moves,
-            keys,
+            placed: seen.placed,
+            moves: seen.moves,
+            keys: seen.keys,
             actions,
         };
         cx.spawn(

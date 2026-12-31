@@ -256,6 +256,7 @@
       return;
     }
     awake = now;
+    if (globalThis.fuxxWakes) globalThis.fuxxWakes(String(now));
     const change = now ? addEventListener : removeEventListener;
     change('scroll', scrolled, { capture: true, passive: true });
     change('resize', scrolled, { capture: true, passive: true });

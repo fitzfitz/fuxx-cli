@@ -1,0 +1,163 @@
+//! How a Chromium page begins: made in Chrome, given everything fuxx needs of a page before it goes anywhere, and laid
+//! out. Must not: know where it goes after.
+
+use std::rc::{Rc, Weak};
+
+use serde_json::{Value, json};
+
+use fuxx_browser::cdp::SessionId;
+use fuxx_browser::cdp::page::{FUXX, READS, SAYS, TITLED, WAKES, at_start, world_js};
+use fuxx_browser::{drive, pick, scripts};
+
+use super::super::helper::{Context, Helper, Listens};
+use super::Inner;
+use crate::engine::World;
+
+/// How large the page is, and how close it is looked at.
+const METRICS: &str = "Emulation.setDeviceMetricsOverride";
+/// Whether it is light or dark.
+const COLOURS: &str = "Emulation.setEmulatedMedia";
+
+impl Inner {
+    /// Make the page in Chrome: what is asked of it meanwhile waits.
+    pub(super) fn begin(&self) {
+        let this = self.this.clone();
+        let helper = self.helper.borrow().clone();
+        let made = helper.clone();
+        helper.context(self.keep_data, move |context| {
+            let Some(page) = this.upgrade() else { return };
+            match context {
+                Ok(context) => page.make(&made, context),
+                Err(why) => page.loses_chrome(&format!("Chromium couldn't open a page: {why}")),
+            }
+        });
+    }
+
+    fn make(&self, helper: &Rc<Helper>, context: Context) {
+        // A window of its own: Chrome holds back what a page behind another does.
+        let mut params = json!({ "url": "about:blank", "newWindow": true });
+        if let Some(context) = context {
+            params["browserContextId"] = context.into();
+        }
+        let (this, at) = (self.this.clone(), Rc::downgrade(helper));
+        helper.call(None, "Target.createTarget", params, move |made| {
+            let Some(helper) = at.upgrade() else { return };
+            let made = made.map(|m| m["targetId"].as_str().unwrap_or_default().to_string());
+            let (target, page) = match (made, this.upgrade()) {
+                (Ok(target), Some(page)) => (target, page),
+                (Ok(target), None) => {
+                    // Closed before it was there.
+                    helper.tell(None, "Target.closeTarget", json!({ "targetId": target }));
+                    return;
+                }
+                (Err(why), Some(page)) => return page.fails_to_begin(&why),
+                (Err(_), None) => return,
+            };
+            drop(page);
+            let attach = json!({ "targetId": target, "flatten": true });
+            helper
+                .clone()
+                .call(None, "Target.attachToTarget", attach, move |attached| {
+                    let session = attached.map(|a| a["sessionId"].as_str().map(SessionId::new));
+                    match (session, this.upgrade()) {
+                        (Ok(Some(session)), Some(page)) => page.is_there(&helper, target, session),
+                        (Err(why), Some(page)) => page.fails_to_begin(&why),
+                        _ => helper.tell(None, "Target.closeTarget", json!({ "targetId": target })),
+                    }
+                });
+        });
+    }
+
+    fn fails_to_begin(&self, why: &str) {
+        // With Chrome gone, every page is told of that itself.
+        if !self.helper.borrow().is_gone() {
+            self.loses_chrome(&format!("Chromium couldn't open a page: {why}"));
+        }
+    }
+
+    /// The page is there. Everything fuxx needs of one is set, and it has answered, before anything it was asked to do: a
+    /// Chrome told to leave an empty page that isn't up yet loses it.
+    fn is_there(&self, helper: &Rc<Helper>, target: String, session: SessionId) {
+        let this: Weak<dyn Listens> = self.this.clone();
+        helper.listens(session.clone(), this);
+        self.model.borrow_mut().begins(&target);
+        self.target.replace(Some((target, session.clone())));
+        let sets = |method, params| helper.tell(Some(&session), method, params);
+        for enable in [
+            "Page.enable",
+            "Runtime.enable",
+            "Network.enable",
+            "Inspector.enable",
+        ] {
+            sets(enable, json!({}));
+        }
+        if let Some(agent) = helper.agent() {
+            sets("Emulation.setUserAgentOverride", agent);
+        }
+        for name in [SAYS, TITLED, READS, WAKES] {
+            let binding = json!({ "name": name, "executionContextName": FUXX });
+            sets("Runtime.addBinding", binding);
+        }
+        for (world, source) in [
+            (World::Page, scripts::window_open_shim()),
+            (World::Page, drive::recorder_js()),
+            (World::Fuxx, world_js()),
+            (World::Fuxx, pick::guard_js()),
+        ] {
+            let mut script = json!({ "source": at_start(source), "runImmediately": true });
+            if world == World::Fuxx {
+                script["worldName"] = FUXX.into();
+            }
+            sets("Page.addScriptToEvaluateOnNewDocument", script);
+        }
+        // Every address of a file a page or a frame goes to is asked about first (`may_navigate`).
+        let files =
+            json!({ "patterns": [{ "urlPattern": "file://*", "resourceType": "Document" }] });
+        sets("Fetch.enable", files);
+        // A page nobody types in must still think it can be: it is never the front one in Chrome's eyes.
+        sets(
+            "Emulation.setFocusEmulationEnabled",
+            json!({ "enabled": true }),
+        );
+        let (laid, coloured) = (self.metrics(), self.colours());
+        sets(METRICS, laid);
+        sets(COLOURS, coloured);
+        let this = self.this.clone();
+        let up = json!({ "expression": "1" });
+        helper.call(Some(&session), "Runtime.evaluate", up, move |_| {
+            let Some(page) = this.upgrade() else { return };
+            page.ready.set(true);
+            for (method, params, then) in page.waiting.take() {
+                page.call(method, params, then);
+            }
+        });
+    }
+
+    pub(super) fn lays_out(&self) {
+        self.tell(METRICS, self.metrics());
+    }
+
+    pub(super) fn takes_colours(&self) {
+        self.tell(COLOURS, self.colours());
+    }
+
+    fn metrics(&self) -> Value {
+        let look = self.look.get();
+        let css = |points: f64| (points / look.zoom).round().max(1.0);
+        json!({
+            "width": css(look.size.0),
+            "height": css(look.size.1),
+            "deviceScaleFactor": self.chromium.setup().scale * look.zoom,
+            "mobile": false,
+        })
+    }
+
+    fn colours(&self) -> Value {
+        let value = if self.look.get().dark {
+            "dark"
+        } else {
+            "light"
+        };
+        json!({ "features": [{ "name": "prefers-color-scheme", "value": value }] })
+    }
+}

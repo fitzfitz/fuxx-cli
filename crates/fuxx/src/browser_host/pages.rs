@@ -21,6 +21,7 @@ use objc2::MainThreadMarker;
 
 use crate::workspace::Workspace;
 use fuxx_browser_ui::address_box::{AddressBox, AddressBoxEvent};
+use fuxx_browser_ui::chromium::Chromium;
 use fuxx_browser_ui::history::{BrowserHistory, enter_target};
 use fuxx_browser_ui::showing::{Overlays, Showing};
 use fuxx_browser_ui::state::{
@@ -408,7 +409,7 @@ impl Workspace {
 
     /// Delete the saved browser data, and the visited pages, when `should_wipe` says so (at
     /// launch, when the setting goes off, when the last page made with it on closes). The flag
-    /// in the sessions file is cleared only once WebKit says the deletion is done, so a quit
+    /// in the sessions file is cleared only once every engine says the deletion is done, so a quit
     /// meanwhile retries it at the next launch.
     pub(crate) fn wipe_saved_data_if_due(&mut self, cx: &mut Context<Self>) {
         let keep_data = cx.global::<BrowserSettings>().keep_data;
@@ -421,8 +422,12 @@ impl Workspace {
         let done = forget_saved_data(
             MainThreadMarker::new().expect("GPUI's App lives on the main thread"),
         );
+        let chromium = cx.try_global::<Chromium>().map(|c| c.forget_saved_data());
         cx.spawn(async move |this, cx| {
-            let finished = done.await.is_ok();
+            let mut finished = done.await.is_ok();
+            if let Some(done) = chromium {
+                finished &= done.await.is_ok();
+            }
             this.update(cx, |this, cx| {
                 this.browsers.set_wiping(false);
                 // A page made with it on since then writes there again: the flag stays.
