@@ -113,6 +113,20 @@ Left as they are, all small:
 | With no Chromium tab left, Chrome ends, and a connected test is cut off | open a tab and ask `cdp` again |
 | The tab's self-test isn't in a released fuxx (it was 750 KB) | it needs a debug build |
 
+Smaller calls, with the cost where there is one:
+
+- **Pages:** the back/forward cache is off (going back loads again). A link for a new window opens in the same tab, as on WebKit (a form sent to a new window loses what it posts; a test waiting for a popup of a fuxx tab's page waits in vain). A failed address shows Chrome's error page, where WebKit keeps the page before. A page goes nowhere until it has answered once (some ms; Chrome crashed or lost 6 of 15 without it). The browser's name without "Headless" is set per page. "Loading" means a document was asked for. A page is known by a mark of its own, on WebKit too.
+- **Drawing and hands:** a change of size restarts the stream. A list is set by its row number, so a site's own wrapper hears no key events. A page larger than its tab is made smaller. Under a strict content policy only loaded scripts are searched for a source file (some pages name none).
+- **Getting a Chrome:** the downloaded one is listed last. An older version goes when the newer one starts (about 400 MB twice until then). The download stops when fuxx closes. A version gone from the server starts over with the newest. While a newer one downloads, "Keep WebKit" reads "Cancel" and keeps the Chromium in use. A new tab waits for the look at launch (under a second; at most 20 s if the helper hangs). "Chromium stopped." is said only in the tabs it concerns.
+- **For agents and tests:** the list of requests comes from DevTools, the last 200, without images, scripts and styles. A size such as `800x600` is shown at scale 2 without touch. `device` is refused on a test's page.
+- **Safety:** the helper gets a socket pair, not a socket file. A test's address refuses anything with an `Origin`; a `Host` check was left out, as a browser always sends `Origin`. One profile serves Chrome, Edge, Brave and Chrome for Testing (an older browser may not start on it; the tab says so).
+- **Tests:** the self-test has its own clipboard, so the two lines that use the Mac's are checked by hand only. How a test's page gets its tab was checked in the trial, not by an automatic test.
+
+### Not explained, not tried
+
+- The WebKit self-test failed 2 of 7 runs right after a build (`back_there_it_is_as_it_was_left`, `drag_on_a_canvas_lists_nothing`), then 0 of about 40 on this branch and 0 of about 40 on master. The cause isn't known.
+- Not tried: an Intel Mac, Brave, `chrome://` addresses, a long backlog of wheel events.
+
 ### Your check
 
 On the real Mac. Until the public repo exists, Enable can't fetch the plugin; I can give you a build that installs it from the zip.
