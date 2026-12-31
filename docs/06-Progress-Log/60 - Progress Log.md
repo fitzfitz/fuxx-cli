@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-30):** **v0.21.0 released** (your "yes, rilis v0.21.0"): Rewind, Fork and live limits in Native Claude tabs, the branch popup
+- **Latest (2026-12-31):** **Browser 3 (the Chromium plugin) planned and approved** (your "setuju, commit dan mulai Task 1 sampai task akhir") ([[Browser3 Plan - The Chromium Plugin]], 7 tasks). Its design
+  gained what happens when Chromium doesn't download (approved, your "setuju, commit dan lanjut tulis rencana Browser 3"; `684f18e7`). No code yet.
+- **Before (2026-12-30):** **v0.21.0 released** (your "yes, rilis v0.21.0"): Rewind, Fork and live limits in Native Claude tabs, the branch popup
   redrawn (M11bp), and five smaller chores; release commit `9188cdef`, tag `v0.21.0`, run 52770412775 (the Apple Silicon build re-run twice: no
   macOS runner), asset `fuxx-0.21.0.zip`. Your checks on the Mac are still open (notes 109–126).
 - **Before (2026-12-30):** **Chore: an empty chat isn't resumed** (note 126), built, merged to master (`d4040079`) and pushed (your "yes, merge dan push,
@@ -355,6 +357,16 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-31 — Browser 3 planned
+
+- **Design:** §6 says what happens when the Chromium download fails, is cut off, fills the disk or is damaged: WebKit keeps working, one line says why, nothing
+  broken is run. Real sizes measured: 202 MB to download, 395 MB unpacked (Apple Silicon).
+- **Plan:** [[Browser3 Plan - The Chromium Plugin]], 7 tasks, with four changes to the design, approved with it.
+- **Tried first in real headless Chrome 159** (own profile, deleted after): the stream, clicks, Japanese input, the picker's own world, `confirm()`, Playwright beside
+  fuxx on one pipe. Two surprises: frames are blurry without a flag, and a `<select>`'s list never shows.
+- **Not known yet:** what drawing the frames costs fuxx; Task 3 measures it before building on it.
+- **Next:** Task 1, on branch `browser3-chromium`.
 
 ### 2026-12-30 — v0.21.0 released
 
