@@ -9,6 +9,8 @@ cd "$(dirname "$0")/.."
 version=$(cargo pkgid fuxx-chromium | sed 's/.*[#@]//')
 # The app's floor (scripts/bundle-mac.sh).
 export MACOSX_DEPLOYMENT_TARGET=11.0
+# It is published: the paths of whoever builds it stay out of the program.
+export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$HOME=/build"
 targets=(aarch64-apple-darwin x86_64-apple-darwin)
 # Asked of the rustc this cargo uses, before anything is built: a Homebrew Rust earlier on PATH has only its own target.
 for target in "${targets[@]}"; do
