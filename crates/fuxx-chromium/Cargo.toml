@@ -1,0 +1,17 @@
+[package]
+name = "fuxx-chromium"
+# The app's version, not its own: it is released with the plugin, and says which fuxx it came from.
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "The Chromium plugin's helper (Browser 3): finds or downloads a Chrome, runs it without a window, and passes its DevTools messages to fuxx and to Playwright. A program of its own, released in fuxx-dev/fuxx-chromium; not in the app."
+
+[dependencies]
+fuxx-base = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, features = ["raw_value"] }
+tungstenite = { workspace = true }
+
+[lints]
+workspace = true

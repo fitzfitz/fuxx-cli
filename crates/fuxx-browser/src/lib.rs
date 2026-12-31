@@ -3,12 +3,13 @@
 //! shims that bring a program's own browser opening to fuxx (`open_shims`), a `browser.*` request read
 //! into a command (`command`), its answer as text (`answer`), a part of a page someone picked (`pick`), where it
 //! is in your code (`source`), the two tools an agent tab gets (`tools`), what an agent is told of it (`message`), and the comments kept on a page
-//! until they are sent (`comments`). The pages and windows are
+//! until they are sent (`comments`), and Chrome's DevTools protocol, spoken without IO (`cdp`). The pages and windows are
 //! `fuxx-browser-ui`'s.
 //! Must not: depend on GPUI, on WebKit or on the app.
 
 pub mod address;
 pub mod answer;
+pub mod cdp;
 pub mod command;
 pub mod comments;
 pub mod dialog;

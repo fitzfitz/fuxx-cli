@@ -2197,6 +2197,7 @@ dependencies = [
  "serde",
  "serde_json",
  "similar 3.2.1",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -2233,6 +2234,16 @@ dependencies = [
  "proptest 1.12.0",
  "serde_json",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "fuxx-chromium"
+version = "0.21.0"
+dependencies = [
+ "fuxx-base",
+ "serde",
+ "serde_json",
+ "tungstenite",
 ]
 
 [[package]]
