@@ -85,7 +85,9 @@ fn let_in(tcp: TcpStream, path: &str) -> Option<WebSocket<TcpStream>> {
     tcp.set_nodelay(true).ok()?;
     #[allow(clippy::result_large_err)] // tungstenite's own type
     let check = |request: &Request, response: Response| -> Result<Response, ErrorResponse> {
-        if request.uri().path() == path {
+        // A web page always says where it is from, and has no business here even with the secret; a test's program doesn't.
+        let from_a_page = request.headers().contains_key("Origin");
+        if request.uri().path() == path && !from_a_page {
             return Ok(response);
         }
         let mut refusal = ErrorResponse::new(None);

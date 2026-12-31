@@ -71,11 +71,9 @@ impl Inner {
         });
     }
 
+    /// With Chrome gone too: only a page that is there is told of that by its helper.
     fn fails_to_begin(&self, why: &str) {
-        // With Chrome gone, every page is told of that itself.
-        if !self.helper.borrow().is_gone() {
-            self.loses_chrome(&format!("Chromium couldn't open a page: {why}"));
-        }
+        self.loses_chrome(&format!("Chromium couldn't open a page: {why}"));
     }
 
     /// The page is there. Everything fuxx needs of one is set, and it has answered, before anything it was asked to do: a

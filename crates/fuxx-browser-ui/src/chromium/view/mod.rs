@@ -10,13 +10,14 @@ use futures::channel::mpsc;
 use gpui::{
     AnyElement, App, Bounds, Context, CursorStyle, DispatchPhase, ElementInputHandler,
     EventEmitter, FocusHandle, Hitbox, HitboxBehavior, IntoElement, Modifiers, MouseButton,
-    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Render, ScrollWheelEvent, Task,
-    Window, canvas, div, point, prelude::*, px, size,
+    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Render, ScrollWheelEvent,
+    Subscription, Task, Window, canvas, div, point, prelude::*, px, size,
 };
 
 use fuxx_browser::cdp::hands::Told;
 use fuxx_browser::cdp::input::{Fit, Mouse, mouse};
 use fuxx_browser::pick::PageRect;
+use fuxx_ui::platform::reduce_motion::WindowVisible;
 use fuxx_ui::theme::ActiveTheme;
 
 use super::ChromiumPage;
@@ -65,6 +66,7 @@ pub struct PageView {
     /// The press that closed the menu isn't the page's.
     shut_by: Option<Point<Pixels>>,
     _comes: Task<()>,
+    _seen: Subscription,
 }
 
 impl PageView {
@@ -78,6 +80,11 @@ impl PageView {
                 }
             }
         });
+        let sees = |page: &ChromiumPage, cx: &App| {
+            page.window_is_seen(cx.try_global::<WindowVisible>().is_none_or(|w| w.visible));
+        };
+        sees(&page, cx);
+        let seen = cx.observe_global::<WindowVisible>(move |this, cx| sees(&this.page, cx));
         Self {
             page,
             focus,
@@ -92,6 +99,7 @@ impl PageView {
             menu: None,
             shut_by: None,
             _comes: comes,
+            _seen: seen,
         }
     }
 

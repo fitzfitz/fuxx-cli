@@ -142,6 +142,7 @@ async fn run(profile: &Path, mtm: MainThreadMarker, cx: &mut AsyncApp) -> Result
         mtm,
         ex: &ex,
     };
+    a_script_given_up_never_runs(&bench).await?;
     let picking = pick::steps(bench.picker(false), &home).await?;
     in_a_tab(&chromium, &bench, &home, cx).await?;
     drawn::steps(&home, cx).await?;
@@ -199,6 +200,15 @@ async fn settled(p: &Picker<'_>, step: &str) -> Result<(), String> {
         p.ex.timer(LOAD_POLL).await;
     }
     Ok(())
+}
+
+/// An agent's script that waited for a page until the agent was told it failed: it doesn't run on the page that comes.
+async fn a_script_given_up_never_runs(bench: &Bench<'_>) -> Result<(), String> {
+    let page = bench.page(false);
+    drop(page.page().eval("window.ran = true"));
+    let ran = page.page().eval("window.ran ?? null");
+    let ran = within(ran, super::SETTLE_LIMIT, bench.ex).await?;
+    check(ran.is_null(), "a_script_given_up_never_runs", &ran)
 }
 
 async fn where_a_page_can_go(p: &mut Picker<'_>, home: &str) -> Result<(), String> {

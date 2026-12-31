@@ -27,7 +27,7 @@ use fuxx_browser::scripts;
 use super::Chromium;
 use super::decode::Picture;
 use super::helper::{Helper, Listens, Seen};
-use crate::answers::{Pending, Slot, answer, answer_from, answer_text};
+use crate::answers::{Pending, Slot, answer, answer_from, answer_text, is_wanted};
 use crate::engine::{Answer, Engine, EngineEvent, OFF_SCREEN, PageState, World};
 use crate::surface::Surface;
 use crate::webkit::Page;
@@ -100,6 +100,9 @@ struct Inner {
     look: Cell<Look>,
     /// The screen it is shown as on; none: its tab.
     device: Cell<Option<Device>>,
+    /// Whether its tab shows, and whether fuxx's window can be seen at all.
+    shows: Cell<bool>,
+    seen: Cell<bool>,
     /// The most pixels its pictures are asked for in; none while it doesn't show.
     streaming: Cell<Option<(u32, u32)>>,
     newest: RefCell<Newest<Seen>>,
@@ -146,6 +149,8 @@ impl ChromiumPage {
                 dark: system_is_dark(mtm),
             }),
             device: Cell::new(None),
+            shows: Cell::new(false),
+            seen: Cell::new(true),
             streaming: Cell::new(None),
             newest: RefCell::default(),
             drawer: RefCell::default(),
@@ -160,6 +165,12 @@ impl ChromiumPage {
     }
 
     /// Tell `drawer` of what comes, its pictures while it shows.
+    /// fuxx's window can be seen, or can't: then nothing is drawn, so nobody else stops the stream.
+    pub(super) fn window_is_seen(&self, seen: bool) {
+        self.0.seen.set(seen);
+        self.0.streams(self.0.shows.get());
+    }
+
     pub(super) fn drawn_by(&self, drawer: UnboundedSender<Comes>) {
         self.0.drawn_by(drawer);
     }
@@ -300,6 +311,11 @@ impl Inner {
 
     /// Run `run` once its world is there: at once, or when the next page is.
     fn runs(&self, run: Run) {
+        // An agent told that its own code failed doesn't want it to run on whatever page comes next.
+        let agents = matches!(run.script, Kind::Eval(_) | Kind::Statements(_));
+        if agents && !is_wanted(&run.slot) {
+            return;
+        }
         let world = {
             let model = self.model.borrow();
             let world = model.world(run.world == World::Fuxx).map(str::to_string);

@@ -47,6 +47,11 @@
   const TYPED = new Set(['text', 'search', 'url', 'tel', 'email', 'password', 'number', 'date', 'time', 'month', 'week', 'datetime-local']);
   const isField = (el) => !!el && !el.disabled && !el.readOnly &&
     (el.localName === 'textarea' || (el.localName === 'input' && TYPED.has(el.type)) || el.isContentEditable);
+  // A frame of another site says nothing of what is in it, and nothing of fuxx's need be there: it may be written in.
+  const isAnothers = (el) => {
+    if (!el || (el.localName !== 'iframe' && el.localName !== 'frame')) return false;
+    try { return !el.contentDocument; } catch (_) { return true; }
+  };
   let field = 'null';
   const follow = () => {
     const el = active();
@@ -55,6 +60,10 @@
       at = el.getBoundingClientRect();
       const written = el.isContentEditable && getSelection().rangeCount && getSelection().getRangeAt(0).getClientRects()[0];
       if (written) at = written;
+    } else if (isAnothers(el)) {
+      // Where in it isn't known: at its top, which is likelier to be in sight than its end.
+      const { left, top, width, height } = el.getBoundingClientRect();
+      at = { left, top, width, height: Math.min(height, 24) };
     }
     const next = JSON.stringify(at && placed(at).map(Math.round));
     if (next !== field) say('field', JSON.parse(field = next));
@@ -67,6 +76,8 @@
   };
   for (const when of ['focusin', 'focusout', 'input', 'scroll']) addEventListener(when, soon, { capture: true, passive: true });
   document.addEventListener('selectionchange', soon);
+  // The focus goes into a frame, and comes back.
+  for (const when of ['blur', 'focus']) addEventListener(when, soon);
 
   // A closed list to choose from opens in a window of its own, which isn't there: fuxx draws it.
   let choosing = null;

@@ -7,9 +7,9 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use gpui::{
-    AsyncApp, BackgroundExecutor, Context, Entity, Focusable, IntoElement, Pixels, PlatformInput,
-    Point, Render, ScrollDelta, ScrollWheelEvent, Window, WindowHandle, div, point, prelude::*, px,
-    rgb,
+    AsyncApp, BackgroundExecutor, Context, Entity, EntityInputHandler as _, Focusable, IntoElement,
+    Pixels, PlatformInput, Point, Render, ScrollDelta, ScrollWheelEvent, Window, WindowHandle, div,
+    point, prelude::*, px, rgb,
 };
 use objc2::rc::Retained;
 use objc2::{Encode, Encoding, msg_send};
@@ -24,7 +24,7 @@ use fuxx_browser_ui::surface::Surface;
 use fuxx_browser_ui::tab::{BrowserTab, BrowserTabEvent, Button};
 use fuxx_ui::components::menu_row::ITEM;
 use fuxx_ui::components::popup::{self, Placement};
-use fuxx_ui::platform::reduce_motion;
+use fuxx_ui::platform::reduce_motion::{self, WindowVisible};
 use fuxx_ui::platform::web_answer::within;
 use fuxx_workspace::model::TabId;
 
@@ -118,8 +118,11 @@ pub(super) async fn steps(home: &str, cx: &mut AsyncApp) -> Result<(), String> {
     d.a_click_lands_where_it_is_seen(cx).await?;
     d.popups_draw_over_the_page(cx).await?;
     d.hidden_streams_nothing(cx).await?;
+    d.an_unseen_window_streams_nothing(cx).await?;
+    d.typing_reaches_a_frame_of_another_site(home, cx).await?;
     d.a_phone_sized_page(cx).await?;
     d.the_next_page_is_seen_too(home, cx).await?;
+    d.a_chrome_that_never_starts_is_said(home, cx).await?;
     d.a_stopped_chrome_is_said(home, cx).await?;
     d.a_chrome_no_longer_used_is_left(home, cx).await?;
     let closed = d.window.update(cx, |_, window, _| window.remove_window());
@@ -577,6 +580,71 @@ impl<'a> Drawn<'a> {
             STEP,
             &(shown, hidden, again),
         )
+    }
+
+    /// fuxx's window is minimized or covered, which draws nothing any more: the page stops all the same.
+    async fn an_unseen_window_streams_nothing(&self, cx: &mut AsyncApp) -> Result<(), String> {
+        const STEP: &str = "an_unseen_window_streams_nothing";
+        cx.update(|cx| cx.set_global(WindowVisible::for_shots(true)));
+        let shown = self.pictures(Duration::from_millis(300), cx).await?;
+        cx.update(|cx| reduce_motion::visibility_changed(false, cx));
+        self.draws_for(Duration::from_millis(200), cx).await?;
+        let unseen = self.pictures(Duration::from_millis(500), cx).await?;
+        cx.update(|cx| reduce_motion::visibility_changed(true, cx));
+        self.draws_for(Duration::from_millis(200), cx).await?;
+        let again = self.pictures(Duration::from_millis(300), cx).await?;
+        check(
+            shown > 3 && unseen == 0 && again > 3,
+            STEP,
+            &(shown, unseen, again),
+        )
+    }
+
+    /// A field in a frame of another site, which Chrome keeps to itself: an input method is asked there too.
+    async fn typing_reaches_a_frame_of_another_site(
+        &self,
+        home: &str,
+        cx: &mut AsyncApp,
+    ) -> Result<(), String> {
+        const STEP: &str = "typing_reaches_a_frame_of_another_site";
+        let beside = home.replace("127.0.0.1", "localhost");
+        self.eval(&format!(
+            "document.activeElement.blur(); window.said = []; addEventListener('message', (e) => said.push(e.data)); \
+             document.body.insertAdjacentHTML('beforeend', `<iframe id=other src='{beside}field' \
+             style='position:absolute;left:10px;top:210px;width:200px;height:60px;border:0'></iframe>`); 1"
+        ))
+        .await?;
+        self.draws_for(Duration::from_millis(500), cx).await?;
+        check(!self.takes_text(cx)?, STEP, &"no field yet")?;
+        self.press((60.0, 230.0)).await?;
+        self.comes_to(STEP, "document.activeElement.id", json!("other"), cx)
+            .await?;
+        let deadline = Instant::now() + ANSWER_LIMIT;
+        while !self.takes_text(cx)? {
+            check(
+                Instant::now() < deadline,
+                STEP,
+                &"an input method isn't asked",
+            )?;
+            self.draws_for(FRAME, cx).await?;
+        }
+        self.marks("に");
+        self.settles("日本");
+        self.comes_to(STEP, "said.at(-1) ?? null", json!("日本"), cx)
+            .await?;
+        self.eval("document.getElementById('other').remove(); 1")
+            .await?;
+        Ok(())
+    }
+
+    /// Whether an input method gets the keys.
+    fn takes_text(&self, cx: &mut AsyncApp) -> Result<bool, String> {
+        let view = cx.update(|cx| self.tab.read(cx).view().cloned());
+        let view = view.ok_or("nothing draws the page")?;
+        let takes = self.window.update(cx, |_, window, cx| {
+            view.update(cx, |view, cx| view.accepts_text_input(window, cx))
+        });
+        takes.map_err(|e| e.to_string())
     }
 
     /// The tab is drawn anew, as fuxx does when another is chosen.

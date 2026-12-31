@@ -3,7 +3,9 @@
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use gpui::Context;
+use objc2::MainThreadMarker;
 
+use fuxx_browser_ui::chromium::{ChromiumPage, Setup};
 use fuxx_browser_ui::engine::Engine as _;
 
 use super::*;
@@ -42,6 +44,42 @@ impl Drawn<'_> {
         })
         .await?;
         check(says(cx).is_none(), "nothing more is said", &says(cx))
+    }
+
+    /// A Chrome that can't start (its profile is taken, say): the tab says so, and what waited for the page is answered.
+    pub(super) async fn a_chrome_that_never_starts_is_said(
+        &self,
+        home: &str,
+        cx: &mut AsyncApp,
+    ) -> Result<(), String> {
+        const STEP: &str = "a_chrome_that_never_starts_is_said";
+        // Both: one asks Chrome for a place that keeps nothing first.
+        for keep_data in [true, false] {
+            let page = cx.update(|cx| {
+                let setup = Setup {
+                    chrome: "/usr/bin/false".into(),
+                    ..cx.global::<Chromium>().setup()
+                };
+                let none = Chromium::new(setup, cx.foreground_executor());
+                let mtm = MainThreadMarker::new().expect("GPUI's App lives on the main thread");
+                ChromiumPage::new(none, keep_data, mtm)
+            });
+            page.load(home);
+            let waits = page.eval("1");
+            let said = within(waits, ANSWER_LIMIT, self.ex).await;
+            let state = page.state();
+            check(
+                said.as_ref().is_err_and(|why| why.contains("Chromium")) && page.chrome_is_gone(),
+                STEP,
+                &(keep_data, &said),
+            )?;
+            check(
+                !state.loading && state.error.is_some(),
+                STEP,
+                &(keep_data, state),
+            )?;
+        }
+        Ok(())
     }
 
     /// A Chrome that was stopped has ended, and its profile is free: nobody sends, so that is when it closes.

@@ -37,6 +37,10 @@ const PICK_PAGE: &str = include_str!("pick.html");
 /// A page with everything an agent does to one, whose scripts have replaced some of JavaScript's own.
 const DRIVE_PAGE: &str = include_str!("drive.html");
 
+/// A field for a frame, which tells the page around it what is in it.
+const FIELD_PAGE: &str = "<body style='margin:0'><input id=f style='position:absolute;left:10px;top:10px;width:150px;height:24px'>\
+     <script>f.oninput = () => parent.postMessage(f.value, '*')</script>";
+
 /// The script its Save button says it is made in, as a dev server serves one: the map inline, and its line 5 written on
 /// line 8.
 const CARD: &str = "// 1\n// 2\n// 3\n// 4\n                        made();\n\
@@ -94,6 +98,7 @@ fn serve_one(stream: TcpStream) -> std::io::Result<()> {
         ),
         "/drive" => ("200 OK", "", DRIVE_PAGE),
         "/src/Card.tsx" => ("200 OK", "", CARD),
+        "/field" => ("200 OK", "", FIELD_PAGE),
         _ => ("404 Not Found", "", ""),
     };
     let mut stream = &stream;

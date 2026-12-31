@@ -63,3 +63,17 @@ fn a_page_that_goes_answers_what_waits() {
         Ok(Err(CLOSED.to_string()))
     );
 }
+
+/// Whoever asked has waited long enough and gone: what it asked for is not to be done any more.
+#[test]
+fn an_answer_is_wanted_until_the_one_who_asked_is_gone() {
+    let pending = Pending::default();
+    let (slot, rx) = pending.pend::<Value>();
+    assert!(is_wanted(&slot));
+    drop(rx);
+    assert!(!is_wanted(&slot));
+    let (slot, rx) = pending.pend::<Value>();
+    answer(&slot, Ok(json!(1)));
+    assert!(!is_wanted(&slot), "answered");
+    assert_eq!(futures::executor::block_on(rx), Ok(Ok(json!(1))));
+}

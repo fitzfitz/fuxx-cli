@@ -177,10 +177,10 @@ pub fn visibility_changed(visible: bool, cx: &mut App) {
     }
 }
 
-#[cfg(feature = "ui-shots")]
+#[cfg(any(debug_assertions, feature = "ui-shots"))]
 impl WindowVisible {
-    /// The global as `watch_window` sets it, minus the macOS observer (the UI screenshots
-    /// change it with `visibility_changed`).
+    /// The global as `watch_window` sets it, minus the macOS observer (the UI screenshots and the
+    /// browser's self-test change it with `visibility_changed`).
     pub fn for_shots(visible: bool) -> Self {
         Self {
             visible,

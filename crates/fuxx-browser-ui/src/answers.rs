@@ -88,6 +88,14 @@ fn read_answer(text: &str) -> Result<Value, String> {
     })
 }
 
+/// Whether whoever asked still waits.
+pub(crate) fn is_wanted<T>(slot: &Slot<T>) -> bool {
+    let tx = slot.take();
+    let wanted = tx.as_ref().is_some_and(|tx| !tx.is_canceled());
+    slot.set(tx);
+    wanted
+}
+
 /// Give `slot` its answer, unless it has had one (or the browser closed first).
 pub(crate) fn answer<T>(slot: &Slot<T>, answer: Result<T, String>) {
     if let Some(tx) = slot.take() {

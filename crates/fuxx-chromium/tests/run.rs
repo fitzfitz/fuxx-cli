@@ -177,6 +177,22 @@ fn a_test_comes_in_by_the_door_beside_fuxx() {
     assert_eq!(running.hear(), json!({"id": 2, "result": {"on": "R1"}}));
 }
 
+/// A page in any browser on this Mac may open a WebSocket to this Mac, and always says where it is from.
+#[test]
+fn a_web_page_is_refused_even_with_the_secret() {
+    use tungstenite::client::IntoClientRequest;
+    let mut running = Running::start("origin");
+    let door = running.door();
+    for page in ["https://a.test", "http://127.0.0.1:3000", "null"] {
+        let mut request = door.as_str().into_client_request().unwrap();
+        let headers = request.headers_mut();
+        headers.insert("Origin", page.parse().unwrap());
+        let refused = tungstenite::connect(request).map(|_| ()).unwrap_err();
+        assert!(refused.to_string().contains("403"), "{page}: {refused}");
+    }
+    assert!(enter(&door).is_ok(), "a test, which has none, comes in");
+}
+
 #[test]
 fn a_wrong_secret_is_refused() {
     let mut running = Running::start("secret");

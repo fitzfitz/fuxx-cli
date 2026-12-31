@@ -46,12 +46,13 @@ impl<T> Newest<T> {
 }
 
 impl Inner {
-    /// Stream it, no larger than it is shown; or (not `shows`) stop.
+    /// Stream it, no larger than it is shown; or (not `shows`, or fuxx's window is out of sight) stop.
     pub(super) fn streams(&self, shows: bool) {
+        self.shows.set(shows);
         let look = self.look.get();
         let scale = self.chromium.setup().scale;
         let most = |points: f64| (points * scale).ceil().max(1.0) as u32;
-        let wants = shows.then(|| (most(look.size.0), most(look.size.1)));
+        let wants = (shows && self.seen.get()).then(|| (most(look.size.0), most(look.size.1)));
         if self.streaming.replace(wants) == wants {
             return;
         }
