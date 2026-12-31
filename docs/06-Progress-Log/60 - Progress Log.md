@@ -14,8 +14,10 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-31):** **Browser 3 (the Chromium plugin) built, reviewed, merged to master and pushed** (your "setuju, merge dan push ke master, lalu buat repo publiknya") ([[127 - Milestone Browser 3 - The Chromium Plugin]]).
-  The public repo `fuxx-dev/fuxx-chromium` holds the plugin's first release, v0.21.0. Open: a fuxx release with it, and your check on the Mac.
+- **Latest (2026-12-31):** **v0.22.0 released** (your "ini kita rilis dulu"): browser tabs on Chromium (Browser 3); release commit `f6361777`, tag `v0.22.0`, run 52997656554, asset `fuxx-0.22.0.zip`.
+  Your checks on the Mac are open (notes 109–127), **Enable Chromium** first. Next: Arch 4c's plan.
+- **Before (2026-12-31):** **Browser 3 (the Chromium plugin) built, reviewed, merged to master and pushed** (your "setuju, merge dan push ke master, lalu buat repo publiknya") ([[127 - Milestone Browser 3 - The Chromium Plugin]]).
+  The public repo `fuxx-dev/fuxx-chromium` holds the plugin's first release, v0.21.0. Released in v0.22.0.
 - **Before (2026-12-31):** **Browser 3 (the Chromium plugin) planned and approved** (your "setuju, commit dan mulai Task 1 sampai task akhir") ([[Browser3 Plan - The Chromium Plugin]], 7 tasks). Its design
   gained what happens when Chromium doesn't download (approved, your "setuju, commit dan lanjut tulis rencana Browser 3"; `684f18e7`). No code yet.
 - **Before (2026-12-30):** **v0.21.0 released** (your "yes, rilis v0.21.0"): Rewind, Fork and live limits in Native Claude tabs, the branch popup
@@ -359,6 +361,17 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-31 — v0.22.0 released
+
+- **What:** version 0.21.0 → 0.22.0, Browser 3 only: browser tabs on Chromium, the offer and the engine setting, Playwright tests in a tab you watch, phone
+  and tablet sizes. Gate 8/8 on the tagged tree; release commit `f6361777`, tag `v0.22.0`.
+- Run 52997656554: no macOS runner for some jobs three times; the third `gh run rerun --failed` was green, tag unmoved. The master run of the same
+  commit (52997656585) got no runner for its Apple Silicon build and wasn't run again.
+- Release: https://github.com/fitzfitz/fuxx-cli/releases/tag/v0.22.0 with `fuxx-0.22.0.zip` (45 MB). Downloaded and looked at: version 0.22.0, both
+  architectures, the signature valid, the tab's self-test not in it.
+- **Not tried before the release:** **Enable Chromium** in a real fuxx against the public plugin; the trial used a stand-in server.
+- **Next:** your checks on the real Mac (notes 109–127 "Your check"); then Arch 4c's plan.
 
 ### 2026-12-31 — Browser 3 merged and pushed, its plugin public
 
