@@ -63,6 +63,11 @@ pub struct NativeWindow {
 impl Global for NativeWindow {}
 
 impl NativeWindow {
+    /// How many pixels a point has on the screen it is on.
+    pub fn scale(&self) -> Option<f64> {
+        Some(self.content.window()?.backingScaleFactor())
+    }
+
     /// The window GPUI opened since `before` (the app's window numbers then), found the way the
     /// app finds its main window, and its two views. GPUI's is the content view's `GPUIView`.
     pub fn find(before: &[isize]) -> Option<NativeWindow> {

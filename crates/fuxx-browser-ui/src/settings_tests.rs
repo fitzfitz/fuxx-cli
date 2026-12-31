@@ -93,3 +93,36 @@ fn agent_tabs_get_the_browser_tools_unless_switched_off() {
     assert!(tools(&[]));
     assert!(!tools(&[entry("browser-tools", "off")]));
 }
+
+#[test]
+fn the_engine_is_unasked_until_it_is_chosen() {
+    let engine = |entries: &[Entry]| {
+        let (read, warnings) = BrowserSettings::from_entries(entries);
+        (read.engine, warnings)
+    };
+    let of = |v: &str| engine(&[entry("browser-engine", v)]);
+    assert_eq!(engine(&[]), (None, vec![]), "never asked");
+    assert_eq!(of("webkit"), (Some(EngineChoice::WebKit), vec![]));
+    assert_eq!(of(" Chromium "), (Some(EngineChoice::Chromium), vec![]));
+    let (read, warnings) = of("gecko");
+    assert_eq!(read, None);
+    assert_eq!(
+        warnings,
+        ["browser-engine \"gecko\": expected webkit or chromium"]
+    );
+    // WebKit is written too: no line is never asked.
+    assert_eq!(ENGINE.lines(0), ["webkit"]);
+    assert_eq!(ENGINE.lines(1), ["chromium"]);
+}
+
+#[test]
+fn which_chrome_is_a_path() {
+    let app = |v: &str| {
+        let entries = [entry("browser-chromium-app", v)];
+        BrowserSettings::from_entries(&entries).0.browser
+    };
+    let edge = "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge";
+    assert_eq!(app(edge), Some(edge.into()));
+    assert_eq!(app(""), None);
+    assert_eq!(BrowserSettings::from_entries(&[]).0.browser, None);
+}

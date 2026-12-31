@@ -4,6 +4,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::sync::mpsc::TryRecvError;
 use std::time::{Duration, Instant};
 
 use gpui::{
@@ -17,9 +18,10 @@ use objc2_app_kit::{NSEventModifierFlags, NSEventType, NSView, NSWindow};
 use objc2_foundation::{NSNotFound, NSString};
 use serde_json::{Value, json};
 
+use fuxx_browser_ui::chromium::Chromium;
 use fuxx_browser_ui::showing::Showing;
 use fuxx_browser_ui::surface::Surface;
-use fuxx_browser_ui::tab::{BrowserTab, BrowserTabEvent};
+use fuxx_browser_ui::tab::{BrowserTab, BrowserTabEvent, Button};
 use fuxx_ui::components::menu_row::ITEM;
 use fuxx_ui::components::popup::{self, Placement};
 use fuxx_ui::platform::reduce_motion;
@@ -113,6 +115,7 @@ pub(super) async fn steps(home: &str, cx: &mut AsyncApp) -> Result<(), String> {
     d.a_click_lands_where_it_is_seen(cx).await?;
     d.popups_draw_over_the_page(cx).await?;
     d.hidden_streams_nothing(cx).await?;
+    d.a_stopped_chrome_is_said(home, cx).await?;
     let closed = d.window.update(cx, |_, window, _| window.remove_window());
     closed.map_err(|e| e.to_string())
 }
@@ -185,6 +188,47 @@ impl<'a> Drawn<'a> {
         d.eval(PAGE).await?;
         d.draws_for(Duration::from_millis(300), cx).await?;
         Ok(d)
+    }
+
+    /// Chrome ends under the page: the tab says so, and Reload has it back in another.
+    async fn a_stopped_chrome_is_said(&self, home: &str, cx: &mut AsyncApp) -> Result<(), String> {
+        let says = |cx: &mut AsyncApp| cx.update(|cx| self.tab.read(cx).engine_says(cx));
+        self.shown(true, false, cx);
+        check(
+            says(cx).is_none(),
+            "nothing is said of a Chrome that runs",
+            &says(cx),
+        )?;
+        let ended = cx.update(|cx| cx.global::<Chromium>().stop());
+        let stopped = Some(("Chromium stopped.".to_string(), vec![Button::Reload]));
+        let deadline = Instant::now() + SETTLE_LIMIT;
+        while says(cx) != stopped {
+            check(
+                Instant::now() < deadline,
+                "the tab says it stopped",
+                &says(cx),
+            )?;
+            self.draws_for(FRAME, cx).await?;
+        }
+        // Nobody sends: closed, that one has ended, and its profile is free.
+        let runs = || {
+            matches!(
+                ended.as_ref().map(|e| e.try_recv()),
+                Some(Err(TryRecvError::Empty))
+            )
+        };
+        while runs() {
+            check(Instant::now() < deadline, "Chrome ends", &"it runs")?;
+            self.ex.timer(FRAME).await;
+        }
+        cx.update(|cx| self.tab.update(cx, |tab, cx| tab.starts_anew(cx)));
+        self.until("Reload has the page back", cx, async |d| {
+            let state = d.web.page().state();
+            let back = state.url == home && !state.loading && state.error.is_none();
+            Ok((back, format!("{state:?}")))
+        })
+        .await?;
+        check(says(cx).is_none(), "nothing more is said", &says(cx))
     }
 
     fn shown(&self, tab_shown: bool, overlay_open: bool, cx: &mut AsyncApp) {

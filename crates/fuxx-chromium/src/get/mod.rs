@@ -74,6 +74,23 @@ pub(crate) fn get(to: &Path, say: &mut dyn FnMut(Line)) {
     });
 }
 
+/// The version `get` would download now.
+pub(crate) fn newest() -> Result<String, String> {
+    newest_at(LIST, platform())
+}
+
+fn newest_at(list: &str, platform: &str) -> Result<String, String> {
+    let curl = Curl {
+        program: Path::new(CURL),
+        silence: SILENCE,
+        speaks: speaks(list),
+    };
+    let said = curl.text(list).map_err(|failed| failed.why())?;
+    let newest = newest_in(&said, platform, list);
+    let (version, _) = newest.ok_or("the list of versions isn't one")?;
+    Ok(version)
+}
+
 impl Getting<'_> {
     fn get(mut self) -> Result<Ready, Failed> {
         let got = self.gets();

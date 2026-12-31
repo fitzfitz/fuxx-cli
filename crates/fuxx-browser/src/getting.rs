@@ -21,6 +21,20 @@ pub struct Finds {
     pub found: Vec<Found>,
 }
 
+/// What `newest` answers: the newest version there is to download.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Newest {
+    pub version: String,
+}
+
+/// Whether `newest` is a newer major version than `version`: the smaller ones aren't worth 200 MB.
+pub fn is_due(version: &str, newest: &str) -> bool {
+    let major = |version: &str| version.split('.').next()?.parse::<u64>().ok();
+    major(version)
+        .zip(major(newest))
+        .is_some_and(|(has, newest)| newest > has)
+}
+
 /// A Chrome that was downloaded, and ran.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Ready {

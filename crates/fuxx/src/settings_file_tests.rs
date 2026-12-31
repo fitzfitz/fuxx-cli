@@ -17,7 +17,8 @@ fn every_key_is_read_once() {
     assert_eq!(
         keys.join(" "),
         "agent-preset agent-protocol agent-protocol. agent-sessions-keep agent-suggestions agent-sweep agent-updates \
-         animations browser-address-bar browser-keep-data browser-tools check-updates command-blocks confirm-close cursor-color \
+         animations browser-address-bar browser-chromium-app browser-engine browser-keep-data browser-tools check-updates \
+         command-blocks confirm-close cursor-color \
          cursor-fun cursor-glide cursor-glow cursor-style custom-agent festive file-wrap open-links-in \
          persistent-sessions scripting session-restore shell-cards sound-banner sound-banner-on sound-ctrl-c \
          sound-ctrl-c-on sound-enter sound-enter-on status-bar temp-files-keep usage-ping"

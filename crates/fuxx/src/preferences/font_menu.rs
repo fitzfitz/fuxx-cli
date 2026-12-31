@@ -3,14 +3,15 @@
 use fuxx_ui::components::select::{Select, SelectLook, SelectRow, select};
 use gpui::{Context, Div, SharedString, Stateful};
 
-use super::PreferencesView;
 use super::choices::DEFAULT_CHOICE;
 use super::rows::SIZE_ROW;
+use super::{Menu, PreferencesView};
 use crate::settings_file::apply;
 use fuxx_ui::theme::UiColors;
 use fuxx_ui::typeface::Typeface;
 
-const LOOK: SelectLook = SelectLook {
+/// How the page's dropdowns look.
+pub(super) const LOOK: SelectLook = SelectLook {
     width: 200.0,
     height: SIZE_ROW + 2.0,
     radius: 9.0,
@@ -21,6 +22,12 @@ const LOOK: SelectLook = SelectLook {
 };
 
 impl PreferencesView {
+    /// `menu`'s list opens or closes.
+    pub(super) fn unfold(&mut self, menu: Menu, open: bool, cx: &mut Context<Self>) {
+        self.menu = open.then_some(menu);
+        cx.notify();
+    }
+
     pub(super) fn current_font(&self, a: &Typeface) -> String {
         current_font(&a.settings.families, &self.installed)
             .unwrap_or(DEFAULT_CHOICE)
@@ -52,16 +59,14 @@ impl PreferencesView {
         let font = Select {
             id: "font-dropdown",
             chosen: row(&current),
-            open: self.font_menu,
+            open: self.menu == Some(Menu::Font),
             look: LOOK,
         };
         let unfold = cx.listener(|this, open: &bool, _, cx| {
-            this.font_menu = *open;
-            cx.notify();
+            this.unfold(Menu::Font, *open, cx);
         });
         let pick = cx.listener(|this, at: &usize, _, cx| {
-            this.font_menu = false;
-            cx.notify();
+            this.unfold(Menu::Font, false, cx);
             let Some(name) = this.fonts.get(*at) else {
                 return;
             };

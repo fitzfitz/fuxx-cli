@@ -8,6 +8,7 @@ use fuxx_ui::components::list;
 use fuxx_ui::platform::reduce_motion::ANIMATIONS;
 use fuxx_ui::settings::row::SettingRow;
 
+use super::engine_rows;
 use super::own_rows::{self as own, OwnRow};
 use crate::agent_settings as agents;
 use crate::session_settings as sessions;
@@ -198,6 +199,14 @@ impl Section {
             ],
             Section::Browser => &[
                 Group {
+                    title: "Engine",
+                    rows: &[
+                        Set(&browser::ENGINE),
+                        Own(&engine_rows::CHROMIUM),
+                        Own(&engine_rows::BROWSER),
+                    ],
+                },
+                Group {
                     title: "Browsing",
                     rows: &[
                         Set(&browser::OPEN_LINKS),
@@ -296,6 +305,14 @@ pub(crate) enum Row {
 }
 
 impl Row {
+    /// Whether the page has it now; the palette always does.
+    pub(super) fn is_shown(self, cx: &gpui::App) -> bool {
+        match self {
+            Row::Set(_) => true,
+            Row::Own(row) => (row.shown)(cx),
+        }
+    }
+
     pub(crate) fn label(self) -> &'static str {
         match self {
             Row::Set(row) => row.label,

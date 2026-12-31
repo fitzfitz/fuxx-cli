@@ -9,6 +9,11 @@ use super::{BrowserTab, BrowserTabEvent};
 use crate::chromium::{PageClicked, PageView};
 
 impl BrowserTab {
+    /// Whether its page is on Chromium: GPUI draws it, and it can't leave the tab.
+    pub fn on_chromium(&self) -> bool {
+        self.surface.clone().and_then(|s| s.drawn()).is_some()
+    }
+
     /// What draws the page, once GPUI has drawn the tab.
     pub fn view(&self) -> Option<&Entity<PageView>> {
         self.view.as_ref()

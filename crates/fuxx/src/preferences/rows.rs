@@ -25,6 +25,7 @@ pub(super) const SWITCH_INSET: f32 = 2.0;
 impl PreferencesView {
     /// A group's card: its rows, split by hairlines.
     pub(super) fn card(&self, group: &Group, ui: UiColors, cx: &Context<Self>) -> Div {
+        let rows = group.rows.iter().filter(|row| row.is_shown(cx));
         div()
             .flex()
             .flex_col()
@@ -32,7 +33,7 @@ impl PreferencesView {
             .border_1()
             .border_color(hsla(ui.card_border))
             .bg(hsla(ui.card))
-            .children(group.rows.iter().enumerate().map(|(i, &row)| {
+            .children(rows.enumerate().map(|(i, &row)| {
                 self.row(row, ui, cx)
                     .when(i > 0, |r| r.border_t_1().border_color(hsla(ui.divider)))
             }))

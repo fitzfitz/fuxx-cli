@@ -88,6 +88,7 @@ mod branch;
 mod branch_popup;
 mod branch_popup_steps;
 mod browser_driven;
+mod browser_engine;
 mod browser_pick;
 mod changed;
 mod changes;

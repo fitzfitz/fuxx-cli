@@ -13,6 +13,7 @@
 //! palette's settings list reads too. It opens on the section last used in this run.
 
 mod choices;
+mod engine_rows;
 mod font_menu;
 mod own_rows;
 mod pages;
@@ -142,6 +143,13 @@ pub(crate) fn dismiss_on_escape(field_focused: bool) -> bool {
     !field_focused
 }
 
+/// The page's dropdowns.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Menu {
+    Font,
+    Browser,
+}
+
 pub struct PreferencesView {
     focus_handle: FocusHandle,
     /// The section shown beside the list.
@@ -166,8 +174,8 @@ pub struct PreferencesView {
     workspace: WeakEntity<Workspace>,
     /// Whether the tips card is dismissed, kept in step with the workspace.
     tips_dismissed: bool,
-    /// The font dropdown's list is open.
-    font_menu: bool,
+    /// The dropdown whose list is open.
+    menu: Option<Menu>,
     /// The page's scroll (back to the top on a section change).
     scroll: ScrollHandle,
     /// Keeps `tips_dismissed` in step with the workspace.
@@ -357,7 +365,7 @@ impl PreferencesView {
             preview: Rc::default(),
             workspace,
             tips_dismissed,
-            font_menu: false,
+            menu: None,
             scroll: ScrollHandle::new(),
             _workspace: workspace_sub,
             sound_inputs,
@@ -405,7 +413,7 @@ impl PreferencesView {
             arrived(section, cx);
         }
         self.section = section;
-        self.font_menu = false;
+        self.menu = None;
         cx.set_global(LastSection(section));
         cx.notify();
     }
@@ -441,8 +449,8 @@ impl PreferencesView {
         }
         let key = event.keystroke.key.as_str();
         if key == "escape" {
-            if self.font_menu {
-                self.font_menu = false;
+            if self.menu.is_some() {
+                self.menu = None;
                 cx.notify();
                 cx.stop_propagation();
             } else if dismiss_on_escape(self.field_focused(window, cx)) {
@@ -602,8 +610,8 @@ impl Render for PreferencesView {
             .cursor_pointer()
             .child("\u{2715}")
             .on_click(cx.listener(|_, _: &ClickEvent, _, cx| cx.emit(DismissEvent)));
-        // While the font list is open, a click anywhere else on the panel closes it.
-        let backdrop = self.font_menu.then(|| {
+        // While a dropdown's list is open, a click anywhere else on the panel closes it.
+        let backdrop = self.menu.map(|_| {
             div()
                 .absolute()
                 .top_0()
@@ -613,7 +621,7 @@ impl Render for PreferencesView {
                 .on_mouse_down(
                     MouseButton::Left,
                     cx.listener(|this, _: &MouseDownEvent, _, cx| {
-                        this.font_menu = false;
+                        this.menu = None;
                         cx.notify();
                     }),
                 )

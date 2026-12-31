@@ -376,7 +376,7 @@ pub fn launch_cleanup(f: &Folders) {
     }
     // A download never goes on by itself at the next launch: you may be on a phone's connection.
     for r in kept.iter().filter(|r| r.engine.is_some()) {
-        remove_path(&f.data_of(&r.id).join(ENGINE_GETTING));
+        forget_engine_part(&f.data_of(&r.id));
     }
     let has = |name: &str| kept.iter().any(|r| r.id == name);
     for dir in [&f.plugins, &f.data] {
@@ -390,6 +390,11 @@ pub fn launch_cleanup(f: &Folders) {
             }
         }
     }
+}
+
+/// Remove what an engine's helper has of a download so far, `data` being the plugin's.
+pub fn forget_engine_part(data: &Path) {
+    remove_path(&data.join(ENGINE_GETTING));
 }
 
 #[cfg(test)]

@@ -298,3 +298,83 @@ fn a_plugin_sees_its_changed_settings_only_while_it_loads() {
     assert!(screen.contains("S[off/1.5/x][unset]"), "screen:\n{screen}");
     let _ = fs::remove_dir_all(&root);
 }
+
+/// fuxx's own engine plugin, for a button that was the yes: no sheet, but every check.
+#[gpui::test]
+fn an_engine_plugin_is_installed_without_a_sheet(cx: &mut gpui::TestAppContext) {
+    use crate::plugins::{EnginePlugin, Plugins, can_start, install_engine};
+    use crate::settings_file::{ShotsHome, reload};
+    use fuxx_plugins::source::Repo;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    let dir = tmp("engine");
+    let home = dir.join("home");
+    fs::create_dir_all(&home).unwrap();
+    cx.update(|cx| {
+        cx.set_global(ShotsHome(home.clone()));
+        reload(cx);
+        cx.set_global(Plugins::default());
+    });
+    let repo = || Repo {
+        owner: "owner".into(),
+        name: "repo".into(),
+    };
+    let net = |manifest: &str| {
+        let plugin = dir.join("src/owner-repo-sha");
+        fs::create_dir_all(&plugin).unwrap();
+        fs::write(plugin.join("fuxx-plugin.conf"), manifest).unwrap();
+        fs::write(plugin.join("helper"), "#!/bin/sh\n").unwrap();
+        let runs = std::os::unix::fs::PermissionsExt::from_mode(0o755);
+        fs::set_permissions(plugin.join("helper"), runs).unwrap();
+        let tar = dir.join("a.tar.gz");
+        let made = Command::new("/usr/bin/tar")
+            .arg("-czf")
+            .arg(&tar)
+            .arg("-C")
+            .arg(dir.join("src"))
+            .arg("owner-repo-sha")
+            .status();
+        assert!(made.unwrap().success());
+        let mut net = FakeNet::default();
+        let head = r#"{"sha":"abc1234def"}"#.to_string();
+        net.gets
+            .insert(repo().release_api(), Err(FetchError::Status(404)));
+        net.gets.insert(repo().head_api(), Ok(head));
+        let url = "https://api.github.com/repos/owner/repo/tarball/abc1234def";
+        net.files.insert(url.into(), tar);
+        net
+    };
+    type Heard = Rc<RefCell<Option<Result<(), String>>>>;
+    let installs = |net: FakeNet, wanted: bool, cx: &mut gpui::TestAppContext| {
+        let heard = Heard::default();
+        let says = heard.clone();
+        let plugin = EnginePlugin {
+            id: "chromium",
+            repo: repo(),
+        };
+        let then = move |done, _: &mut gpui::App| *says.borrow_mut() = Some(done);
+        cx.update(|cx| install_engine(net, plugin, move |_| wanted, then, cx));
+        cx.run_until_parked();
+        assert!(
+            cx.read(|cx| can_start(cx.global::<Plugins>())),
+            "it is over"
+        );
+        let staging = Folders::under(&home).staging();
+        let left = fs::read_dir(staging).map_or(0, |entries| entries.count());
+        assert_eq!(left, 0, "its download is gone");
+        heard.take()
+    };
+    let there = |cx: &gpui::TestAppContext| cx.read(|cx| cx.global::<Plugins>().records.len());
+    const ENGINE: &str =
+        "format = 2\nid = chromium\nname = Chromium\nversion = 1.0\nengine = helper\n";
+
+    let offline = installs(FakeNet::default(), true, cx);
+    assert!(offline.unwrap().unwrap_err().contains("reach GitHub"));
+    let another = installs(net(&ENGINE.replace("chromium", "other")), true, cx);
+    assert!(another.unwrap().is_err(), "not the one asked for");
+    assert_eq!(installs(net(ENGINE), false, cx), None, "given up meanwhile");
+    assert_eq!(there(cx), 0);
+    assert_eq!(installs(net(ENGINE), true, cx), Some(Ok(())));
+    assert_eq!(there(cx), 1);
+}

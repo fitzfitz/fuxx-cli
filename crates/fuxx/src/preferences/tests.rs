@@ -6,6 +6,7 @@ use crate::agent_settings::PROTOCOL;
 use crate::settings_file::app_settings;
 use crate::settings_file::write_setting;
 use fuxx_base::config::Entry;
+use fuxx_browser_ui::settings::ENGINE;
 use fuxx_term::grid;
 use fuxx_term::term_dims::TermDims;
 use fuxx_terminal_ui::settings::SHELL_CARDS;
@@ -400,8 +401,8 @@ fn every_row_has_its_own_key() {
     assert_eq!(keys.len(), rows, "two rows write one key");
 }
 
-/// With no settings file each row shows the default, and choosing that leaves no line. Only the agents' choice is
-/// always written (`PROTOCOL` says why).
+/// With no settings file each row shows the default, and choosing that leaves no line. Only the agents' choice
+/// (`PROTOCOL` says why) and the browser's engine (no line: never asked) are always written.
 #[test]
 fn the_default_writes_no_line_in_every_row() {
     let cx = TestAppContext::single();
@@ -411,7 +412,7 @@ fn the_default_writes_no_line_in_every_row() {
             let lines = row.lines(row.current(cx));
             assert_eq!(
                 lines.is_empty(),
-                row.key != PROTOCOL.key,
+                ![PROTOCOL.key, ENGINE.key].contains(&row.key),
                 "{}: {lines:?}",
                 row.key
             );

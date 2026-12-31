@@ -1330,6 +1330,8 @@ fn main() {
             // to decide whether its shell loads helper plugins. Set later, launch terminals would
             // start without them. (`Appearance`, which it needs, is set above.)
             plugins::init(cx);
+            // After the plugins, and before a tab is restored: which engine its page is on.
+            browser_host::engine::start(cx);
             accounts::init(cx);
             // Before it too: the first agent tab's models are told from the ones seen before.
             agent_updates::init(cx);

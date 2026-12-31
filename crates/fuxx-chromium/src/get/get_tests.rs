@@ -382,3 +382,13 @@ fn a_list_can_t_name_anything_but_a_version_and_a_safe_address() {
     assert!(list("159.0.1.2", "http://google.test/chrome.zip").is_none());
     assert!(list("159.0.1.2", "file:///etc/hosts").is_none());
 }
+
+#[test]
+fn the_newest_version_is_said_without_downloading_it() {
+    let case = Case::new("newest", RUNS);
+    let newest = |case: &Case| newest_at(&case.list, "mac-arm64");
+    assert_eq!(newest(&case), Ok(VERSION.to_string()));
+    assert_eq!(case.serves.lock().unwrap().asked.len(), 1, "only the list");
+    case.set(|s| s.list = Some("<html>Sign in</html>".into()));
+    assert!(newest(&case).is_err());
+}

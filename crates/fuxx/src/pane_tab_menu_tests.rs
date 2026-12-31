@@ -80,7 +80,7 @@ fn the_sheet_says_how_many_tabs_and_who_is_busy() {
 fn can(rename: bool, pop_out: bool, classic: bool) -> TabMenu {
     TabMenu {
         rename,
-        pop_out,
+        pop_out: Some(pop_out),
         classic: Some(classic),
     }
 }

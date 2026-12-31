@@ -42,7 +42,7 @@ pub struct Chromium(Rc<Shared>);
 impl Global for Chromium {}
 
 struct Shared {
-    setup: Setup,
+    setup: RefCell<Setup>,
     executor: ForegroundExecutor,
     running: RefCell<Weak<Helper>>,
     /// Closed once the last Chrome has gone: two can't have the same profile.
@@ -52,15 +52,33 @@ struct Shared {
 impl Chromium {
     pub fn new(setup: Setup, executor: &ForegroundExecutor) -> Self {
         Self(Rc::new(Shared {
-            setup,
+            setup: RefCell::new(setup),
             executor: executor.clone(),
             running: RefCell::default(),
             ended: RefCell::default(),
         }))
     }
 
-    pub fn setup(&self) -> &Setup {
-        &self.0.setup
+    pub fn setup(&self) -> Setup {
+        self.0.setup.borrow().clone()
+    }
+
+    /// What the next Chrome is run with: the tabs open now keep the one they have, and a new tab joins them, since two
+    /// can't have the same profile.
+    pub fn runs_next(&self, setup: Setup) {
+        self.0.setup.replace(setup);
+    }
+
+    pub fn is(&self, other: &Chromium) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+
+    /// End the Chrome that runs, whoever has a page in it. Closed once it has: nothing of it is used then.
+    pub fn stop(&self) -> Option<Receiver<()>> {
+        if let Some(helper) = self.0.running.borrow().upgrade() {
+            helper.closes();
+        }
+        self.0.ended.take()
     }
 
     /// The Chrome that runs, or a new one.
@@ -69,8 +87,7 @@ impl Chromium {
         if let Some(helper) = running.filter(|h| !h.is_gone()) {
             return helper;
         }
-        let (helper, ended) =
-            Helper::start(self.0.setup.clone(), self.0.ended.take(), &self.0.executor);
+        let (helper, ended) = Helper::start(self.setup(), self.0.ended.take(), &self.0.executor);
         self.0.running.replace(Rc::downgrade(&helper));
         self.0.ended.replace(Some(ended));
         helper
@@ -80,7 +97,7 @@ impl Chromium {
     /// done; none (fuxx quit first) means they are still there.
     pub fn forget_saved_data(&self) -> oneshot::Receiver<()> {
         let (tx, rx) = oneshot::channel();
-        let profile = self.0.setup.profile.clone();
+        let profile = self.setup().profile;
         // A Chrome started meanwhile waits for this in turn.
         let (done, deleted) = mpsc::channel();
         let ended = self.0.ended.replace(Some(deleted));

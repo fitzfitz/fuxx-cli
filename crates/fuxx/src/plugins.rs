@@ -11,7 +11,7 @@ use gpui::{AnyWindowHandle, App, Global, PromptLevel, Window};
 use crate::appearance::Appearance;
 use crate::settings_file::{self, SettingsFile};
 use fuxx_base::config::{self as settings, Entry};
-use fuxx_plugins::fetch::{self as plugin_fetch, Curl, Staged};
+use fuxx_plugins::fetch::{self as plugin_fetch, Curl, Net, Staged};
 use fuxx_plugins::manifest::{self as plugin_manifest, CODE_ALLOWED, Manifest};
 use fuxx_plugins::settings as plugin_settings;
 use fuxx_plugins::shell as plugin_shell;
@@ -21,8 +21,15 @@ use fuxx_plugins::themes as plugin_themes;
 use fuxx_term::shell_integration;
 use fuxx_ui::settings::Setting;
 
+mod engine;
+
+pub use engine::{EnginePlugin, install_engine};
+
 /// How long after launch fuxx first asks GitHub whether installed plugins have a newer version.
 pub const FIRST_CHECK: Duration = Duration::from_secs(15);
+
+/// How long an engine being uninstalled may take to end.
+const ENGINE_ENDS: Duration = Duration::from_secs(10);
 
 const NO_HOME: &str = "fuxx can't find your home folder, so it can't install plugins.";
 
@@ -347,14 +354,15 @@ pub fn check_updates(cx: &mut App) {
 /// Find and unpack the latest version of `repo` off the UI thread, then hand the result to
 /// `then` on the main thread.
 fn download(
+    net: impl Net + Send + 'static,
     repo: Repo,
     staging: PathBuf,
     cx: &mut App,
     then: impl FnOnce(Result<Staged, String>, &mut App) + 'static,
 ) {
     let work = cx.background_executor().spawn(async move {
-        let d = plugin_fetch::latest(&Curl, &repo, plugin_source::chip())?;
-        plugin_fetch::stage(&Curl, &d, &staging)
+        let d = plugin_fetch::latest(&net, &repo, plugin_source::chip())?;
+        plugin_fetch::stage(&net, &d, &staging)
     });
     cx.spawn(async move |cx| {
         let staged = work.await;
@@ -377,6 +385,7 @@ pub fn install(link: &str, window: &mut Window, cx: &mut App) {
     };
     let handle = window.window_handle();
     download(
+        Curl,
         repo.clone(),
         f.staging(),
         cx,
@@ -445,6 +454,18 @@ fn ask_then_commit(
 /// Move the staged plugin into place and report it as `done`. The move (which deletes an old
 /// version) and the scratch folder's removal run off the UI thread.
 fn finish_commit(f: Folders, repo: Repo, staged: Staged, done: Done, cx: &mut App) {
+    commit_then(f, repo, staged, done, |_, _| {}, cx);
+}
+
+/// The same, and `then` hears whether it is there.
+fn commit_then(
+    f: Folders,
+    repo: Repo,
+    staged: Staged,
+    done: Done,
+    then: impl FnOnce(Result<(), String>, &mut App) + 'static,
+    cx: &mut App,
+) {
     let id = staged.manifest.id.clone();
     let work = cx.background_executor().spawn(async move {
         let done = plugin_store::commit(
@@ -469,8 +490,12 @@ fn finish_commit(f: Folders, repo: Repo, staged: Staged, done: Done, cx: &mut Ap
                     !record.themes.is_empty(),
                 );
                 succeed(cx, &record.id, text);
+                then(Ok(()), cx);
             }
-            Err(e) => fail(cx, Some(&id), e),
+            Err(e) => {
+                fail(cx, Some(&id), e.clone());
+                then(Err(e), cx);
+            }
         });
     })
     .detach();
@@ -500,6 +525,7 @@ pub fn update(id: &str, window: &mut Window, cx: &mut App) {
     };
     let handle = window.window_handle();
     download(
+        Curl,
         repo.clone(),
         f.staging(),
         cx,
@@ -575,7 +601,12 @@ fn remove(record: Record, cx: &mut App) {
         .collect();
     let config = SettingsFile::path(cx);
     let id = record.id.clone();
+    let using = crate::browser_host::engine_goes(&id, cx);
     let work = cx.background_executor().spawn(async move {
+        // What it runs writes in its data: once that has ended (nobody sends).
+        for ends in using {
+            let _ = ends.recv_timeout(ENGINE_ENDS);
+        }
         // The script first, without this plugin, so a terminal opened meanwhile never sources
         // a file that is about to be deleted.
         if let Some(dir) = shell_integration::integration_dir()

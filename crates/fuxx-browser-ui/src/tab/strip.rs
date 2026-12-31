@@ -24,7 +24,7 @@ const BUTTON_H: f32 = 24.0;
 const RADIUS: f32 = 6.0;
 const INPUT_W: f32 = 200.0;
 /// What the words get at least: with less beside them, the buttons go under them.
-const WORDS_W: f32 = 280.0;
+pub(super) const WORDS_W: f32 = 280.0;
 /// The most a question shows of its words.
 const LINES: usize = 3;
 

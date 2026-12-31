@@ -150,6 +150,13 @@ impl Helper {
         self.tell(None, "Browser.setDownloadBehavior", params);
     }
 
+    /// The helper sees its fuxx go, and closes Chrome.
+    pub(super) fn closes(&self) {
+        if let Some(ours) = &self.ours {
+            let _ = ours.shutdown(Shutdown::Both);
+        }
+    }
+
     pub(super) fn is_gone(&self) -> bool {
         self.gone.get()
     }
@@ -310,10 +317,7 @@ impl Helper {
 
 impl Drop for Helper {
     fn drop(&mut self) {
-        // The helper sees its fuxx go, and closes Chrome.
-        if let Some(ours) = &self.ours {
-            let _ = ours.shutdown(Shutdown::Both);
-        }
+        self.closes();
     }
 }
 

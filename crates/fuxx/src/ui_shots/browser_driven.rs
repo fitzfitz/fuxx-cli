@@ -73,7 +73,7 @@ const HOST: &str = "localhost:3000";
 const WIDE: f32 = 1240.0;
 
 /// The browser tab with `set` done to it, in both themes, then `check`ed.
-fn shoot(
+pub(super) fn shoot(
     scene: &str,
     width: f32,
     set: impl Fn(&mut BrowserTab, &mut Context<BrowserTab>) + 'static,

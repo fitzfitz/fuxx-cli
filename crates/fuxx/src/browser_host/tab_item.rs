@@ -49,6 +49,12 @@ pub(crate) fn browser_facts(title: Option<&str>) -> TabFacts {
 }
 
 impl Workspace {
+    /// Whether tab `tab`'s page is on Chromium, which draws it only in its tab.
+    pub(crate) fn is_on_chromium(&self, tab: TabId, cx: &gpui::App) -> bool {
+        self.browser_tab(tab)
+            .is_some_and(|view| view.read(cx).on_chromium())
+    }
+
     /// Close browser tab `tab` for an agent (`browser.close`): its page leaves the window at once,
     /// and the person's focus, menus and boxes stay as they are, unless the keyboard was in the
     /// tab that went: then the pane's next tab takes it. (The person's closes go through

@@ -1,10 +1,16 @@
-//! The settings browser tabs own (Arch 3d): the address bar, whether pages keep their data, and where a clicked link
-//! opens. Must not: open anything.
+//! The settings browser tabs own (Arch 3d): the address bar, whether pages keep their data, where a clicked link opens, and
+//! the engine pages are on. Must not: open anything, or get an engine.
+
+use std::path::PathBuf;
 
 use fuxx_base::config::{Entry, choice_from_entries, switch_from_entries};
 use fuxx_ui::settings::Setting;
 use fuxx_ui::settings::row::{Options, SettingRow};
 use gpui::Global;
+
+mod engine;
+
+pub use engine::{CHROMIUM_APP_KEY, ENGINE, ENGINE_KEY, EngineChoice};
 
 /// `open-links-in = split|tab|browser` (batch 3, chore 6): where a clicked link opens.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -46,7 +52,7 @@ impl OpenLinksIn {
 }
 
 /// How browser tabs and windows work.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BrowserSettings {
     /// `browser-address-bar`: the address field (default on).
     pub address_bar: bool,
@@ -57,6 +63,10 @@ pub struct BrowserSettings {
     pub open_links_in: OpenLinksIn,
     /// `browser-tools`: agent tabs started from now on get the browser tools (default on).
     pub agent_tools: bool,
+    /// `browser-engine`; none: you were never asked, so WebKit, and Chromium is offered.
+    pub engine: Option<EngineChoice>,
+    /// `browser-chromium-app`: which Chrome on this Mac Chromium is, its program; none: the first found.
+    pub browser: Option<PathBuf>,
 }
 
 impl Global for BrowserSettings {}
@@ -67,6 +77,8 @@ impl Setting for BrowserSettings {
         "browser-keep-data",
         "open-links-in",
         "browser-tools",
+        ENGINE_KEY,
+        CHROMIUM_APP_KEY,
     ];
 
     fn from_entries(entries: &[Entry]) -> (Self, Vec<String>) {
@@ -83,11 +95,15 @@ impl Setting for BrowserSettings {
         warnings.extend(w);
         let (agent_tools, w) = switch_from_entries(entries, "browser-tools", true);
         warnings.extend(w);
+        let (engine, browser, w) = engine::read(entries);
+        warnings.extend(w);
         let read = Self {
             address_bar,
             keep_data,
             open_links_in,
             agent_tools,
+            engine,
+            browser,
         };
         (read, warnings)
     }

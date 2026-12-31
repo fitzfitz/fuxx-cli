@@ -12,7 +12,7 @@
 //! its zoom (`zoomed`, kept by the web view for the run). Everywhere else they stay fuxx's.
 //!
 //! `bar` draws the bar, `suggest` the rows under the field, `pick` points at parts of the page and `source` finds them
-//! in your code, `comments` keeps what you write on them, `strip` asks what the page asks, `driven` says which agent uses it, `zoom` is the page's zoom steps, `data` what the layout
+//! in your code, `comments` keeps what you write on them, `strip` asks what the page asks, `driven` says which agent uses it, `engine_bar` what is said of Chromium, `zoom` is the page's zoom steps, `data` what the layout
 //! keeps of the tab. Must not: know the workspace; it is told by `BrowserTabEvent`.
 
 use fuxx_ui::theme::ActiveTheme;
@@ -45,6 +45,7 @@ mod comments;
 mod data;
 mod drawn;
 mod driven;
+mod engine_bar;
 mod pick;
 mod source;
 mod strip;
@@ -56,6 +57,7 @@ pub use comments::{PageSend, SendTo};
 pub use data::saved;
 pub use data::{BROWSER_TITLE, BrowserData, browser_of, follow_page, is_browser};
 pub use driven::{Agent, MARK, Read};
+pub use engine_bar::{Button, EngineBar, Getting, engine_line_in_settings};
 pub use pick::Asks;
 pub use source::find as find_source;
 pub use suggest::Suggestion;
@@ -134,6 +136,8 @@ pub enum BrowserTabEvent {
     Ask(PagePart),
     /// Send these comments; the tab hears back by `sent` or `not_sent`.
     Send(PageSend),
+    /// A button of fuxx's bar about Chromium (`EngineBar`).
+    Engine(Button),
 }
 
 /// The address field while it is being typed in.
@@ -244,10 +248,13 @@ impl BrowserTab {
         this
     }
 
-    /// Make the page, on Chromium when there is one (`Chromium`), else once fuxx's window is known (at once, or on a later
+    /// Make the page, on Chromium when there is one (`Chromium`; not while that is being found out), else once fuxx's window is known (at once, or on a later
     /// frame), and load what was asked for meanwhile.
     pub fn ensure_page(&mut self, cx: &mut App) {
         if self.surface.is_some() {
+            return;
+        }
+        if cx.try_global::<EngineBar>().is_some_and(|bar| bar.looks) {
             return;
         }
         let on_main = || MainThreadMarker::new().expect("GPUI's App lives on the main thread");
@@ -480,7 +487,11 @@ impl BrowserTab {
                 let at = self.surface.as_ref().and_then(|s| s.clicked_at());
                 cx.emit(BrowserTabEvent::Clicked(at))
             }
-            EngineEvent::Changed => self.refresh(cx),
+            EngineEvent::Changed => {
+                self.refresh(cx);
+                // Chrome may have stopped under a page that says no different.
+                cx.notify();
+            }
             EngineEvent::Asked => self.on_asked(cx),
             EngineEvent::Said(said) => self.on_said(&said, cx),
         }
@@ -649,6 +660,7 @@ impl Render for BrowserTab {
         let popover = self.popover(ui, cx);
         // What the page asks comes before who uses it.
         let strip = (self.strip(ui, window, cx)).or_else(|| self.driven_strip(ui, cx));
+        let engine = self.engine_bar(ui, cx);
         let surface = self.surface.clone();
         let view = self.page_view(cx);
         let is_drawn = view.is_some();
@@ -711,6 +723,7 @@ impl Render for BrowserTab {
             .on_action(cx.listener(|this, _: &PointAt, window, cx| this.toggle_pick(window, cx)))
             .when_some(view, |tab, view| drawn::keys_to(tab, view, cx))
             .child(bar)
+            .children(engine)
             .children(strip)
             .child(page)
             .children(popover)

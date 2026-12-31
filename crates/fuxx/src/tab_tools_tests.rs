@@ -158,10 +158,9 @@ fn a_step_given_up_hangs_up_on_fuxx() {
         server.line(
             br#"{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":7}}"#,
         );
-        (fuxx
-            .get_ref()
-            .set_read_timeout(Some(Duration::from_millis(300))))
-        .unwrap();
+        // Until it hangs up; that it doesn't is known only by waiting.
+        let wait = Duration::from_millis(if page { 10_000 } else { 300 });
+        fuxx.get_ref().set_read_timeout(Some(wait)).unwrap();
         line.clear();
         let hung_up = matches!(fuxx.read_line(&mut line), Ok(0));
         assert_eq!(hung_up, page, "only a step on a page is let go");

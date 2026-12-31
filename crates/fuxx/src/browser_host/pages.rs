@@ -19,9 +19,9 @@ use gpui::{
 };
 use objc2::MainThreadMarker;
 
+use super::engine;
 use crate::workspace::Workspace;
 use fuxx_browser_ui::address_box::{AddressBox, AddressBoxEvent};
-use fuxx_browser_ui::chromium::Chromium;
 use fuxx_browser_ui::history::{BrowserHistory, enter_target};
 use fuxx_browser_ui::showing::{Overlays, Showing};
 use fuxx_browser_ui::state::{
@@ -133,6 +133,7 @@ impl Workspace {
             self.browsers.set_data_kept(true);
             self.save();
         }
+        engine::before_a_tab(cx);
         let asks = self.browser_asks(tab);
         let view = cx.new(|cx| {
             let mut view = BrowserTab::new(tab, url, keep_data, cx);
@@ -178,6 +179,7 @@ impl Workspace {
                 }
                 cx.notify();
             }
+            BrowserTabEvent::Engine(button) => engine::press(*button, cx),
             BrowserTabEvent::Ask(part) => self.ask_page(tab, part.clone(), window, cx),
             BrowserTabEvent::Send(comments) => {
                 self.send_comments(tab, comments.clone(), window, cx)
@@ -422,7 +424,7 @@ impl Workspace {
         let done = forget_saved_data(
             MainThreadMarker::new().expect("GPUI's App lives on the main thread"),
         );
-        let chromium = cx.try_global::<Chromium>().map(|c| c.forget_saved_data());
+        let chromium = engine::forget_saved_data(cx);
         cx.spawn(async move |this, cx| {
             let mut finished = done.await.is_ok();
             if let Some(done) = chromium {

@@ -13,7 +13,7 @@ use fuxx_ui::components::popup::{self, Buttons, Placement};
 use fuxx_ui::theme::ActiveTheme;
 use fuxx_workspace::overlay::Overlay;
 use gpui::{
-    AnyElement, ClickEvent, Context, FocusHandle, MouseButton, MouseDownEvent, Pixels, Point,
+    AnyElement, App, ClickEvent, Context, FocusHandle, MouseButton, MouseDownEvent, Pixels, Point,
     PromptLevel, Window, div, prelude::*, px,
 };
 
@@ -106,7 +106,8 @@ pub fn closes(action: PaneTabAction, pane: &Pane, tab: TabId) -> Vec<TabId> {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct TabMenu {
     pub rename: bool,
-    pub pop_out: bool,
+    /// Its Pop Out row (none: no such row) and whether it can be chosen.
+    pub pop_out: Option<bool>,
     /// Its Open in Classic View row (none: no such row) and whether it can be chosen.
     pub classic: Option<bool>,
 }
@@ -119,7 +120,7 @@ pub fn enabled(action: PaneTabAction, pane: &Pane, tab: TabId, can: TabMenu) -> 
         PaneTabAction::Close => here,
         PaneTabAction::CloseOthers => !closes(action, pane, tab).is_empty(),
         PaneTabAction::Rename => here && can.rename,
-        PaneTabAction::PopOut => here && can.pop_out,
+        PaneTabAction::PopOut => here && can.pop_out == Some(true),
         PaneTabAction::OpenClassic => here && can.classic == Some(true),
     }
 }
@@ -159,11 +160,12 @@ impl Workspace {
     }
 
     /// What tab `tab` can do beyond closing, as its kind answers.
-    pub(crate) fn tab_menu(&self, tab: TabId) -> TabMenu {
+    pub(crate) fn tab_menu(&self, tab: TabId, cx: &App) -> TabMenu {
         let facts = self.item_facts(tab);
         TabMenu {
             rename: self.item_renames(tab),
-            pop_out: facts.as_ref().is_some_and(|f| f.pops_out),
+            pop_out: (facts.as_ref().is_some_and(|f| f.pops_out))
+                .then(|| !self.is_on_chromium(tab, cx)),
             classic: facts.and_then(|f| f.classic),
         }
     }
@@ -253,7 +255,7 @@ impl Workspace {
         let menu = self.overlay.get::<PaneTabMenu>()?;
         let (_, pane) = self.model.locate(menu.tab)?;
         let pane = self.model.pane(pane)?;
-        let can = self.tab_menu(menu.tab);
+        let can = self.tab_menu(menu.tab, cx);
         let classic_open = self
             .classic_seen(menu.tab, cx)
             .1
@@ -264,7 +266,8 @@ impl Workspace {
             let look = fuxx_ui::components::menu_row::RowLook {
                 icon: action.icon(),
                 label: label.into(),
-                keys: None,
+                // Greyed, it says why.
+                keys: (action == PaneTabAction::PopOut && !on).then(|| "WebKit only".into()),
                 on,
                 danger: action.danger(),
                 lit: false,
@@ -307,10 +310,9 @@ impl Workspace {
             ))
             .child(separator)
             .child(item(2, "Rename Tab\u{2026}", PaneTabAction::Rename))
-            .when(
-                enabled(PaneTabAction::PopOut, pane, menu.tab, can),
-                |panel| panel.child(item(3, "Pop Out", PaneTabAction::PopOut)),
-            )
+            .when(can.pop_out.is_some(), |panel| {
+                panel.child(item(3, "Pop Out", PaneTabAction::PopOut))
+            })
             // Its classic view open already: the item shows that terminal (R13: never a second).
             .when(can.classic.is_some(), |panel| {
                 let label = if classic_open {

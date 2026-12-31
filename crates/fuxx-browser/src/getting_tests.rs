@@ -80,3 +80,11 @@ fn only_what_can_carry_on_keeps_its_part() {
     ];
     assert!(!not.iter().any(Failed::keeps_part));
 }
+
+#[test]
+fn only_a_newer_major_version_is_due() {
+    assert!(is_due("159.0.8154.112", "160.0.1.1"));
+    assert!(!is_due("159.0.8154.112", "159.0.9999.1"));
+    assert!(!is_due("160.0.1.1", "159.0.1.1"));
+    assert!(!is_due("159.0.1.1", ""), "nothing was said");
+}

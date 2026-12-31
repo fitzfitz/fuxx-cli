@@ -106,7 +106,7 @@ fn load_from(cx: &mut App, home: Option<PathBuf>, xdg: Option<PathBuf>) {
 
 /// Reads the settings file again.
 pub fn reload(cx: &mut App) {
-    #[cfg(feature = "ui-shots")]
+    #[cfg(any(test, feature = "ui-shots"))]
     if let Some(dir) = cx.try_global::<ShotsHome>().map(|h| h.0.clone()) {
         return load_from(cx, Some(dir.clone()), Some(dir));
     }
@@ -148,12 +148,12 @@ pub fn write_setting(path: &Path, key: &str, values: &[String]) -> Result<(), St
         .map_err(|err| format!("could not write {}: {err}", path.display()))
 }
 
-/// The screenshots: while set, a reload reads the settings and themes from this folder (as
+/// The screenshots and tests: while set, a reload reads the settings and themes from this folder (as
 /// both `HOME` and `XDG_CONFIG_HOME`), never your own.
-#[cfg(feature = "ui-shots")]
+#[cfg(any(test, feature = "ui-shots"))]
 pub struct ShotsHome(pub PathBuf);
 
-#[cfg(feature = "ui-shots")]
+#[cfg(any(test, feature = "ui-shots"))]
 impl Global for ShotsHome {}
 
 #[cfg(test)]

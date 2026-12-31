@@ -132,6 +132,15 @@ Storage: What fuxx and your agents keep on this Mac.
     On this Mac | 
       palette: Some("On this Mac") ["disk", "storage", "space", "size", "worktree", "cache", "clean"]
 Browser: The browser tabs inside your panes.
+  Engine
+    Engine | Chromium comes as a plugin, and is downloaded when you have no Chrome. Applies to tabs opened after the change. Logins don't move between engines.
+      palette: Some("Browser engine") ["browser-engine", "chromium", "chrome", "webkit", "playwright"]
+      WebKit: ["webkit"]
+      Chromium: ["chromium"]
+    Getting Chromium | 
+      palette: Some("Getting Chromium") ["chromium", "chrome", "download", "engine"]
+    Browser | Runs beside your own, without a window or your profile. A change waits until the Chromium tabs open now are closed.
+      palette: Some("Browser for Chromium tabs") ["chromium", "chrome", "edge", "brave", "update"]
   Browsing
     Open links in | Links you click in terminals, files and the agent chat.
       palette: Some("Open links in") ["open-links-in", "link", "url", "split"]

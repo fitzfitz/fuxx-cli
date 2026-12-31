@@ -1,5 +1,5 @@
 //! The Chromium plugin's helper (Browser 3, design 2026-12-10 §6), a program fuxx runs: `find` says which Chromes this Mac
-//! has, `get` downloads one, `run` keeps one without a window and passes its DevTools messages on.
+//! has, `get` downloads one, `newest` says which that would be, `run` keeps one without a window and passes its DevTools messages on.
 //! Must not: speak the DevTools protocol itself (fuxx does), or touch the person's own Chrome profile.
 
 mod find;
@@ -9,10 +9,11 @@ mod run;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
-use fuxx_browser::getting::Finds;
+use fuxx_browser::getting::{Finds, Newest};
 
 const USAGE: &str = "usage: fuxx-chromium find [--own DIR]
        fuxx-chromium get --to DIR     (stops when its stdin closes)
+       fuxx-chromium newest
        fuxx-chromium run --chrome PATH --profile DIR [--scale N]";
 
 fn main() {
@@ -22,6 +23,7 @@ fn main() {
         ["find"] => finds(None),
         ["find", "--own", own] => finds(Some(Path::new(own))),
         ["get", "--to", to] => gets(Path::new(to)),
+        ["newest"] => get::newest().and_then(|version| say(&Newest { version })),
         ["run", ..] => run::Options::read(&args[1..]).and_then(run::run),
         _ => Err(USAGE.to_string()),
     };

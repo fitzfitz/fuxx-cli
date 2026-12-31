@@ -475,6 +475,17 @@ impl Listens for Inner {
     }
 }
 
+impl ChromiumPage {
+    /// Its Chrome is gone; its next address or a reload starts another.
+    pub fn chrome_is_gone(&self) -> bool {
+        self.0.helper.borrow().is_gone()
+    }
+
+    pub fn is_on(&self, chromium: &Chromium) -> bool {
+        self.0.chromium.is(chromium)
+    }
+}
+
 impl Engine for ChromiumPage {
     fn load(&self, url: &str) {
         self.0.goes_to(url);

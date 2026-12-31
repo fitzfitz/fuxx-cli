@@ -29,6 +29,8 @@ pub(crate) struct OwnRow {
     pub words: fn() -> Vec<&'static str>,
     /// What is wrong with it now, said under its words.
     pub problem: fn(&App) -> Option<&'static str>,
+    /// Whether the page has it now.
+    pub shown: fn(&App) -> bool,
     pub shape: Shape,
 }
 
@@ -42,7 +44,7 @@ pub(crate) enum Shape {
 }
 
 impl OwnRow {
-    const fn new(
+    pub(super) const fn new(
         label: &'static str,
         explanation: &'static str,
         words: fn() -> Vec<&'static str>,
@@ -54,13 +56,19 @@ impl OwnRow {
             palette_name: label,
             words,
             problem: |_| None,
+            shown: |_| true,
             shape,
         }
     }
 
     /// Named so in the palette.
-    const fn named(mut self, name: &'static str) -> Self {
+    pub(super) const fn named(mut self, name: &'static str) -> Self {
         self.palette_name = name;
+        self
+    }
+
+    pub(super) const fn shown_if(mut self, shown: fn(&App) -> bool) -> Self {
+        self.shown = shown;
         self
     }
 
