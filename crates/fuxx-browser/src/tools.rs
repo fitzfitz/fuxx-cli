@@ -41,7 +41,7 @@ const LOOKS: &[Way] = &[
         &["role", "name", "text", "label", "testid"],
     ),
     way("console", "browser.console", &[]),
-    way("network", "browser.network", &[]),
+    way("network", "browser.network", &["n"]),
     way("screenshot", "browser.screenshot", &[]),
     way("tabs", "browser.tabs", &[]),
     way("comments", "browser.comments", &[]),
@@ -68,6 +68,7 @@ const ACTS: &[Way] = &[
     way("close", "browser.close", &[]),
     way("highlight", "browser.highlight", &["ref"]),
     way("eval", "browser.eval", &["js"]),
+    way("device", "browser.device", &["size"]),
     way(RESOLVE, "browser.comments", &["n"]),
 ];
 
@@ -102,7 +103,7 @@ pub fn list() -> Value {
             "name": LOOK,
             "description": "Look at the web page in fuxx's browser, beside your chat; changes nothing. \
     page: its outline, each control with a ref like e12. text: all it says. find: by role (and name), text, label or \
-    testid. console, network: what is new since the last look. tabs: the open pages. comments: what the user \
+    testid. console, network: what is new since the last look; network n: that request in full. tabs: the open pages. comments: what the user \
     left on the page for you. wait: until it has text or selector.",
             "inputSchema": {
                 "type": "object",
@@ -114,6 +115,7 @@ pub fn list() -> Value {
                     "label": text(""),
                     "testid": text(""),
                     "selector": text("CSS."),
+                    "n": { "type": "integer" },
                     TIMEOUT: { "type": "number", "description": "Seconds, 30 by default." },
                 },
                 "required": ["what"],
@@ -126,7 +128,7 @@ pub fn list() -> Value {
     it caused, so look again only for more. open: url (a new browser if none is open). click, hover, check, uncheck: \
     ref. fill, select: ref, text. press: key, e.g. Enter. scroll: ref into view, or pages (-1 is up). upload: ref, \
     path. drag: ref, to. dialog: answer what the page asks with accept (and text). tab: n, from tabs. new_tab: url. \
-    highlight: show the user ref. eval: js. resolve: comment n is done.",
+    highlight: show the user ref. eval: js. device: size phone, tablet, 1280x720 or off. resolve: comment n is done.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -140,6 +142,7 @@ pub fn list() -> Value {
                     "js": text(""),
                     "pages": { "type": "number" },
                     "n": { "type": "integer" },
+                    "size": text(""),
                     "accept": { "type": "boolean" },
                     "why": text("A few words the user sees beside your cursor."),
                     "expect_url": text("Do nothing unless the address contains this."),
@@ -217,13 +220,14 @@ pub fn about(name: &str, args: &Value) -> Option<String> {
             .map(|t| quoted(&t)),
         "open" | "new_tab" => said("url").map(|url| redact::address(&url)),
         "press" => said("key"),
+        "device" => said("size"),
         "eval" => said("js"),
         "upload" => {
             let both: Vec<_> = ["ref", "path"].into_iter().filter_map(said).collect();
             (!both.is_empty()).then(|| both.join(" "))
         }
         "dialog" => (args["accept"].as_bool()).map(|yes| if yes { "yes" } else { "no" }.into()),
-        "tab" | RESOLVE => args["n"].as_u64().map(|n| n.to_string()),
+        "tab" | "network" | RESOLVE => args["n"].as_u64().map(|n| n.to_string()),
         _ => said("ref"),
     };
     let does = on.map_or_else(|| word.clone(), |on| format!("{word} {on}"));

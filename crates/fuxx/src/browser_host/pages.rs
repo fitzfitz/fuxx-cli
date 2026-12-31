@@ -25,7 +25,7 @@ use fuxx_browser_ui::address_box::{AddressBox, AddressBoxEvent};
 use fuxx_browser_ui::history::{BrowserHistory, enter_target};
 use fuxx_browser_ui::showing::{Overlays, Showing};
 use fuxx_browser_ui::state::{
-    BROWSER_TICK_LOADING, BrowserPlace, browser_place, nothing_left, popped_title,
+    BROWSER_TICK_LOADING, BrowserPlace, add_beside, browser_place, nothing_left, popped_title,
     quits_after_closing, should_wipe, tick_interval,
 };
 use fuxx_browser_ui::tab::{BrowserData, follow_page};
@@ -117,12 +117,12 @@ impl Workspace {
         }
     }
 
-    /// The view for browser tab `tab`, opening `url` (the registry's `make_view` for browser
+    /// The view for browser tab `tab`, opening what `data` says (the registry's `make_view` for browser
     /// tabs). Its page uses the data store the setting picks now, for as long as it lives.
     pub(crate) fn make_browser_tab(
         &mut self,
         tab: TabId,
-        url: Option<String>,
+        data: BrowserData,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Entity<BrowserTab> {
@@ -135,8 +135,12 @@ impl Workspace {
         }
         engine::before_a_tab(cx);
         let asks = self.browser_asks(tab);
+        let guest = data.guest.and_then(|target| self.guest_page(&target));
         let view = cx.new(|cx| {
-            let mut view = BrowserTab::new(tab, url, keep_data, cx);
+            let mut view = match guest {
+                Some(page) => BrowserTab::of_guest(tab, page, cx),
+                None => BrowserTab::new(tab, data.url, keep_data, cx),
+            };
             view.set_ask(asks, cx);
             view
         });
@@ -228,6 +232,8 @@ impl Workspace {
             .filter(|t| self.browser_tab(*t).is_some());
         if self.browsers.focus_moved(focused)
             && let Some(tab) = focused
+            // A test's page is that test's: an agent goes there only by its number.
+            && !self.is_guest(tab)
         {
             self.use_browser_tab(tab, cx);
         }
@@ -355,24 +361,13 @@ impl Workspace {
         let BrowserPlace::Reuse(beside) = place else {
             return self.browser_in(ws, pane, url.unwrap_or("about:blank"), false, window, cx);
         };
-        let (_, pane) = self.model.locate(beside)?;
-        let before = self.model.focused_tab();
-        let shown = self.model.pane(pane)?.active;
-        let ws_focus = self.model.workspace(ws).map(|w| w.focused);
-        let opened = self.model.add_tab(pane, BrowserData::default().boxed())?;
-        self.model.select_tab(shown);
-        if let Some(p) = ws_focus {
-            self.model.focus_pane(p);
-        }
-        if let Some(before) = before {
-            self.model.select_tab(before);
-        }
+        let tab = add_beside(&mut self.model, beside, BrowserData::default())?;
         self.sync();
-        self.load_new_browser_tab(opened.tab, url.unwrap_or("about:blank"), false, window, cx);
+        self.load_new_browser_tab(tab, url.unwrap_or("about:blank"), false, window, cx);
         self.save();
-        self.use_browser_tab(opened.tab, cx);
+        self.use_browser_tab(tab, cx);
         cx.notify();
-        Some(opened.tab)
+        Some(tab)
     }
 
     /// The settings changed: the popped-out windows' top bars follow the theme and

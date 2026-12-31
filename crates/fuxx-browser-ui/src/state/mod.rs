@@ -5,12 +5,13 @@ use std::collections::HashMap;
 
 use fuxx_workspace::model::TabId;
 
+use crate::chromium::Chromium;
 use crate::window::Browser;
 
 mod place;
 mod windows;
 
-pub use place::{BrowserPlace, browser_place};
+pub use place::{BrowserPlace, add_beside, browser_place};
 pub use windows::{
     BROWSER_TICK_LOADING, BrowserWindow, Browsers, nothing_left, popped_title, quits_after_closing,
     tick_interval,
@@ -34,6 +35,8 @@ pub struct BrowserTabs {
     data_kept: bool,
     /// Deleting it is under way.
     wiping: bool,
+    /// The tab another program was last let in by, and its Chrome: that program's pages open beside it.
+    door: Option<(TabId, Chromium)>,
 }
 
 impl BrowserTabs {
@@ -98,6 +101,14 @@ impl BrowserTabs {
 
     pub fn set_data_kept(&mut self, kept: bool) {
         self.data_kept = kept;
+    }
+
+    pub fn door(&self) -> Option<&(TabId, Chromium)> {
+        self.door.as_ref()
+    }
+
+    pub fn set_door(&mut self, tab: TabId, chromium: Chromium) {
+        self.door = Some((tab, chromium));
     }
 
     pub fn wiping(&self) -> bool {

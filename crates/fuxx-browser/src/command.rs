@@ -11,6 +11,7 @@ use fuxx_wire::scripting::ApiError;
 
 use fuxx_base::text::one_line;
 
+use crate::device::Device;
 use crate::dialog::Reply;
 use crate::drive::{Act, Find, Ref};
 use crate::pick::redact;
@@ -87,7 +88,14 @@ pub enum BrowserCommand {
     },
     /// What the page's console said, or its scripts asked for, since the last look.
     Console,
-    Network,
+    /// Or the request `n` in full (Chromium).
+    Network {
+        n: Option<u64>,
+    },
+    /// The page as on that screen; none: as large as its tab (Chromium).
+    Device(Option<Device>),
+    /// Where another program can speak to the page's browser (Chromium).
+    Cdp,
     Url,
     /// The workspace's browser tabs; the `n`th from 1, to be used from now on; another one, blank without an address.
     Tabs,
@@ -135,7 +143,11 @@ impl BrowserCommand {
             "browser.find" => Self::Find(find_params(p)?),
             "browser.highlight" => Self::Highlight(on("ref")?),
             "browser.console" => Self::Console,
-            "browser.network" => Self::Network,
+            "browser.network" => Self::Network {
+                n: request_number(p)?,
+            },
+            "browser.device" => Self::Device(device(p)?),
+            "browser.cdp" => Self::Cdp,
             "browser.tabs" => Self::Tabs,
             "browser.tab" => Self::Tab { n: tab_number(p)? },
             "browser.new_tab" => Self::NewTab {
@@ -173,6 +185,7 @@ impl BrowserCommand {
                 | Self::Tab { .. }
                 | Self::NewTab { .. }
                 | Self::Close
+                | Self::Cdp
                 | Self::Comments { .. }
         )
     }
@@ -194,6 +207,7 @@ impl BrowserCommand {
                 | Self::Back
                 | Self::Reload
                 | Self::Close
+                | Self::Device(_)
         )
     }
 }

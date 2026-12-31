@@ -10,6 +10,7 @@ use fuxx_wire::params::{opt_str, required_str};
 use fuxx_wire::scripting::ApiError;
 
 use super::BrowserCommand;
+use crate::device::Device;
 use crate::dialog::Reply;
 use crate::drive::{Find, Ref, Scroll};
 
@@ -95,6 +96,24 @@ pub(super) fn tab_number(p: &Value) -> Result<usize, ApiError> {
         .and_then(|n| usize::try_from(n).ok())
         .filter(|n| *n > 0)
         .ok_or_else(|| ApiError::bad_request("n must be a tab's number, from 1 (see tabs)"))
+}
+
+/// `browser.network`'s `n`, from 1; none: the list.
+pub(super) fn request_number(p: &Value) -> Result<Option<u64>, ApiError> {
+    match p.get("n") {
+        None | Some(Value::Null) => Ok(None),
+        Some(n) => (n.as_u64().filter(|n| *n > 0)).map(Some).ok_or_else(|| {
+            ApiError::bad_request("n must be a request's number, from 1 (see network)")
+        }),
+    }
+}
+
+/// `browser.device`'s `size`; none: `off`.
+pub(super) fn device(p: &Value) -> Result<Option<Device>, ApiError> {
+    match required_str(p, "size")? {
+        "off" => Ok(None),
+        size => size.parse().map(Some).map_err(ApiError::bad_request),
+    }
 }
 
 /// The ref in `key`.

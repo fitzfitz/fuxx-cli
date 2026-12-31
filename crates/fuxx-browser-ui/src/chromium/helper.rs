@@ -23,8 +23,11 @@ use fuxx_base::text::from_base64;
 use fuxx_browser::cdp::page::{Frame, user_agent};
 use fuxx_browser::cdp::{self, CallId, Client, Incoming, SessionId};
 
+use self::others::{Listener, Others};
 use super::Setup;
 use super::decode::{Decoder, Picture};
+
+pub(super) mod others;
 
 /// How long a Chrome waits for the one before it to close.
 const BEFORE: Duration = Duration::from_secs(10);
@@ -51,6 +54,8 @@ pub(super) struct Seen {
     pub(super) picture: Option<Picture>,
     /// The page's size then, in CSS pixels.
     pub(super) size: (f64, f64),
+    /// How large one of those is on its screen.
+    pub(super) scale: f64,
     pub(super) ack: u64,
 }
 
@@ -58,6 +63,8 @@ pub(super) struct Seen {
 enum Heard {
     Chrome(Incoming),
     Picture(SessionId, Seen),
+    /// Where others can come in, or why not.
+    Door(Result<String, String>),
     Gone(String),
 }
 
@@ -75,6 +82,7 @@ pub(super) struct Helper {
     unkept: RefCell<Unkept>,
     /// What pages say their browser is, once Chrome has said its own.
     agent: RefCell<Option<Value>>,
+    others: Others,
     lines: Sender<String>,
     ours: Option<UnixStream>,
     gone: Cell<bool>,
@@ -82,10 +90,11 @@ pub(super) struct Helper {
 }
 
 impl Helper {
-    /// Started once `before` has closed; what the second closes when this one has.
+    /// Started once `before` has closed; what the second closes when this one has. `listener` hears of others' pages.
     pub(super) fn start(
         setup: Setup,
         before: Option<Receiver<()>>,
+        listener: Listener,
         executor: &ForegroundExecutor,
     ) -> (Rc<Helper>, Receiver<()>) {
         let (tell, heard) = unbounded();
@@ -114,6 +123,7 @@ impl Helper {
             pages: RefCell::default(),
             unkept: RefCell::new(Unkept::No),
             agent: RefCell::default(),
+            others: Others::told_to(listener),
             lines,
             ours,
             gone: Cell::new(false),
@@ -285,19 +295,8 @@ impl Helper {
                     page.sees(seen);
                 }
             }
+            Heard::Door(door) => self.door_is(&door),
             Heard::Gone(why) => self.ends(&why),
-        }
-    }
-
-    /// A page that one of fuxx's opened: its address is opened in that one (`PageModel`'s `Opens`), so it goes.
-    fn hears_of_a_target(&self, method: &str, params: &Value) {
-        let target = &params["targetInfo"];
-        if method == "Target.targetCreated"
-            && target["type"] == "page"
-            && target["openerId"].is_string()
-        {
-            let close = json!({ "targetId": target["targetId"] });
-            self.tell(None, "Target.closeTarget", close);
         }
     }
 
@@ -312,6 +311,7 @@ impl Helper {
         for page in pages.into_values().filter_map(|p| p.upgrade()) {
             page.loses_chrome(why);
         }
+        self.others_end();
     }
 }
 
@@ -368,12 +368,16 @@ fn attend(
     let mut decoder = Decoder::default();
     for line in BufReader::with_capacity(256 * 1024, ours).lines() {
         let Ok(line) = line else { break };
-        if let Ok(incoming) = cdp::read(&line) {
-            answered = true;
-            let heard = seen(incoming, &mut decoder);
-            if tell.unbounded_send(heard).is_err() {
-                break;
+        let heard = match (cdp::door(&line), cdp::read(&line)) {
+            (Some(door), _) => Heard::Door(door),
+            (None, Ok(incoming)) => {
+                answered = true;
+                seen(incoming, &mut decoder)
             }
+            (None, Err(_)) => continue,
+        };
+        if tell.unbounded_send(heard).is_err() {
+            break;
         }
     }
     let why = if answered {
@@ -393,9 +397,22 @@ fn seen(incoming: Incoming, decoder: &mut Decoder) -> Heard {
             method,
             mut params,
         } => match Frame::of(&method, &mut params) {
-            Some(Frame { data, size, ack }) => {
+            Some(Frame {
+                data,
+                size,
+                scale,
+                ack,
+            }) => {
                 let picture = from_base64(&data).and_then(|jpeg| decoder.decode(&jpeg));
-                Heard::Picture(on, Seen { picture, size, ack })
+                Heard::Picture(
+                    on,
+                    Seen {
+                        picture,
+                        size,
+                        scale,
+                        ack,
+                    },
+                )
             }
             None => Heard::Chrome(Incoming::Event {
                 on: Some(on),

@@ -16,7 +16,7 @@
 //! itself (`Window::draw`, what the display link calls). Key and mouse events are made up and
 //! handed to the window the way AppKit hands it real ones.
 //!
-//! `steps` is what is checked on WebKit, in order, `chromium` what is on Chromium (in its tab: `drawn`) (`over`: what fuxx draws over the page), `view` the window's root, `events` the made-up keys and
+//! `steps` is what is checked on WebKit, in order, `chromium` what is on Chromium (in its tab: `drawn`; what WebKit can't do: `only`) (`over`: what fuxx draws over the page), `view` the window's root, `events` the made-up keys and
 //! clicks and what AppKit says of them, `hands` how a page of each engine gets them.
 
 use std::cell::{Cell, RefCell};
@@ -50,6 +50,7 @@ mod drawn;
 mod drive;
 mod events;
 mod hands;
+mod only;
 mod over;
 mod pick;
 mod steps;

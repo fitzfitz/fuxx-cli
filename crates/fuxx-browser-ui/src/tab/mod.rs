@@ -12,7 +12,7 @@
 //! its zoom (`zoomed`, kept by the web view for the run). Everywhere else they stay fuxx's.
 //!
 //! `bar` draws the bar, `suggest` the rows under the field, `pick` points at parts of the page and `source` finds them
-//! in your code, `comments` keeps what you write on them, `strip` asks what the page asks, `driven` says which agent uses it, `engine_bar` what is said of Chromium, `zoom` is the page's zoom steps, `data` what the layout
+//! in your code, `comments` keeps what you write on them, `strip` asks what the page asks, `driven` says which agent uses it, `engine_bar` what is said of Chromium, `guest` is another program's page, `zoom` is the page's zoom steps, `data` what the layout
 //! keeps of the tab. Must not: know the workspace; it is told by `BrowserTabEvent`.
 
 use fuxx_ui::theme::ActiveTheme;
@@ -46,6 +46,7 @@ mod data;
 mod drawn;
 mod driven;
 mod engine_bar;
+mod guest;
 mod pick;
 mod source;
 mod strip;
@@ -206,6 +207,17 @@ impl BrowserTab {
     /// A browser tab for `tab` that opens `url` (none: a blank page), its page on the data store
     /// `keep_data` picks.
     pub fn new(tab: TabId, url: Option<String>, keep_data: bool, cx: &mut Context<Self>) -> Self {
+        let mut this = Self::without_page(tab, url, keep_data, cx);
+        this.ensure_page(cx);
+        this
+    }
+
+    fn without_page(
+        tab: TabId,
+        url: Option<String>,
+        keep_data: bool,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let (events, mut rx) = mpsc::unbounded::<EngineEvent>();
         let task = cx.spawn(async move |this, cx| {
             while let Some(event) = rx.next().await {
@@ -217,7 +229,7 @@ impl BrowserTab {
                 }
             }
         });
-        let mut this = Self {
+        Self {
             tab,
             focus: cx.focus_handle(),
             surface: None,
@@ -243,9 +255,7 @@ impl BrowserTab {
             recorded: None,
             events,
             _events: task,
-        };
-        this.ensure_page(cx);
-        this
+        }
     }
 
     /// Make the page, on Chromium when there is one (`Chromium`; not while that is being found out), else once fuxx's window is known (at once, or on a later

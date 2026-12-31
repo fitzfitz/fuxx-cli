@@ -49,10 +49,14 @@ impl PartialEq for dyn TabData {
 impl Eq for dyn TabData {}
 
 /// `TabData` for a kind whose data is exactly its saved fields (`Clone + PartialEq + Debug + Serialize`): it saves as
-/// serde writes it and writes nothing outside its tab. `$kind`: the kind's name. Read it back with `load_as`.
+/// serde writes it and writes nothing outside its tab. `$kind`: the kind's name; `saved`: whether a tab is saved at all
+/// (each is, unless given). Read it back with `load_as`.
 #[macro_export]
 macro_rules! serde_tab_data {
     ($ty:ty, $kind:expr) => {
+        $crate::serde_tab_data!($ty, $kind, saved: |_| true);
+    };
+    ($ty:ty, $kind:expr, saved: $saved:expr) => {
         impl $crate::tab::TabData for $ty {
             fn kind(&self) -> &'static str {
                 $kind
@@ -62,7 +66,8 @@ macro_rules! serde_tab_data {
                 &self,
                 _sink: &mut $crate::tab::SaveSink,
             ) -> ::std::option::Option<$crate::tab::Fields> {
-                ::std::option::Option::Some($crate::tab::fields_of(self))
+                let saved: fn(&Self) -> bool = $saved;
+                saved(self).then(|| $crate::tab::fields_of(self))
             }
 
             fn clone_box(&self) -> ::std::boxed::Box<dyn $crate::tab::TabData> {

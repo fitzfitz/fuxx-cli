@@ -255,6 +255,9 @@ impl Workspace {
         {
             return Err(why);
         }
+        if let BrowserCommand::Cdp = step.command {
+            return self.browser_door(caller, place, window, cx);
+        }
         let tab = match (&step.command, place) {
             // The tab it waited for, whichever the person has used since.
             (BrowserCommand::Open { url }, Some(BrowserPlace::Reuse(tab))) => {

@@ -15,12 +15,14 @@ use crate::scripts::{NAMES_JS, ROOT_JS};
 mod caused;
 mod cursor;
 mod driver;
+mod exchange;
 mod recorded;
 mod upload;
 
 pub use caused::{Caused, PAGES_WORDS, Seen, caused};
 pub use cursor::{Cursor, GLIDE, cursor_gone_js, typed};
 pub use driver::{Driver, May, Shows, Who};
+pub use exchange::{Exchange, Header, Part};
 pub use recorded::{Line, Recorded, Request};
 pub use upload::Upload;
 

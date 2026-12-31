@@ -16,8 +16,11 @@ use fuxx_base::text::from_base64;
 use fuxx_browser::address::{may_navigate, same_local_page};
 use fuxx_browser::cdp::SessionId;
 use fuxx_browser::cdp::input::Call;
+use fuxx_browser::cdp::network::Log;
 use fuxx_browser::cdp::page::{Heard, PageModel};
+use fuxx_browser::device::Device;
 use fuxx_browser::dialog::{Dialog, Reply};
+use fuxx_browser::drive::Request;
 use fuxx_browser::pick::{self, PageRect};
 use fuxx_browser::scripts;
 
@@ -30,6 +33,7 @@ use crate::surface::Surface;
 use crate::webkit::Page;
 use crate::webkit::page::system_is_dark;
 
+mod asked;
 mod begin;
 mod reading;
 mod stream;
@@ -78,12 +82,15 @@ struct Inner {
     this: Weak<Inner>,
     chromium: Chromium,
     keep_data: bool,
+    /// Another program opened it: it is that one's, and fuxx only shows it.
+    guest: bool,
     helper: RefCell<Rc<Helper>>,
     /// The page in Chrome; none until it is made.
     target: RefCell<Option<(String, SessionId)>>,
     /// It is up, and takes calls.
     ready: Cell<bool>,
     model: RefCell<PageModel>,
+    network: RefCell<Log>,
     /// Calls for the page until it is there.
     waiting: RefCell<Vec<Waiting>>,
     /// Scripts for a world until it is there.
@@ -91,6 +98,8 @@ struct Inner {
     pending: Pending,
     events: RefCell<Option<UnboundedSender<EngineEvent>>>,
     look: Cell<Look>,
+    /// The screen it is shown as on; none: its tab.
+    device: Cell<Option<Device>>,
     /// The most pixels its pictures are asked for in; none while it doesn't show.
     streaming: Cell<Option<(u32, u32)>>,
     newest: RefCell<Newest<Seen>>,
@@ -102,15 +111,31 @@ struct Inner {
 impl ChromiumPage {
     /// A new, empty page: with Chrome's saved cookies and logins, or (`keep_data` off) the run's, which nothing saves.
     pub fn new(chromium: Chromium, keep_data: bool, mtm: MainThreadMarker) -> Self {
+        let page = Self::unmade(chromium, keep_data, false, mtm);
+        page.0.begin();
+        page
+    }
+
+    /// The page another program opened as `target`; none when it is gone. It isn't saved, and goes with its tab.
+    pub fn of_guest(chromium: Chromium, target: &str, mtm: MainThreadMarker) -> Option<Self> {
+        let helper = chromium.running().filter(|h| h.has_guest(target))?;
+        let page = Self::unmade(chromium, false, true, mtm);
+        page.0.attaches(&helper, target.to_string());
+        Some(page)
+    }
+
+    fn unmade(chromium: Chromium, keep_data: bool, guest: bool, mtm: MainThreadMarker) -> Self {
         let helper = chromium.helper();
         let inner = Rc::new_cyclic(|this| Inner {
             this: this.clone(),
             chromium,
             keep_data,
+            guest,
             helper: RefCell::new(helper),
             target: RefCell::default(),
             ready: Cell::new(false),
             model: RefCell::default(),
+            network: RefCell::default(),
             waiting: RefCell::default(),
             runs: RefCell::default(),
             pending: Pending::default(),
@@ -120,12 +145,12 @@ impl ChromiumPage {
                 zoom: 1.0,
                 dark: system_is_dark(mtm),
             }),
+            device: Cell::new(None),
             streaming: Cell::new(None),
             newest: RefCell::default(),
             drawer: RefCell::default(),
             afresh: Cell::new(false),
         });
-        inner.begin();
         Self(inner)
     }
 
@@ -139,10 +164,10 @@ impl ChromiumPage {
         self.0.drawn_by(drawer);
     }
 
-    /// Its newest picture and how large it was in CSS pixels, if that isn't drawn yet.
-    pub(super) fn draws(&self) -> Option<(Picture, (f64, f64))> {
+    /// Its newest picture, how large it was in CSS pixels, and how large one of those is on its screen, if that isn't drawn yet.
+    pub(super) fn draws(&self) -> Option<(Picture, (f64, f64), f64)> {
         let seen = self.0.draws()?;
-        Some((seen.picture?, seen.size))
+        Some((seen.picture?, seen.size, seen.scale))
     }
 
     /// How many points one of its CSS pixels is.
@@ -255,6 +280,7 @@ impl Inner {
         self.ready.set(false);
         self.streaming.set(None);
         self.model.take();
+        self.network.borrow_mut().chrome_goes();
         self.helper.replace(self.chromium.helper());
         self.begin();
         true
@@ -431,6 +457,7 @@ impl Listens for Inner {
         if method == "Fetch.requestPaused" {
             return self.decides(params);
         }
+        self.network.borrow_mut().hears(method, params);
         let heard = self
             .model
             .borrow_mut()
@@ -459,6 +486,8 @@ impl Listens for Inner {
             }
             Some(Heard::Said(said)) => self.say(EngineEvent::Said(said)),
             Some(Heard::Reads { id, url }) => self.reads(id, &url),
+            // Another's opens a page of its own.
+            Some(Heard::Opens(_)) if self.guest => {}
             Some(Heard::Opens(url)) => self.goes_to(&url),
             Some(Heard::Crashed) => self.gives_up("the page crashed"),
         }
@@ -470,6 +499,7 @@ impl Listens for Inner {
 
     fn loses_chrome(&self, why: &str) {
         self.model.borrow_mut().ends(why);
+        self.network.borrow_mut().chrome_goes();
         self.waiting.take();
         self.gives_up(why);
     }
@@ -483,6 +513,25 @@ impl ChromiumPage {
 
     pub fn is_on(&self, chromium: &Chromium) -> bool {
         self.0.chromium.is(chromium)
+    }
+
+    pub fn chromium(&self) -> &Chromium {
+        &self.0.chromium
+    }
+
+    /// Where another program can speak to its Chrome: a WebSocket's address, on this Mac only, with a secret in it.
+    pub fn door(&self) -> Answer<String> {
+        let (slot, rx) = self.0.pending.pend();
+        self.0.helper.borrow().opens_door(slot);
+        rx
+    }
+
+    /// Another's page is gone already.
+    pub fn went(&self) {
+        self.0.ready.set(false);
+        if let Some((_, session)) = self.0.target.take() {
+            self.0.helper.borrow().forgets(&session);
+        }
     }
 }
 
@@ -600,6 +649,22 @@ impl Engine for ChromiumPage {
                     Err(why) => answer(&slot, Err(format!("the screenshot failed: {why}"))),
                 }
             });
+        rx
+    }
+
+    fn requests(&self, after: u64) -> Option<(u64, Vec<Request>)> {
+        Some(self.0.network.borrow().requests(after))
+    }
+
+    fn request(&self, number: u64) -> Answer<Value> {
+        let (slot, rx) = self.0.pending.pend();
+        self.0.gives_request(number, slot);
+        rx
+    }
+
+    fn device(&self, device: Option<Device>) -> Answer<Value> {
+        let (slot, rx) = self.0.pending.pend();
+        self.0.takes_device(device, slot);
         rx
     }
 }

@@ -53,6 +53,8 @@ pub const BROWSER_METHODS: &[&str] = &[
     "browser.highlight",
     "browser.console",
     "browser.network",
+    "browser.device",
+    "browser.cdp",
     "browser.read",
     "browser.eval",
     "browser.wait",

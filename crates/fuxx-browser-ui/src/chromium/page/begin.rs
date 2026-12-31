@@ -12,10 +12,9 @@ use fuxx_browser::{drive, pick, scripts};
 
 use super::super::helper::{Context, Helper, Listens};
 use super::Inner;
+use super::asked::METRICS;
 use crate::engine::World;
 
-/// How large the page is, and how close it is looked at.
-const METRICS: &str = "Emulation.setDeviceMetricsOverride";
 /// Whether it is light or dark.
 const COLOURS: &str = "Emulation.setEmulatedMedia";
 
@@ -41,9 +40,8 @@ impl Inner {
             params["browserContextId"] = context.into();
         }
         let (this, at) = (self.this.clone(), Rc::downgrade(helper));
-        helper.call(None, "Target.createTarget", params, move |made| {
+        helper.makes_page(params, move |made| {
             let Some(helper) = at.upgrade() else { return };
-            let made = made.map(|m| m["targetId"].as_str().unwrap_or_default().to_string());
             let (target, page) = match (made, this.upgrade()) {
                 (Ok(target), Some(page)) => (target, page),
                 (Ok(target), None) => {
@@ -54,18 +52,22 @@ impl Inner {
                 (Err(why), Some(page)) => return page.fails_to_begin(&why),
                 (Err(_), None) => return,
             };
-            drop(page);
-            let attach = json!({ "targetId": target, "flatten": true });
-            helper
-                .clone()
-                .call(None, "Target.attachToTarget", attach, move |attached| {
-                    let session = attached.map(|a| a["sessionId"].as_str().map(SessionId::new));
-                    match (session, this.upgrade()) {
-                        (Ok(Some(session)), Some(page)) => page.is_there(&helper, target, session),
-                        (Err(why), Some(page)) => page.fails_to_begin(&why),
-                        _ => helper.tell(None, "Target.closeTarget", json!({ "targetId": target })),
-                    }
-                });
+            page.attaches(&helper, target);
+        });
+    }
+
+    /// Speak to `target`, which is there: this is its page.
+    pub(super) fn attaches(&self, helper: &Rc<Helper>, target: String) {
+        let (this, at) = (self.this.clone(), Rc::downgrade(helper));
+        let attach = json!({ "targetId": target, "flatten": true });
+        helper.call(None, "Target.attachToTarget", attach, move |attached| {
+            let Some(helper) = at.upgrade() else { return };
+            let session = attached.map(|a| a["sessionId"].as_str().map(SessionId::new));
+            match (session, this.upgrade()) {
+                (Ok(Some(session)), Some(page)) => page.is_there(&helper, target, session),
+                (Err(why), Some(page)) => page.fails_to_begin(&why),
+                _ => helper.tell(None, "Target.closeTarget", json!({ "targetId": target })),
+            }
         });
     }
 
@@ -92,9 +94,6 @@ impl Inner {
         ] {
             sets(enable, json!({}));
         }
-        if let Some(agent) = helper.agent() {
-            sets("Emulation.setUserAgentOverride", agent);
-        }
         for name in [SAYS, TITLED, READS, WAKES, HANDS] {
             let binding = json!({ "name": name, "executionContextName": FUXX });
             sets("Runtime.addBinding", binding);
@@ -112,47 +111,61 @@ impl Inner {
             }
             sets("Page.addScriptToEvaluateOnNewDocument", script);
         }
-        // Every address of a file a page or a frame goes to is asked about first (`may_navigate`).
-        let files =
-            json!({ "patterns": [{ "urlPattern": "file://*", "resourceType": "Document" }] });
-        sets("Fetch.enable", files);
         // A page nobody types in must still think it can be: it is never the front one in Chrome's eyes.
         sets(
             "Emulation.setFocusEmulationEnabled",
             json!({ "enabled": true }),
         );
-        let (laid, coloured) = (self.metrics(), self.colours());
-        sets(METRICS, laid);
-        sets(COLOURS, coloured);
+        // Another program's page is as that program wants it: what it says it is, its size, its colours, where it goes.
+        if !self.guest {
+            if let Some(agent) = helper.agent() {
+                sets("Emulation.setUserAgentOverride", agent);
+            }
+            // Every address of a file a page or a frame goes to is asked about first (`may_navigate`).
+            let files =
+                json!({ "patterns": [{ "urlPattern": "file://*", "resourceType": "Document" }] });
+            sets("Fetch.enable", files);
+            sets(METRICS, self.metrics());
+            sets(COLOURS, self.colours());
+        }
         let this = self.this.clone();
         let up = json!({ "expression": "1" });
         helper.call(Some(&session), "Runtime.evaluate", up, move |_| {
             let Some(page) = this.upgrade() else { return };
             page.ready.set(true);
+            if page.guest {
+                page.catches_up();
+            } else if page.device.get().is_some() {
+                page.touches();
+            }
             for (method, params, then) in page.waiting.take() {
                 page.call(method, params, then);
             }
         });
     }
 
+    /// Another's page has been somewhere before fuxx heard of it.
+    fn catches_up(&self) {
+        let this = self.this.clone();
+        self.call("Page.getFrameTree", json!({}), move |tree| {
+            if let (Some(page), Ok(tree)) = (this.upgrade(), tree) {
+                page.hears("Page.frameNavigated", &tree["frameTree"]);
+                page.stopped();
+            }
+        });
+    }
+
     pub(super) fn lays_out(&self) {
-        self.tell(METRICS, self.metrics());
+        if !self.guest {
+            self.tell(METRICS, self.metrics());
+        }
         self.streams_anew();
     }
 
     pub(super) fn takes_colours(&self) {
-        self.tell(COLOURS, self.colours());
-    }
-
-    fn metrics(&self) -> Value {
-        let look = self.look.get();
-        let css = |points: f64| (points / look.zoom).round().max(1.0);
-        json!({
-            "width": css(look.size.0),
-            "height": css(look.size.1),
-            "deviceScaleFactor": self.chromium.setup().scale * look.zoom,
-            "mobile": false,
-        })
+        if !self.guest {
+            self.tell(COLOURS, self.colours());
+        }
     }
 
     fn colours(&self) -> Value {

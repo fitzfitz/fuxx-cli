@@ -27,8 +27,8 @@ fn make_view(
     window: &mut Window,
     cx: &mut Context<Workspace>,
 ) -> Box<dyn TabHandle> {
-    let url = browser_of(data).and_then(|b| b.url.clone());
-    Box::new(workspace.make_browser_tab(tab, url, window, cx))
+    let data = browser_of(data).cloned().unwrap_or_default();
+    Box::new(workspace.make_browser_tab(tab, data, window, cx))
 }
 
 fn facts(workspace: &Workspace, tab: TabId, _: &dyn TabData) -> TabFacts {

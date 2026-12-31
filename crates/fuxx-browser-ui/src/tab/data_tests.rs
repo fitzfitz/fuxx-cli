@@ -51,3 +51,12 @@ fn a_browser_tab_saves_its_address_as_before() {
         r#"{"kind":"browser","url":"https://docs.rs/gpui"}"#
     );
 }
+
+/// It goes with its page, which is gone when fuxx starts again.
+#[test]
+fn another_program_s_page_is_not_saved() {
+    let mut data = BrowserData::of_guest("T1".into());
+    data.url = Some("http://localhost:3000".into());
+    let tab = SavedTab::from_data(&data, &mut fuxx_workspace::tab::SaveSink::default());
+    assert_eq!(tab, None);
+}

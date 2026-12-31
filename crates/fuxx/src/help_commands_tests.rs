@@ -10,9 +10,9 @@ fn strs(v: &[&str]) -> Vec<String> {
 }
 
 #[test]
-fn forty_one_entries_and_the_first_is_ls() {
+fn forty_five_entries_and_the_first_is_ls() {
     let r = parsed();
-    assert_eq!(r.entries.len(), 42);
+    assert_eq!(r.entries.len(), 45);
     assert_eq!(r.entries[0].usage, strs(&["ls"]));
     assert_eq!(
         r.entries[0].description,
@@ -208,7 +208,7 @@ fn mcp_entry_quotes_a_path_with_spaces() {
 fn matching_ignores_case_and_looks_at_group() {
     let r = parsed();
     let browser: Vec<_> = r.entries.iter().filter(|e| e.group == "Browser").collect();
-    assert_eq!(browser.len(), 15);
+    assert_eq!(browser.len(), 18);
     assert!(browser.iter().all(|e| entry_matches(e, "browser")));
     let snap: Vec<_> = r
         .entries

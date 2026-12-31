@@ -4,13 +4,24 @@
 use futures::channel::oneshot;
 use serde_json::{Map, Value, json};
 
+use fuxx_browser::device::Device;
 use fuxx_browser::dialog::{Dialog, Reply};
+use fuxx_browser::drive::Request;
 use fuxx_browser::pick::PageRect;
 use fuxx_wire::scripting::ApiError;
 
 /// What a page answers later. It never times out by itself: the caller limits the wait (`web_answer::within`). A page
 /// closed meanwhile answers `browser closed`.
 pub type Answer<T> = oneshot::Receiver<Result<T, String>>;
+
+/// What only Chromium can do, asked of a page on WebKit.
+pub const NOT_ON_WEBKIT: &str = "not on WebKit: choose Chromium in Settings \u{2192} Browser";
+
+fn not_on_webkit<T>() -> Answer<T> {
+    let (tx, rx) = oneshot::channel();
+    let _ = tx.send(Err(NOT_ON_WEBKIT.to_string()));
+    rx
+}
 
 /// The error for a picture of a part of the page that isn't on screen.
 pub(crate) const OFF_SCREEN: &str = "that part of the page isn't on screen";
@@ -94,6 +105,20 @@ pub trait Engine {
     /// A PNG of `rect` of the page (none: all of it that is on screen), at its window's backing scale (2× on Retina),
     /// without what fuxx draws over it.
     fn screenshot(&self, rect: Option<PageRect>) -> Answer<Vec<u8>>;
+
+    /// The page's requests that began or ended after number `after`, as the browser itself tells of them, and the number to
+    /// ask from next. None: only the page's own recorder knows of them.
+    fn requests(&self, _after: u64) -> Option<(u64, Vec<Request>)> {
+        None
+    }
+    /// The request `number` of those in full (`fuxx_browser::drive::Exchange`).
+    fn request(&self, _number: u64) -> Answer<Value> {
+        not_on_webkit()
+    }
+    /// Show the page as on `device`; none: as large as its tab again. It answers which.
+    fn device(&self, _device: Option<Device>) -> Answer<Value> {
+        not_on_webkit()
+    }
 }
 
 /// Once the page has stopped loading: its address and title, or why it failed to load.

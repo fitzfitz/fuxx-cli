@@ -73,6 +73,8 @@ pub struct Frame {
     pub data: String,
     /// How large the page was then, in CSS pixels.
     pub size: (f64, f64),
+    /// How large one of those was on the page's screen: less than 1 for a page made for no phone, on one.
+    pub scale: f64,
     /// What it is answered with (`Page.screencastFrameAck`): Chrome sends the next ones after that.
     pub ack: u64,
 }
@@ -85,11 +87,17 @@ impl Frame {
         }
         let ack = params["sessionId"].as_u64()?;
         let side = |of: &str| params["metadata"][of].as_f64();
-        let size = (side("deviceWidth")?, side("deviceHeight")?);
+        let scale = side("pageScaleFactor").filter(|s| *s > 0.0).unwrap_or(1.0);
+        let size = (side("deviceWidth")? / scale, side("deviceHeight")? / scale);
         let Value::String(data) = params["data"].take() else {
             return None;
         };
-        Some(Self { data, size, ack })
+        Some(Self {
+            data,
+            size,
+            scale,
+            ack,
+        })
     }
 }
 
@@ -431,7 +439,7 @@ fn is_web(url: &str) -> bool {
 }
 
 /// Chrome's `net::ERR_CONNECTION_REFUSED` in words.
-fn reason(error: &str) -> String {
+pub(super) fn reason(error: &str) -> String {
     let name = error.strip_prefix("net::ERR_").unwrap_or(error);
     name.replace('_', " ").to_lowercase()
 }

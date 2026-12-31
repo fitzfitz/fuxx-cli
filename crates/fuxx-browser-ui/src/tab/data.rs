@@ -15,13 +15,25 @@ pub const BROWSER_TITLE: &str = "New tab";
 pub struct BrowserData {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
+    /// The page another program opened in fuxx's Chrome, by Chrome's name for it: the tab is that one's.
+    #[serde(skip)]
+    pub guest: Option<String>,
 }
 
-fuxx_workspace::serde_tab_data!(BrowserData, BrowserTab::KIND);
+// Another program's page is gone when fuxx starts again.
+fuxx_workspace::serde_tab_data!(BrowserData, BrowserTab::KIND, saved: |data| data.guest.is_none());
 
 impl BrowserData {
     pub fn new(url: Option<String>) -> Self {
-        Self { url }
+        Self { url, guest: None }
+    }
+
+    /// For the page another program opened as `target`.
+    pub fn of_guest(target: String) -> Self {
+        Self {
+            url: None,
+            guest: Some(target),
+        }
     }
 
     /// The layout's data for a browser tab opening this.

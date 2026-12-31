@@ -161,11 +161,27 @@ impl TabPage {
                 self.read(|r| r.console = new.last)?;
                 Ok(json!({ "lines": new.console }))
             }
-            BrowserCommand::Network => {
+            BrowserCommand::Network { n: None } => {
                 let seen = self.read(|_| ())?.requests;
-                let new = self.steps().recorded(seen).await?;
-                self.read(|r| r.requests = new.last)?;
-                Ok(json!({ "requests": new.requests }))
+                let (last, requests) = match self.page(|p| p.requests(seen))? {
+                    Some(told) => told,
+                    None => {
+                        let new = self.steps().recorded(seen).await?;
+                        (new.last, new.requests)
+                    }
+                };
+                self.read(|r| r.requests = last)?;
+                Ok(json!({ "requests": requests }))
+            }
+            BrowserCommand::Network { n: Some(n) } => {
+                let answer = self.page(|p| p.request(n))?;
+                let request = self.steps().answered(answer).await?;
+                Ok(json!({ "request": request }))
+            }
+            BrowserCommand::Device(device) => {
+                let answer = self.page(|p| p.device(device))?;
+                let device = self.steps().answered(answer).await?;
+                Ok(json!({ "device": device }))
             }
             BrowserCommand::Dialog(reply) => Ok(json!(self.steps().reply(reply).await?)),
             BrowserCommand::Read => {
@@ -190,6 +206,7 @@ impl TabPage {
             | BrowserCommand::Tabs
             | BrowserCommand::Tab { .. }
             | BrowserCommand::Close
+            | BrowserCommand::Cdp
             | BrowserCommand::Comments { .. } => unreachable!("answered in browser_step"),
         }
     }

@@ -32,6 +32,9 @@ pub struct Line {
 /// A request a script of the page made. `ms` is there once it has ended, `status` when it had one.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Request {
+    /// To ask for it in full by, where that can be done (`cdp::network`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub n: Option<u64>,
     pub method: String,
     pub url: String,
     pub status: Option<u16>,
@@ -53,6 +56,24 @@ impl Recorded {
 }
 
 impl Request {
+    /// One as it is given out: secrets hidden, each of its words cut.
+    pub fn new(
+        method: &str,
+        url: &str,
+        status: Option<u16>,
+        error: Option<&str>,
+        ms: Option<u64>,
+    ) -> Self {
+        Self {
+            n: None,
+            method: short(method),
+            url: short(&redact::address(url)),
+            status,
+            error: error.map(short),
+            ms,
+        }
+    }
+
     pub fn ended(&self) -> bool {
         self.ms.is_some()
     }
@@ -88,15 +109,15 @@ fn line(value: &Value) -> Option<Line> {
 }
 
 fn request(value: &Value) -> Option<Request> {
-    Some(Request {
-        method: short(value["method"].as_str()?),
-        url: short(&redact::address(value["url"].as_str()?)),
-        status: (value["status"].as_u64())
-            .and_then(|s| u16::try_from(s).ok())
-            .filter(|s| *s > 0),
-        error: value["error"].as_str().map(short),
-        ms: value["ms"].as_u64(),
-    })
+    let status = value["status"].as_u64();
+    let status = status.and_then(|s| u16::try_from(s).ok());
+    Some(Request::new(
+        value["method"].as_str()?,
+        value["url"].as_str()?,
+        status.filter(|s| *s > 0),
+        value["error"].as_str(),
+        value["ms"].as_u64(),
+    ))
 }
 
 fn short(text: &str) -> String {
@@ -111,6 +132,9 @@ impl fmt::Display for Line {
 
 impl fmt::Display for Request {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if let Some(n) = self.n {
+            write!(f, "{n}. ")?;
+        }
         write!(f, "{} {}", self.method, self.url)?;
         match (self.ms, &self.error, self.status) {
             (None, ..) => f.write_str(" still going"),

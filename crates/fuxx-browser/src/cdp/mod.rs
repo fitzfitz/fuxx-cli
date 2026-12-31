@@ -1,5 +1,5 @@
 //! Chrome's DevTools protocol as a state machine without IO (Browser 3): calls become lines to send, lines received
-//! become answers and events. `page` is what they tell of one page, `input` what a person does to it. Must not: read or write anything, or know which page or client a session is.
+//! become answers and events. `page` is what they tell of one page, `input` what a person does to it, `network` what it asked its servers for, `targets` whose each page is. Must not: read or write anything, or know which page or client a session is.
 
 use std::collections::BTreeSet;
 
@@ -8,7 +8,9 @@ use serde_json::{Value, json};
 
 pub mod hands;
 pub mod input;
+pub mod network;
 pub mod page;
+pub mod targets;
 
 /// A session with one target (a page, a frame in it, or the browser): what a call is for, and an event is from.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -81,6 +83,21 @@ pub fn read(line: &str) -> Result<Incoming, CdpError> {
         on: line.session.map(SessionId),
         method: line.method.ok_or(CdpError::Unreadable)?,
         params: line.params,
+    })
+}
+
+/// Ask the helper for the door other clients come in by: a line of its own, beside Chrome's.
+pub const DOOR: &str = r#"{"fuxx":"door"}"#;
+
+/// What the helper answers to that: the door's address, or why there is none. None: it is a line of Chrome's.
+pub fn door(line: &str) -> Option<Result<String, String>> {
+    if !line.starts_with(r#"{"door":"#) {
+        return None;
+    }
+    let mut answer: Value = serde_json::from_str(line).ok()?;
+    Some(match answer["door"].take() {
+        Value::String(address) => Ok(address),
+        _ => Err(answer["error"].as_str().unwrap_or("it didn't open").into()),
     })
 }
 

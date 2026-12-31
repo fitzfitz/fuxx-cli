@@ -24,7 +24,9 @@ use super::events::check;
 use super::hands::{Devtools, Hands};
 use super::pick::Picker;
 use super::view::ProbeView;
-use super::{ANSWER_LIMIT, LOAD_POLL, asks, comments, cursor, drawn, drive, open_window, pick};
+use super::{
+    ANSWER_LIMIT, LOAD_POLL, asks, comments, cursor, drawn, drive, only, open_window, pick,
+};
 
 const DEADLINE: Duration = Duration::from_secs(60);
 /// The page's size in these steps, as WebKit's is there.
@@ -151,6 +153,8 @@ async fn run(profile: &Path, mtm: MainThreadMarker, cx: &mut AsyncApp) -> Result
     drop(driven);
 
     let mut p = bench.picker(false);
+    only::a_request_in_full(&mut p, &home).await?;
+    let playwright = only::a_test_in_a_watched_tab(&mut p, &chromium, &home, mtm).await?;
     where_a_page_can_go(&mut p, &home).await?;
     a_picture_is_of_what_shows(&mut p, &home).await?;
     a_crash_is_only_the_page_s(&mut p, &home).await?;
@@ -162,6 +166,7 @@ async fn run(profile: &Path, mtm: MainThreadMarker, cx: &mut AsyncApp) -> Result
         "picking": picking,
         "driving": driving,
         "cursor": pointer,
+        "playwright": playwright,
         "ms": started.elapsed().as_millis() as u64,
     }))
 }

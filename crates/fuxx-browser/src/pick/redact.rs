@@ -1,6 +1,9 @@
 //! What an agent isn't told of a page: values that look like secrets, in an address, a selector and an element's
 //! attributes. Each becomes `•••`. What a picture shows, and the page's own text, are left as they are.
+//! `traffic` hides them in what a page and its server say to each other.
 //! Must not: be the only guard: it goes by names and shapes, and a secret can have neither.
+
+pub mod traffic;
 
 /// What a hidden value reads as.
 const HIDDEN: &str = "•••";
@@ -148,24 +151,30 @@ pub fn address(url: &str) -> String {
 
 /// An attribute's value, a secret inside it hidden: in each address, under each name of JSON, and by its shape.
 fn inside(value: &str) -> String {
+    inside_quotes(value, QUOTE)
+}
+
+/// The same in text whose strings are in `quote`s.
+fn inside_quotes(value: &str, quote: &str) -> String {
     // The strings of JSON are the odd parts between its quotes; an escaped quote is of its string.
     let mut parts: Vec<String> = vec![String::new()];
     let mut rest = value;
-    while let Some(at) = rest.find(QUOTE) {
+    while let Some(at) = rest.find(quote) {
         let last = parts.last_mut().expect("never empty");
         last.push_str(&rest[..at]);
-        if rest[..at].ends_with('\\') {
-            last.push_str(QUOTE);
+        let slashes = rest[..at].bytes().rev().take_while(|b| *b == b'\\');
+        if slashes.count() % 2 == 1 {
+            last.push_str(quote);
         } else {
             parts.push(String::new());
         }
-        rest = &rest[at + QUOTE.len()..];
+        rest = &rest[at + quote.len()..];
     }
     parts.last_mut().expect("never empty").push_str(rest);
     let mut out = String::with_capacity(value.len());
     for (i, part) in parts.iter().enumerate() {
         if i > 0 {
-            out.push_str(QUOTE);
+            out.push_str(quote);
         }
         if i >= 2 && parts[i - 1].trim() == ":" && is_secret(&parts[i - 2], part) {
             out.push_str(HIDDEN);

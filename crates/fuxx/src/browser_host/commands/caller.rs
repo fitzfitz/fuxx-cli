@@ -34,7 +34,7 @@ impl Caller {
     }
 
     /// The browser tabs of its workspace, in reading order.
-    pub(super) fn browser_tabs(self, model: &Model) -> Vec<TabId> {
+    pub(in crate::browser_host) fn browser_tabs(self, model: &Model) -> Vec<TabId> {
         let tabs = self.seat(model).map(|(ws, _)| model.tabs_of(ws));
         (tabs.into_iter().flatten())
             .filter(|t| model.tab(*t).is_some_and(|t| is_browser(t.data.as_ref())))
@@ -50,7 +50,7 @@ impl Caller {
     }
 
     /// The error every command but `open`, `tabs` and `new-tab` answers when its workspace has no browser tab.
-    pub(super) fn no_browser(self) -> ApiError {
+    pub(in crate::browser_host) fn no_browser(self) -> ApiError {
         match self {
             Self::Terminal(session) => ApiError::not_found(format!(
                 "no browser for s{session} (fuxx browser open URL first)"

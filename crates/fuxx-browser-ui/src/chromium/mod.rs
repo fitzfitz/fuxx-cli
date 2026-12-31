@@ -8,10 +8,12 @@ use std::path::PathBuf;
 use std::rc::{Rc, Weak};
 use std::sync::mpsc::{self, Receiver};
 
+use futures::channel::mpsc::{UnboundedReceiver, unbounded};
 use futures::channel::oneshot;
 use gpui::{ForegroundExecutor, Global};
 
 use helper::Helper;
+use helper::others::Listener;
 
 mod decode;
 mod helper;
@@ -35,6 +37,13 @@ pub struct Setup {
     pub scale: f64,
 }
 
+/// A page another program has in fuxx's Chrome (a Playwright test's), by Chrome's name for it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Guest {
+    Came(String),
+    Went(String),
+}
+
 /// The one Chrome of all Chromium tabs, started by the first and stopped with the last.
 #[derive(Clone)]
 pub struct Chromium(Rc<Shared>);
@@ -47,6 +56,7 @@ struct Shared {
     running: RefCell<Weak<Helper>>,
     /// Closed once the last Chrome has gone: two can't have the same profile.
     ended: RefCell<Option<Receiver<()>>>,
+    listener: Listener,
 }
 
 impl Chromium {
@@ -56,6 +66,7 @@ impl Chromium {
             executor: executor.clone(),
             running: RefCell::default(),
             ended: RefCell::default(),
+            listener: Listener::default(),
         }))
     }
 
@@ -73,6 +84,17 @@ impl Chromium {
         Rc::ptr_eq(&self.0, &other.0)
     }
 
+    /// The pages other programs open and close in it from now on; none when somebody hears of them already.
+    pub fn guests(&self) -> Option<UnboundedReceiver<Guest>> {
+        let mut listener = self.0.listener.borrow_mut();
+        if listener.as_ref().is_some_and(|l| !l.is_closed()) {
+            return None;
+        }
+        let (tell, guests) = unbounded();
+        listener.replace(tell);
+        Some(guests)
+    }
+
     /// End the Chrome that runs, whoever has a page in it. Closed once it has: nothing of it is used then.
     pub fn stop(&self) -> Option<Receiver<()>> {
         if let Some(helper) = self.0.running.borrow().upgrade() {
@@ -81,13 +103,19 @@ impl Chromium {
         self.0.ended.take()
     }
 
+    fn running(&self) -> Option<Rc<Helper>> {
+        let running = self.0.running.borrow().upgrade();
+        running.filter(|h| !h.is_gone())
+    }
+
     /// The Chrome that runs, or a new one.
     fn helper(&self) -> Rc<Helper> {
-        let running = self.0.running.borrow().upgrade();
-        if let Some(helper) = running.filter(|h| !h.is_gone()) {
+        if let Some(helper) = self.running() {
             return helper;
         }
-        let (helper, ended) = Helper::start(self.setup(), self.0.ended.take(), &self.0.executor);
+        let listener = self.0.listener.clone();
+        let before = self.0.ended.take();
+        let (helper, ended) = Helper::start(self.setup(), before, listener, &self.0.executor);
         self.0.running.replace(Rc::downgrade(&helper));
         self.0.ended.replace(Some(ended));
         helper

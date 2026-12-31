@@ -180,7 +180,27 @@ fn an_agent_s_hands_take_their_params() {
             }),
         ),
         ("console", json!({}), Ok(BrowserCommand::Console)),
-        ("network", json!({}), Ok(BrowserCommand::Network)),
+        (
+            "network",
+            json!({}),
+            Ok(BrowserCommand::Network { n: None }),
+        ),
+        (
+            "network",
+            json!({"n": 3}),
+            Ok(BrowserCommand::Network { n: Some(3) }),
+        ),
+        (
+            "device",
+            json!({"size": "phone"}),
+            Ok(BrowserCommand::Device("phone".parse().ok())),
+        ),
+        (
+            "device",
+            json!({"size": "off"}),
+            Ok(BrowserCommand::Device(None)),
+        ),
+        ("cdp", json!({}), Ok(BrowserCommand::Cdp)),
         ("tabs", json!({}), Ok(BrowserCommand::Tabs)),
         ("tab", json!({"n": 2}), Ok(BrowserCommand::Tab { n: 2 })),
         (
@@ -233,6 +253,17 @@ fn what_an_agent_s_hands_can_t_do_is_said() {
             "tab",
             json!({"n": 0}),
             "n must be a tab's number, from 1 (see tabs)",
+        ),
+        (
+            "network",
+            json!({"n": 0}),
+            "n must be a request's number, from 1 (see network)",
+        ),
+        ("device", json!({}), "size is missing"),
+        (
+            "device",
+            json!({"size": "watch"}),
+            "a device is phone, tablet, a size such as 1280x720 (50 to 5000 each), or off",
         ),
         (
             "tab",
@@ -293,6 +324,7 @@ fn what_uses_the_page_waits_for_it() {
         ("back", json!({})),
         ("reload", json!({})),
         ("close", json!({})),
+        ("device", json!({"size": "phone"})),
     ] {
         assert!(uses(word, p), "{word}");
     }
@@ -302,6 +334,8 @@ fn what_uses_the_page_waits_for_it() {
         ("find", json!({"text": "x"})),
         ("screenshot", json!({})),
         ("console", json!({})),
+        ("network", json!({"n": 1})),
+        ("cdp", json!({})),
         ("wait", json!({"text": "x"})),
         ("tabs", json!({})),
         ("new_tab", json!({})),

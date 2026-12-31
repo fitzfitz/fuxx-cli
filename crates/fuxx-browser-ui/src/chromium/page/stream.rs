@@ -64,7 +64,16 @@ impl Inner {
                     "maxHeight": height,
                     "everyNthFrame": 1,
                 });
-                self.tell("Page.startScreencast", stream);
+                let this = self.this.clone();
+                self.call("Page.startScreencast", stream, move |begun| {
+                    // Refused while one page takes another's place. The tab is drawn again once that is there, and asks
+                    // again then.
+                    if let (Err(_), Some(page)) = (begun, this.upgrade())
+                        && page.streaming.get() == wants
+                    {
+                        page.streaming.set(None);
+                    }
+                });
             }
             None => {
                 self.tell("Page.stopScreencast", json!({}));

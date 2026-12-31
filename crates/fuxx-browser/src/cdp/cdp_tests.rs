@@ -111,3 +111,13 @@ fn a_dead_chrome_leaves_nobody_waiting() {
         "nothing goes to a Chrome that is gone"
     );
 }
+
+#[test]
+fn the_door_s_answer_is_no_message_of_chrome_s() {
+    let open = r#"{"door":"ws://127.0.0.1:1/x"}"#;
+    assert_eq!(door(open), Some(Ok("ws://127.0.0.1:1/x".into())));
+    let shut = r#"{"door":null,"error":"no port"}"#;
+    assert_eq!(door(shut), Some(Err("no port".into())));
+    assert_eq!(door(r#"{"id":1,"result":{"door":"x"}}"#), None);
+    assert_eq!(door("{"), None);
+}

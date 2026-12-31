@@ -68,6 +68,10 @@ fn browser_commands_parse() {
         (&["tab"], "expects N"),
         (&["tab", "two"], "expects N"),
         (&["new-tab", "a", "b"], "at most a URL"),
+        (&["network", "last"], "a request's number"),
+        (&["network", "1", "2"], "at most a N"),
+        (&["device"], "phone|tablet|WxH|off"),
+        (&["cdp", "s2"], "takes no arguments"),
         (&["snapshot", "--expect-url", "x"], "--expect-url"),
     ] {
         let e = browser(args).unwrap_err();
@@ -92,6 +96,9 @@ fn browser_commands_parse() {
         "browser find (--role R [--name N] | --text T | --label L | --testid ID)",
         "browser highlight REF [--why TEXT]",
         "browser console | network",
+        "browser network N",
+        "browser device phone|tablet|WxH|off",
+        "browser cdp",
         "browser tabs | tab N | new-tab [URL]",
         "browser dialog accept [TEXT] | dismiss",
         "--expect-url PART",
@@ -239,6 +246,17 @@ fn browser_requests_map_to_methods() {
         ),
         (vec!["console"], "browser.console", json!({"caller": 3})),
         (vec!["network"], "browser.network", json!({"caller": 3})),
+        (
+            vec!["network", "12"],
+            "browser.network",
+            json!({"n": 12, "caller": 3}),
+        ),
+        (
+            vec!["device", "phone", "--why", "to see it small"],
+            "browser.device",
+            json!({"size": "phone", "why": "to see it small", "caller": 3}),
+        ),
+        (vec!["cdp"], "browser.cdp", json!({"caller": 3})),
         (vec!["tabs"], "browser.tabs", json!({"caller": 3})),
         (
             vec!["tab", "2"],

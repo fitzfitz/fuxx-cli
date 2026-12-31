@@ -98,6 +98,10 @@ usage: fuxx [command]   (no command opens the app)
   browser read | url                   the page's visible text | its address and title
   browser console | network            what the page's console said, or its scripts asked for, since
                                        the last look
+  browser network N                    request N in full, secrets hidden (Chromium only)
+  browser device phone|tablet|WxH|off  show the page as on that screen (Chromium only)
+  browser cdp                          the address a Playwright test connects to (connectOverCDP);
+                                       its pages open as tabs beside (Chromium only)
   browser eval JS                      run JavaScript in the page; prints the result as JSON
   browser wait (--text T | --selector S) [--timeout SECS]
                                        until the page shows it (default 30 s, max 300)

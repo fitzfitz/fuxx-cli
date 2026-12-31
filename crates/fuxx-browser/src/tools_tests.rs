@@ -17,7 +17,11 @@ fn looks() -> Vec<(Value, &'static str, Value)> {
             json!({"role": "button", "name": "Sign in"}),
         ),
         (json!({"what": "console"}), "browser.console", json!({})),
-        (json!({"what": "network"}), "browser.network", json!({})),
+        (
+            json!({"what": "network", "n": 4}),
+            "browser.network",
+            json!({"n": 4}),
+        ),
         (
             json!({"what": "screenshot"}),
             "browser.screenshot",
@@ -98,6 +102,11 @@ fn acts() -> Vec<(Value, &'static str, Value)> {
             json!({"js": "1 + 1"}),
         ),
         (
+            json!({"act": "device", "size": "phone"}),
+            "browser.device",
+            json!({"size": "phone"}),
+        ),
+        (
             json!({"act": "resolve", "n": 3}),
             "browser.comments",
             json!({"resolve": 3}),
@@ -154,7 +163,6 @@ fn only_looking_is_read_only_and_it_never_acts() {
         for (key, value) in [
             ("act", json!("click")),
             ("resolve", json!(1)),
-            ("n", json!(1)),
             ("path", json!("/a/b.png")),
         ] {
             args[key] = value;
@@ -263,6 +271,15 @@ fn a_call_reads_as_a_step() {
         some("dialog no")
     );
     assert_eq!(about(DO, json!({"act": "tab", "n": 2})), some("tab 2"));
+    assert_eq!(
+        about(DO, json!({"act": "device", "size": "phone"})),
+        some("device phone")
+    );
+    assert_eq!(
+        about(LOOK, json!({"what": "network", "n": 4})),
+        some("network 4")
+    );
+    assert_eq!(about(LOOK, json!({"what": "network"})), some("network"));
     assert_eq!(about(LOOK, json!({"what": "page"})), some("page"));
     assert_eq!(
         about(

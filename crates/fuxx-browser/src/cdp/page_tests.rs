@@ -483,9 +483,18 @@ fn a_frame_of_the_stream_is_a_picture_and_its_size() {
         Some(Frame {
             data: "/9j/".into(),
             size: (400.0, 300.5),
+            scale: 1.0,
             ack: 7
         })
     );
+    // One made for no phone, on a phone: all of its width is seen, small.
+    let small = json!({"deviceWidth": 390, "deviceHeight": 844, "pageScaleFactor": 0.5});
+    let small = Frame::of(
+        FRAMES,
+        &mut json!({"data": "/9j/", "metadata": small, "sessionId": 8}),
+    );
+    let small = small.unwrap();
+    assert_eq!((small.size, small.scale), ((780.0, 1688.0), 0.5));
     // Its page's model has nothing to say of it.
     assert_eq!(hears(&mut arrived(), &[(FRAMES, frame)]), []);
     assert_eq!(Frame::of(FRAMES, &mut json!({"sessionId": 7})), None);

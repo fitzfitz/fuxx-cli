@@ -35,6 +35,8 @@ use super::pick::KEY_RETURN;
 use super::{ANSWER_LIMIT, CONTENT, SETTLE_LIMIT, unseen};
 use crate::workspace::NewTab;
 
+mod sizes;
+
 const KEY_A: u16 = 0x00;
 const KEY_B: u16 = 0x0B;
 const KEY_V: u16 = 0x09;
@@ -115,6 +117,8 @@ pub(super) async fn steps(home: &str, cx: &mut AsyncApp) -> Result<(), String> {
     d.a_click_lands_where_it_is_seen(cx).await?;
     d.popups_draw_over_the_page(cx).await?;
     d.hidden_streams_nothing(cx).await?;
+    d.a_phone_sized_page(cx).await?;
+    d.the_next_page_is_seen_too(home, cx).await?;
     d.a_stopped_chrome_is_said(home, cx).await?;
     let closed = d.window.update(cx, |_, window, _| window.remove_window());
     closed.map_err(|e| e.to_string())

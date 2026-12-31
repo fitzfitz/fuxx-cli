@@ -27,6 +27,8 @@ pub(super) const COMMANDS: &[(&str, &str)] = &[
     ("browser highlight", "browser.highlight"),
     ("browser console", "browser.console"),
     ("browser network", "browser.network"),
+    ("browser device", "browser.device"),
+    ("browser cdp", "browser.cdp"),
     ("browser read", "browser.read"),
     ("browser eval", "browser.eval"),
     ("browser wait", "browser.wait"),
@@ -60,7 +62,7 @@ pub(super) fn flags(cmd: &str) -> &'static [&'static str] {
         "browser click" | "browser fill" | "browser press" | "browser hover" | "browser select"
         | "browser check" | "browser uncheck" | "browser upload" | "browser drag"
         | "browser dialog" | "browser eval" | "browser back" | "browser reload"
-        | "browser close" => &["session", "expect-url", "why"],
+        | "browser close" | "browser device" => &["session", "expect-url", "why"],
         _ => &["session"],
     }
 }
@@ -157,6 +159,8 @@ fn takes(cmd: &str) -> (&'static [&'static str], &'static [&'static str], usize)
         "browser eval" => (&["JS"], &["js"], 0),
         "browser screenshot" => (&["PATH"], &["path"], 1),
         "browser tab" => (&["N"], &["n"], 0),
+        "browser network" => (&["N"], &["n"], 1),
+        "browser device" => (&["phone|tablet|WxH|off"], &["size"], 0),
         "browser new-tab" => (&["URL"], &["url"], 1),
         _ => (&[], &[], 0),
     }
@@ -179,11 +183,13 @@ fn positionals(cmd: &str, pos: &[String]) -> Result<Map<String, Value>, String> 
     let mut params = Map::new();
     for (key, value) in keys.iter().zip(pos) {
         let value = match *key {
-            "n" => json!(
-                value
-                    .parse::<u32>()
-                    .map_err(|_| usage_err(cmd, "expects N, a tab's number (see tabs)"))?
-            ),
+            "n" => {
+                let what = match cmd {
+                    "browser network" => "expects N, a request's number (see network)",
+                    _ => "expects N, a tab's number (see tabs)",
+                };
+                json!(value.parse::<u32>().map_err(|_| usage_err(cmd, what))?)
+            }
             "accept" => match value.as_str() {
                 "accept" => json!(true),
                 "dismiss" => json!(false),

@@ -35,6 +35,8 @@ struct Drawn {
     picture: Picture,
     /// The page's size in it, in CSS pixels.
     size: (f64, f64),
+    /// How large one of those is on the page's screen.
+    scale: f64,
 }
 
 /// The page was pressed: its tab is the one a person is in now.
@@ -214,15 +216,19 @@ impl PageView {
 
     /// Draw the newest picture there is, where it belongs in `bounds`.
     fn paint(&self, bounds: Bounds<Pixels>, window: &mut Window) {
-        if let Some((picture, size)) = self.page.draws() {
-            self.drawn.replace(Some(Drawn { picture, size }));
+        if let Some((picture, size, scale)) = self.page.draws() {
+            self.drawn.replace(Some(Drawn {
+                picture,
+                size,
+                scale,
+            }));
         }
         let drawn = self.drawn.borrow();
         let Some(drawn) = &*drawn else { return };
         let fit = Fit {
             shown: points(point(bounds.size.width, bounds.size.height)),
             page: drawn.size,
-            zoom: self.page.zoomed(),
+            zoom: self.page.zoomed() * drawn.scale,
         };
         self.place.set((bounds, fit));
         let (corner, (width, height)) = fit.place();

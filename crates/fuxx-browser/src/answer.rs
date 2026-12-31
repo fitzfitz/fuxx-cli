@@ -8,7 +8,8 @@ use serde_json::Value;
 use fuxx_base::text::one_line;
 
 use crate::comments::render_list;
-use crate::drive::{Caused, Line, PAGES_WORDS, Request};
+use crate::device::Device;
+use crate::drive::{Caused, Exchange, Line, PAGES_WORDS, Request};
 use crate::pick::redact;
 use crate::scripts::{node_line, quoted, render_outline};
 
@@ -33,6 +34,11 @@ pub fn text(method: &str, result: &Value) -> String {
             "nothing new in the console",
             Line::to_string,
         ),
+        "browser.network" if result["request"].is_object() => {
+            read(&result["request"]).map(|e: Exchange| pages(&e.to_string()))
+        }
+        "browser.device" => device_line(&result["device"]),
+        "browser.cdp" => result["address"].as_str().map(str::to_string),
         "browser.network" => listed(&result["requests"], "no new requests", Request::to_string),
         "browser.tabs" => listed(&result["tabs"], "no browser tabs", tab_line),
         "browser.close" | "browser.wait" | "browser.highlight" => Some(String::new()),
@@ -81,6 +87,21 @@ fn page_lines(page: &Value) -> String {
     } else {
         lines
     }
+}
+
+/// The size a page is shown at (`null`: its tab's).
+fn device_line(device: &Value) -> Option<String> {
+    if device.is_null() {
+        return Some("the page is as large as its tab again".to_string());
+    }
+    let Device {
+        width,
+        height,
+        touch,
+        ..
+    } = read(device)?;
+    let touch = if touch { ", with touch" } else { "" };
+    Some(format!("the page is {width} x {height} now{touch}"))
 }
 
 /// A browser tab in `browser.tabs`: `2. "Home" http://localhost:3000/ (in use)`.
