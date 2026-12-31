@@ -102,6 +102,15 @@ bin         = bin
 zsh         = shell/fuxx-completes.plugin.zsh
 ```
 
+```
+# An engine plugin (Browser 3, format 2)
+format      = 2
+id          = chromium
+name        = Chromium
+version     = 0.21.0
+engine      = fuxx-chromium
+```
+
 | Key | Required | Meaning |
 | --- | --- | --- |
 | `format` | yes | The plugin format version. This design is `1`. A higher number → "Needs a newer fuxx". |
@@ -112,13 +121,16 @@ zsh         = shell/fuxx-completes.plugin.zsh
 | `theme` | no, repeatable | A theme file in fuxx's theme format, as a path inside the plugin. Its file name is the theme's name. |
 | `bin` | no | A folder inside the plugin added to `PATH` in fuxx's zsh terminals. |
 | `zsh` | no, repeatable | A zsh script inside the plugin, sourced in fuxx's zsh terminals. |
+| `engine` | no; needs `format = 2` | A program inside the plugin that brings a browser engine ([[127 - Milestone Browser 3 - The Chromium Plugin]]). fuxx runs it for browser tabs; no terminal does. |
 
 - **A plugin may have themes, a helper program, or both.** There is no `kind` key: a plugin **runs code** if and
-  only if it has `bin` or `zsh`. That one fact decides the install warning (§4) and the on/off switch (§6).
+  only if it has `bin`, `zsh` or (since format 2) `engine`. That one fact decides the install warning (§4) and the on/off switch (§6).
 - **Every path must stay inside the plugin's folder**: relative, no `..`, no symlink pointing outside. A plugin that
   breaks this is refused at install.
 - Unknown keys are ignored (room for later formats, e.g. screens), so a format-1 fuxx still installs a plugin
   that adds optional keys it doesn't know.
+- **An engine plugin** may keep what it downloads in `plugin-data/<id>`: an update of the plugin leaves that alone, an uninstall removes it. A fuxx
+  from before format 2 refuses one with "Needs a newer fuxx".
 - Each new `format` number is a promise: fuxx keeps reading every older format.
 
 ### 3. Where a plugin comes from

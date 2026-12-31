@@ -373,7 +373,7 @@ The line between what fuxx **is** and **is not**, so a huge project stays finish
   kept on the page and sent together; more agent tools that say what each action caused; an agent cursor and take-over; agent tabs
   get the browser tools (was M11as); WebKit built in, **Chromium as a plugin** (`fuxx-dev/fuxx-chromium`, offered once;
   an installed Chrome, else Chrome for Testing for your chip; streamed into the tab), and Playwright tests running in a
-  fuxx tab (was M11at). Not in it: a box that scrolls past what is on screen, recordings, drawing on a screenshot, a browser subagent, per-site permissions, an
+  fuxx tab (was M11at): all three built (Browser 3 on 2026-12-31, [[127 - Milestone Browser 3 - The Chromium Plugin]]). Not in it: a box that scrolls past what is on screen, recordings, drawing on a screenshot, a browser subagent, per-site permissions, an
   everyday browser (bookmarks, extensions). Design `docs/superpowers/specs/2026-12-10-agentic-browser-design.md`.
 
 - **Usage ping** (M11bg, after Arch 2b; your words 2026-12-10: "a lightweight

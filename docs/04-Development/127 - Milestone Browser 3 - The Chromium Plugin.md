@@ -1,0 +1,138 @@
+---
+tags: [milestone, browser, plugin]
+---
+
+# 127 - Milestone Browser 3 - The Chromium Plugin
+
+**Status:** 🟨 **built and reviewed on branch `browser3-chromium` 2026-12-31, not merged.** Merging, pushing, releasing, and making the public repo
+`fuxx-dev/fuxx-chromium` wait for your word. Design approved 2026-12-10, its "When the download doesn't finish" 2026-12-31; plan approved
+2026-12-31 (your "setuju, commit dan mulai Task 1 sampai task akhir").
+
+- Design: `docs/superpowers/specs/2026-12-10-agentic-browser-design.md` (§1, §6, §7)
+- Plan: [[Browser3 Plan - The Chromium Plugin]] (7 tasks)
+- Before it: [[126 - Milestone Browser 2 - The Agent Drives]]. After it: Arch 4c.
+
+> **Order of release:** the plugin's repo and its first release come **before** a fuxx release with this in it. Otherwise **Enable Chromium**
+> finds nothing to install (it says so, and WebKit goes on).
+
+## What it is
+
+A browser tab can be on **Chromium** instead of WebKit. fuxx offers it once: **Enable Chromium** or **Keep WebKit**. It uses the Chrome you have,
+running a copy of its own without a window and with its own profile; without one it downloads Chrome for Testing for your chip. What Browser 1 and 2
+do (pointing, comments, the agent's tools, Take over) works the same on it, and three things only Chromium can do are added.
+
+## Built
+
+- **The offer, once,** above the page in a browser tab. Later in **Settings → Browser → Engine**, with which Chrome to use and, for a downloaded one,
+  **Update**. Settings `browser-engine` and `browser-chromium-app`.
+- **The plugin** (`fuxx-chromium`, a kind of plugin new to fuxx: `engine`, [[76 - Milestones 11y-11z - Plugins]]): finds Google Chrome, Chromium, Edge
+  or Brave; downloads Chrome for Testing (202 MB) with progress, carries on where it stopped, and says in one line what went wrong. WebKit works
+  meanwhile.
+- **The page in the tab**: Chrome's picture is drawn by fuxx itself, so popovers lie over it. Mouse, keys, input methods, copy and paste, lists.
+- **One request in full**: `fuxx browser network N` (headers and bodies, secrets hidden, 20 KB of each body).
+- **Sizes**: `fuxx browser device phone | tablet | 800x600 | off`.
+- **Playwright**: `fuxx browser cdp` prints an address a test connects to; its pages open as tabs you can watch.
+  How to, and its limits: [[52 - Milestone 10c - Agent Browser]].
+- **No open port**: fuxx talks to Chrome through a pipe. The address for tests is on this Mac only, with a secret in it, and only once asked for.
+- **Uninstalling** removes its Chrome, profile and logins; tabs move to WebKit when they next go somewhere.
+
+### Seen in a real copy of fuxx
+
+A hidden copy with a home of its own, the plugin installed from its zip through a stand-in for GitHub:
+
+- **Claude (Haiku) and Codex** each did Browser 2's sign-in task on Chrome. Claude did it on Edge too, and both on Chrome for Testing: signed in, answered the page's
+  question, found `ERR-4711` in the console.
+- **Playwright**: a test signed in, its page and the popup it opened were tabs, and both went when it ended.
+- A login over the internet, a page 46,000 px high, and a video with sound (sound was decoded; nobody listened).
+- Enable took 3 s with Chrome installed. The whole self-test passes on Chrome; in Task 4 it passed on Edge and Chrome for Testing too.
+
+Real use found four defects, all fixed: a test waiting for a popup waited forever; a request whose body wasn't read was listed as unanswered;
+after a restart with an undrawn window agents heard `browser closed`; after an uninstall an open tab could only be saved by its own **Reload**
+line, not by its address field, the toolbar or an agent.
+
+### Measured
+
+M5, release build, against master and WebKit:
+
+| | WebKit | Chromium |
+|---|---|---|
+| One still page: CPU | 0 % | 0.5 % of a core |
+| One page: memory beside fuxx's own | about 21 MB | about 250 MB |
+| A video playing | not measured: WebKit doesn't play in a window that isn't shown | 5 % for Chrome; drawing 60 pictures a second, all of 1800 × 1400: about 21 % more |
+| A video in a hidden tab | held back | 5 %: it plays on |
+
+Click to the picture that shows it: 34 ms (median). Without a browser tab nothing changed: fuxx is up in 88 ms (master: 86), with the same memory. The download
+grows by about 175 KB for both chips (the plan's limit: 300 KB). The plugin's zip is 1 MB.
+
+### Review and fixes
+
+One review of the whole branch by a fresh reviewer: nothing critical, four important, twelve minor. I took one minor as important too. All five are
+fixed, each with a check that failed first:
+
+- **A Chrome that never starts** left the tab loading for ever. The tab now says **Chromium stopped.** with **Reload**, and what waited is answered.
+- **With fuxx minimized or covered** the page's pictures went on being made and read for nobody. They stop, and come back with the window.
+- **A web page that knew a test's address** could have used it. Whatever comes from a web page is refused, even with the right secret.
+- **Japanese and other input methods** didn't work in a field inside another site's frame (a payment or chat box).
+- **An agent's script it had been told failed** could still run on the next page. It no longer does.
+
+Left as they are, all small:
+
+| Left | What you may notice |
+|---|---|
+| The page's sharpness is fixed when Chrome starts | started on an ordinary screen and moved to a Retina one, it is blurry until the Chromium tabs are closed |
+| ⌃⌘Space and ⌃⌘F go to the page | no emoji picker or full screen by key while the page has the keyboard |
+| Quitting fuxx while Chrome is being unpacked | up to 395 MB stay until fuxx next starts |
+| **Cancel** at the very moment a missing Chrome is looked for | new browser tabs wait until fuxx restarts |
+| A page's list isn't kept inside the page | it can be drawn over fuxx's own edge |
+| Reading a source map sends that site's cookies | nothing seen |
+| The download's address is only checked to be `https://` | nothing seen; Google's list and checksum are used |
+| Calls Chrome never answers are remembered | the helper grows very slowly over days |
+| After a crash some commands say `browser closed` | an agent reads the wrong reason |
+| F-keys are sent under small names; a mouse button let go outside the window | a page's F5 shortcut, or a drag that doesn't end |
+| A ninth test at once is dropped silently | that test waits, then fails |
+
+### What I decided on the way, and what it costs
+
+| Decided | If it is wrong |
+|---|---|
+| Pictures are decoded by the Mac's video hardware | thin coloured text is a little softer |
+| Chrome doesn't ask for your keychain's password | fuxx's cookies can be read by whoever can read your files, as with WebKit |
+| A hidden Chromium tab goes on running, since agents work in tabs you don't look at | a page that animates forever uses CPU until its tab closes |
+| Tabs that keep nothing forget their logins when the last Chromium tab closes (WebKit: when fuxx quits) | you sign in again |
+| Another Chrome, or an update, is used once the open Chromium tabs are closed | the change waits |
+| A chosen Chrome that is gone isn't replaced by another | one click in Settings |
+| Turning the plugin off sets WebKit | you choose Chromium again after turning it on |
+| Choosing Chromium in Settings downloads at once when no Chrome is there | 202 MB from one click; the line has Cancel |
+| A Chrome too old counts as none | a download for someone who would rather update theirs |
+| After a downloaded Chrome is in use, fuxx asks Google once a launch for the newest version | one small request |
+| Every ⌘ key fuxx doesn't use goes to the page | a page can take a Mac shortcut |
+| A frame of another site has no lists, pointer shapes or clipboard (typing works) | a list in a payment frame opens only by keyboard |
+| `phone` changes size and touch, not the browser's name | a site that goes by the name shows its desktop page |
+| A secret that is a number, or a list of them, isn't hidden in a body | the agent that asked reads it |
+| A test's tabs aren't saved or brought in front; 10 at most | the 11th page runs without a tab |
+| With no Chromium tab left, Chrome ends, and a connected test is cut off | open a tab and ask `cdp` again |
+| The tab's self-test isn't in a released fuxx (it was 750 KB) | it needs a debug build |
+
+### Your check
+
+On the real Mac. Until the public repo exists, Enable can't fetch the plugin; I can give you a build that installs it from the zip.
+
+1. Open a browser tab: is the offer clear, light and dark? Press **Enable Chromium**.
+2. A site you know: does it look sharp, scroll smoothly, type well? Try your input method, ⌘C and ⌘V, a list, a video **with sound**.
+3. Open the branch popup and ⌘P over the page, and drag a split.
+4. Sign in somewhere, quit fuxx, open it again: still signed in?
+5. Ask an agent for a small task on the page; **Take over** and **Give back**.
+6. `fuxx browser device phone`, then `off`.
+7. A Playwright test of yours, with the address from `fuxx browser cdp`.
+8. Settings → Plugins: uninstall Chromium. Is the tab back on WebKit at the next address?
+
+## Checklist
+
+- [x] Design, and what happens when the download fails
+- [x] Plan
+- [x] Your OK on the plan
+- [x] Tasks 1–6
+- [x] Task 7: review, one fix pass, docs
+- [ ] Your word: the public repo `fuxx-dev/fuxx-chromium` and its release
+- [ ] Your word to merge and push
+- [ ] Your check on the real Mac

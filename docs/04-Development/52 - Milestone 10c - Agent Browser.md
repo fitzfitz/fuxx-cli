@@ -93,9 +93,38 @@ Since Browser 1 and 2 also:
 | `highlight REF` | Show the person where it is. |
 | `comments` | What the person left on the page (Browser 1). |
 
+Since Browser 3, in a tab on Chromium ([[127 - Milestone Browser 3 - The Chromium Plugin]]); on WebKit they say so in one line:
+
+| Command | Does |
+|---|---|
+| `network N` | Request N of the list in full: headers and bodies. Secrets are hidden, and each body ends at 20 KB. The last 200 are kept. Agents have it too. |
+| `device phone` / `tablet` / `WxH` / `off` | The page at that size: 390 × 844 and 820 × 1180 with touch, or any from 50 to 5000. Agents have it too. |
+| `cdp` | An address for a Playwright test. In a terminal only, not one of the agents' tools. |
+
 - Every act says what it caused. `--expect-url PART` does nothing on another page; `--why TEXT` is shown beside the cursor.
 - A ref is good as long as its element is in the page.
 - Every command fails clearly when there's no browser, the ref is unknown, or the page didn't answer in time.
+
+### A Playwright test you can watch
+
+Since Browser 3. The tab has to be on Chromium.
+
+```js
+import { chromium } from 'playwright';
+// fuxx browser cdp  → ws://127.0.0.1:…
+const browser = await chromium.connectOverCDP(process.env.FUXX_CDP);
+const pages = browser.contexts().flatMap((c) => c.pages());
+const page = pages.find((p) => p.url().startsWith('http://localhost:3000'));
+```
+
+- **Find your page by its address.** The test sees every Chromium page fuxx has open, not only the tab you mean.
+- A page the test opens, and a popup of it, becomes a tab beside, without taking the focus. It goes when the test closes it. At most 10 have a tab.
+- **Playwright calls this connection lower fidelity** than starting a browser itself: some of its features work less well or not at all. For a test
+  that decides whether a build passes, let Playwright start its own browser.
+- A page in a new context is 1280 × 720, Playwright's own default, and has none of fuxx's logins.
+- The address is new each time Chrome starts, works on this Mac only, and has a secret in it. Whoever has it can use every login of fuxx's
+  Chromium: don't put it in a file you commit.
+- With the last Chromium tab closed Chrome ends, and the test with it.
 
 ### With other milestones
 
@@ -112,7 +141,7 @@ Since Browser 1 and 2 also:
   browser, the same as with any agent browser tool. Only programs running as your macOS user can ask.
 - No tabs, downloads, file uploads or pop-up windows (a page's `window.open` loads in the same window).
 - Browsers aren't restored after quitting fuxx.
-- macOS only (WebKit).
+- macOS only (WebKit; Chromium since Browser 3).
 
 ## Rough scope / checklist (all built; on-screen check pending)
 

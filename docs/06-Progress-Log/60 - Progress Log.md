@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-31):** **Browser 3 (the Chromium plugin) planned and approved** (your "setuju, commit dan mulai Task 1 sampai task akhir") ([[Browser3 Plan - The Chromium Plugin]], 7 tasks). Its design
+- **Latest (2026-12-31):** **Browser 3 (the Chromium plugin) built and reviewed** on branch `browser3-chromium`, not merged ([[127 - Milestone Browser 3 - The Chromium Plugin]]). Waiting for your
+  word to merge and push, and to make the public repo `fuxx-dev/fuxx-chromium`.
+- **Before (2026-12-31):** **Browser 3 (the Chromium plugin) planned and approved** (your "setuju, commit dan mulai Task 1 sampai task akhir") ([[Browser3 Plan - The Chromium Plugin]], 7 tasks). Its design
   gained what happens when Chromium doesn't download (approved, your "setuju, commit dan lanjut tulis rencana Browser 3"; `684f18e7`). No code yet.
 - **Before (2026-12-30):** **v0.21.0 released** (your "yes, rilis v0.21.0"): Rewind, Fork and live limits in Native Claude tabs, the branch popup
   redrawn (M11bp), and five smaller chores; release commit `9188cdef`, tag `v0.21.0`, run 52770412775 (the Apple Silicon build re-run twice: no
@@ -357,6 +359,17 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-31 — Browser 3 built
+
+- **All 7 tasks** of [[Browser3 Plan - The Chromium Plugin]], on `browser3-chromium` (off master `7a5068da`). What it does, what was seen and measured, and my
+  calls: [[127 - Milestone Browser 3 - The Chromium Plugin]].
+- **Drawing costs less than feared:** 60 pictures a second at about 21 % of a core, since the Mac's video hardware decodes them. That was the plan's one open question.
+- **Real use found what the self-test hadn't:** a test's popup, a request with an unread body, commands after a restart, and tabs left on an uninstalled Chrome.
+  All fixed, and all but the restart one have a check now.
+- **Learned:** a self-test that waits a fixed time fails on a busy Mac: wait for the thing itself. The browser tab's self-test no longer ships in a released fuxx.
+- **Not checked by anyone yet:** how it looks and feels on your screen, and sound.
+- **Next:** your word on merging and on the plugin's repo; then Arch 4c.
 
 ### 2026-12-31 — Browser 3 planned
 

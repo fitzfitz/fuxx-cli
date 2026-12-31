@@ -128,15 +128,15 @@ calls numbers of their own, adds that session to those without one, takes it off
 session it is. `{"fuxx":"door"}` on fuxx's connection answers `{"door":"ws://127.0.0.1:PORT/SECRET"}`, 32 random bytes, checked in
 `tungstenite::accept_hdr`. fuxx's connection closing ends the helper; Chrome's exit does too.
 
-- [ ] **Step 1: Failing tests** (`cdp/cdp_tests.rs`): answers out of order reach their calls; an error is its message; an unknown event passes; half a
+- [x] **Step 1: Failing tests** (`cdp/cdp_tests.rs`): answers out of order reach their calls; an error is its message; an unknown event passes; half a
   line is an error, not a panic; `a_dead_chrome_leaves_nobody_waiting` (`closed` gives every call once).
-- [ ] **Step 2: Failing tests** (`run/run_tests.rs`, a fake Chrome: a script on the pipe): `two_clients_never_hear_each_other` (both use id 1);
+- [x] **Step 2: Failing tests** (`run/run_tests.rs`, a fake Chrome: a script on the pipe): `two_clients_never_hear_each_other` (both use id 1);
   `a_wrong_secret_is_refused` (403, and Chrome hears nothing); `no_door_until_asked`; `the_helper_goes_with_fuxx`.
-- [ ] **Step 3: Implement** both. Chrome's flags: `--headless --remote-debugging-pipe --user-data-dir --no-first-run --no-default-browser-check
+- [x] **Step 3: Implement** both. Chrome's flags: `--headless --remote-debugging-pipe --user-data-dir --no-first-run --no-default-browser-check
   --hide-scrollbars --force-device-scale-factor`, and a user agent without "Headless".
-- [ ] **Step 4: Run** `cargo test -p fuxx-browser cdp` and `cargo test -p fuxx-chromium` → PASS. With the real Chrome, by hand: `lsof` shows no listening
+- [x] **Step 4: Run** `cargo test -p fuxx-browser cdp` and `cargo test -p fuxx-chromium` → PASS. With the real Chrome, by hand: `lsof` shows no listening
   port before the door; `kill -9` of the client leaves no Chrome within 1 s.
-- [ ] **Step 5: Gate, commit** `feat: a helper that runs Chrome on a pipe, and a DevTools client (Browser 3)`
+- [x] **Step 5: Gate, commit** `feat: a helper that runs Chrome on a pipe, and a DevTools client (Browser 3)`
 
 ### Task 2: Chromium behind the engine boundary
 
@@ -167,15 +167,15 @@ three scripts go in as in WebKit (`window_open_shim`, `recorder_js`, `guard_js`)
 context for the run (`Target.createBrowserContext`), as WebKit's store in memory. Deleting saved data deletes the profile too, once no Chrome uses it.
 Downloads are refused, as today.
 
-- [ ] **Step 1: Failing tests** (`cdp/page_tests.rs`, from recorded messages): a page that loads, one that redirects, a refused connection
+- [x] **Step 1: Failing tests** (`cdp/page_tests.rs`, from recorded messages): a page that loads, one that redirects, a refused connection
   (`the page failed to load: …`), a reload that kills the worlds, a question that is answered, a renderer that crashes.
-- [ ] **Step 2: Failing probe:** the steps of `probe/drive.rs`, `pick.rs` and `comments.rs` run on an engine they are given; `__pane-browser-probe chromium`
+- [x] **Step 2: Failing probe:** the steps of `probe/drive.rs`, `pick.rs` and `comments.rs` run on an engine they are given; `__pane-browser-probe chromium`
   runs them on Chromium. → FAIL.
-- [ ] **Step 3: Move** WebKit behind `Surface`. `__pane-browser-probe` passes as before, nothing else changed.
-- [ ] **Step 4: Implement** the page and `helper.rs`: one helper for all tabs, started by the first and stopped with the last. New probe steps:
+- [x] **Step 3: Move** WebKit behind `Surface`. `__pane-browser-probe` passes as before, nothing else changed.
+- [x] **Step 4: Implement** the page and `helper.rs`: one helper for all tabs, started by the first and stopped with the last. New probe steps:
   `chrome_is_killed`, `cookies_go_with_the_run`, `a_kept_login_survives_a_restart`.
-- [ ] **Step 5: Run** both probes → every step ok on both engines; a step that can't pass on Chromium is named in the note, not skipped quietly.
-- [ ] **Step 6: Gate, commit** `feat: a page on Chromium does what one on WebKit does (Browser 3)`
+- [x] **Step 5: Run** both probes → every step ok on both engines; a step that can't pass on Chromium is named in the note, not skipped quietly.
+- [x] **Step 6: Gate, commit** `feat: a page on Chromium does what one on WebKit does (Browser 3)`
 
 ### Task 3: The page in the tab
 
@@ -201,18 +201,18 @@ A frame is decoded on the helper's reader thread, painted as a `RenderImage`, th
 (`Page.screencastFrameAck`) only once painted or replaced. The keyboard is GPUI's: the tab's focus is the page's, and composing goes through
 `EntityInputHandler`, as `NameInput` does.
 
-- [ ] **Step 1: Measure before building on it:** a throwaway view playing real 1800 × 1400 frames of a page that repaints all of it. Limits: fuxx under
+- [x] **Step 1: Measure before building on it:** a throwaway view playing real 1800 × 1400 frames of a page that repaints all of it. Limits: fuxx under
   **35%** of one core at 60 a second, a click seen within **50 ms** (95 of 100). Over it → `everyNthFrame: 2` (30 a second) and measure again; still
   over → stop and ask you.
-- [ ] **Step 2: Failing tests:** `a_click_lands_where_it_is_seen` (1×, 2×, zoomed, a page smaller than its tab, a click beside it → none);
+- [x] **Step 2: Failing tests:** `a_click_lands_where_it_is_seen` (1×, 2×, zoomed, a page smaller than its tab, a click beside it → none);
   `keys_go_where_they_belong` (`é` by dead key, `にほ` → `日本`, ⌥G, ⌘T is fuxx's, ⌘A and ⌘Z the page's); `a_slow_drawer_gets_the_newest_frame`.
-- [ ] **Step 3: Implement** frames, mouse, wheel, keys, composing; the tab's size follows its pane; nothing streams while it is hidden.
-- [ ] **Step 4: What Chrome doesn't show without a window:** a `<select>`'s list as fuxx's own menu (opened by click, Space or an arrow; set through
+- [x] **Step 3: Implement** frames, mouse, wheel, keys, composing; the tab's size follows its pane; nothing streams while it is hidden.
+- [x] **Step 4: What Chrome doesn't show without a window:** a `<select>`'s list as fuxx's own menu (opened by click, Space or an arrow; set through
   `Act::Select`); the mouse pointer's shape, told by a script in fuxx's world; ⌘C, ⌘X and ⌘V with the Mac's clipboard, text only (a real `paste` event
   first, then the text).
-- [ ] **Step 5: Probe steps** on Chromium: `a_select_is_chosen`, `copy_and_paste`, `typing_reaches_the_page`, `hidden_streams_nothing`,
+- [x] **Step 5: Probe steps** on Chromium: `a_select_is_chosen`, `copy_and_paste`, `typing_reaches_the_page`, `hidden_streams_nothing`,
   `popups_draw_over_the_page`.
-- [ ] **Step 6: Gate, commit** `feat: a Chromium page is drawn in its tab and takes your mouse and keys (Browser 3)`
+- [x] **Step 6: Gate, commit** `feat: a Chromium page is drawn in its tab and takes your mouse and keys (Browser 3)`
 
 ### Task 4: The engine plugin, and getting a Chrome
 
@@ -234,15 +234,15 @@ impl Failed { pub fn keeps_part(&self) -> bool }              // Lost and Server
 `/usr/bin/curl -C - --speed-limit 1 --speed-time 30`. Try again uses `part.json`, so a newer version meanwhile can't mix two files. Size and MD5
 (`x-goog-hash`) are checked, `ditto` unpacks into a scratch folder, `--version` must answer, then one rename puts it in place.
 
-- [ ] **Step 1: Failing tests** (`get/get_tests.rs`, a local server and a small zip): `every_bad_download`, one case per row of the design's table, each with what
+- [x] **Step 1: Failing tests** (`get/get_tests.rs`, a local server and a small zip): `every_bad_download`, one case per row of the design's table, each with what
   is left on disk; `it_carries_on` (cut at 40%, the second run asks for the rest only); `a_newer_version_meanwhile`; a login page in place of the version
   list → `Lost`; a server that ignores the range → starts over.
-- [ ] **Step 2: Failing tests** (`find_tests.rs`, made-up app folders): the order, both folders, too old, a broken app. `manifest_tests.rs`: `engine` with format 1 is
+- [x] **Step 2: Failing tests** (`find_tests.rs`, made-up app folders): the order, both folders, too old, a broken app. `manifest_tests.rs`: `engine` with format 1 is
   refused, a path outside is refused, it isn't on `PATH`. `store_tests.rs`: an update keeps `plugin-data/chromium`, an uninstall removes it, launch
   cleanup removes a part.
-- [ ] **Step 3: Implement.** Check the minimum version against Chrome's release notes; run `find` and one page on the Edge on this Mac.
-- [ ] **Step 4: Once for real:** the whole download into a throwaway home, cut once by hand and carried on; then deleted.
-- [ ] **Step 5: Gate, commit** `feat: an engine plugin finds a Chrome or downloads one (Browser 3)`
+- [x] **Step 3: Implement.** Check the minimum version against Chrome's release notes; run `find` and one page on the Edge on this Mac.
+- [x] **Step 4: Once for real:** the whole download into a throwaway home, cut once by hand and carried on; then deleted.
+- [x] **Step 5: Gate, commit** `feat: an engine plugin finds a Chrome or downloads one (Browser 3)`
 
 ### Task 5: The offer and the setting
 
@@ -270,13 +270,13 @@ The bar is a row of its own above the page, which stays usable; a page's questio
 consent: no second sheet asks about the plugin. Settings → Browser gets **Engine** (WebKit / Chromium, with `Logins don't move between engines.`), **Browser**
 (those found, and Chrome for Testing) and, when due, **Update**. Open tabs keep their engine until reopened. Uninstalling the plugin sets WebKit.
 
-- [ ] **Step 1: Failing tests:** `line` for every `Getting` and every `Failed` (snapshots); the offer shows once and never after either answer; Cancel and Keep
+- [x] **Step 1: Failing tests:** `line` for every `Getting` and every `Failed` (snapshots); the offer shows once and never after either answer; Cancel and Keep
   WebKit set WebKit and remove the part; closing the tab doesn't stop the download, quitting does and the next tab says `Chromium isn't downloaded yet.`
   and starts nothing; a chosen browser that is gone → `NotYet`, on WebKit; an agent's tab gets WebKit meanwhile and works.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Scenes** in both themes: `browser-offer`, `browser-downloading`, `browser-download-failed`, `browser-no-room`, `browser-offer-narrow` (300 px),
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Scenes** in both themes: `browser-offer`, `browser-downloading`, `browser-download-failed`, `browser-no-room`, `browser-offer-narrow` (300 px),
   `settings-browser-engine`; looked at. The other browser scenes stay as they are (no offer in them).
-- [ ] **Step 4: Gate, commit** `feat: fuxx offers Chromium once, and Settings chooses the engine (Browser 3)`
+- [x] **Step 4: Gate, commit** `feat: fuxx offers Chromium once, and Settings chooses the engine (Browser 3)`
 
 ### Task 6: What only Chromium can do
 
@@ -295,23 +295,23 @@ Commands: `fuxx browser network N` (one request in full), `fuxx browser device p
 workspace's Chromium tab; with none, or while it downloads, one line that says why). The two tools get `network` with `n`, and `act: device`; not `cdp`.
 A page a Playwright client opens (`Target.setDiscoverTargets`) becomes a tab beside, without taking your focus, and goes with its page.
 
-- [ ] **Step 1: Failing tests:** `authorization`, `cookie`, `set-cookie` and secret-looking values are redacted; a binary body says its type and size; the tools stay
+- [x] **Step 1: Failing tests:** `authorization`, `cookie`, `set-cookie` and secret-looking values are redacted; a binary body says its type and size; the tools stay
   within 2,800 bytes; every new command on WebKit gives the one line; `cdp` in each state.
-- [ ] **Step 2: Implement.**
-- [ ] **Step 3: Probe steps:** `a_request_in_full`, `a_phone_sized_page` (centred, clicks land), `a_test_in_a_watched_tab` and `a_page_a_test_opens` (Playwright through
+- [x] **Step 2: Implement.**
+- [x] **Step 3: Probe steps:** `a_request_in_full`, `a_phone_sized_page` (centred, clicks land), `a_test_in_a_watched_tab` and `a_page_a_test_opens` (Playwright through
   `npx`; skipped, and said so, without it).
-- [ ] **Step 4: Gate, commit** `feat: full requests, device sizes and Playwright on a Chromium tab (Browser 3)`
+- [x] **Step 4: Gate, commit** `feat: full requests, device sizes and Playwright on a Chromium tab (Browser 3)`
 
 ### Task 7: Real use, and closing
 
-- [ ] **Step 1: The plugin's release files:** `scripts/bundle-chromium-plugin.sh` makes `fuxx-plugin-macos.zip` (both chips) with its `fuxx-plugin.conf`. The hidden trial copy
+- [x] **Step 1: The plugin's release files:** `scripts/bundle-chromium-plugin.sh` makes `fuxx-plugin-macos.zip` (both chips) with its `fuxx-plugin.conf`. The hidden trial copy
   installs that file. **Making the public repo `fuxx-dev/fuxx-chromium` and publishing it waits for your word**, and must come before the fuxx release with the
   offer.
-- [ ] **Step 2: Real use** in the trial copy, on Chrome, Edge and Chrome for Testing: a site with a login, a video with sound, a long page, a local dev server; Claude and Codex each do
+- [x] **Step 2: Real use** in the trial copy, on Chrome, Edge and Chrome for Testing: a site with a login, a video with sound, a long page, a local dev server; Claude and Codex each do
   Browser 2's sign-in task on Chromium; a Playwright test you could watch.
-- [ ] **Step 3: Measure** against WebKit and master: fuxx's CPU and memory with a still page, a video and a hidden tab; the app's size; launch time with no browser tab.
-- [ ] **Step 4:** the full `scripts/ui-shots.sh`; one whole-branch review on the most capable model; one fix pass; the full run again.
-- [ ] **Step 5: Docs:** note 127 (built, seen, review, my calls, your check), Progress Log, tracker, roadmap, Scope, the design's status, the scripting and plugin notes (`engine`,
+- [x] **Step 3: Measure** against WebKit and master: fuxx's CPU and memory with a still page, a video and a hidden tab; the app's size; launch time with no browser tab.
+- [x] **Step 4:** the full `scripts/ui-shots.sh`; one whole-branch review on the most capable model; one fix pass; the full run again.
+- [x] **Step 5: Docs:** note 127 (built, seen, review, my calls, your check), Progress Log, tracker, roadmap, Scope, the design's status, the scripting and plugin notes (`engine`,
   Playwright's lower fidelity over this connection). Delete the trial copy, its profiles, downloads, pictures and scripts.
 
 ## My calls, and what they cost
