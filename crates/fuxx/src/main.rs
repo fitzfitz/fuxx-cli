@@ -1167,8 +1167,15 @@ fn main() {
             std::process::exit(0);
         }
         Ok(Cli::BrowserProbe) => fuxx_browser_ui::window::probe::run_probe(),
+        #[cfg(debug_assertions)]
         Ok(Cli::PaneBrowserProbe) => browser_host::probe::run_probe(),
+        #[cfg(debug_assertions)]
         Ok(Cli::ChromiumProbe) => browser_host::probe::chromium::run_probe(),
+        #[cfg(not(debug_assertions))]
+        Ok(Cli::PaneBrowserProbe | Cli::ChromiumProbe) => {
+            eprintln!("fuxx: this self-test is only in a debug build");
+            std::process::exit(2);
+        }
         Ok(Cli::Mcp) => std::process::exit(mcp::run(client_socket(), caller)),
         Ok(Cli::TabTools) => std::process::exit(tab_tools::run()),
         Ok(Cli::Daemon(command)) => std::process::exit(run_daemon(command)),

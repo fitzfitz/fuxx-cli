@@ -55,6 +55,7 @@ pub fn load(cx: &mut App) {
 }
 
 /// Every setting as it is before anyone changed one: for a self-test that draws fuxx's own views.
+#[cfg(debug_assertions)]
 pub fn load_defaults(cx: &mut App) {
     load_from(cx, None, None);
 }
