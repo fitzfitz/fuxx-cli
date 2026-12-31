@@ -14,8 +14,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-31):** **Browser 3 (the Chromium plugin) built and reviewed** on branch `browser3-chromium`, not merged ([[127 - Milestone Browser 3 - The Chromium Plugin]]). Waiting for your
-  word to merge and push, and to make the public repo `fuxx-dev/fuxx-chromium`.
+- **Latest (2026-12-31):** **Browser 3 (the Chromium plugin) built, reviewed, merged to master and pushed** (your "setuju, merge dan push ke master, lalu buat repo publiknya") ([[127 - Milestone Browser 3 - The Chromium Plugin]]).
+  The public repo `fuxx-dev/fuxx-chromium` holds the plugin's first release, v0.21.0. Open: a fuxx release with it, and your check on the Mac.
 - **Before (2026-12-31):** **Browser 3 (the Chromium plugin) planned and approved** (your "setuju, commit dan mulai Task 1 sampai task akhir") ([[Browser3 Plan - The Chromium Plugin]], 7 tasks). Its design
   gained what happens when Chromium doesn't download (approved, your "setuju, commit dan lanjut tulis rencana Browser 3"; `684f18e7`). No code yet.
 - **Before (2026-12-30):** **v0.21.0 released** (your "yes, rilis v0.21.0"): Rewind, Fork and live limits in Native Claude tabs, the branch popup
@@ -359,6 +359,14 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2026-12-31 — Browser 3 merged and pushed, its plugin public
+
+- **Your word:** "setuju, merge dan push ke master, lalu buat repo publiknya".
+- **Merged** `browser3-chromium` into master (fast-forward to `e4c22374`), gate 8/8 on the result, pushed.
+- **Public repo** [`fuxx-dev/fuxx-chromium`](https://github.com/fuxx-dev/fuxx-chromium): a README and the licences. Its first release, **v0.21.0**, has `fuxx-plugin-macos.zip` for both chips, built from `e2a77b9b`. Downloaded again without signing in: the same file, and its helper runs. Not tried: **Enable Chromium** in fuxx itself against this release.
+- **Changed on the way:** the package held the builder's home path 72 times; the script now leaves such paths out.
+- **Next:** a fuxx release with Browser 3 (your word), your check on the Mac, then Arch 4c.
 
 ### 2026-12-31 — Browser 3 built
 

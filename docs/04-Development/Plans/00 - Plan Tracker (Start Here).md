@@ -19,9 +19,9 @@ below. Every task carries a status indicator, and every step is a checkbox.
 
 | | |
 |---|---|
-| **Current milestone** | **Browser 3 — the Chromium plugin**, built on branch `browser3-chromium` 2026-12-31, not merged. [[127 - Milestone Browser 3 - The Chromium Plugin]] |
+| **Current milestone** | **Browser 3 — the Chromium plugin**, built, merged and pushed 2026-12-31; its plugin is released in `fuxx-dev/fuxx-chromium` (v0.21.0). [[127 - Milestone Browser 3 - The Chromium Plugin]] |
 | **Status** | **v0.21.0 released 2026-12-30** (M11bp, the branch popup; Rewind, Fork and live limits in Native tabs; five smaller chores). Before it: v0.20.1, 2026-12-30 (two chores: the status in the bottom row, the restored tabs). Before it: v0.20.0, 2026-12-30 (the New Tab page, a chore). Before it: v0.19.0, 2026-12-29 (M11bo with two chores, Browser 2). Before it: v0.18.0, 2026-12-29 (Arch 3c, M11bk, Arch 3d, M11bf, Arch 4a, Arch 4b, M11bl, Browser 1, M11bm, M11bn). Before it: v0.17.0, 2026-12-26 (M11bi, M11bb–M11be, Arch 3a, Arch 3b). Details per day: [[60 - Progress Log]]. |
-| **▶ Next action** | Yours, for Browser 3: your word to merge and push, and to make the public repo `fuxx-dev/fuxx-chromium` (its release comes before a fuxx release with Browser 3). Then Arch 4c. Also yours: the "Your check" lists of notes 109–127. |
+| **▶ Next action** | Yours: your word for a fuxx release with Browser 3. Then Arch 4c. Also yours: the "Your check" lists of notes 109–127. |
 | **Blocked on** | Nothing. |
 | **Last updated** | 2026-12-31 |
 

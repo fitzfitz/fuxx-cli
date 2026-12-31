@@ -4,8 +4,8 @@ tags: [milestone, browser, plugin]
 
 # 127 - Milestone Browser 3 - The Chromium Plugin
 
-**Status:** 🟨 **built and reviewed on branch `browser3-chromium` 2026-12-31, not merged.** Merging, pushing, releasing, and making the public repo
-`fuxx-dev/fuxx-chromium` wait for your word. Design approved 2026-12-10, its "When the download doesn't finish" 2026-12-31; plan approved
+**Status:** 🟨 **built, reviewed, merged to master and pushed 2026-12-31** (your "setuju, merge dan push ke master, lalu buat repo publiknya"). The public repo
+[`fuxx-dev/fuxx-chromium`](https://github.com/fuxx-dev/fuxx-chromium) is made, with the plugin's first release, v0.21.0. A fuxx release with this in it, and your check on the Mac, are still open. Design approved 2026-12-10, its "When the download doesn't finish" 2026-12-31; plan approved
 2026-12-31 (your "setuju, commit dan mulai Task 1 sampai task akhir").
 
 - Design: `docs/superpowers/specs/2026-12-10-agentic-browser-design.md` (§1, §6, §7)
@@ -129,7 +129,7 @@ Smaller calls, with the cost where there is one:
 
 ### Your check
 
-On the real Mac. Until the public repo exists, Enable can't fetch the plugin; I can give you a build that installs it from the zip.
+On the real Mac, with a fuxx that has Browser 3 (v0.21.0 doesn't). Enable fetches the plugin from its public repo.
 
 1. Open a browser tab: is the offer clear, light and dark? Press **Enable Chromium**.
 2. A site you know: does it look sharp, scroll smoothly, type well? Try your input method, ⌘C and ⌘V, a list, a video **with sound**.
@@ -147,6 +147,7 @@ On the real Mac. Until the public repo exists, Enable can't fetch the plugin; I 
 - [x] Your OK on the plan
 - [x] Tasks 1–6
 - [x] Task 7: review, one fix pass, docs
-- [ ] Your word: the public repo `fuxx-dev/fuxx-chromium` and its release
-- [ ] Your word to merge and push
+- [x] Your word: the public repo `fuxx-dev/fuxx-chromium` and its release (v0.21.0, built from `e2a77b9b`)
+- [x] Your word to merge and push
+- [ ] A fuxx release with Browser 3
 - [ ] Your check on the real Mac
