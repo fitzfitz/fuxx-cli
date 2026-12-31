@@ -36,6 +36,9 @@ impl Folders {
     }
 }
 
+/// Where an engine's helper keeps what it is downloading, in the plugin's data (`fuxx-chromium get`).
+const ENGINE_GETTING: &str = "getting";
+
 /// One installed plugin, as remembered in `plugins.json`.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Record {
@@ -56,6 +59,9 @@ pub struct Record {
     /// Shell scripts to load, from the manifest.
     #[serde(default)]
     pub zsh: Vec<String>,
+    /// The program that brings a browser engine, from the manifest (Browser 3).
+    #[serde(default)]
+    pub engine: Option<String>,
     /// Declared settings, from the manifest (M11au). The values live in fuxx's settings file.
     #[serde(default)]
     pub settings: Vec<crate::settings::Setting>,
@@ -68,6 +74,11 @@ fn on() -> bool {
 impl Record {
     /// True when the plugin brings a program or shell script, not only data.
     pub fn runs_code(&self) -> bool {
+        self.in_terminals() || self.engine.is_some()
+    }
+
+    /// True when what it brings runs in terminals.
+    pub fn in_terminals(&self) -> bool {
         self.bin.is_some() || !self.zsh.is_empty()
     }
 }
@@ -223,6 +234,7 @@ pub fn commit(
         enabled,
         bin: m.bin.clone(),
         zsh: m.zsh.clone(),
+        engine: m.engine.clone(),
         settings: m.settings.clone(),
     };
     // An update keeps its place: theme names are suffixed in record order.
@@ -361,6 +373,10 @@ pub fn launch_cleanup(f: &Folders) {
         .collect();
     if kept.len() != records.len() {
         let _ = save(f, &kept);
+    }
+    // A download never goes on by itself at the next launch: you may be on a phone's connection.
+    for r in kept.iter().filter(|r| r.engine.is_some()) {
+        remove_path(&f.data_of(&r.id).join(ENGINE_GETTING));
     }
     let has = |name: &str| kept.iter().any(|r| r.id == name);
     for dir in [&f.plugins, &f.data] {

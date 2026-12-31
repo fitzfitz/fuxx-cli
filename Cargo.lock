@@ -2243,6 +2243,7 @@ name = "fuxx-chromium"
 version = "0.21.0"
 dependencies = [
  "fuxx-base",
+ "fuxx-browser",
  "serde",
  "serde_json",
  "tungstenite",

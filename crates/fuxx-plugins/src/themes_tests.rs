@@ -13,6 +13,7 @@ fn record(id: &str, name: &str, themes: &[&str]) -> Record {
         installed_at: 0,
         enabled: true,
         bin: None,
+        engine: None,
         zsh: vec![],
         settings: vec![],
     }

@@ -52,6 +52,24 @@ fn the_prompt_warns_about_code() {
 }
 
 #[test]
+fn an_engine_s_prompt_says_when_it_runs() {
+    let m = plugin_manifest::parse(
+        "format = 2\nid = chromium\nname = Chromium\nversion = 1\nengine = bin/fuxx-chromium\n",
+    )
+    .unwrap();
+    let repo = Repo {
+        owner: "o".into(),
+        name: "c".into(),
+    };
+    let (_, detail, level) = install_prompt(&m, &repo);
+    assert_eq!(level, PromptLevel::Warning);
+    assert_eq!(
+        detail,
+        "From github.com/o/c\nRuns a program on your Mac while a browser tab uses it. fuxx can't limit what it does, so only install plugins from people you trust."
+    );
+}
+
+#[test]
 fn one_theme_is_singular() {
     let m = plugin_manifest::parse(
         "format = 1\nid = sunset\nname = Sunset\nversion = 1\ntheme = themes/Sunset\n",
@@ -85,6 +103,7 @@ fn record(zsh: &[&str]) -> Record {
         installed_at: 0,
         enabled: true,
         bin: None,
+        engine: None,
         zsh: zsh.iter().map(|s| s.to_string()).collect(),
         settings: vec![],
     }

@@ -88,6 +88,8 @@ pub fn adds_text(m: &Manifest) -> String {
 
 const CODE_WARNING: &str = "Runs a program on your Mac in every new terminal. fuxx can't limit what it does, so only install plugins from people you trust.";
 
+const ENGINE_WARNING: &str = "Runs a program on your Mac while a browser tab uses it. fuxx can't limit what it does, so only install plugins from people you trust.";
+
 /// The install sheet's title and detail.
 /// A plugin that runs code gets a warning sheet and the warning as its last line.
 pub fn install_prompt(m: &Manifest, repo: &Repo) -> (String, String, PromptLevel) {
@@ -103,7 +105,12 @@ pub fn install_prompt(m: &Manifest, repo: &Repo) -> (String, String, PromptLevel
         lines.push(adds_text(m));
     }
     let level = if m.runs_code() {
-        lines.push(CODE_WARNING.to_string());
+        let warning = if m.in_terminals() {
+            CODE_WARNING
+        } else {
+            ENGINE_WARNING
+        };
+        lines.push(warning.to_string());
         PromptLevel::Warning
     } else {
         PromptLevel::Info
@@ -125,8 +132,8 @@ pub enum Done {
 const NEW_TERMINALS: &str =
     "New terminals get the change; terminals already open keep it until you close them.";
 
-/// The success line. A plugin that runs code adds when the change reaches terminals.
-pub fn success_text(name: &str, done: &Done, runs_code: bool, has_themes: bool) -> String {
+/// The success line. A plugin whose code runs in terminals adds when the change reaches them.
+pub fn success_text(name: &str, done: &Done, in_terminals: bool, has_themes: bool) -> String {
     let base = match done {
         Done::Installed if has_themes => {
             format!("Installed {name}. Its themes are in Appearance.")
@@ -137,7 +144,7 @@ pub fn success_text(name: &str, done: &Done, runs_code: bool, has_themes: bool) 
         Done::On => format!("{name} is on."),
         Done::Off => format!("{name} is off."),
     };
-    if runs_code {
+    if in_terminals {
         format!("{base} {NEW_TERMINALS}")
     } else {
         base
@@ -458,7 +465,7 @@ fn finish_commit(f: Folders, repo: Repo, staged: Staged, done: Done, cx: &mut Ap
                 let text = success_text(
                     &record.name,
                     &done,
-                    record.runs_code(),
+                    record.in_terminals(),
                     !record.themes.is_empty(),
                 );
                 succeed(cx, &record.id, text);
@@ -597,7 +604,7 @@ fn remove(record: Record, cx: &mut App) {
                 let text = success_text(
                     &record.name,
                     &Done::Uninstalled,
-                    record.runs_code(),
+                    record.in_terminals(),
                     !record.themes.is_empty(),
                 );
                 succeed(cx, &record.id, text);
@@ -656,7 +663,7 @@ pub fn set_enabled(id: &str, on: bool, cx: &mut App) {
                 let text = success_text(
                     &record.name,
                     &done,
-                    record.runs_code(),
+                    record.in_terminals(),
                     !record.themes.is_empty(),
                 );
                 succeed(cx, &record.id, text);

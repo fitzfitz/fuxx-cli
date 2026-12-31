@@ -1086,6 +1086,7 @@ fn preferences_plugins_scene() {
                             installed_at: 0,
                             enabled,
                             bin: Some("bin".into()),
+                            engine: None,
                             zsh: vec!["init.zsh".into()],
                             settings: vec![],
                         };
@@ -1102,6 +1103,7 @@ fn preferences_plugins_scene() {
                                     installed_at: 0,
                                     enabled: true,
                                     bin: None,
+                                    engine: None,
                                     zsh: vec![],
                                     settings: vec![],
                                 },

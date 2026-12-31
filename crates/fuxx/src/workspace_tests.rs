@@ -136,6 +136,7 @@ fn an_enabled_helper_injects_plugins_even_with_command_blocks_off() {
         installed_at: 0,
         enabled: true,
         bin: Some("bin".into()),
+        engine: None,
         zsh: vec!["a.zsh".into()],
         settings: vec![],
     };

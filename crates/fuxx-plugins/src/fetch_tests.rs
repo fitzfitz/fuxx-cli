@@ -243,7 +243,7 @@ fn manifest_errors_come_through() {
         &dir,
         &[(
             MANIFEST,
-            "format = 2\nid = demo\nname = Demo\nversion = 1\n",
+            "format = 3\nid = demo\nname = Demo\nversion = 1\n",
         )],
     );
     let staging = dir.join("staging");
@@ -253,7 +253,7 @@ fn manifest_errors_come_through() {
         &staging,
     )
     .unwrap_err();
-    assert_eq!(e, ManifestError::NewerFormat(2).message());
+    assert_eq!(e, ManifestError::NewerFormat(3).message());
     let _ = std::fs::remove_dir_all(&dir);
 }
 

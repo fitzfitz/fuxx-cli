@@ -23,6 +23,7 @@ fn manifest(id: &str) -> Manifest {
         description: Some("d".into()),
         themes: vec!["themes/Sunset".into()],
         bin: None,
+        engine: None,
         zsh: vec![],
         settings: vec![],
     }
@@ -391,6 +392,7 @@ fn an_m11y_record_file_still_reads() {
     assert_eq!(records.len(), 1);
     assert!(records[0].enabled);
     assert_eq!(records[0].bin, None);
+    assert_eq!(records[0].engine, None);
     assert!(records[0].zsh.is_empty());
     assert!(!records[0].runs_code());
     // From before M11au: no declared settings.
@@ -496,4 +498,54 @@ fn set_enabled_flips_and_survives_update() {
     );
     std::fs::write(f.records(), "not json").unwrap();
     assert_eq!(set_enabled(&f, "helper", true), Err(DAMAGED.to_string()));
+}
+
+/// An installed engine, its Chrome, its profile and a download that was cut.
+fn engine(f: &Folders) -> Manifest {
+    let mut m = manifest("chromium");
+    m.engine = Some("bin/fuxx-chromium".into());
+    let staged = stage(f, "1-e", "fuxx-chromium");
+    let r = commit(f, &staged, &m, &repo("o", "c"), &tag("v1"), 1).unwrap();
+    assert_eq!(r.engine, m.engine);
+    let data = f.data_of("chromium");
+    for file in [
+        "chrome/159.0.1.2/Chrome",
+        "profile/Cookies",
+        "getting/part.zip",
+    ] {
+        std::fs::create_dir_all(data.join(file).parent().unwrap()).unwrap();
+        std::fs::write(data.join(file), "x").unwrap();
+    }
+    m
+}
+
+#[test]
+fn an_update_keeps_an_engine_s_chrome_and_an_uninstall_removes_it() {
+    let (_h, f) = folders("engine");
+    let m = engine(&f);
+    let staged = stage(&f, "2-e", "fuxx-chromium");
+    commit(&f, &staged, &m, &repo("o", "c"), &tag("v2"), 2).unwrap();
+    let data = f.data_of("chromium");
+    assert!(data.join("chrome/159.0.1.2/Chrome").exists());
+    assert!(data.join("profile/Cookies").exists());
+    uninstall(&f, "chromium").unwrap();
+    assert!(!data.exists());
+}
+
+#[test]
+fn launch_cleanup_removes_a_part_of_an_engine_s_download() {
+    let (_h, f) = folders("engine-part");
+    engine(&f);
+    let helper = f.data_of("helper").join("getting");
+    let mut other = manifest("helper");
+    other.zsh = vec!["a.zsh".into()];
+    let staged = stage(&f, "2-h", "a.zsh");
+    commit(&f, &staged, &other, &repo("o", "b"), &tag("v1"), 2).unwrap();
+    std::fs::create_dir_all(&helper).unwrap();
+    launch_cleanup(&f);
+    let data = f.data_of("chromium");
+    assert!(!data.join("getting").exists());
+    assert!(data.join("chrome/159.0.1.2/Chrome").exists());
+    assert!(data.join("profile/Cookies").exists());
+    assert!(helper.exists(), "another plugin's folder is its own");
 }

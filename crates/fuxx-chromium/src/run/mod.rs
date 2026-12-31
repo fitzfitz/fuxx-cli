@@ -89,6 +89,7 @@ pub(crate) fn run(options: Options) -> Result<(), String> {
     let stdin = std::io::stdin().as_fd().try_clone_to_owned();
     let fuxx = stdin.map(UnixStream::from).map_err(|e| e.to_string())?;
     let (tell, heard) = mpsc::channel();
+    crate::find::drop_older(&options.chrome);
     let chrome = Chrome::start(&options, tell.clone())?;
     let mouth = listen_to_fuxx(fuxx, tell.clone())?;
     Meeting {

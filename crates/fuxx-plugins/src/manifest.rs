@@ -11,7 +11,9 @@ use std::path::{Component, Path};
 /// The manifest's file name, at the root of a plugin folder.
 pub const MANIFEST: &str = "fuxx-plugin.conf";
 /// The manifest format this fuxx understands.
-pub const FORMAT: u32 = 1;
+pub const FORMAT: u32 = 2;
+/// The first format with `engine`.
+const ENGINE_FORMAT: u32 = 2;
 /// Whether plugins that run a program may be installed.
 pub const CODE_ALLOWED: bool = true;
 
@@ -28,6 +30,8 @@ pub struct Manifest {
     pub bin: Option<String>,
     /// Shell scripts to load.
     pub zsh: Vec<String>,
+    /// The program that brings a browser engine (Browser 3): fuxx runs it for a tab, no terminal does.
+    pub engine: Option<String>,
     /// Declared settings (`setting.<name> = …`, M11au), in file order; malformed lines are left out.
     pub settings: Vec<crate::settings::Setting>,
 }
@@ -35,6 +39,11 @@ pub struct Manifest {
 impl Manifest {
     /// True when the plugin brings a program or shell script, not only data.
     pub fn runs_code(&self) -> bool {
+        self.in_terminals() || self.engine.is_some()
+    }
+
+    /// True when what it brings runs in terminals.
+    pub fn in_terminals(&self) -> bool {
         self.bin.is_some() || !self.zsh.is_empty()
     }
 
@@ -53,6 +62,8 @@ pub enum ManifestError {
     BadId(String),
     BadFormat(String),
     NewerFormat(u32),
+    /// A key that only this format or a newer one has.
+    NeedsFormat(&'static str, u32),
     PathOutside(String),
     FileMissing(String),
     RunsCode,
@@ -70,6 +81,9 @@ impl ManifestError {
             Self::BadFormat(s) => format!("This plugin's format \"{s}\" isn't a number."),
             Self::NewerFormat(n) => {
                 format!("This plugin needs a newer fuxx (plugin format {n}).")
+            }
+            Self::NeedsFormat(key, n) => {
+                format!("This plugin's fuxx-plugin.conf has `{key}`, which needs `format = {n}`.")
             }
             Self::PathOutside(p) => format!("This plugin names a file outside its folder: {p}"),
             Self::FileMissing(p) => format!("This plugin names a file it doesn't have: {p}"),
@@ -127,6 +141,10 @@ pub fn parse(text: &str) -> Result<Manifest, ManifestError> {
     let version = last("version")
         .filter(|v| !v.is_empty())
         .ok_or(ManifestError::Missing("version"))?;
+    let engine = last("engine");
+    if engine.is_some() && format < ENGINE_FORMAT {
+        return Err(ManifestError::NeedsFormat("engine", ENGINE_FORMAT));
+    }
     Ok(Manifest {
         format,
         id,
@@ -136,6 +154,7 @@ pub fn parse(text: &str) -> Result<Manifest, ManifestError> {
         themes: all("theme"),
         bin: last("bin"),
         zsh: all("zsh"),
+        engine,
         settings: crate::settings::parse(&entries),
     })
 }
@@ -218,20 +237,24 @@ fn runs_on_this_mac(file: &Path) -> bool {
 /// At least one file directly in `bin/` must be executable on this Mac. Links and folders
 /// are skipped, so a link can't borrow a program from outside the plugin.
 fn has_program_for_this_mac(dir: &Path) -> bool {
-    use std::os::unix::fs::PermissionsExt;
     let Ok(entries) = std::fs::read_dir(dir) else {
         return false;
     };
-    entries.flatten().any(|e| {
-        let Ok(meta) = std::fs::symlink_metadata(e.path()) else {
-            return false;
-        };
-        meta.is_file() && meta.permissions().mode() & 0o111 != 0 && runs_on_this_mac(&e.path())
-    })
+    entries
+        .flatten()
+        .any(|e| is_program_for_this_mac(&e.path()))
+}
+
+fn is_program_for_this_mac(file: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    let Ok(meta) = std::fs::symlink_metadata(file) else {
+        return false;
+    };
+    meta.is_file() && meta.permissions().mode() & 0o111 != 0 && runs_on_this_mac(file)
 }
 
 /// Check that every file the manifest names exists inside `root` as a plain file (`bin` as a
-/// folder), and that a `bin` holds a program this Mac can run.
+/// folder), and that a `bin` holds a program this Mac can run, or an `engine` is one.
 pub fn check_files(root: &Path, m: &Manifest) -> Result<(), ManifestError> {
     for t in &m.themes {
         check_path(root, t, Kind::File)?;
@@ -244,6 +267,12 @@ pub fn check_files(root: &Path, m: &Manifest) -> Result<(), ManifestError> {
     }
     for z in &m.zsh {
         check_path(root, z, Kind::File)?;
+    }
+    if let Some(engine) = &m.engine {
+        check_path(root, engine, Kind::File)?;
+        if !is_program_for_this_mac(&root.join(engine)) {
+            return Err(ManifestError::NoProgramForThisMac);
+        }
     }
     Ok(())
 }

@@ -1,6 +1,6 @@
 //! The self-test on Chromium (Browser 3, `fuxx __pane-browser-probe chromium`): the page steps WebKit's page goes through,
 //! on a Chrome this Mac has, by the plugin's helper built beside fuxx; and what only a browser of its own can do: be
-//! killed, forget, and remember. Must not: use the person's own Chrome profile.
+//! killed, forget, and remember. `FUXX_PROBE_BROWSER` names another browser's program. Must not: use the person's own Chrome profile.
 
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -70,11 +70,14 @@ pub(crate) fn run_probe() -> ! {
 }
 
 fn setup(profile: &Path) -> Result<Setup, String> {
+    let asked = std::env::var_os("FUXX_PROBE_BROWSER").map(PathBuf::from);
     let homes = [Some("/".into()), fuxx_base::paths::home()];
     let apps = homes.into_iter().flatten();
-    let chrome = apps
+    let first = apps
         .flat_map(|home: PathBuf| BROWSERS.map(|b| home.join("Applications").join(b)))
-        .find(|path| path.exists())
+        .find(|path| path.exists());
+    let chrome = asked
+        .or(first)
         .ok_or("this Mac has no Chrome or Edge to test with")?;
     let fuxx = std::env::current_exe().map_err(|e| e.to_string())?;
     let helper = fuxx.with_file_name("fuxx-chromium");

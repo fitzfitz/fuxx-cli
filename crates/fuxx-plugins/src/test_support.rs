@@ -57,6 +57,7 @@ pub fn rec(id: &str, enabled: bool, bin: Option<&str>, zsh: &[&str]) -> Record {
         installed_at: 0,
         enabled,
         bin: bin.map(String::from),
+        engine: None,
         zsh: zsh.iter().map(|s| s.to_string()).collect(),
         settings: vec![],
     }

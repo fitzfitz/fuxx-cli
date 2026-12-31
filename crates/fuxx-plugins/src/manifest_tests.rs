@@ -20,8 +20,8 @@ fn refusals() {
         Err(ManifestError::Missing("format"))
     );
     assert_eq!(
-        parse("format = 2\nid = ab\nname = n\nversion = 1"),
-        Err(ManifestError::NewerFormat(2))
+        parse("format = 3\nid = ab\nname = n\nversion = 1"),
+        Err(ManifestError::NewerFormat(3))
     );
     assert_eq!(
         parse("format = one\nid = ab\nname = n\nversion = 1"),
@@ -278,4 +278,54 @@ fn files_must_exist_inside_the_folder() {
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_file(&outside);
     let _ = std::fs::remove_dir_all(&outside_dir);
+}
+
+/// A manifest of format 2, `more` added.
+fn engine_with(more: &str) -> Result<Manifest, ManifestError> {
+    parse(&format!(
+        "format = 2\nid = chromium\nname = Chromium\nversion = 1\n{more}"
+    ))
+}
+
+#[test]
+fn an_engine_is_a_program_that_no_terminal_runs() {
+    let m = engine_with("engine = bin/fuxx-chromium\n").unwrap();
+    assert_eq!(m.engine.as_deref(), Some("bin/fuxx-chromium"));
+    assert!(m.runs_code());
+    assert!(!m.in_terminals());
+    assert_eq!(m.bin, None, "it isn't on PATH");
+    assert!(manifest_with("zsh = a.zsh\n").in_terminals());
+}
+
+#[test]
+fn an_engine_needs_format_2() {
+    let old = parse("format = 1\nid = chromium\nname = n\nversion = 1\nengine = bin/x");
+    assert_eq!(old, Err(ManifestError::NeedsFormat("engine", 2)));
+    assert_eq!(
+        ManifestError::NeedsFormat("engine", 2).message(),
+        "This plugin's fuxx-plugin.conf has `engine`, which needs `format = 2`."
+    );
+}
+
+#[test]
+fn an_engine_is_a_program_of_the_plugin_s_own() {
+    let root = fuxx_base::test_temp::dir("fuxx-manifest-engine");
+    std::fs::create_dir_all(root.join("bin")).unwrap();
+    let check = |engine: &str| {
+        let m = engine_with(&format!("engine = {engine}\n")).unwrap();
+        check_files(&root, &m)
+    };
+    let outside = |p: &str| Err(ManifestError::PathOutside(p.to_string()));
+    assert_eq!(check("/bin/sh"), outside("/bin/sh"));
+    assert_eq!(check("../sh"), outside("../sh"));
+    assert_eq!(
+        check("bin/none"),
+        Err(ManifestError::FileMissing("bin/none".into()))
+    );
+    std::os::unix::fs::symlink("/bin/sh", root.join("bin/link")).unwrap();
+    assert_eq!(check("bin/link"), outside("bin/link"));
+    std::fs::write(root.join("bin/plain"), "#!/bin/sh\n").unwrap();
+    assert_eq!(check("bin/plain"), Err(ManifestError::NoProgramForThisMac));
+    put_executable(&root.join("bin/engine"), b"#!/bin/sh\n");
+    assert_eq!(check("bin/engine"), Ok(()));
 }

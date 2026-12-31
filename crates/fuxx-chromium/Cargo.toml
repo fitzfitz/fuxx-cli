@@ -9,6 +9,8 @@ description = "The Chromium plugin's helper (Browser 3): finds or downloads a Ch
 
 [dependencies]
 fuxx-base = { workspace = true }
+# What it and fuxx tell each other (`getting`).
+fuxx-browser = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true, features = ["raw_value"] }
 tungstenite = { workspace = true }
