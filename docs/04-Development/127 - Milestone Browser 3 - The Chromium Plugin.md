@@ -151,3 +151,26 @@ On the real Mac, with fuxx v0.22.0 or newer. Enable fetches the plugin from its 
 - [x] Your word to merge and push
 - [x] A fuxx release with Browser 3 (v0.22.0, your "ini kita rilis dulu")
 - [ ] Your check on the real Mac
+
+## Chores (2027-01-01): smooth usage rings
+
+You asked whether the usage rings really look this rough ("memang sekasar ini kah UInya"). They didn't have to.
+
+- **Why:** the filled part was a run of small round dots, and GPUI moves each to whole pixels. On a screen that isn't Retina the line jumped between
+  1 and 2 pixels wide.
+- **Now** the ring is drawn whole, as an SVG mask in the ring's colour. Still no painted path, so no extra pass over the window.
+- **Measured** at the ring's outer edge, the most a pixel differs from a true circle:
+
+| | Before | Now |
+|---|---|---|
+| 1x screen | 0.65 | 0.11 |
+| Retina | 0.56 | 0.09 |
+
+- The `status-bar-usage` scene fails from 0.3 on, at either scale.
+- **Not changed:** the logo in the ring is 10 pt, so 10 pixels on a 1x screen; it stays coarse there. The branch graph's lines and a line in the agent
+  box are still drawn with dots; how they look on a 1x screen hasn't been checked.
+- **Checked:** the gate 8/8; at 2x all 619 affected scenes pass and 994 pictures match their references. At 1x, 612 pass and 7 fail, the same 7 with
+  the old ring: `agent-lanes-row`, `agent-lanes-states`, `agent-plan-tab`, `agent-plan-tab-narrow`, `branch-popup-marks`, `branch-popup-new`,
+  `over-page-divider`. Why they fail at 1x hasn't been looked into.
+
+**Your check:** the rings at the window's bottom right, on your LG screen.

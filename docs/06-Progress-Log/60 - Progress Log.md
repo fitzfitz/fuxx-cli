@@ -14,7 +14,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2026-12-31):** **v0.22.0 released** (your "ini kita rilis dulu"): browser tabs on Chromium (Browser 3); release commit `f6361777`, tag `v0.22.0`, run 52997656554, asset `fuxx-0.22.0.zip`.
+- **Latest (2027-01-01):** **Chore: smooth usage rings** (note 127 "Chores"), built on master. Not released. Your check on the Mac is open.
+- **Before (2026-12-31):** **v0.22.0 released** (your "ini kita rilis dulu"): browser tabs on Chromium (Browser 3); release commit `f6361777`, tag `v0.22.0`, run 52997656554, asset `fuxx-0.22.0.zip`.
   Your checks on the Mac are open (notes 109–127), **Enable Chromium** first. Next: Arch 4c's plan.
 - **Before (2026-12-31):** **Browser 3 (the Chromium plugin) built, reviewed, merged to master and pushed** (your "setuju, merge dan push ke master, lalu buat repo publiknya") ([[127 - Milestone Browser 3 - The Chromium Plugin]]).
   The public repo `fuxx-dev/fuxx-chromium` holds the plugin's first release, v0.21.0. Released in v0.22.0.
@@ -361,6 +362,14 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2027-01-01 — Chore: smooth usage rings
+
+- **Your word:** "memang sekasar ini kah UInya", with a picture of the rings on a 1x screen; then "ya" to the fix.
+- **Cause:** the filled part was drawn with `strokes`' dots, and GPUI's `paint_quad` rounds each dot's edges to whole pixels.
+- **What:** `ring` paints an SVG mask with `paint_svg`, coloured as it is painted. The scene `status-bar-usage` compares the ring's edge with a true
+  circle: 0.65 before, 0.11 now at 1x (note 127 "Chores").
+- **Next:** your check on the LG screen; then your approval of Arch 4c's plan.
 
 ### 2026-12-31 — v0.22.0 released
 

@@ -40,7 +40,6 @@ pub(super) const SCENES: &[Scene] = &[
             "crates/fuxx/src/status_bar/",
             "crates/fuxx/src/usage_strip.rs",
             "crates/fuxx-ui/src/components/ring.rs",
-            "crates/fuxx-ui/src/components/strokes.rs",
             "crates/fuxx/src/usage_view.rs",
             "crates/fuxx/src/agent_catalog.rs",
             "crates/fuxx/src/logos.rs",
@@ -445,9 +444,54 @@ fn status_bar_usage_scenes() {
                 let ink = fuxx_ui::theme::readable(color, &on, fuxx_ui::theme::tokens::MARK_MIN);
                 let p = pixel_at(&shot, dims, first + pitch * i as f32 + RING - 0.8, mid);
                 assert!(near_by(p, ink, 12), "{n}: ring {i} is {p:?}, not {ink:?}");
+                let off = ring_edge_off(&shot, dims, (first + pitch * i as f32, mid), ink);
+                println!("ui-shots: {n}: ring {i}'s edge is at most {off:.2} px off a circle");
+                assert!(
+                    off < 0.3,
+                    "{n}: ring {i}'s edge is {off:.2} px off a circle"
+                );
             }
         }
     }
+}
+
+/// How far (device pixels) the filled part of a usage ring strays from a true circle at its outer edge: the most any pixel
+/// there, from just past its top round to its left, differs from what a smooth circle covers of it. The ring starts at `left`,
+/// its middle at `mid`, filled with `ink` (chore 2027-01-01: on a 1x screen it was jagged).
+fn ring_edge_off(
+    shot: &Shot,
+    dims: gpui::Size<Pixels>,
+    (left, mid): (f32, f32),
+    ink: alacritty_terminal::vte::ansi::Rgb,
+) -> f32 {
+    use crate::status_bar::RING;
+    let scale = shot_scale() as f32;
+    let (r, cx) = (RING / 2.0, left + RING / 2.0);
+    // The ground, just outside the ring's corner.
+    let ground = pixel_at(shot, dims, left + 0.5, mid - r + 0.5);
+    let ink = [ink.r, ink.g, ink.b];
+    // The channel the two differ most in tells how much of a pixel is covered.
+    let c = (0..3)
+        .max_by_key(|&c| ink[c].abs_diff(ground[c]))
+        .expect("a channel");
+    let share = |p: [u8; 3]| {
+        (f32::from(p[c]) - f32::from(ground[c])) / (f32::from(ink[c]) - f32::from(ground[c]))
+    };
+    let side = (RING * scale) as i32;
+    let mut worst = 0.0f32;
+    for (i, j) in (-1..=side).flat_map(|i| (-1..=side).map(move |j| (i, j))) {
+        let (x, y) = ((i as f32 + 0.5) / scale - r, (j as f32 + 0.5) / scale - r);
+        // Degrees from the top, clockwise above 0: clear of both ends of the fullest and the emptier arc.
+        let turn = x.atan2(-y).to_degrees();
+        let out = ((x * x + y * y).sqrt() - r) * scale;
+        if (-105.0..20.0).contains(&turn) || !(-1.0..=2.0).contains(&out) {
+            continue;
+        }
+        let want = (0.5 - out).clamp(0.0, 1.0);
+        let got = share(pixel_at(shot, dims, cx + x, mid + y));
+        worst = worst.max((got - want).abs());
+    }
+    worst
 }
 
 /// The status bar over a real workspace, in both themes (M11bb):
