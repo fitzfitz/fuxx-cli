@@ -14,9 +14,11 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2027-01-01):** **Chore: Antigravity's Auto doesn't ask for fuxx's own tools** (note 127 "Chores"), built on master. Your check on the
-  Mac is open.
-- **Before (2027-01-01):** **Chore: smooth usage rings** (note 127 "Chores"), built on master. Not released. Your check on the Mac is open.
+- **Latest (2027-01-01):** **v0.22.1 released** (your "commit ke master, push dan rilis"): two chores, Antigravity's Auto and the usage rings; release
+  commit `def9c788`, tag `v0.22.1`, run 53156816185, asset `fuxx-0.22.1.zip`. Your checks on the Mac are open (notes 109–127).
+- **Before (2027-01-01):** **Chore: Antigravity's Auto doesn't ask for fuxx's own tools** (note 127 "Chores"), built on master and pushed (`31fd01b7`).
+  Released in v0.22.1. Your check on the Mac is open.
+- **Before (2027-01-01):** **Chore: smooth usage rings** (note 127 "Chores"), built on master. Released in v0.22.1. Your check on the Mac is open.
 - **Before (2026-12-31):** **v0.22.0 released** (your "ini kita rilis dulu"): browser tabs on Chromium (Browser 3); release commit `f6361777`, tag `v0.22.0`, run 52997656554, asset `fuxx-0.22.0.zip`.
   Your checks on the Mac are open (notes 109–127), **Enable Chromium** first. Next: Arch 4c's plan.
 - **Before (2026-12-31):** **Browser 3 (the Chromium plugin) built, reviewed, merged to master and pushed** (your "setuju, merge dan push ke master, lalu buat repo publiknya") ([[127 - Milestone Browser 3 - The Chromium Plugin]]).
@@ -364,6 +366,16 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2027-01-01 — v0.22.1 released
+
+- **What:** version 0.22.0 → 0.22.1, two chores: Antigravity's Auto doesn't ask for fuxx's own tools, and smooth usage rings. Release commit
+  `def9c788`, tag `v0.22.1`. The gate 8/8 before the version change; all 5377 tests again after it.
+- Run 53156816185 green the first time.
+- Release: https://github.com/fitzfitz/fuxx-cli/releases/tag/v0.22.1 with `fuxx-0.22.1.zip` (45 MB). Downloaded and looked at: version 0.22.1, both
+  architectures, the signature valid.
+- **Not tried before the release:** Auto with a live Antigravity.
+- **Next:** your checks on the Mac (note 127 "Chores"); then your approval of Arch 4c's plan.
 
 ### 2027-01-01 — Chore: Antigravity's Auto doesn't ask for fuxx's own tools
 

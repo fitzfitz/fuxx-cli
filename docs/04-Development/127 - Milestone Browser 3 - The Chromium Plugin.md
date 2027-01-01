@@ -154,6 +154,8 @@ On the real Mac, with fuxx v0.22.0 or newer. Enable fetches the plugin from its 
 
 ## Chores (2027-01-01): smooth usage rings
 
+Released in v0.22.1.
+
 You asked whether the usage rings really look this rough ("memang sekasar ini kah UInya"). They didn't have to.
 
 - **Why:** the filled part was a run of small round dots, and GPUI moves each to whole pixels. On a screen that isn't Retina the line jumped between
@@ -176,6 +178,8 @@ You asked whether the usage rings really look this rough ("memang sekasar ini ka
 **Your check:** the rings at the window's bottom right, on your LG screen.
 
 ## Chores (2027-01-01): Antigravity's Auto doesn't ask for fuxx's own tools
+
+Released in v0.22.1.
 
 You saw a Native Antigravity tab in Auto ask before every browser step ("sudah auto tapi masih minta permission").
 
