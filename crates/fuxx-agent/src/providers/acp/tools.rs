@@ -13,14 +13,24 @@ use serde_json::Value;
 /// title could be one.
 pub(super) type OwnStep = fn(&str, &dyn Fn() -> Value) -> Option<Step>;
 
-/// `call`, named as a step of fuxx's ("Ask tab" and the tab) when `own` reads it as one.
-pub(super) fn as_step(mut call: ToolCall, own: Option<OwnStep>) -> ToolCall {
+/// The step of fuxx's that `call` is, when `own` reads it as one.
+fn own_step(call: &ToolCall, own: Option<OwnStep>) -> Option<Step> {
     let input = || {
         let text = call.raw_input.as_deref();
         text.and_then(|t| serde_json::from_str(t).ok())
             .unwrap_or(Value::Null)
     };
-    if let Some(step) = own.and_then(|own| own(&call.title, &input)) {
+    own.and_then(|own| own(&call.title, &input))
+}
+
+/// Whether `call` is of one of fuxx's own tools.
+pub(super) fn is_ours(call: &ToolCall, own: Option<OwnStep>) -> bool {
+    own_step(call, own).is_some()
+}
+
+/// `call`, named as a step of fuxx's ("Ask tab" and the tab) when `own` reads it as one.
+pub(super) fn as_step(mut call: ToolCall, own: Option<OwnStep>) -> ToolCall {
+    if let Some(step) = own_step(&call, own) {
         call.kind = ToolKind::Other(step.name.to_string());
         call.title = step.line().to_string();
     }

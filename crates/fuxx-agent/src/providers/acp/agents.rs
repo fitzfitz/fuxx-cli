@@ -99,7 +99,9 @@ static AGY: AcpProvider = AcpProvider::new(
 })
 // A call of over two minutes came back (agy 1.6.4, 2026-12-27); its limit isn't documented.
 .waits(9)
-.names_ours(agy::own_step);
+.names_ours(agy::own_step)
+// Its Auto still asks before a server's tool that isn't marked read-only (1.6.7, 2027-01-01).
+.allows_ours_in("auto");
 
 /// The ACP provider of agent `agent` (its name, as a preset names it), if fuxx has one.
 fn find(agent: &str) -> Option<&'static AcpProvider> {

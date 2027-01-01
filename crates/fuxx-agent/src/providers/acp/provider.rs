@@ -60,6 +60,8 @@ pub(super) struct AcpProvider {
     tool_wait: Duration,
     /// How it names a call of fuxx's own tools (M11bf).
     own_step: Option<OwnStep>,
+    /// The mode fuxx answers yes in when it asks about one (None: it asks you).
+    allows_ours_in: Option<&'static str>,
     /// Which helper of its own a process and all under it are, for an agent without a stream twin (M11bl).
     helper: Option<OwnHelper>,
     /// How it goes back in a conversation.
@@ -87,6 +89,7 @@ impl AcpProvider {
             model_key: None,
             tool_wait: UNKNOWN_WAIT,
             own_step: None,
+            allows_ours_in: None,
             helper: None,
             branching: Branching {
                 rewind: false,
@@ -118,6 +121,12 @@ impl AcpProvider {
     /// The same agent, its calls of fuxx's tools read by `own`.
     pub(super) const fn names_ours(mut self, own: OwnStep) -> Self {
         self.own_step = Some(own);
+        self
+    }
+
+    /// The same agent, its asks about fuxx's own tools answered yes in `mode`.
+    pub(super) const fn allows_ours_in(mut self, mode: &'static str) -> Self {
+        self.allows_ours_in = Some(mode);
         self
     }
 
@@ -307,6 +316,7 @@ impl Provider for AcpProvider {
             Look::Own { .. } => None,
         };
         t.own_step = self.own_step;
+        t.own_calls.allowed_in = self.allows_ours_in;
         t.branches = self.branching.any();
         t.agent_home =
             fuxx_base::paths::home().and_then(|home| self.session_home(&start.env, &home));

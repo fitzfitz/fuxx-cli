@@ -1,5 +1,6 @@
 //! The agent's permission requests: shown as an ask, answered with the agent's own option of the kind you picked,
-//! cancelled when you stop the turn. Owns: the open asks. Must not: decide for you (fuxx never answers on its own).
+//! cancelled when you stop the turn. Owns: the open asks. Must not: decide for you (this client never answers on
+//! its own; the app may, for its own tools).
 
 use super::client::AcpClient;
 use crate::error::AcpError;

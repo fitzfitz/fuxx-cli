@@ -174,3 +174,20 @@ You asked whether the usage rings really look this rough ("memang sekasar ini ka
   `over-page-divider`. Why they fail at 1x hasn't been looked into.
 
 **Your check:** the rings at the window's bottom right, on your LG screen.
+
+## Chores (2027-01-01): Antigravity's Auto doesn't ask for fuxx's own tools
+
+You saw a Native Antigravity tab in Auto ask before every browser step ("sudah auto tapi masih minta permission").
+
+- **Why:** the tab was in Auto (agy's log: `mode set to auto`). agy's Auto still asks before a server's tool that isn't marked read-only: in that
+  session all 8 `browser_do` calls asked, no `browser_look` did. agy offers only Allow and Deny, so each call asked again.
+- **Your calls:** nothing written to Antigravity's own settings ("gw ga mau ganggu global antigravity"); Auto never asks ("namanya auto, jadi pasti
+  auto ga perlu tanya lagi").
+- **Now** fuxx answers Allow itself for its own tools (`browser_do`, `ask_tab`) in a Native Antigravity tab in Auto. The step still shows in the chat.
+- **This changes a rule:** fuxx never answered an ask by itself before. It does so only here. An agent in Auto can now click, fill forms and run
+  JavaScript in a page you are logged in to, without a card.
+- **Still asks:** every other mode; leaving Auto, from the moment you pick another mode; commands and other servers' tools agy asks about itself.
+- **AI's call:** `ask_tab` is in it too, as your words were about Auto, not the browser. Other agents' Auto is unchanged.
+- **Checked:** 9 new tests (3 seen failing first), the gate 8/8, all 619 affected scenes pass and 994 pictures match. Not tried with a live agy.
+
+**Your check:** a Native Antigravity tab in Auto, asked to open a page and click something: no card. The same in Default: the card.

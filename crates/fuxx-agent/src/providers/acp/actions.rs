@@ -55,7 +55,10 @@ impl AcpTranslator {
             Action::StopSubagent { lane } => AcpAction::StopSubagent {
                 lane: SessionId(lane.clone()),
             },
-            Action::SetMode { mode } => AcpAction::SetMode(mode.clone()),
+            Action::SetMode { mode } => {
+                self.own_calls.mode_asked(mode);
+                AcpAction::SetMode(mode.clone())
+            }
             Action::SetModel { model } => AcpAction::SetConfig {
                 option: self.options.get(MODEL)?.clone(),
                 value: model.clone(),

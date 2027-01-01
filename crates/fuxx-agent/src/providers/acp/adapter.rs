@@ -7,7 +7,8 @@ use super::asks::{Ask, Lane, lane_controls};
 use super::branching;
 use super::catalog::{EFFORT, MODEL};
 use super::drafts;
-use super::tools::{OwnStep, activity, as_step, kind_name, plain_output};
+use super::own_calls::OwnCalls;
+use super::tools::{OwnStep, activity, as_step, is_ours, kind_name, plain_output};
 use crate::providers::{
     Action, Catalog, Compaction, Event, Past, Start, TodoItem, Tools, Translator,
 };
@@ -58,6 +59,8 @@ pub(super) struct AcpTranslator {
     pub(super) branches: bool,
     /// How the agent names fuxx's own tools.
     pub(super) own_step: Option<OwnStep>,
+    /// Whether a call of those asks you.
+    pub(super) own_calls: OwnCalls,
 }
 
 impl AcpTranslator {
@@ -107,6 +110,7 @@ impl AcpTranslator {
             agent_home: None,
             branches: false,
             own_step: None,
+            own_calls: OwnCalls::default(),
         }
     }
 
@@ -124,6 +128,7 @@ impl AcpTranslator {
                 });
             }
             AcpEvent::Catalog(catalog) => {
+                self.own_calls.mode_is(catalog.current_mode.as_deref());
                 // Each ACP tab pins its own mode (I3): the session's, said once, not the shared catalog's.
                 if !self.mode_said
                     && let Some(mode) = catalog.current_mode.clone()
@@ -229,7 +234,10 @@ impl AcpTranslator {
             | AcpEvent::ShellEnded { .. }
             | AcpEvent::ShellLine { .. }
             | AcpEvent::AgentSignal { .. }) => self.shell_event(e),
-            AcpEvent::Mode(mode) => vec![Event::Mode(mode)],
+            AcpEvent::Mode(mode) => {
+                self.own_calls.mode_is(Some(&mode));
+                vec![Event::Mode(mode)]
+            }
             AcpEvent::Usage { used, size, cost } => vec![usage(used, size, cost)],
             AcpEvent::Suggestion(text) => vec![Event::Suggestion(text)],
             AcpEvent::RateLimit(w) => vec![Event::RateLimit(rate_limit(w))],
@@ -281,7 +289,10 @@ impl AcpTranslator {
 
     /// C2: the tab waits for each live change it asked for to be confirmed or refused; one it
     /// didn't ask for (another config option) says nothing.
-    fn applied(&self, setting: &fuxx_acp::Applied, value: String, ok: bool) -> Vec<Event> {
+    fn applied(&mut self, setting: &fuxx_acp::Applied, value: String, ok: bool) -> Vec<Event> {
+        if *setting == fuxx_acp::Applied::Mode {
+            self.own_calls.mode_answered(&value);
+        }
         let kind = match setting {
             fuxx_acp::Applied::Mode => Some(crate::providers::ChangeKind::Mode),
             fuxx_acp::Applied::Config(o) if self.options.get(MODEL) == Some(o) => {
@@ -318,8 +329,14 @@ impl AcpTranslator {
         events
     }
 
-    /// The agent asks to run a tool: a permission card, under an id of this run.
+    /// The agent asks to run a tool: a permission card, under an id of this run. One of fuxx's own in Auto is allowed
+    /// at once, with no card (`OwnCalls`); its step still shows in the chat.
     fn ask_permission(&mut self, ask: fuxx_acp::PermissionAsk) -> Vec<Event> {
+        if self.own_calls.allowed() && is_ours(&ask.call, self.own_step) {
+            let allow = AcpAction::Allow { ask: ask.ask };
+            self.lines.extend(self.client.act(allow).lines);
+            return vec![];
+        }
         let id = format!("{}.{}", self.run, ask.ask);
         self.asks
             .insert(id.clone(), Ask::Permission(ask.ask.clone()));

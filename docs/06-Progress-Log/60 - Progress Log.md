@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2027-01-01):** **Chore: smooth usage rings** (note 127 "Chores"), built on master. Not released. Your check on the Mac is open.
+- **Latest (2027-01-01):** **Chore: Antigravity's Auto doesn't ask for fuxx's own tools** (note 127 "Chores"), built on master. Your check on the
+  Mac is open.
+- **Before (2027-01-01):** **Chore: smooth usage rings** (note 127 "Chores"), built on master. Not released. Your check on the Mac is open.
 - **Before (2026-12-31):** **v0.22.0 released** (your "ini kita rilis dulu"): browser tabs on Chromium (Browser 3); release commit `f6361777`, tag `v0.22.0`, run 52997656554, asset `fuxx-0.22.0.zip`.
   Your checks on the Mac are open (notes 109–127), **Enable Chromium** first. Next: Arch 4c's plan.
 - **Before (2026-12-31):** **Browser 3 (the Chromium plugin) built, reviewed, merged to master and pushed** (your "setuju, merge dan push ke master, lalu buat repo publiknya") ([[127 - Milestone Browser 3 - The Chromium Plugin]]).
@@ -362,6 +364,12 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2027-01-01 — Chore: Antigravity's Auto doesn't ask for fuxx's own tools
+
+- **Your report:** a Native Antigravity tab in Auto asked before every `browser_do`. agy's Auto does that for a server's tools that aren't read-only.
+- **Now:** in Auto, fuxx answers Allow for its own tools there; other modes and other tools ask as before. Nothing in agy's settings (note 127 "Chores").
+- **Next:** your check in a live Antigravity tab; then your approval of Arch 4c's plan.
 
 ### 2027-01-01 — Chore: smooth usage rings
 

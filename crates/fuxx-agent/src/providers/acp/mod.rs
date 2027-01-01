@@ -15,6 +15,7 @@ mod catalog;
 mod client;
 mod drafts;
 mod native_agents;
+mod own_calls;
 mod provider;
 mod shells;
 mod tools;
