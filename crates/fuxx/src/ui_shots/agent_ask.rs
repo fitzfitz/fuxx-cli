@@ -106,6 +106,10 @@ pub(super) const SCENES: &[Scene] = &[
     visual("agent-tab-question-narrow", agent_tab_question_narrow),
     visual("agent-tab-question-anyway", agent_tab_question_anyway),
     visual("agent-tab-question-armed", agent_tab_question_armed),
+    visual(
+        "agent-tab-question-long-options",
+        agent_tab_question_long_options,
+    ),
     visual("agent-tab-question-dock-tiny", agent_tab_question_dock_tiny),
     visual("agent-tab-question-dock-long", agent_tab_question_dock_long),
     visual(
@@ -1025,6 +1029,40 @@ pub(super) fn agent_tab_question_anyway() {
         assert_eq!(ask.cursor, 1, "{n}: the missing one lit");
         assert!(written(cx, tab).is_empty(), "{n}: not sent yet");
     });
+}
+
+/// Options as long as sentences (your report, 2027-01-02): each wraps inside the card; they ran on past its edge.
+pub(super) fn agent_tab_question_long_options() {
+    let request = json!({"type": "control_request", "request_id": "req-long", "request": {
+        "subtype": "can_use_tool", "tool_name": "AskUserQuestion", "tool_use_id": "toolu_long",
+        "input": {"questions": [{"question": "Is this for you alone, or a public web app?",
+            "header": "Platform", "multiSelect": false, "options": [
+            {"label": "Local app \u{2014} runs in your browser on localhost, keeps every project on disk in SQLite, \
+                with a live preview and the export straight to a file"},
+            {"label": "Both \u{2014} start as the local app, built so that it can move to the web later without \
+                a rewrite of its storage (Recommended)"},
+            {"label": "Public web app"}]}]}}})
+    .to_string();
+    let line_h = fuxx_ui::theme::tokens::text::UI;
+    scene_sized(
+        "agent-tab-question-long-options",
+        DIMS,
+        move |n, cx, window, tab| {
+            feed(cx, tab, |t, cx| t.send("Plan the studio".into(), cx));
+            hear(cx, tab, vec![request.clone()]);
+            settle_frames(cx, window);
+            let part = |name: &str| cx.read(|cx| tab.read(cx).shot_part(name)).expect(name);
+            let (card, words) = (part("ask-card"), part("ask-option-words"));
+            assert!(
+                words.right() < card.right(),
+                "{n}: inside the card: {words:?} in {card:?}"
+            );
+            assert!(
+                f32::from(words.size.height) > 2. * line_h,
+                "{n}: on more than one line: {words:?}"
+            );
+        },
+    );
 }
 
 /// Esc arms Skip (the design review's scene): "Esc again to skip" with the waiting edge.

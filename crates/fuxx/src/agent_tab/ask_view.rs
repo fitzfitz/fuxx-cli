@@ -1086,17 +1086,22 @@ impl AgentTab {
                     .text_color(hsla(c.ask_tag))
                     .child("Recommended")
             });
+            // A long one wraps in the row: without this it is as wide as its words (your report, 2027-01-02).
+            let words = div()
+                .min_w(px(0.))
+                .text_size(px(text::UI))
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(hsla(c.ask_text))
+                .child(SharedString::from(shown_label(&o.label).to_string()));
+            let words = match i {
+                0 => self.marked("ask-option-words", words),
+                _ => words,
+            };
             let label = div()
                 .flex()
                 .items_center()
                 .gap(px(size::TAG_GAP))
-                .child(
-                    div()
-                        .text_size(px(text::UI))
-                        .font_weight(FontWeight::MEDIUM)
-                        .text_color(hsla(c.ask_text))
-                        .child(SharedString::from(shown_label(&o.label).to_string())),
-                )
+                .child(words)
                 .children(tag_line);
             let about = (!compact && !o.description.is_empty()).then(|| {
                 div()

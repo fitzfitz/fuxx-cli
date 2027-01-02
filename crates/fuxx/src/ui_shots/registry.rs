@@ -483,6 +483,7 @@ pub(super) const ORDER: &[&str] = &[
     "agent-tab-question-narrow",
     "agent-tab-question-anyway",
     "agent-tab-question-armed",
+    "agent-tab-question-long-options",
     "agent-tab-question-dock-tiny",
     "agent-tab-question-dock-long",
     "agent-tab-question-answered-line",
