@@ -1,6 +1,6 @@
 ---
 tags: [workflow, release, checklist]
-updated: 2026-11-22
+updated: 2027-01-02
 ---
 
 # 55 - Releasing
@@ -49,22 +49,23 @@ fixes or tiny changes raises `y` (0.4.0 → 0.4.1). Past releases: `git log --on
 
 ```
            ┌─ test ─────────────────┐  cargo test (and, on a tag, the tag-matches-Cargo.toml check)
- push ─────┼─ slice: Apple Silicon ─┼─▶ release: lipo the two slices → fuxx.app → zip → publish (tags only)
+ tag  ─────┼─ slice: Apple Silicon ─┼─▶ release: lipo the two slices → fuxx.app → zip → publish (tags only)
            └─ slice: Intel ─────────┘  scripts/bundle-mac.sh --build <target>, uploaded as an artifact
 ```
 
 - **When it runs:**
   - a pushed `v*` tag: everything, and **publishes** the GitHub Release (`gh release create --generate-notes`, notes
     made from the commits since the last release);
-  - a push to **master that touches code** (`src/`, `assets/`, `packaging/`, `Cargo.toml`, `Cargo.lock`, the two
-    release scripts, the workflow): test, both slices and the bundle, **no publish**. A newer master push cancels a
-    master run still going; a tag's run is never cancelled;
-  - by hand: `gh workflow run release.yml --ref master` (same as a master push).
+  - a push to **master that touches code** (`crates/`, `xtask/`, `assets/`, `packaging/`, `Cargo.toml`, `Cargo.lock`, the two
+    release scripts, the workflow): **only the tests** (since 2027-01-02, your call: "untuk master hanya run test saja,
+    lebih aman"). A newer master push cancels a master run still going; a tag's run is never cancelled;
+  - by hand: `gh workflow run release.yml --ref master`: test, both slices and the bundle, **no publish**.
+- **What it may write:** only the release job has `contents: write`; the others read.
 - **The cache** (`Swatinem/rust-cache@v2`, one per job): it keeps cargo's downloads and compiled dependencies; fuxx
   itself is always compiled fresh. GitHub lets a run restore only caches saved on **its own ref or master**, and a
   tag is its own ref, so caches are **saved only by master runs** and every tag restores master's. Unused caches
-  expire after **7 days**: a release after a quiet week starts cold (still in parallel). That is why master pushes run
-  the workflow too.
+  expire after **7 days**. A master push saves only the tests' cache, so a release builds the two slices cold, about
+  10 minutes in all. To have them warm, run the workflow by hand on master and let it finish before the tag.
 - **Speed** (2026-11-10): one job compiling both slices one after the other, no cache: about **16 min** (v0.5.0 and
   v0.6.0). Three parallel jobs, cold cache: **9 m 47 s** (run 42755633352). Warm cache: **2 m 20 s** (run 42763987270: test 1 m 55 s, each slice about 2 m, the bundle 13 s).
 - `scripts/bundle-mac.sh` options: none = both slices and the tester DMG; `--app-only` = just `target/dist/fuxx.app`;

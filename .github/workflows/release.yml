@@ -3,9 +3,11 @@
 #
 # Faster since 2026-11-10 (your call): the test and the two slices (Apple Silicon, Intel) run as three
 # parallel jobs, each with a cargo cache, and a last job joins the slices, bundles and publishes.
-# GitHub lets a tag's run restore only caches saved on the default branch, so the workflow also runs on
-# master pushes that touch code: test and build, no publish. That keeps the cache warm (unused caches
-# expire after 7 days) and checks every such push.
+#
+# A master push that touches code only runs the tests (since 2027-01-02, your call), and may write nothing to
+# the repo. So the slices have no fresh cache when a tag is pushed: GitHub lets a tag's run restore only
+# caches saved on the default branch. Run by hand on master (workflow_dispatch) it builds them too, without
+# publishing, and saves theirs.
 name: Release
 
 on:
@@ -24,8 +26,9 @@ on:
       - '.github/workflows/release.yml'
   workflow_dispatch:
 
+# Only the release job writes.
 permissions:
-  contents: write
+  contents: read
 
 # A newer master push replaces a master run still going; a tag's run is never cancelled.
 concurrency:
@@ -47,6 +50,8 @@ jobs:
         run: cargo test --workspace
 
   slice:
+    # Not for a master push; the release job needs this one, so it is skipped with it.
+    if: github.event_name != 'push' || github.ref_type == 'tag'
     runs-on: macos-15
     strategy:
       matrix:
@@ -71,6 +76,8 @@ jobs:
   release:
     needs: [test, slice]
     runs-on: macos-15
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
