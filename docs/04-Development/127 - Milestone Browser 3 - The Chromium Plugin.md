@@ -198,6 +198,8 @@ You saw a Native Antigravity tab in Auto ask before every browser step ("sudah a
 
 ## Chores (2027-01-02): long options stay in the question card
 
+Released in v0.22.2.
+
 Your report ("tolong fix ini"): an agent's question with options as long as sentences; their words ran on past the card's edge.
 
 - **Why:** an option's words share a row with the "Recommended" tag, and were as wide as the whole sentence. The description under it did wrap.
@@ -208,6 +210,8 @@ Your report ("tolong fix ini"): an agent's question with options as long as sent
 **Your check:** the next question an agent asks you with long options.
 
 ## Chores (2027-01-02): the agent's cursor is its mark, and the page is locked while it works
+
+Released in v0.22.2.
 
 Your asks ("bisa redesign ga?", then a loading indicator for what an agent makes of its step, then the lock), approved with "mantap gw suka ini".
 Design: `docs/superpowers/specs/2027-01-02-agent-cursor-mark-design.md`; plan: `docs/superpowers/plans/2027-01-02-agent-cursor-mark.md`; mockups:

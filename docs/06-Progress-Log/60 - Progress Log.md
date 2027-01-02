@@ -14,10 +14,13 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2027-01-02):** **Chore: the agent's cursor is its mark, and the page is locked while it works** (note 127 "Chores"), built on master. Not released.
-  Your check on the Mac is open.
-- **Before (2027-01-02):** **Chore: long options stay in the question card** (note 127 "Chores"), built on master. Not released. Your check on the
-  Mac is open.
+- **Latest (2027-01-02):** **v0.22.2 released** (your "commit kursor baru dan perbaikan opsi panjang ke master, push, lalu rilis sebagai v0.22.2"): two
+  chores, the agent's cursor and long options; release commit `977d8e4e`, tag `v0.22.2`, run 53250840974, asset `fuxx-0.22.2.zip`. Your checks on the Mac
+  are open (notes 109–127).
+- **Before (2027-01-02):** **Chore: the agent's cursor is its mark, and the page is locked while it works** (note 127 "Chores"), built on master
+  (`cf4b8052`). Released in v0.22.2. Your check on the Mac is open.
+- **Before (2027-01-02):** **Chore: long options stay in the question card** (note 127 "Chores"), built on master (`1e9c36a8`). Released in
+  v0.22.2. Your check on the Mac is open.
 - **Before (2027-01-01):** **v0.22.1 released** (your "commit ke master, push dan rilis"): two chores, Antigravity's Auto and the usage rings; release
   commit `def9c788`, tag `v0.22.1`, run 53156816185, asset `fuxx-0.22.1.zip`. Your checks on the Mac are open (notes 109–127).
 - **Before (2027-01-01):** **Chore: Antigravity's Auto doesn't ask for fuxx's own tools** (note 127 "Chores"), built on master and pushed (`31fd01b7`).
@@ -370,6 +373,18 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2027-01-02 — v0.22.2 released
+
+- **What:** version 0.22.1 → 0.22.2, two chores: an agent's cursor is its mark and the page is locked while it works, and long options stay in the question
+  card. Release commit `977d8e4e`, tag `v0.22.2`. Before the version change the gate was 8/8, 621 affected scenes passed, and the browser's self-test passed on
+  WebKit and Chrome.
+- Run 53250840974 green the first time.
+- Release: https://github.com/fitzfitz/fuxx-cli/releases/tag/v0.22.2 with `fuxx-0.22.2.zip` (45 MB). Downloaded and looked at: version 0.22.2, both
+  architectures, the signature valid.
+- **Not seen before the release:** the cursor's and the loader's movement on a real screen; typing by dictation or the emoji picker in a locked page.
+- **Seen once in a while:** the test `a_step_given_up_hangs_up_on_fuxx` fails about one run in ten; its code wasn't touched.
+- **Next:** your checks on the Mac (note 127 "Chores"); then your approval of Arch 4c's plan.
 
 ### 2027-01-02 — Chore: the agent's cursor is its mark, and the page is locked while it works
 
