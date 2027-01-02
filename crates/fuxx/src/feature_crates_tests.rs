@@ -115,7 +115,6 @@ const FEATURES: &[Feature] = &[
         named_in: &[
             "fuxx/src/browser_host/ask.rs",
             "fuxx/src/browser_host/commands/caller.rs",
-            "fuxx/src/browser_host/commands/doing.rs",
             "fuxx/src/browser_host/commands/mod.rs",
             "fuxx/src/browser_host/commands/run.rs",
             "fuxx/src/browser_host/engine/browsers.rs",

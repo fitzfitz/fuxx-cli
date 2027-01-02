@@ -21,8 +21,8 @@ fn the_strip_says_who_has_the_page() {
         line("Claude", "", false, "Claude is using this page")
     );
     assert_eq!(
-        read(Shows::Thinking(&who)),
-        line("Claude", "", false, "Claude is thinking about this page")
+        read(Shows::Working(&who)),
+        line("Claude", "", false, "Claude is working")
     );
     assert_eq!(
         read(Shows::Typing(&who)),

@@ -56,3 +56,15 @@ fn only_a_click_looks_like_one() {
     assert!(!clicks(Act::Fill(at("e1"), "a".into())) && !clicks(Act::Hover(at("e1"))));
     assert!(!clicks(Act::Press("Enter".into())));
 }
+
+/// On a page it has touched nothing in yet, too: there as long as its agent uses it, and not a while.
+#[test]
+fn it_is_there_until_it_is_told_to_go() {
+    let at = Cursor::place(&json!({ "ok": true, "glides": false, "at": [120, 40] }));
+    assert_eq!(at, Some((120, 40)));
+    assert_eq!(Cursor::place(&json!({ "ok": true })), None);
+    let rests = Cursor::default().rests(at);
+    assert_eq!(rests.args["at"]["at"], json!([120, 40]));
+    assert!(Cursor::default().rests(None).args["at"]["at"].is_null());
+    assert!(!include_str!("cursor.js").contains("STAYS"));
+}

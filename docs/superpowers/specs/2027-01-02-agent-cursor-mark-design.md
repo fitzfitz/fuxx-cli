@@ -14,8 +14,8 @@ words that read comfortably. It must be sharp: no pixels, no blur.
 - **The cursor** is a drop, 28 px, dark (`#1b1b22`) with a 2 px white edge and a shadow. Its top left corner is the tip, on the
   middle of the element. In it is the agent's mark, 16 px. An agent without a mark has its badge's letters there.
 - **The words** are on a dark chip beside it: at most 240 px wide and three lines, then "…". The chip has no mark of its own.
-- **The chip fades** once there was time to read it: 1.5 s and 45 ms a letter, 6.5 s at most. The drop stays, as the arrow does
-  today (30 s).
+- **The chip fades** once there was time to read it: 1.5 s and 45 ms a letter, 6.5 s at most. The drop stays for as long as
+  the page is the agent's.
 - **Where the chip goes:** right of the drop; under it where the right has no room; over the element's outline where there is
   no room below, so that it never covers what the agent touches.
 - **The outline** round the element takes the mark's colour, with a light fill. It still goes after a second.
@@ -24,28 +24,29 @@ words that read comfortably. It must be sharp: no pixels, no blur.
 
 Unchanged: the cursor takes no click, is in no agent's screenshot, glides for 180 ms, and goes when you take over.
 
-## While it thinks: the lock and the loader
+## While the page is the agent's: the cursor, the lock and the loader
 
-The user's ask: show that the agent takes in what its step in the page gave, never for work outside the browser, and keep
-the person from clicking about meanwhile.
+Changed on 2027-01-02, after you used it. You: "kalo masih under control agent, cursor selalu muncul dan juga loadernya jika under control agent
+dan ada proses (apapun), loadernya muncul". The first version took lock, loader and cursor away for work outside the browser, and a
+server an agent had left running counted as that: the cursor was gone right after each click.
 
-- **Locked** from an agent's first step in the page until it leaves it: clicks and keys do nothing. Scrolling still works. The
-  lock stays between two steps, so it doesn't come and go.
-- **Thinking** is from the end of a step to the next one. After 0.4 s the page dims by 25 % and a loader is in its middle: a pill
-  with the agent's mark, a light in its colour that runs round it, and "Claude is thinking…". While a step is done the page
-  is bright, so that you see it.
+- **The agent's** is a page from the agent's first step in it until its turn ends, it goes to another browser tab, or you take over. The
+  strip over the page is there for just as long.
+- **The cursor** is there all that time, also on a page it has touched nothing in: where it was on the page before, or near the middle.
+- **Locked** meanwhile: clicks and keys do nothing. Scrolling still works. The lock stays between two steps.
+- **The loader** is there whenever the agent works between two steps, on whatever that is: a command, a file, its answer. After 0.4 s the
+  page dims by 25 % and in its middle is a pill with the agent's mark, a light in its colour that runs round it, and "Claude is working…".
+  While a step is done the page is bright, so that you see it.
 - **The cursor steps back** while the loader is there: under the dimmed layer, at 35 %, with no light of its own.
 - **A click on the locked page** lights up Take over in the strip; the pill says "Locked. Take over to use the page" for a moment.
-- **The strip** says "Claude is thinking about this page", and "is using this page" during a step.
-- **Lock, loader and cursor go** when the agent uses another tool (a terminal, a file), its turn ends, or you take over. When
-  it writes its answer (for 1.5 s: a line between two steps isn't one) or asks you something, lock and loader go and the
-  cursor stays, still, until the turn ends.
-- **Every agent in an agent tab** has this: fuxx hears each tool call of all of them. **An agent in a terminal** tells fuxx only
-  whether it works: there it ends when the agent is done, or 10 s after its last step. A script in a plain terminal has the
-  cursor only.
+- **The strip** says "Claude is working", and "Claude is using this page" during a step.
+- **When it asks you something**, lock and loader go until you answer; the cursor stays.
+- **An agent in a terminal** has the same, by its terminal's status (working, waiting, done). Where nothing tells that, the lock ends 10 s after
+  its last step and the rest after 30 s. A script in a plain terminal has the cursor only, for 30 s.
 - **Reduce Motion:** the loader is there without moving.
 
-What changes for you: today you can type in the page and the agent waits. With the lock you take over first.
+What changes for you: today you can type in the page and the agent waits. With the lock you take over first, also while the agent does ten
+minutes of other work in the same turn.
 
 Ways that were looked at: the light on the cursor's own edge, three dots, a pulse, a glowing page edge (the user took the
 light, moved to a loader in front); for the loader a pill, the mark alone, a card with its own button.
@@ -78,9 +79,9 @@ light, moved to a loader in front); for the loader a pill, the mark alone, a car
 - The lock and the loader are in the cursor's closed root, over the page, hidden from agents' pictures as the cursor is. The
   agent's own clicks go to the element itself and pass under it; a drag asks the page what is under the pointer, so the lock
   lets it through for that time.
-- `Driver` gets the states acting, thinking and elsewhere, still without a clock of its own. The agent tab tells the browser
-  tab when a tool that isn't the browser's starts and when the answer begins; which tools are fuxx's is asked of the provider.
-- The light is one turning element, drawn only while it thinks and the page is shown. On Chromium it turns in 14 steps: each is a picture
+- `Driver` gets the states acting, working and left, still without a clock of its own. What an agent does between its steps is its tab's or its
+  terminal's status, as the sidebar shows it: nothing looks at single tool calls. It also keeps where the cursor was, for the next page.
+- The light is one turning element, drawn only while it works and the page is shown. On Chromium it turns in 14 steps: each is a picture
   of the whole page there (60 a second before).
 
 ## Checks
@@ -89,8 +90,8 @@ light, moved to a loader in front); for the loader a pill, the mark alone, a car
   160; which acts click; the glide's time in Rust and in the script still the same.
 - The cursor's probe in the real browser: three lines and 240 px at most; the chip inside the page in all four corners and not
   over the element at the bottom edge; the chip gone after its time; a page with Trusted Types and a strict `img-src`.
-- Tests of `Driver`: each way into and out of thinking and of the lock, per kind of caller; the 10 s. For every provider, a
-  recorded browser call followed by another tool ends it.
+- Tests of `Driver`: each way into and out of working and of the lock, per kind of caller; the 10 s. A scene with a whole workspace: a server that
+  goes on running, a click, a file, a question, the end of the turn.
 - The probe: a real click and a key on the locked page reach nothing; the agent's click, fill and drag still do; scrolling works;
   Take over frees the page at once; neither lock nor loader is in an agent's picture.
 - By the user, on the screen: the movement and the sharpness, on a 1x and a 2x screen.

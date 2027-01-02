@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2027-01-02):** **Chores: updates at GitHub's limit, and CI on master runs only the tests** (note 127 "Chores"), built on master. Not released.
+- **Latest (2027-01-02):** **Chore: the agent's cursor and the loader are there for as long as the page is the agent's** (note 127 "Chores"), built
+  on master. Not released.
+- **Before (2027-01-02):** **Chores: updates at GitHub's limit, and CI on master runs only the tests** (note 127 "Chores"), built on master. Not released.
 - **Before (2027-01-02):** **v0.22.2 released** (your "commit kursor baru dan perbaikan opsi panjang ke master, push, lalu rilis sebagai v0.22.2"): two
   chores, the agent's cursor and long options; release commit `977d8e4e`, tag `v0.22.2`, run 53250840974, asset `fuxx-0.22.2.zip`. Your checks on the Mac
   are open (notes 109–127).
@@ -374,6 +376,16 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2027-01-02 — Chore: the cursor and the loader are there for as long as the page is the agent's
+
+- **Your report:** the agent's cursor was gone within a second and the loader never came. Not as designed: a command Antigravity left running counted as the
+  agent having left the page.
+- **Your word:** "kalo masih under control agent, cursor selalu muncul dan juga loadernya jika under control agent dan ada proses (apapun)". It goes by the
+  agent's status now, until its turn ends, it goes to another tab, or you take over (note 127 "Chores").
+- **Changed for you:** the page is locked for the whole turn, also while the agent works on something else. Take over is the way in.
+- **Seen once in a while:** the test `added_agents_are_told_once_set` failed once in a run of all tests; its code wasn't touched.
+- **Next:** your check on the Mac; then your approval of Arch 4c's plan.
 
 ### 2027-01-02 — Chores: updates at GitHub's limit, and CI on master
 

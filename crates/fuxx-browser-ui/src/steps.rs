@@ -7,12 +7,12 @@ use std::time::{Duration, Instant};
 
 use futures::future::{self, Either};
 use gpui::BackgroundExecutor;
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use fuxx_browser::command::action_answer;
 use fuxx_browser::dialog::{Dialog, Reply};
 use fuxx_browser::drive::{
-    self, Act, Caused, Cursor, Driver, Line, May, Recorded, Ref, Request, Script, Seen, Who,
+    self, Act, Caused, Cursor, Driver, Hold, Line, May, Recorded, Ref, Request, Script, Seen, Who,
 };
 use fuxx_ui::platform::web_answer::within;
 use fuxx_wire::scripting::ApiError;
@@ -226,6 +226,15 @@ impl<P: Reach> Steps<'_, P> {
     ) -> Result<(), ApiError> {
         let answer = self.script(cursor.to(at, stays)).await?;
         action_answer(&answer).map_err(ApiError::refused)?;
+        if let Some(at) = Cursor::place(&answer) {
+            self.page.driver(|d| d.cursor_at(at))?;
+        }
+        // The person took the page over, or stopped the agent, before it came there: nothing else would take it away.
+        let free = |d: &mut Driver| matches!(d.hold(Instant::now()), Hold::Free);
+        if self.by.is_some() && self.page.driver(free)? {
+            self.page
+                .page(|p| drop(p.call(World::Fuxx, drive::cursor_gone_js(), &Map::new())))?;
+        }
         if Cursor::glides(&answer) {
             self.executor.timer(drive::GLIDE).await;
         }

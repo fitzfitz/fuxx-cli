@@ -36,8 +36,8 @@ impl Cursor {
         }
     }
 
-    /// To `at` (none: whatever has the page's focus), which it outlines for a second, or, if `stays`, for as long as the
-    /// cursor is there. Answers `{ok: true, glides}`, or `{error}` as an act does.
+    /// To `at` (none: whatever has the page's focus), which it outlines for a second, or, if `stays`, until it goes
+    /// on. Answers `{ok: true, glides, at}`, or `{error}` as an act does.
     pub fn to(&self, at: Option<&Ref>, stays: bool) -> Script {
         let why = self.why.as_deref().map(|why| cut(&one_line(why), MAX_WHY));
         script(
@@ -49,18 +49,31 @@ impl Cursor {
         )
     }
 
+    /// It is there, with nothing to touch: where it is, else at `at`, else near the middle. The page isn't held.
+    pub fn rests(&self, at: Option<(i32, i32)>) -> Script {
+        script(
+            "return globalThis.fuxxDrive.rest(at);",
+            json!({ "at": { "mark": self.mark.args(), "moves": self.moves, "at": at } }),
+        )
+    }
+
+    /// Where `Cursor::to`'s answer says it goes.
+    pub fn place(answer: &Value) -> Option<(i32, i32)> {
+        serde_json::from_value(answer["at"].clone()).ok()
+    }
+
     /// Whether `Cursor::to`'s answer says it is on its way.
     pub fn glides(answer: &Value) -> bool {
         answer["glides"] == true
     }
 }
 
-/// Takes it off the page: a function's body.
+/// Takes it off a page its agent is done with: a function's body.
 pub fn cursor_gone_js() -> &'static str {
     "if (globalThis.fuxxCursor) globalThis.fuxxCursor.gone();"
 }
 
-/// Takes it off while its agent works elsewhere; what its mouse holds open stays so. A function's body.
+/// Takes it off while its agent is on another page; what its mouse holds open stays so. A function's body.
 pub fn cursor_leaves_js() -> &'static str {
     "if (globalThis.fuxxCursor) globalThis.fuxxCursor.leaves();"
 }

@@ -1971,7 +1971,6 @@ impl Workspace {
             TerminalEvent::StatusChanged(new) => {
                 if self.sessions.items()[index].disconnected.is_none() {
                     self.set_status(index, *new, true, cx);
-                    self.browser_terminal_is(self.sessions.items()[index].id, *new, cx);
                 }
             }
             TerminalEvent::TitleChanged(title) => {
@@ -2129,6 +2128,9 @@ impl Workspace {
         // still run it, so its note and saved id stay (fail closed).
         if !lost {
             self.classic_terminal_closed(session_id, service);
+        }
+        if let Some(tab) = self.model.terminal_tab(session_id) {
+            self.browser_turn_ended(tab, cx);
         }
         // While its row number and name still stand.
         self.emit(&Event::Closed, Some(index));

@@ -46,6 +46,7 @@ mod asks;
 pub(crate) mod chromium;
 mod comments;
 mod cursor;
+mod cursor_stays;
 mod drawn;
 mod drive;
 mod events;

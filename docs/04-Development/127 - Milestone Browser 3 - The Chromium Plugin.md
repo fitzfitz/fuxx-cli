@@ -238,7 +238,7 @@ Design: `docs/superpowers/specs/2027-01-02-agent-cursor-mark-design.md`; plan: `
 - **Not seen by anyone yet:** the movement, and the sharpness on your two screens.
 
 **Your check:** ask an agent to open a page and click through it. While it works, click in the page yourself; then Take over. Look at the cursor on the Mac's
-screen and on the other one. Then ask it to run a command: no lock, no loader, no cursor.
+screen and on the other one. (What it does outside the browser counts since the last chore below.)
 
 ## Chores (2027-01-02): updates at GitHub's limit, and CI on master
 
@@ -255,3 +255,30 @@ Your report ("kok pas gw klik check for updates, kena 403?"), then "ya setuju da
   app while the limit is reached.
 
 **Your check:** nothing to do now; the next time the limit is reached, Check for Updates says so or offers the download.
+
+## Chores (2027-01-02): the cursor and the loader are there for as long as the page is the agent's
+
+Your report ("sekarang cursor cepet banget nge kliknya trus hilang ga nyampe 1 detik ... loader ga pernah muncul") and your new rule: "kalo masih under
+control agent, cursor selalu muncul dan juga loadernya jika under control agent dan ada proses (apapun), loadernya muncul". The design changed with it:
+`docs/superpowers/specs/2027-01-02-agent-cursor-mark-design.md`, "While the page is the agent's".
+
+- **Why it was gone so fast:** not as designed (30 s, and the loader after 0.4 s). fuxx took any tool outside the browser for the agent having left the page.
+  Antigravity reports a command it left running, such as a dev server, as running for the whole turn, so each click ended with "it left". A test even asked for that.
+- **Now** it goes by the agent's status (working, waiting for you, done), the one the sidebar shows, and not by single tools. The page is the agent's from its
+  first step there until its turn ends (its subagents' work too), it goes to another browser tab, or you take over. All that time its cursor is there, also on
+  a new page (where it was on the one before) and when what it pointed to is scrolled away.
+- **The loader** is there whenever it works between two steps, on whatever that is, and says "Claude is working…". The strip says "Claude is working".
+- **While it waits for you** (a permission, a question) the page is free; its cursor stays.
+- **An agent in a terminal** has the same by its terminal's status; a script in a plain terminal has the cursor only, for 30 s.
+- **Checked:** the two new scenes `agent-browser-kept` (a server that goes on running, a click, a file, a question, a subagent, the end) and
+  `terminal-browser-kept`, each seen failing without what it checks; the probe in WebKit and in Chrome (a new page, scrolled away, hidden, several calls
+  at once, taken over on its way).
+- **The review** (one fresh reader) found eleven things; ten are fixed, one is left for later. The worst: a page locked for good once its terminal was closed, or when a command ended after
+  the agent did; the old page kept after `new-tab`; the cursor scrolled out of sight, and over the loader with several calls at once; an answer that
+  reached the other browser tab; a page freed while subagents still worked; a cursor left behind by a Take over at the wrong moment. Two of those were
+  on the list of the chore before.
+- **Left for later:** an agent in a terminal that prints nothing for 3 s counts as done, and its page is free until its next step.
+- **What it costs:** the page is locked for the whole turn, also during ten minutes of other work. Take over is the way in.
+
+**Your check:** ask Antigravity to start the dev server and click through the page. The cursor stays, and the loader is there between the clicks and while
+it edits files. Answer a question of its: the page is free meanwhile.

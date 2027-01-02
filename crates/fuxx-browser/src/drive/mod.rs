@@ -214,7 +214,7 @@ fn script(run: &str, args: Value) -> Script {
         include_str!("mark.js"),
         include_str!("cursor.js"),
         include_str!("hold.js"),
-        "globalThis.fuxxDrive = { outline, find, act, see, still, point, hold };",
+        "globalThis.fuxxDrive = { outline, find, act, see, still, point, rest, hold };",
         "}",
         run,
     ]

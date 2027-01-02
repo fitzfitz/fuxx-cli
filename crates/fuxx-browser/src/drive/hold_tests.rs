@@ -2,23 +2,24 @@ use super::*;
 use crate::pick::{Said, guard_js, hide_js, parse};
 
 #[test]
-fn a_held_page_says_who_thinks() {
+fn a_held_page_says_who_works() {
     let held = Held {
         mark: Mark::letters("C", 0),
         name: "Claude".into(),
-        thinks: true,
+        works: true,
         moves: false,
         few: true,
     };
-    let script = held.script();
+    let script = held.script(Some((120, 40)));
     let how = &script.args["how"];
-    assert_eq!(how["words"], "Claude is thinking…");
+    assert_eq!(how["words"], "Claude is working…");
     assert_eq!(how["locked"], "Locked. Take over to use the page");
     assert_eq!(
-        (&how["thinks"], &how["moves"], &how["few"]),
+        (&how["works"], &how["moves"], &how["few"]),
         (&true.into(), &false.into(), &true.into())
     );
     assert_eq!(how["mark"]["letters"], "C");
+    assert_eq!(how["at"], json!([120, 40]));
     assert!(script.body.contains("globalThis.fuxxHold = {"));
 }
 

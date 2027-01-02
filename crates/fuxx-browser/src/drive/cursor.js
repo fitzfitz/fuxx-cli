@@ -1,16 +1,19 @@
   // An agent's cursor (after root.js and mark.js): a drop with its mark, whose corner is the tip. It glides to what the agent
-  // touches next, outlines it, says why in the agent's words until they were read, and sends a wave out as it clicks. It
+  // touches next, outlines it, says why in the agent's words until they were read, and sends a wave out as it clicks. It is
+  // there for as long as the agent uses the page (fuxx says when it goes), also before it touched anything in it. It
   // takes no click, and is in no picture (`hide`, which `pick::hide_js` calls).
   // Starts after page.js and acts.js.
   const GLIDE = 180;
   const OUTLINE = 1000;
-  const STAYS = 30000;
   const FADE = 200;
   const EASE = 'cubic-bezier(.2, .7, .2, 1)';
   // Where the words are from the tip: beside the drop, or under it.
   const BESIDE = { x: 34, y: 1 };
   const UNDER = 36;
   const EDGE = 8;
+  const SIZE = 28;
+  // Where it is on a page it never was on: under the middle, where hold.js' pill is.
+  const UNDER_MIDDLE = 40;
   let cursor = null;
   const cursorParts = () => {
     const { host, root } = closedRoot('data-fuxx-cursor', MARK_CSS + `
@@ -38,11 +41,14 @@
     const why = part('why', body);
     const words = part('words', why);
     for (const type of ['scroll', 'resize']) addEventListener(type, follow, { capture: true, passive: true });
-    return { host, root, arrow, body, wave, drop, why, words, el: null, at: null, ring: null, ends: [], hiding: 0 };
+    // A page that is left may be come back to as it was, its agent gone by then.
+    addEventListener('pagehide', cursorGone, true);
+    return { host, root, arrow, body, wave, drop, why, words, whose: '', el: null, at: null, spot: null, ring: null, ends: [], hiding: 0 };
   };
   const cursorGone = () => {
     if (!cursor) return;
     for (const type of ['scroll', 'resize']) removeEventListener(type, follow, { capture: true });
+    removeEventListener('pagehide', cursorGone, true);
     for (const end of cursor.ends) end.cancel();
     cursor.host.remove();
     cursor = null;
@@ -55,16 +61,22 @@
   };
   // How long its words are there: time to see them, and to read each letter of those in sight.
   const reading = (words) => 1500 + 45 * Math.min(words.length, 111);
-  // Its outline round its element, and the tip on the middle of it, on a whole pixel (between two it would be soft); where
-  // that is.
+  // Its tip at [x, y], on a whole pixel (between two it would be soft). What is out of the window leaves it at the edge.
+  const put = (x, y) => {
+    const within = (v, size) => Math.round(v >= 0 && v < size ? v : Math.max(0, Math.min(v, size - SIZE)));
+    cursor.spot = [within(x, innerWidth), within(y, innerHeight)];
+    cursor.at = cursor.arrow.style.transform = `translate(${cursor.spot[0]}px, ${cursor.spot[1]}px)`;
+    return cursor.spot;
+  };
+  // Its outline round its element, and the tip on the middle of it; where that is.
   const placeCursor = () => {
-    const { el, ring, arrow, why } = cursor;
+    const { el, ring, why } = cursor;
     const box = el.getBoundingClientRect();
     for (const [side, value] of [['left', box.left - 5], ['top', box.top - 5], ['width', box.width + 10], ['height', box.height + 10]]) {
       ring.style[side] = value + 'px';
     }
     const { clientX, clientY } = middle(el);
-    const [x, y] = [Math.round(clientX), Math.round(clientY)];
+    const [x, y] = put(clientX, clientY);
     // The words stay in the window: beside the drop, or under it; with no room there over the outline, for what the agent
     // touches stays in sight.
     const { width, height } = why.getBoundingClientRect();
@@ -76,15 +88,38 @@
     }
     why.style.left = left + 'px';
     why.style.top = top + 'px';
-    cursor.at = arrow.style.transform = `translate(${x}px, ${y}px)`;
     return cursor.at;
   };
-  // The page moved under it. An element that is gone leaves it where it was.
-  const follow = () => { if (cursor && cursor.el && cursor.el.isConnected) placeCursor(); };
-  // While the agent thinks: behind what says so (hold.js).
+  // The page moved under it, or its window changed. An element that is gone, or isn't drawn, leaves it where it was.
+  const follow = () => {
+    if (!cursor || !cursor.spot) return;
+    const box = cursor.el && cursor.el.isConnected && cursor.el.getBoundingClientRect();
+    if (box && box.width && box.height) placeCursor();
+    else put(...cursor.spot);
+  };
+  // While the agent works between its steps: behind what says so (hold.js).
   const stepsBack = (back) => { if (cursor) cursor.body.classList.toggle('back', back); };
-  // To the element of `ref` (none: the one with the page's focus). `stays`: its outline does as long as the cursor;
-  // `clicks`: it is about to click there. Answers {ok, glides}: whether it is on its way there now.
+  const dressed = (mark, moves) => {
+    cursor = cursor || cursorParts();
+    const { host, arrow, drop } = cursor;
+    if (!host.isConnected) document.documentElement.append(host);
+    onTop(host);
+    colored(arrow, mark);
+    arrow.classList.toggle('still', !moves);
+    drop.replaceChildren(markOf(mark));
+    cursor.whose = JSON.stringify(mark);
+  };
+  // There, if it isn't: at `at` ([x, y]), as far as this window goes. One that is stays as it is, or goes if it was another
+  // agent's.
+  const rests = ({ mark, moves, at }) => {
+    if (cursor && cursor.whose !== JSON.stringify(mark)) cursorGone();
+    if (cursor && cursor.host.isConnected) return;
+    dressed(mark, moves);
+    cursor.why.style.display = 'none';
+    put(...(at || [innerWidth / 2, innerHeight / 2 + UNDER_MIDDLE]));
+  };
+  // To the element of `ref` (none: the one with the page's focus). `stays`: its outline does until it goes on; `clicks`: it is
+  // about to click there. Answers {ok, glides, at}: whether it is on its way there now, and where that is.
   const point = ({ ref, mark, why, moves, stays, clicks }) => {
     const el = ref === null ? document.activeElement : elementOf(ref);
     if (ref !== null && !el) return { error: 'unknown ref ' + ref };
@@ -92,16 +127,11 @@
     if (ref !== null) inView(el);
     const box = el.getBoundingClientRect();
     if (!box.width || !box.height) return done;
-    cursor = cursor || cursorParts();
-    const { host, arrow, root } = cursor;
-    if (!host.isConnected) document.documentElement.append(host);
-    onTop(host);
+    dressed(mark, moves);
+    const { arrow, root } = cursor;
     for (const end of cursor.ends) { end.onfinish = null; end.cancel(); }
     if (cursor.ring) cursor.ring.remove();
-    colored(arrow, mark);
-    arrow.classList.toggle('still', !moves);
-    stepsBack(false);
-    cursor.drop.replaceChildren(markOf(mark));
+    behindPill();
     cursor.words.textContent = why;
     cursor.why.style.display = why ? 'block' : 'none';
     const ring = cursor.ring = part('ring', root);
@@ -120,9 +150,9 @@
       const wave = [{ opacity: .9, transform: 'scale(.2)' }, { opacity: 0, transform: 'scale(1.5)' }];
       cursor.wave.animate(wave, { delay: delay + 60, duration: 460, easing: 'ease-out' });
     }
-    cursor.ends = [fades(ring, stays ? STAYS : OUTLINE, () => ring.remove()), fades(arrow, STAYS, cursorGone),
-      fades(cursor.why, reading(why), null, moves ? FADE : 0)];
-    return { ok: true, glides };
+    cursor.ends = [fades(cursor.why, reading(why), null, moves ? FADE : 0)];
+    if (!stays) cursor.ends.push(fades(ring, OUTLINE, () => ring.remove()));
+    return { ok: true, glides, at: cursor.spot };
   };
   globalThis.fuxxCursor = {
     // For now: what the mouse holds open stays so.

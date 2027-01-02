@@ -23,6 +23,8 @@ use crate::logos::{Logo, LogoArt};
 /// Something told to who uses the page.
 type Tells<'a> = &'a dyn Fn(&mut Driver, Instant);
 
+/// Where the agent's cursor was on the page before.
+pub(super) const AT: (i32, i32) = (200, 90);
 /// Longer than the loader takes to be there (0.4 s, and 0.2 s to fade in).
 const FADED_IN: Duration = Duration::from_millis(900);
 /// Longer than a held page keeps to itself that it was pressed again (1.8 s).
@@ -32,6 +34,7 @@ pub(super) async fn steps(p: &mut Picker<'_>, home: &str) -> Result<(), String> 
     p.open(&format!("{home}drive")).await?;
     the_page_hears_only_the_agent(p).await?;
     the_words_stay_in_the_window(p).await?;
+    super::cursor_stays::steps(p).await?;
     // Its own scripts and styles only, no pictures, Trusted Types, and another site's frame.
     p.open(&format!("{home}pick")).await?;
     a_strict_page_shows_it(p).await?;
@@ -66,18 +69,28 @@ pub(super) async fn it_goes_along_to_a_new_page(
     soon(p, STEP, HELD, json!(["/two", 1])).await?;
     drive(&|d, now| d.answered(1, now));
     soon(p, STEP, HELD, json!(["/two", 1])).await?;
-    let frees: [Tells<'_>; 3] = [
-        &|d, now| d.does(1, Doing::Asks, now),
-        &|d, _| d.take(),
-        &|d, now| {
-            d.give(now);
-            d.ended(1, now);
-        },
+    // Its cursor is there though it touched nothing on this page, and for as long as the page is its.
+    const CURSOR: &str = "document.querySelectorAll('[data-fuxx-cursor]').length";
+    soon(p, STEP, CURSOR, json!(1)).await?;
+    let frees: [(Tells<'_>, u32); 3] = [
+        (&|d, _| d.does(1, Doing::Asks), 1),
+        (&|d, _| d.take(), 0),
+        (
+            &|d, now| {
+                d.give(now);
+                d.ended(1, now);
+            },
+            0,
+        ),
     ];
-    for free in frees {
+    for (free, cursors) in frees {
         drive(free);
+        soon(p, STEP, CURSOR, json!(cursors)).await?;
         soon(p, STEP, HELD, json!(["/two", 0])).await?;
-        drive(&|d, now| d.give(now));
+        drive(&|d, now| {
+            d.give(now);
+            d.does(1, Doing::Works);
+        });
         drive(&steps);
         soon(p, STEP, HELD, json!(["/two", 1])).await?;
     }
@@ -99,18 +112,18 @@ pub(super) async fn it_goes_along_to_a_new_page(
     )
 }
 
-fn held(thinks: bool) -> Script {
+pub(super) fn held(works: bool) -> Script {
     Held {
         mark: Logo::Antigravity.mark().unwrap_or_default(),
         name: "Antigravity".into(),
-        thinks,
+        works,
         moves: true,
         few: false,
     }
-    .script()
+    .script(Some(AT))
 }
 
-fn script(body: &str) -> Script {
+pub(super) fn script(body: &str) -> Script {
     Script {
         body: body.into(),
         args: Map::new(),
@@ -118,7 +131,7 @@ fn script(body: &str) -> Script {
 }
 
 /// What `js` makes of the shadow root of fuxx's element called `name`: closed to the page, and kept by [`keep_roots`].
-async fn inside(p: &Picker<'_>, name: &str, js: &str) -> Result<Value, String> {
+pub(super) async fn inside(p: &Picker<'_>, name: &str, js: &str) -> Result<Value, String> {
     let body = format!(
         "const root = globalThis.probeRoots.findLast((r) => r.host.isConnected && r.host.hasAttribute('{name}')); \
          if (!root) return null; const one = (s) => root.querySelector(s); return {js};"
@@ -172,8 +185,8 @@ async fn the_page_hears_only_the_agent(p: &mut Picker<'_>) -> Result<(), String>
     p.web.take_keyboard();
     let page = outline(p).await?;
     let (x, y) = middle_of(p, "#add").await?;
-    for thinks in [false, true] {
-        run(p, held(thinks)).await?;
+    for works in [false, true] {
+        run(p, held(works)).await?;
         p.quiet(STEP).await?;
         p.click(x, y, none)?;
         let said = p.says(STEP).await?;
@@ -182,7 +195,7 @@ async fn the_page_hears_only_the_agent(p: &mut Picker<'_>) -> Result<(), String>
         // It says so once for both.
         p.quiet(STEP).await?;
         let seen = p.eval(&format!("[{ROWS}, {TYPED}, reached]")).await?;
-        check(seen == json!([0, "", []]), STEP, &(thinks, &seen))?;
+        check(seen == json!([0, "", []]), STEP, &(works, &seen))?;
         p.ex.timer(SAYS_SO_AGAIN).await;
     }
 
@@ -282,7 +295,7 @@ async fn a_strict_page_shows_it(p: &Picker<'_>) -> Result<(), String> {
     )
     .await?;
     check(
-        seen == json!(["0.25", "1", "Antigravity is thinking…"]) && back == json!("0.35"),
+        seen == json!(["0.25", "1", "Antigravity is working…"]) && back == json!("0.35"),
         STEP,
         &(&seen, &back),
     )

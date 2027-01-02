@@ -14,12 +14,13 @@ use futures::future::{self, Either};
 use fuxx_agent::providers;
 use fuxx_browser::address::normalize_url;
 use fuxx_browser::command::{BrowserCommand, Step};
-use fuxx_browser::drive::{Doing, Mark, Who};
+use fuxx_browser::drive::{Mark, Who};
 use fuxx_browser_ui::engine::Engine;
 use fuxx_browser_ui::settings::BrowserSettings;
 use fuxx_browser_ui::state::BrowserPlace;
 use fuxx_browser_ui::steps::Asked;
 use fuxx_browser_ui::tab::{Agent, MARK};
+use fuxx_term::status::Status;
 use fuxx_ui::icons::{Icon, glyph_sized};
 use fuxx_ui::platform::web_answer::CLOSED;
 use fuxx_ui::settings::Setting;
@@ -123,7 +124,10 @@ impl Workspace {
         let answered = self.browser_step(caller, step, conn, window, cx);
         let answered = answered.inspect_err(|e| self.agent_hears(caller, Err(&e.message), cx))?;
         match answered {
-            Answered::Now(value) => Ok(Some(value)),
+            Answered::Now(value) => {
+                self.agent_answered(caller, cx);
+                Ok(Some(value))
+            }
             Answered::Later(answer) => {
                 let (conn, id) = (conn.clone(), request.id);
                 let executor = cx.background_executor().clone();
@@ -240,10 +244,13 @@ impl Workspace {
                 }),
             });
         };
-        Some(provider_agent(id, &provider, false))
+        // Its terminal says when it is done, if it says that it works.
+        let session = self.sessions.items().iter().find(|s| s.id == session);
+        let told = session.is_some_and(|s| s.standing.status == Status::Working);
+        Some(provider_agent(id, &provider, told))
     }
 
-    /// The turn of the agent in `tab` is over, or the tab is gone: it uses no page any more.
+    /// The turn of the agent in `tab` is over, or the tab is gone, a terminal's too: it uses no page any more.
     pub(crate) fn browser_turn_ended(&mut self, tab: TabId, cx: &mut Context<Self>) {
         let views: Vec<_> = self.browser_views().map(|(_, v)| v.clone()).collect();
         for view in views {
@@ -319,12 +326,17 @@ impl Workspace {
             let url = &page.as_ref().map_err(Clone::clone)?.url;
             step.expects(url).map_err(ApiError::refused)?;
         }
-        if step.command.uses()
+        // The one it goes on with is its own from here on, whatever it does there first.
+        let goes_to = matches!(
+            step.command,
+            BrowserCommand::Tab { .. } | BrowserCommand::NewTab { .. }
+        );
+        if (step.command.uses() || goes_to)
             && let (Some(agent), Some(view)) =
                 (self.browser_agent(caller), self.browser_tab(tab).cloned())
         {
             // It leaves the one it was on.
-            self.agent_does_but_on(TabId(agent.who.id), Doing::Elsewhere, Some(tab), cx);
+            self.agent_goes_to(TabId(agent.who.id), tab, cx);
             view.update(cx, |view, cx| {
                 let who = agent.who.clone();
                 view.meet_agent(agent);

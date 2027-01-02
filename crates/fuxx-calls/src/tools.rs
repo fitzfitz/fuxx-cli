@@ -120,13 +120,6 @@ pub fn is_step(name: &str) -> bool {
     STEPS.contains(&name) || name == BROWSER_STEP
 }
 
-/// Whether the row `name line` is a call of a browser tool: its step, or its title where that could say one thing and do
-/// another (Gemini's `browser_do(act: eval, …)`).
-pub fn is_browser_call(name: &str, line: &str) -> bool {
-    let tool = line.split('(').next().unwrap_or_default().trim_end();
-    name == BROWSER_STEP || browser::NAMES.contains(&tool)
-}
-
 /// The step a call of `tool` is; None for a tool that isn't one of these.
 pub fn step(tool: &str, args: &Value) -> Option<Step> {
     if let Some(about) = browser::about(tool, args) {

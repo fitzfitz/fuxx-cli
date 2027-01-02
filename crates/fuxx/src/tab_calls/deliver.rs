@@ -69,9 +69,10 @@ impl Workspace {
         match event {
             AgentTabEvent::Title(_) => self.name_tab(tab, cx),
             AgentTabEvent::Status {
-                status: Status::Working | Status::Waiting,
+                status: status @ (Status::Working | Status::Waiting),
                 ..
             } => {
+                self.browser_agent_is(tab, *status, cx);
                 self.calls.calls.turn_began(tab);
                 self.name_tab(tab, cx);
             }
@@ -106,7 +107,6 @@ impl Workspace {
             }
             AgentTabEvent::Freed => self.deliver(tab, cx),
             AgentTabEvent::ChatIn => self.answer_reads(tab, cx),
-            AgentTabEvent::Doing(doing) => self.browser_agent_does(tab, *doing, cx),
             AgentTabEvent::CallDismissed(id) => {
                 let done = self.calls.calls.dismiss(*id);
                 self.finish_call(done, &Ending::TurnedDown);
@@ -156,7 +156,12 @@ impl Workspace {
 
     /// `tab`'s turn ended: the call it ran, if it ran one, is answered.
     fn call_turn_ended(&mut self, tab: TabId, cx: &mut Context<Self>) {
-        self.browser_turn_ended(tab, cx);
+        // A subagent of its may still work, on a page too: its tab then says so.
+        let slot = self.agents.slot(tab);
+        let status = slot.map(|slot| slot.view.read(cx).shown_status());
+        if !matches!(status, Some(Status::Working | Status::Waiting)) {
+            self.browser_turn_ended(tab, cx);
+        }
         let Some(done) = self.calls.calls.ended(tab) else {
             return;
         };

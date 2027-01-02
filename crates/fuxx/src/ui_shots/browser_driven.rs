@@ -58,7 +58,7 @@ pub(super) const SCENES: &[Scene] = &[
     scene("browser-asks-prompt", prompt),
     scene("browser-says", says),
     scene("browser-driven", driven),
-    scene("browser-thinking", thinking),
+    scene("browser-working", working),
     scene("browser-taken", taken),
     scene("browser-typing", typing),
     scene("browser-driven-narrow", narrow),
@@ -187,15 +187,15 @@ fn driven() {
     shoot("browser-driven", WIDE, used(|_, _| {}), |_, _, _| {});
 }
 
-/// It has the answer to its step, and a press in the page made Take over stand out.
-fn thinking() {
+/// It works between two steps, and a press in the page made Take over stand out.
+fn working() {
     let answered = |d: &mut Driver, now| d.answered(1, now);
-    let thinks = used(answered);
+    let works = used(answered);
     let set = move |tab: &mut BrowserTab, cx: &mut Context<BrowserTab>| {
-        thinks(tab, cx);
+        works(tab, cx);
         tab.show_locked(cx);
     };
-    shoot("browser-thinking", WIDE, set, |_, _, _| {});
+    shoot("browser-working", WIDE, set, |_, _, _| {});
 }
 
 fn taken() {

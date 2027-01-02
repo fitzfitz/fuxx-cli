@@ -17,9 +17,9 @@ pub struct Who {
     /// Its tab.
     pub id: u64,
     pub name: String,
-    /// Whether it is told when its turn ends (`Driver::ended`): an agent tab's is, a terminal's isn't.
+    /// Whether it is told when it stops working: an agent tab's is, and a terminal's whose status follows it (`Doing`).
     pub turns: bool,
-    /// Whether it thinks between its steps: a script doesn't.
+    /// Whether it works on between its steps: a script doesn't.
     pub thinks: bool,
 }
 
@@ -35,8 +35,8 @@ pub enum May {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Shows<'a> {
     Using(&'a Who),
-    /// It has the answer to its step, and hasn't gone on.
-    Thinking(&'a Who),
+    /// It works between its steps, on whatever that is.
+    Working(&'a Who),
     /// You have taken the page over; `waits`: a step of `who`'s is held.
     Yours {
         who: &'a Who,
@@ -51,7 +51,7 @@ const TYPED: Duration = Duration::from_millis(1500);
 const TYPING_LIMIT: Duration = Duration::from_secs(20);
 /// How long a step waits for a page that was taken over.
 const TAKEN_LIMIT: Duration = Duration::from_secs(300);
-/// An agent that isn't told its turn ended uses the page until this long after its last step.
+/// An agent that isn't told it stopped uses the page until this long after its last step.
 const IDLE: Duration = Duration::from_secs(30);
 /// The longest until a held step asks again, and how long after its last asking it still counts as held: a busy page takes a
 /// second to say when it was typed in.
@@ -76,6 +76,10 @@ pub struct Driver {
     /// Whose step was the last, and when it was, or its answer.
     driving: Option<(Who, Instant)>,
     work: Work,
+    /// It waits for your answer, whatever else it does.
+    asks: bool,
+    /// Whose cursor was where last, in the window of the page.
+    cursor: Option<(u64, (i32, i32))>,
     taken: bool,
     /// When it was last given back.
     given: Option<Instant>,
@@ -88,8 +92,24 @@ impl Driver {
     /// `who` acts on the page now.
     pub fn step(&mut self, who: Who, now: Instant) {
         self.free(who.id);
+        if self.driving.as_ref().is_none_or(|(d, _)| d.id != who.id) {
+            self.asks = false;
+        }
         self.driving = Some((who, now));
         self.work = Work::Acts;
+    }
+
+    /// The cursor of the one driving went to `at`.
+    pub fn cursor_at(&mut self, at: (i32, i32)) {
+        self.cursor = self.driving.as_ref().map(|(who, _)| (who.id, at));
+    }
+
+    /// Where the cursor of the one driving was, on this page or the one before.
+    pub fn cursor(&self) -> Option<(i32, i32)> {
+        let (who, _) = self.driving.as_ref()?;
+        self.cursor
+            .filter(|(id, _)| *id == who.id)
+            .map(|(_, at)| at)
     }
 
     /// Whether the step `who` asked to do at `asked` may be done; `typed` is when you last typed in the page.
@@ -180,8 +200,10 @@ impl Driver {
         if let Some(held) = held.filter(|h| h.typing) {
             return Some(Shows::Typing(&held.who));
         }
-        if let Hold::Thinks(who) = self.hold(now) {
-            return Some(Shows::Thinking(who));
+        match self.hold(now) {
+            Hold::Away => return None,
+            Hold::Works(who) => return Some(Shows::Working(who)),
+            _ => {}
         }
         let idle = self.idle_in(now);
         driving
@@ -193,8 +215,8 @@ impl Driver {
     pub fn next(&self, now: Instant) -> Option<Duration> {
         let held = self.holds(now).map(|h| HELD - (now - h.asked_last)).min();
         let idle = self.idle_in(now).filter(|left| !left.is_zero());
-        let thinks = self.thinks_for(now).filter(|left| !left.is_zero());
-        held.into_iter().chain(idle).chain(thinks).min()
+        let works = self.works_for(now).filter(|left| !left.is_zero());
+        held.into_iter().chain(idle).chain(works).min()
     }
 
     /// How long the one driving still counts as doing so, if that ends by itself.

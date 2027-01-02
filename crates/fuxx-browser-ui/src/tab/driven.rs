@@ -46,7 +46,7 @@ pub struct Heard {
 #[derive(Clone)]
 pub struct Agent {
     pub who: Who,
-    /// Its mark in the page: its cursor, and what says that it thinks.
+    /// Its mark in the page: its cursor, and what says that it works.
     pub drawn: Mark,
     /// Its logo, `MARK` square.
     pub mark: Rc<dyn Fn(&App) -> AnyElement>,
@@ -84,10 +84,7 @@ impl Says {
     fn new(shows: Shows<'_>) -> Self {
         let (who, bold, plain, dim) = match shows {
             Shows::Using(who) => (who, who.name.clone(), " is using this page", String::new()),
-            Shows::Thinking(who) => {
-                let thinks = " is thinking about this page";
-                (who, who.name.clone(), thinks, String::new())
-            }
+            Shows::Working(who) => (who, who.name.clone(), " is working", String::new()),
             Shows::Typing(who) => (
                 who,
                 who.name.clone(),

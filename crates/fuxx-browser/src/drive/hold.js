@@ -1,6 +1,6 @@
   // The page kept for an agent that works in it (after cursor.js): what the person does goes to guard.js' `lock` and not to the
-  // page, until they take it over in fuxx. While the agent thinks the page is dimmed, its cursor steps back, and a pill with
-  // its mark is in the middle. Nothing of it is in a picture (`hide`).
+  // page, until they take it over in fuxx. While the agent works between its steps the page is dimmed, its
+  // cursor steps back, and a pill with its mark is in the middle. Nothing of it is in a picture (`hide`).
   // Not one sheet over the page to catch the clicks: the wheel would scroll nothing under it. Only what has a document of its
   // own, where guard.js hears nothing, has a shield, and doesn't keep the keyboard.
   const FRAMES = 'iframe, frame, object, embed';
@@ -12,8 +12,8 @@
       .dim { position: fixed; inset: 0; background: #0b0b12; opacity: 0; transition: opacity .2s; }
       .middle { position: fixed; inset: 0; display: grid; place-items: center; opacity: 0; transform: scale(.97);
         transition: opacity .2s, transform .2s; }
-      .thinks .dim { opacity: .25; transition: opacity .25s .4s; }
-      .thinks .middle { opacity: 1; transform: none; transition: opacity .2s .4s, transform .2s .4s; }
+      .works .dim { opacity: .25; transition: opacity .25s .4s; }
+      .works .middle { opacity: 1; transform: none; transition: opacity .2s .4s, transform .2s .4s; }
       .still .dim, .still .middle { transform: none; transition-duration: 0s; }
       .pill { display: flex; gap: 10px; align-items: center; max-width: calc(100vw - 32px); box-sizing: border-box;
         padding: 6px 16px 6px 6px; border-radius: 22px; background: #1b1b22; color: #f1f1f5;
@@ -23,8 +23,8 @@
         background: rgba(255, 255, 255, .22); }
       .light { position: absolute; inset: -8px;
         background: conic-gradient(transparent 30%, rgb(var(--light)) 85%, rgb(var(--light)) 97%, transparent); }
-      .thinks:not(.still) .light { animation: turns 1.1s linear infinite; }
-      .few.thinks:not(.still) .light { animation-timing-function: steps(14); }
+      .works:not(.still) .light { animation: turns 1.1s linear infinite; }
+      .few.works:not(.still) .light { animation-timing-function: steps(14); }
       @keyframes turns { to { transform: rotate(1turn); } }
       .ground { position: absolute; inset: 2.5px; display: grid; place-items: center; border-radius: 50%;
         background: #1b1b22; }
@@ -82,11 +82,8 @@
   };
   // A page that is left may be come back to as it was, scripts and all, and its agent gone by then: it keeps nothing. One
   // that is still kept is told so again.
-  const leaves = () => {
-    globalThis.fuxxHold.free();
-    cursorGone();
-  };
-  const hold = ({ mark, words, locked, thinks, moves, few }) => {
+  const leaves = () => globalThis.fuxxHold.free();
+  const hold = ({ mark, words, locked, works, moves, few, at }) => {
     if (!held) {
       held = heldParts();
       held.told = -SAID;
@@ -94,6 +91,8 @@
       for (const type of ['scroll', 'resize']) addEventListener(type, shield, { capture: true, passive: true });
       addEventListener('pagehide', leaves, true);
     }
+    // Before the pill, which is over it.
+    rests({ mark, moves, at });
     const { host, all, ground } = held;
     if (!host.isConnected) document.documentElement.append(host);
     onTop(host);
@@ -106,10 +105,22 @@
     all.classList.toggle('few', few);
     // Where it starts from is drawn first, or nothing fades in.
     all.getBoundingClientRect();
-    all.classList.toggle('thinks', thinks);
-    stepsBack(thinks);
+    all.classList.toggle('works', works);
+    stepsBack(works);
     const guard = globalThis.fuxxGuard;
     if (guard) guard.lock = lock;
+    return done;
+  };
+  // The cursor was brought to the top, by one call of several at once: while the pill is there it goes back behind it.
+  const behindPill = () => {
+    const pill = held !== null && held.all.classList.contains('works');
+    if (pill) onTop(held.host);
+    stepsBack(pill);
+  };
+  // The person's, its agent's cursor still on it.
+  const rest = (how) => {
+    globalThis.fuxxHold.free();
+    rests(how);
     return done;
   };
   globalThis.fuxxHold = {

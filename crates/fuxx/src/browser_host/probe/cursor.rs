@@ -59,7 +59,12 @@ async fn the_cursor_takes_no_click(p: &Picker<'_>) -> Result<bool, String> {
         named(&page, "button", "Add a row")?,
     );
     let first = run(p, cursor().to(Some(&menu), false)).await?;
-    check(first == json!({"ok": true, "glides": false}), STEP, &first)?;
+    let there = Cursor::place(&first).is_some();
+    check(
+        first["ok"] == true && first["glides"] == false && there,
+        STEP,
+        &first,
+    )?;
     let second = run(p, cursor().to(Some(&add), false)).await?;
     check(second["ok"] == true, STEP, &second)?;
     let (x, y) = middle_of(p, "#add").await?;
@@ -139,6 +144,10 @@ async fn taking_over_stops_a_step_on_its_way(p: &Picker<'_>) -> Result<(), Strin
             &(stops, &click),
         )?;
         check(rows().await? == before, STEP, &"it was clicked")?;
+        let left = p
+            .eval("document.querySelectorAll('[data-fuxx-cursor]').length")
+            .await?;
+        check(left == json!(0), STEP, &(stops, "its cursor is left"))?;
     }
     Ok(())
 }

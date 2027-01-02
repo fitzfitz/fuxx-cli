@@ -189,6 +189,7 @@ impl Workspace {
             news,
         };
         self.status_reported(turn, &fact, cx);
+        self.browser_terminal_is(id, new, cx);
     }
 
     /// Agent tab `tab`'s status is `new`. `live` false (history replayed, the pause before "Open in classic view"): not

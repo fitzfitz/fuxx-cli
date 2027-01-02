@@ -47,7 +47,6 @@ mod called;
 pub(crate) use called::WaitingCall;
 mod drag_link;
 mod page_chip;
-mod page_work;
 mod pending;
 mod rows;
 
@@ -282,8 +281,6 @@ pub enum AgentTabEvent {
     LogIn(Vec<Vec<String>>),
     /// "Open in classic view": the command line that resumes it in a terminal.
     OpenClassic(Vec<String>),
-    /// Its agent does something else than a step on a page (`page_work`).
-    Doing(fuxx_browser::drive::Doing),
     /// What there is of its chat has come in, after a start; again once all of it has.
     ChatIn,
     /// The tab fell asleep (`true`: its process ended after 10 quiet minutes) or woke (M11ba).
@@ -1871,7 +1868,6 @@ pub struct AgentTab {
     /// When each tool call started and finished, live only (its elapsed time; the agent
     /// activity chore's step times).
     tool_times: crate::agent_steps::ToolTimes,
-    page_work: page_work::PageWork,
     /// Tool calls that write files and haven't finished (reported to the edit ledger).
     open_edits: HashSet<String>,
     /// Why the edits were made (M11ag): see `Reasons`.
@@ -2711,7 +2707,6 @@ impl AgentTab {
             rows_held: false,
             rows_pending: false,
             tool_times: crate::agent_steps::ToolTimes::new(),
-            page_work: Default::default(),
             open_edits: HashSet::new(),
             reasons: Reasons::default(),
             said: Said::default(),
@@ -3543,9 +3538,6 @@ impl AgentTab {
             self.rewind_event(&event);
             // A fresh start asked for is here, or can't come: what waited for it goes (`settle_waiting`).
             fresh |= self.fresh_arrived(&event);
-            if live && let Some(doing) = self.page_work.hears(&event) {
-                cx.emit(AgentTabEvent::Doing(doing));
-            }
             // A `git switch` by the agent shows on the branch chip (the 2026-11-25 chores).
             if rereads_branch(&event) {
                 self.read_branch_soon(cx);
