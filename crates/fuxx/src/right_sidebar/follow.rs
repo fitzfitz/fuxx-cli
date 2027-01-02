@@ -130,7 +130,10 @@ impl Workspace {
     ) -> Option<(Option<PathBuf>, Option<u32>)> {
         let session = self.sessions.items().iter().find(|s| s.id == id)?;
         let ssh = session.ssh.is_some();
-        let (reported, pid) = session.view.read(cx).working_folder();
+        let (reported, pid) = (
+            session.view.read(cx).working_folder().0,
+            self.shell_pid(session, cx),
+        );
         let hostname = self.places.hostname.as_deref();
         let reported = reported
             .filter(|r| ssh || is_this_mac(&r.host, hostname))

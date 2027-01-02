@@ -28,12 +28,7 @@ impl Workspace {
             let Some(tab) = self.model.terminal_tab(s.id) else {
                 continue;
             };
-            let view = s.view.read(cx);
-            let pid = match view.daemon_id() {
-                Some(id) => self.resources.service_pid(id),
-                None => view.working_folder().1,
-            };
-            tabs.extend(pid.map(|pid| (pid, tab)));
+            tabs.extend(self.shell_pid(s, cx).map(|pid| (pid, tab)));
         }
         for (tab, slot) in self.agents.slots() {
             tabs.extend(slot.view.read(cx).agent_pid().map(|pid| (pid, tab)));

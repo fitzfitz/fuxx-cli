@@ -24,9 +24,9 @@ use super::{
     chrome, chrome_parts, command, compaction_usage, file_tab, file_tab_md, file_tab_md_reader,
     flying, menus, naming, native_agents, network, new_tab_page, new_workspace_page, new_worktree,
     notes, over_page, overlay_falls, overlays, palette, panes, payoff, popover_motion, ports,
-    remote_discord, resources, right_sidebar, settings_reload, shared_commands, sidebar,
-    sidebar_worktrees, status_bar, status_facts, status_row, storage, tab_calls, tab_chats,
-    tab_names, temp_files, terminal, welcome, window, worktrees,
+    remote_discord, resources, right_sidebar, service_folder, settings_reload, shared_commands,
+    sidebar, sidebar_worktrees, status_bar, status_facts, status_row, storage, tab_calls,
+    tab_chats, tab_names, temp_files, terminal, welcome, window, worktrees,
 };
 
 /// Files that run or declare the suite but change no scene's picture: an edit to one of these
@@ -120,6 +120,7 @@ pub(super) const AREAS: &[(&str, &[Scene])] = &[
     (ask::FILE, ask::SCENES),
     (browser_driven::FILE, browser_driven::SCENES),
     (browser_kept::FILE, browser_kept::SCENES),
+    (service_folder::FILE, service_folder::SCENES),
     (browser_engine::FILE, browser_engine::SCENES),
     (over_page::FILE, over_page::SCENES),
     (browser_pick::FILE, browser_pick::SCENES),
@@ -164,6 +165,7 @@ pub(super) const ORDER: &[&str] = &[
     "chrome-ages-current",
     "chrome-working-marks",
     "chrome-folder-polled",
+    "terminal-service-folder",
     "chrome-followed",
     "chrome-title-once",
     "chrome-rows-once",

@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 use gpui::{App, Context};
 
 use crate::sidebar::SidebarRow;
-use crate::workspace::Workspace;
+use crate::workspace::{Session, Workspace};
 use fuxx_git::run::{branch_at, find_git};
 use fuxx_git::worktrees::Home;
 use fuxx_term::process_cwd::process_cwd;
@@ -294,7 +294,10 @@ impl Workspace {
             let session = &self.sessions.items()[i];
             let (id, ssh) = (session.id, session.ssh.is_some());
             if self.places.folder_due(id, now) {
-                let (reported, pid) = session.view.read(cx).working_folder();
+                let (reported, pid) = (
+                    session.view.read(cx).working_folder().0,
+                    self.shell_pid(session, cx),
+                );
                 // A local terminal's report counts only when it's about this Mac (not a shell
                 // reached over ssh from it): else the kernel's answer.
                 let hostname = self.places.hostname.as_deref();
@@ -364,16 +367,46 @@ impl Workspace {
     /// nothing else redrawing. True when a folder changed.
     pub(crate) fn check_folders(&mut self, cx: &mut Context<Self>) -> bool {
         let changed = self.refresh_places(cx);
-        // M11ab: each terminal's card view shows its folder and branch in the composer (the
-        // folder found here: a shell's report, else the process's own).
-        for s in self.sessions.items() {
-            let (folder, branch) = self.places.place(s.id);
-            s.view.update(cx, |v, cx| v.set_place(folder, branch, cx));
-        }
+        self.show_places(cx);
         if changed {
             cx.notify();
         }
         changed
+    }
+
+    /// M11ab: each terminal's card view shows its folder and branch in the composer, as last
+    /// found (a shell's report, else the process's own).
+    fn show_places(&self, cx: &mut Context<Self>) {
+        for s in self.sessions.items() {
+            let (folder, branch) = self.places.place(s.id);
+            s.view.update(cx, |v, cx| v.set_place(folder, branch, cx));
+        }
+    }
+
+    /// Terminal `id` said it is in another folder (a `cd`): its row, the status bar and its own
+    /// box show it now, not at the next check. `here`: the folder, when it is on this Mac; kept
+    /// for a terminal whose place no one looks up too (a pane beside the focused one).
+    pub(crate) fn folder_said(&mut self, id: u64, here: Option<PathBuf>, cx: &mut Context<Self>) {
+        if self.places.frozen {
+            return;
+        }
+        self.places.folder_moved(id);
+        if here.is_some() {
+            self.places.set_folder(id, here, Instant::now());
+        }
+        self.refresh_places(cx);
+        self.show_places(cx);
+        cx.notify();
+    }
+
+    /// The process id of `session`'s shell: the background service's as the service said it
+    /// (`Resources::service_pid`).
+    pub(crate) fn shell_pid(&self, session: &Session, cx: &App) -> Option<u32> {
+        let view = session.view.read(cx);
+        match view.daemon_id() {
+            Some(id) => self.resources.service_pid(id),
+            None => view.working_folder().1,
+        }
     }
 
     /// Start the 1 s folder check (`check_folders`, at once, then every `CHECK`) unless it's

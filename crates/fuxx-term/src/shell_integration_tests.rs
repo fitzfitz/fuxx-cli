@@ -228,7 +228,8 @@ fn integration_dir_is_under_application_support() {
     );
 }
 
-/// Run `script` in `zsh -f` with the integration sourced (no terminal); its output.
+/// Run `script` in `zsh -f` with the integration sourced (no terminal); its output, without the
+/// folder the prompt hook says each time (OSC 7: `the_shell_says_…` have it).
 fn zsh_f(t: &TempDir, script: &str) -> Vec<u8> {
     let dir = t.0.join("si");
     install(&dir).unwrap();
@@ -257,7 +258,17 @@ fn zsh_f(t: &TempDir, script: &str) -> Vec<u8> {
         "zsh failed: {}",
         String::from_utf8_lossy(&out.stderr)
     );
-    out.stdout
+    without_folders(out.stdout)
+}
+
+/// `out` without its OSC 7 reports.
+fn without_folders(mut out: Vec<u8>) -> Vec<u8> {
+    let start = b"\x1b]7;";
+    while let Some(at) = out.windows(start.len()).position(|w| w == start) {
+        let len = out[at..].iter().position(|&b| b == 0x07).expect("its end");
+        out.drain(at..=at + len);
+    }
+    out
 }
 
 unsafe extern "C" {
@@ -1815,4 +1826,57 @@ fn own_prompt_is_two_columns_in_the_c_locale() {
     let screen = screen_text(&core);
     let first = screen.lines().find(|l| l.contains('x')).unwrap_or_default();
     assert_eq!(first.trim_end().chars().count(), 80, "{screen}");
+}
+
+// --- The shell says where it is (OSC 7; chore of note 127, 2027-01-02) ---
+
+/// Whether the shell comes to say it is in `folder`, naming no host: this Mac.
+fn says(core: &TerminalCore, folder: &Path) -> bool {
+    let said = || core.reported_cwd().map(|r| (r.host, r.path));
+    test_zsh::until(|| said() == Some((String::new(), folder.to_path_buf())))
+}
+
+/// fuxx has no process id of its own for a shell the background service runs, so without the
+/// shell's word its folder stayed the one it started in, whatever you `cd`ed to. Said at the
+/// first prompt and at every `cd`, whatever the folder's name.
+#[test]
+fn the_shell_says_its_folder_at_the_first_prompt_and_at_every_cd() {
+    let t = TempDir::new("says-folder");
+    let dir = t.0.join("si");
+    install(&dir).unwrap();
+    std::fs::create_dir_all(t.0.join("home/a b;%41/héllo 日本")).unwrap();
+    let home = t.0.join("home").canonicalize().unwrap();
+    let odd = home.join("a b;%41/héllo 日本");
+    for cards in [true, false] {
+        let (core, _rx) = spawn_cards(&home, &dir, cards);
+        assert!(says(&core, &home), "{:?}", core.reported_cwd());
+        let blocks = run(&core, "cd 'a b;%41'/h*");
+        assert_eq!(outcomes(&blocks), [Outcome::Ok]);
+        assert!(says(&core, &odd), "{:?}", core.reported_cwd());
+    }
+}
+
+/// `cd web && npm run dev`: where it is while that runs, not once it ends. A subshell's `cd` is
+/// not the shell's, and another folder said meanwhile (a shell over ssh) is put right at the next
+/// prompt.
+#[test]
+fn the_shell_says_its_folder_while_a_command_runs_and_never_a_subshells() {
+    let t = TempDir::new("says-folder-runs");
+    let dir = t.0.join("si");
+    install(&dir).unwrap();
+    std::fs::create_dir_all(t.0.join("home/web")).unwrap();
+    let home = t.0.join("home").canonicalize().unwrap();
+    let (core, _rx) = spawn_cards(&home, &dir, true);
+    assert!(says(&core, &home), "{:?}", core.reported_cwd());
+    let changes = core.cwd_changes();
+    run(&core, "(cd /usr; true); : $(cd /usr && pwd)");
+    assert_eq!(core.cwd_changes(), changes, "a subshell's cd says nothing");
+    run(&core, r"printf '\e]7;file://devbox/srv\a'");
+    assert!(says(&core, &home), "{:?}", core.reported_cwd());
+    core.input(b"cd web && sleep 600\r");
+    assert!(says(&core, &home.join("web")), "{:?}", core.reported_cwd());
+    assert_eq!(
+        core.blocks().last().map(|b| b.outcome),
+        Some(Outcome::Running)
+    );
 }

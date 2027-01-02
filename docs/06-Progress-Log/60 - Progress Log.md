@@ -14,7 +14,9 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2027-01-02):** **v0.22.3 released** (your "rilis"): the agent's cursor and loader, and Check for Updates at GitHub's limit; release
+- **Latest (2027-01-02):** **Chore: the folder above a terminal's box follows `cd`** (note 127 "Chores"), built on master. Not released yet. Your check on
+  the Mac is open.
+- **Before (2027-01-02):** **v0.22.3 released** (your "rilis"): the agent's cursor and loader, and Check for Updates at GitHub's limit; release
   commit `946c5c95`, tag `v0.22.3`, run 53258475330. Your checks on the Mac are open.
 - **Before (2027-01-02):** **Chore: the agent's cursor and the loader are there for as long as the page is the agent's** (note 127 "Chores"), built
   on master (`364384ca`). Released in v0.22.3.
@@ -378,6 +380,13 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2027-01-02 — Chore: the folder above a terminal's box follows `cd`
+
+- **Your report:** after a `cd` into a subfolder the folder above the prompt still said the one the tab started in. The `cd` worked; fuxx didn't hear of it: the background
+  service's shells had no process id in the app, and fuxx's zsh scripts never said the folder.
+- **Now:** zsh says it at each prompt and `cd`; other shells are asked by the process id the service gives (note 127 "Chores").
+- **Next:** your check on the Mac; then your approval of Arch 4c's plan.
 
 ### 2027-01-02 — v0.22.3 released
 

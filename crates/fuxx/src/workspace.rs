@@ -1274,7 +1274,7 @@ impl Workspace {
 
     /// A session the background service runs: created there off the UI thread, then shown. Only
     /// while the service is on.
-    fn open_in_daemon(
+    pub(crate) fn open_in_daemon(
         &mut self,
         launch: Launch,
         at: At,
@@ -1953,19 +1953,17 @@ impl Workspace {
             // A `cd`: its row's folder and branch now, not at the next 5 s refresh.
             TerminalEvent::FolderMoved => {
                 let id = self.sessions.items()[index].id;
-                self.places.folder_moved(id);
-                // Where it is now, for the sessions file (M11u): this Mac's report only.
                 let (reported, _) = view.read(cx).working_folder();
                 let hostname = self.places.hostname.as_deref();
-                if let Some(report) =
-                    reported.filter(|r| crate::workspace_git::is_this_mac(&r.host, hostname))
-                {
-                    self.programs.reported(id, report.path);
+                let here = reported
+                    .filter(|r| crate::workspace_git::is_this_mac(&r.host, hostname))
+                    .map(|r| r.path);
+                // Where it is now, for the sessions file (M11u): this Mac's report only.
+                if let Some(folder) = here.clone() {
+                    self.programs.reported(id, folder);
                     self.save_soon(cx);
                 }
-                if self.refresh_places(cx) {
-                    cx.notify();
-                }
+                self.folder_said(id, here, cx);
             }
             // A held pane's ring stays done.
             TerminalEvent::StatusChanged(new) => {

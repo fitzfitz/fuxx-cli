@@ -6,6 +6,7 @@
 #   B  prompt ends     (at the end of PS1)
 #   C  output starts   (preexec), with the command line percent-encoded as cmdline_url
 #   D  command done    (first in precmd, only after a command ran), with its exit status
+# and says the folder the shell is in (OSC 7), at each prompt and each `cd`.
 
 # Sourced again (a .zshrc that sources it): everything is in place already.
 (( ${+_fuxx_running} )) && 'builtin' 'return' 0
@@ -23,9 +24,27 @@
 { 'builtin' 'zmodload' zsh/system && 'builtin' 'sysopen' -wu _fuxx_fd -o cloexec /dev/tty } 2>/dev/null ||
     _fuxx_fd=1
 
+# $1 percent-encoded, in REPLY, byte by byte: everything but A-Z a-z 0-9 . _ ~ / - becomes %XX,
+# so a mark holds printable ASCII only, and never a `;`. The caller sets extendedglob and
+# multibyte off.
+_fuxx_encode() {
+    REPLY="${1//(#m)[^A-Za-z0-9._~\/-]/%${(l:2::0:)$(([##16]#MATCH))}}"
+}
+
+# OSC 7: the folder the shell is in, so fuxx shows it (the background service's shells have no
+# process id in the app). It names no host, which is this Mac. After a program that said another
+# folder (a shell over ssh) the next prompt says this one again. Not in a subshell, whose `cd`
+# is not the shell's.
+_fuxx_say_folder() {
+    (( ! ZSH_SUBSHELL )) || return 0
+    'builtin' 'emulate' -L zsh -o extendedglob +o multibyte
+    local REPLY
+    _fuxx_encode "$PWD"
+    builtin print -rnu $_fuxx_fd -- $'\e]7;file://'"$REPLY"$'\a'
+}
+
 # C, with the command line as typed ($1). Sent without it when there is none or it is over
-# 2,048 bytes of UTF-8. Encoded byte by byte (multibyte off): everything but A-Z a-z 0-9 . _ ~
-# / - becomes %XX, so the mark holds printable ASCII only, and never a `;`.
+# 2,048 bytes of UTF-8.
 # Not for an `exec` that replaces the shell (`exec zsh`, also after `NAME=value` assignments,
 # `builtin` or `command`; not `exec >file`, which only redirects): the new shell never sends D,
 # nor marks at all.
@@ -41,7 +60,9 @@ _fuxx_preexec() {
     if (( ${#1} == 0 || ${#1} > 2048 )); then
         builtin print -rnu $_fuxx_fd -- $'\e]133;C\a'
     else
-        builtin print -rnu $_fuxx_fd -- $'\e]133;C;cmdline_url='"${1//(#m)[^A-Za-z0-9._~\/-]/%${(l:2::0:)$(([##16]#MATCH))}}"$'\a'
+        local REPLY
+        _fuxx_encode "$1"
+        builtin print -rnu $_fuxx_fd -- $'\e]133;C;cmdline_url='"$REPLY"$'\a'
     fi
 }
 
@@ -104,6 +125,7 @@ _fuxx_order() {
 _fuxx_precmd() {
     local percent=${options[promptpercent]} zle_on=${options[zle]}
     'builtin' 'emulate' -L zsh
+    _fuxx_say_folder
     # powerlevel10k builds PS1 again where no hook can mark it (its transient prompt, Ctrl-C,
     # instant prompt): have it put A and B in every prompt it builds, as it does for kitty and
     # Warp. Not if you set this yourself. It reads it at its first prompt, after this hook.
@@ -156,6 +178,7 @@ _fuxx_line_init() {
     [[ $PS1$'\n'${RPROMPT-}$'\n'${RPS1-} == "$before" ]] || zle .reset-prompt
 }
 
-'builtin' 'typeset' -ga precmd_functions preexec_functions
+'builtin' 'typeset' -ga precmd_functions preexec_functions chpwd_functions
 precmd_functions=(_fuxx_done $precmd_functions _fuxx_precmd)
 preexec_functions+=(_fuxx_preexec)
+chpwd_functions+=(_fuxx_say_folder)

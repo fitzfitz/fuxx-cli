@@ -123,6 +123,7 @@ mod registry;
 mod remote_discord;
 mod resources;
 mod right_sidebar;
+mod service_folder;
 mod settings_reload;
 mod shared_commands;
 mod sidebar;

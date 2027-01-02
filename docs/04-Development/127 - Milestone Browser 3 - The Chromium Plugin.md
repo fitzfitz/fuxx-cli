@@ -286,3 +286,19 @@ control agent, cursor selalu muncul dan juga loadernya jika under control agent 
 
 **Your check:** ask Antigravity to start the dev server and click through the page. The cursor stays, and the loader is there between the clicks and while
 it edits files. Answer a question of its: the page is free meanwhile.
+
+## Chores (2027-01-02): the folder above a terminal's box follows `cd`
+
+Your report: after a `cd` into a subfolder the folder above the prompt still said the one the tab started in.
+
+- **Why:** the `cd` worked; fuxx didn't hear of it. The background service runs the shells, and the app took them to have no process id to ask the folder by;
+  fuxx's zsh scripts never said the folder either. So the folder stayed the one the tab started in, above the box, on the sidebar's row, in the
+  status bar and in the sessions file.
+- **Now** zsh says its folder (OSC 7) at each prompt and each `cd`, also while a command runs (`cd web && npm run dev`), and the three places show it at once.
+- **bash, and shells opened before the update:** the folder is asked by the process id the service gives (the one the resources popover already uses): up to
+  about 5 s after the `cd`, and only with the status bar on.
+- **With it:** a new terminal beside it starts in the folder you are in, and after a restart a terminal reopens there, as both were meant to.
+- **Checked:** two tests in a real zsh (odd folder names, a subshell, a shell over ssh) and the new scene `terminal-service-folder` in the real service, each
+  seen failing without the fix.
+
+**Your check:** open a new terminal and `cd` into a folder: the label changes at once.

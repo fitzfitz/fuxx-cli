@@ -147,6 +147,12 @@ impl TerminalView {
         }
     }
 
+    /// The folder it shows above the live box (`set_place`).
+    #[cfg(feature = "ui-shots")]
+    pub fn folder(&self) -> Option<&std::path::Path> {
+        self.folder.as_deref()
+    }
+
     pub fn set_status(&mut self, status: Status, cx: &mut Context<Self>) {
         if self.status != status {
             self.status = status;
