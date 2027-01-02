@@ -292,7 +292,8 @@ src/
 ├── mermaid.rs            M11ac · Mermaid in the Markdown Preview: which blocks, limits, cache key (SHA-256) and LRU, the page and render script (pure)
 ├── mermaid_render.rs     M11ac · the hidden WKWebView that renders Mermaid offline and snapshots it to PNG; the `Mermaids` cache global
 ├── cursor_look.rs        M11f · the cursor's rules: shape (the HollowBlock marker = no program has chosen), colour, breathing, glide, trail, sparks, frames (pure)
-├── updater.rs            M11e · the check (curl, at launch + daily + the menu), the Updates state, the install (download, verify, swap, reopen)
+├── updater.rs            M11e · the check (at launch + daily + the menu), the Updates state, the install (download, verify, swap, reopen)
+├── updater/ask.rs        M11e · asking GitHub for the latest release (curl), and its page while GitHub's limit is reached
 │
 │   chrome, icons and small shared parts
 ├── chrome_cache.rs       M11p · the window chrome as cached parts (sidebar, status bar, tab bars, title area) and render counters

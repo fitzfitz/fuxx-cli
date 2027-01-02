@@ -14,7 +14,8 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2027-01-02):** **v0.22.2 released** (your "commit kursor baru dan perbaikan opsi panjang ke master, push, lalu rilis sebagai v0.22.2"): two
+- **Latest (2027-01-02):** **Chores: updates at GitHub's limit, and CI on master runs only the tests** (note 127 "Chores"), built on master. Not released.
+- **Before (2027-01-02):** **v0.22.2 released** (your "commit kursor baru dan perbaikan opsi panjang ke master, push, lalu rilis sebagai v0.22.2"): two
   chores, the agent's cursor and long options; release commit `977d8e4e`, tag `v0.22.2`, run 53250840974, asset `fuxx-0.22.2.zip`. Your checks on the Mac
   are open (notes 109–127).
 - **Before (2027-01-02):** **Chore: the agent's cursor is its mark, and the page is locked while it works** (note 127 "Chores"), built on master
@@ -373,6 +374,13 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2027-01-02 — Chores: updates at GitHub's limit, and CI on master
+
+- **Your report:** Check for Updates said "GitHub answered 403". GitHub's 60 questions an hour for your network were used up. fuxx reads the releases page then,
+  and says until when if that fails too.
+- **Your word:** "untuk master hanya run test saja, lebih aman": a master push runs only the tests and may write nothing to the repo (note 127 "Chores").
+- **Next:** your checks on the Mac; then your approval of Arch 4c's plan.
 
 ### 2027-01-02 — v0.22.2 released
 

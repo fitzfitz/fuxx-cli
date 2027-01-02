@@ -4,8 +4,8 @@
 //
 // The fetch and the download block (curl, shasum, ditto, plutil, codesign), so they run on the
 // background executor; their outcomes are handled on the main thread. What to do with an answer
-// is decided by the pure functions here and in `update_release`; `fetch_latest` and
-// `download_and_check` are the only parts that touch the network.
+// is decided by the pure functions here and in `update_release`; `ask` and `download_and_check`
+// are the only parts that touch the network.
 
 use std::ffi::{CString, OsStr, OsString, c_char, c_int};
 use std::os::unix::ffi::OsStrExt;
@@ -20,6 +20,8 @@ use crate::update_settings::UpdateSettings;
 use crate::workspace::{Session, Workspace};
 use crate::workspace_daemon::Service;
 
+mod ask;
+
 unsafe extern "C" {
     fn access(path: *const c_char, mode: c_int) -> c_int;
 }
@@ -27,8 +29,6 @@ unsafe extern "C" {
 /// `access`'s "may write" mode.
 const W_OK: c_int = 2;
 
-/// GitHub's latest release of fuxx, as JSON. Public repo: no token.
-pub const API_URL: &str = "https://api.github.com/repos/fitzfitz/fuxx-cli/releases/latest";
 /// The latest release's page, for when the JSON gives none (or one that isn't fuxx's).
 pub const RELEASES_PAGE: &str = "https://github.com/fitzfitz/fuxx-cli/releases/latest";
 /// The first automatic check, after launch.
@@ -186,56 +186,22 @@ impl Global for Updates {}
 fn next_state(current: &UpdateState, outcome: &CheckOutcome) -> UpdateState {
     match (current, outcome) {
         (UpdateState::Downloading(v), _) => UpdateState::Downloading(*v),
+        // The same release, found at GitHub's limit (`ask`): what was known of its zip stays.
+        (UpdateState::Available(known), CheckOutcome::Newer(release))
+            if known.version == release.version && installable(known) && !installable(release) =>
+        {
+            current.clone()
+        }
         (_, CheckOutcome::Newer(release)) => UpdateState::Available(release.clone()),
         (state, _) => state.clone(),
     }
 }
 
-/// curl's arguments: fail on an HTTP error, quiet but for errors, follow redirects, 20 s at
-/// most, GitHub's JSON, and the status code on a last line of its own.
-fn curl_args() -> [&'static str; 8] {
-    [
-        "-fsSL",
-        "--max-time",
-        "20",
-        "-H",
-        "Accept: application/vnd.github+json",
-        "-w",
-        "\n%{http_code}",
-        API_URL,
-    ]
-}
-
-/// The body from curl's output (`body`, a newline, the status code), given whether curl
-/// succeeded: GitHub's non-2xx status is an error naming it; no status (`000`) or a transfer
-/// curl gave up on is "offline or unreachable".
-fn curl_answer(succeeded: bool, stdout: &str) -> Result<String, String> {
-    let offline = || "offline or unreachable".to_string();
-    let (body, code) = stdout.rsplit_once('\n').ok_or_else(offline)?;
-    let code: u16 = code.trim().parse().map_err(|_| offline())?;
-    match code {
-        200..=299 if succeeded => Ok(body.to_string()),
-        100..=599 if !(200..=299).contains(&code) => Err(format!("GitHub answered {code}")),
-        _ => Err(offline()),
-    }
-}
-
-/// The backstop for curl's own `--max-time 20`.
-const CURL_CAP: std::time::Duration = std::time::Duration::from_secs(30);
 /// How long a local tool the updater asks (`plutil`, `codesign`, …) may take.
 const LOCAL_CAP: std::time::Duration = std::time::Duration::from_secs(10);
 /// The backstop for the download's own `--max-time 600` (curl's retries run inside it): never shorter, or fuxx
 /// kills curl mid-download (the 10 s `LOCAL_CAP` did, 0.15.0–0.16.1).
 const DOWNLOAD_CAP: std::time::Duration = std::time::Duration::from_secs(630);
-
-/// Ask GitHub for the latest release's JSON. Blocks for up to 20 s: call it off the UI thread.
-pub fn fetch_latest() -> Result<String, String> {
-    let mut curl = std::process::Command::new("/usr/bin/curl");
-    curl.args(curl_args());
-    let (ok, stdout) = fuxx_base::proc::run_plain(&mut curl, CURL_CAP)
-        .ok_or_else(|| "offline or unreachable".to_string())?;
-    curl_answer(ok, &stdout)
-}
 
 /// A sheet that only informs: its title, its text, and its buttons in order.
 #[derive(Clone, Debug, PartialEq)]
@@ -267,10 +233,9 @@ fn manual_sheet(outcome: &CheckOutcome) -> Option<Sheet> {
 /// newer one becomes `Available` (and the windows redraw). A `manual` check always answers in a
 /// sheet on the main fuxx window; an automatic one is silent but for a log line when it fails.
 pub fn check(manual: bool, cx: &mut App) {
-    let fetch = cx.background_executor().spawn(async {
-        let result = fetch_latest().and_then(|json| update_release::parse_latest(&json));
-        update_release::check_outcome(result, update_release::current())
-    });
+    let fetch = cx
+        .background_executor()
+        .spawn(async { update_release::check_outcome(ask::latest(), update_release::current()) });
     cx.spawn(async move |cx| {
         let outcome = fetch.await;
         cx.update(|cx| found(outcome, manual, cx));

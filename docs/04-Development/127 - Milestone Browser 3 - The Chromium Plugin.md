@@ -239,3 +239,19 @@ Design: `docs/superpowers/specs/2027-01-02-agent-cursor-mark-design.md`; plan: `
 
 **Your check:** ask an agent to open a page and click through it. While it works, click in the page yourself; then Take over. Look at the cursor on the Mac's
 screen and on the other one. Then ask it to run a command: no lock, no loader, no cursor.
+
+## Chores (2027-01-02): updates at GitHub's limit, and CI on master
+
+Your report ("kok pas gw klik check for updates, kena 403?"), then "ya setuju dan update juga CI kita untuk master hanya run test saja, lebih aman".
+
+- **Why:** fuxx asks GitHub without a login, and GitHub takes 60 such questions an hour from one network address, whoever asks them. Yours were used up.
+  fuxx itself asks at launch, once a day, and when you do; what used them isn't known.
+- **Now** it reads the newest version from the releases page then, which that limit doesn't count. That page gives no checksum, so the offer says **Download from GitHub…**
+  and doesn't install it itself; a release already on offer with its checksum stays as it was. With no answer from that page either, the
+  sheet says "GitHub's limit for your network is reached. Try again after 12:34."
+- **CI:** a push to master runs only the tests, and may write nothing to the repo. A tag still does everything. A release now takes about 10 minutes, as its
+  two halves have no fresh cache ([[55 - Releasing]]).
+- **Checked:** 6 new tests (the limit's two seen failing first), the gate 8/8, 621 affected scenes, both questions against GitHub itself. Not seen: the real
+  app while the limit is reached.
+
+**Your check:** nothing to do now; the next time the limit is reached, Check for Updates says so or offers the download.

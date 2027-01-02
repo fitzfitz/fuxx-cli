@@ -11,32 +11,6 @@ fn release(v: Version, page: &str) -> Release {
 }
 
 #[test]
-fn reads_curls_answer_by_its_status() {
-    assert_eq!(curl_answer(true, "{\"a\":1}\n200"), Ok("{\"a\":1}".into()));
-    assert_eq!(
-        curl_answer(false, "\n403"),
-        Err("GitHub answered 403".into())
-    );
-    assert_eq!(
-        curl_answer(false, "\n404"),
-        Err("GitHub answered 404".into())
-    );
-    // No answer at all: curl couldn't connect (or timed out first).
-    for out in ["\n000", "", "junk"] {
-        assert_eq!(
-            curl_answer(false, out),
-            Err("offline or unreachable".into()),
-            "{out:?}"
-        );
-    }
-    // A 200 that curl gave up on part-way (the 20 s limit) isn't an answer.
-    assert_eq!(
-        curl_answer(false, "{\"a\"\n200"),
-        Err("offline or unreachable".into())
-    );
-}
-
-#[test]
 fn a_newer_release_becomes_available_unless_downloading() {
     let r = release(Version(9, 0, 0), "p");
     let newer = CheckOutcome::Newer(r.clone());
@@ -62,6 +36,31 @@ fn a_newer_release_becomes_available_unless_downloading() {
             UpdateState::Available(r.clone())
         );
     }
+}
+
+/// At GitHub's limit a check finds the release without its zip: the one that can be installed stays.
+#[test]
+fn a_release_that_can_be_installed_stays_on_offer() {
+    let page = release(Version(9, 0, 0), "p");
+    let whole = Release {
+        zip: Some(crate::update_release::Asset {
+            url: "https://x/fuxx.zip".into(),
+            sha256: Some("a".repeat(64)),
+        }),
+        ..page.clone()
+    };
+    let known = UpdateState::Available(whole.clone());
+    assert_eq!(
+        next_state(&known, &CheckOutcome::Newer(page.clone())),
+        known
+    );
+    let without = UpdateState::Available(page.clone());
+    assert_eq!(next_state(&without, &CheckOutcome::Newer(whole)), known);
+    let newer = release(Version(9, 0, 1), "p");
+    assert_eq!(
+        next_state(&known, &CheckOutcome::Newer(newer.clone())),
+        UpdateState::Available(newer)
+    );
 }
 
 #[test]
@@ -331,30 +330,13 @@ fn the_button_reads_by_the_state() {
 }
 
 #[test]
-fn asks_githubs_api_for_the_latest_release() {
-    assert_eq!(
-        API_URL,
-        "https://api.github.com/repos/fitzfitz/fuxx-cli/releases/latest"
-    );
+fn checks_soon_after_launch_and_once_a_day() {
     assert_eq!(
         RELEASES_PAGE,
         "https://github.com/fitzfitz/fuxx-cli/releases/latest"
     );
     assert_eq!(FIRST_CHECK, std::time::Duration::from_secs(10));
     assert_eq!(EVERY, std::time::Duration::from_secs(24 * 60 * 60));
-    assert_eq!(
-        curl_args(),
-        [
-            "-fsSL",
-            "--max-time",
-            "20",
-            "-H",
-            "Accept: application/vnd.github+json",
-            "-w",
-            "\n%{http_code}",
-            API_URL,
-        ]
-    );
 }
 
 /// The update download ran under the 10 s cap meant for local tools, so fuxx killed curl after 10 s and any zip
