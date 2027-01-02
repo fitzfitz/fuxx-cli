@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>An agent's cursor: the mark</title>
+<style>
+  /* Mockup for review (2027-01-02). Nothing here is fuxx's code: `drive/cursor.js` draws the real one. */
+  :root { color-scheme: dark; --text: #e4e4ea; --dim: #9a9aa8; --line: #2b2b35; --pick: #cba6f7; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #14141a; color: var(--text); font: 14px/1.5 -apple-system, system-ui, sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 20px; line-height: 1.3; }
+  h2 { margin: 0; font-size: 16px; line-height: 1.4; }
+  p { margin: 0; color: var(--dim); max-width: 70ch; }
+  .bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 16px -24px 0;
+    padding: 10px 24px; background: #14141a; border-bottom: 1px solid var(--line); }
+  .agents { display: flex; flex-wrap: wrap; gap: 4px; }
+  button.agent, .bar label { font: inherit; font-size: 13px; color: var(--dim); }
+  button.agent { padding: 4px 10px; border: 1px solid transparent; border-radius: 7px; background: none; cursor: pointer; }
+  button.agent:hover { color: var(--text); }
+  button.agent[aria-pressed=true] { color: var(--text); border-color: var(--line); background: #1f1f28; }
+  .bar label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--pick); outline-offset: 2px; }
+  section { padding: 24px 0 0; }
+  .pages { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  @media (max-width: 720px) { .pages { grid-template-columns: 1fr; } }
+
+  /* The web page under it: any page at all. */
+  .page { position: relative; height: 250px; overflow: hidden; border-radius: 10px; padding: 18px; font-size: 13px; }
+  .page.dark { background: #0d1017; color: #e6e9ef; --p-line: #262c38; --p-fill: #161b25; --p-go: #2563eb; }
+  .page.light { background: #fff; color: #1c2430; --p-line: #d9dee7; --p-fill: #f5f7fa; --p-go: #2563eb; }
+  .tabs { display: flex; gap: 8px; }
+  .t { padding: 8px 12px; border: 1px solid var(--p-line); border-radius: 8px; background: var(--p-fill); white-space: nowrap; }
+  .field { width: 62%; margin-top: 18px; padding: 10px 12px; border: 1px solid var(--p-line); border-radius: 8px; opacity: .85; }
+  .go { position: absolute; right: 18px; bottom: 18px; padding: 9px 14px; border-radius: 8px; background: var(--p-go); color: #fff; font-weight: 600; }
+
+  .title { display: flex; gap: 16px; align-items: center; justify-content: space-between; }
+  .close { display: flex; flex: none; }
+  .close > div { position: relative; width: 200px; height: 190px; }
+  .close > div:first-child { background: #0d1017; border-radius: 10px 0 0 10px; }
+  .close > div:last-child { background: #fff; border-radius: 0 10px 10px 0; }
+  .close .shape { position: absolute; left: 18px; top: 13px; transform: scale(5.8); transform-origin: 0 0; }
+  .close .k-comet { left: 52px; top: 48px; }
+
+  .ring, .cursor { position: absolute; left: 0; top: 0; pointer-events: none; }
+  .cursor { z-index: 2; }
+  .ring { opacity: 0; border-radius: 10px; background: color-mix(in srgb, var(--brand) 16%, transparent);
+    box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--brand) 75%, transparent); }
+  .shape { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+  .shape svg { position: absolute; left: -3px; top: -3px; width: 30px; height: 30px; overflow: visible; }
+
+  /* Now. */
+  .k-now i, .k-now b { position: absolute; }
+  .k-now { filter: drop-shadow(0 2px 4px rgba(0,0,0,.35)); }
+  .k-now i { left: -1.5px; top: -1.5px; width: 23px; height: 25px; background: #fff; clip-path: polygon(6% 1%, 99% 50%, 59% 61%, 37% 99%); }
+  .k-now b { left: 0; top: 0; width: 20px; height: 22px; background: var(--badge); clip-path: polygon(10% 7%, 88% 50%, 54% 56%, 37% 86%); }
+
+  /* 1: a folded sheet, lit from above. */
+  .k-fold svg { filter: drop-shadow(0 2px 3px rgba(0,0,0,.4)); }
+  .k-fold .edge { fill: #fff; stroke: #fff; stroke-width: 3.4; stroke-linejoin: round; }
+  .k-fold .lit { fill: color-mix(in srgb, var(--brand) 72%, #fff); }
+  .k-fold .shade { fill: color-mix(in srgb, var(--brand) 74%, #000); }
+
+  /* 2: round and soft, with its own light. */
+  .k-gloss svg { filter: drop-shadow(0 0 7px color-mix(in srgb, var(--brand) 65%, transparent)) drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+  .k-gloss .edge { fill: #fff; stroke: #fff; stroke-width: 7; stroke-linejoin: round; }
+  .k-gloss .body { stroke-width: 3.8; stroke-linejoin: round; }
+  .k-gloss .shine { fill: none; stroke: #fff; stroke-opacity: .75; stroke-width: 1.5; stroke-linecap: round; }
+
+  /* 3: a point of light with a tail while it moves. */
+  .k-comet .halo { position: absolute; left: -13px; top: -13px; width: 26px; height: 26px; border-radius: 50%;
+    background: color-mix(in srgb, var(--brand) 26%, transparent); box-shadow: inset 0 0 0 1.5px var(--brand), 0 0 0 1px rgba(255,255,255,.55); }
+  .k-comet .dot { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%;
+    background: var(--brand); box-shadow: 0 0 0 2px #fff, 0 2px 5px 2px rgba(0,0,0,.35); }
+  .tail { position: absolute; left: 0; top: -5px; height: 10px; transform-origin: 0 50%; opacity: 0; border-radius: 5px;
+    background: linear-gradient(90deg, var(--brand), transparent); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+
+  /* 4: the agent's mark is the cursor. */
+  .k-mark .drop { position: absolute; left: 0; top: 0; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 3px 50% 50% 50%;
+    background: #1b1b22; box-shadow: 0 0 0 2px #fff, 0 3px 8px 2px rgba(0,0,0,.35); }
+  .k-mark img { width: 16px; height: 16px; }
+
+  /* The click: a wave from the tip. */
+  .wave { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; border-radius: 50%; opacity: 0;
+    border: 2px solid var(--brand); box-shadow: 0 0 0 1px rgba(255,255,255,.5); }
+
+  /* The words: at most 240 px wide and three lines, then an ellipsis. */
+  .say { position: absolute; display: flex; align-items: flex-start; width: max-content; max-width: 240px; padding: 5px; overflow: hidden; border-radius: 9px;
+    background: #1b1b22; color: #f1f1f5; box-shadow: 0 0 0 1px rgba(255,255,255,.16), 0 4px 14px rgba(0,0,0,.32);
+    font: 500 12px/16px -apple-system, system-ui, sans-serif; }
+  .say img { flex: none; width: 14px; height: 14px; margin: 1px; }
+  .say span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; flex: none; max-width: 202px; margin: 0 5px 0 7px; overflow: hidden; overflow-wrap: anywhere; }
+  .say.moves { transition: width .24s cubic-bezier(.2,.7,.2,1), height .24s cubic-bezier(.2,.7,.2,1), left .24s cubic-bezier(.2,.7,.2,1), top .24s cubic-bezier(.2,.7,.2,1), border-radius .24s, opacity .16s; }
+  .say.moves span { transition: opacity .14s; }
+  .say.short { border-radius: 13px; }
+  .say.short span { opacity: 0; }
+  .say.short.bare { opacity: 0; }
+  @media (prefers-reduced-motion: reduce) { .say.moves, .say.moves span { transition: none; } }
+</style>
+<main>
+  <h1>An agent's cursor: the mark</h1>
+  <p>The words are A and C together: a dark chip, at most 240 px wide and three lines, that goes away once there was time to read it. Everything is drawn as vectors, so it is sharp at any size.</p>
+  <div class="bar">
+    <div class="agents" role="group" aria-label="Agent"></div>
+    <label><input type="checkbox" id="long"> Long words</label>
+    <label><input type="checkbox" id="shrink" checked> Words shrink</label>
+    <label><input type="checkbox" id="stop"> Hold still</label>
+  </div>
+  <div id="versions"></div>
+</main>
+<script>
+const LOGOS = {"agy": "data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgOTYgOTYiIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZGVmcz48cmFkaWFsR3JhZGllbnQgaWQ9ImMiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiBjeD0iMCIgY3k9IjAiIHI9IjEiIGdyYWRpZW50VHJhbnNmb3JtPSJyb3RhdGUoOTYuNDc2IDQ0Ljc2OSA5LjgzNSkgdHJhbnNsYXRlKDI1LjYzNiAzMC4xNjEpIHNjYWxlKDM3LjAyIDQxLjU0KSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkZFNDMyIiBzdG9wLW9wYWNpdHk9IjEuMDAwIi8+PHN0b3Agb2Zmc2V0PSIwLjEyNSIgc3RvcC1jb2xvcj0iI0ZGRTQzMiIgc3RvcC1vcGFjaXR5PSIxLjAwMCIvPjxzdG9wIG9mZnNldD0iMC4yNSIgc3RvcC1jb2xvcj0iI0ZGRTQzMiIgc3RvcC1vcGFjaXR5PSIxLjAwMCIvPjxzdG9wIG9mZnNldD0iMC4zNzUiIHN0b3AtY29sb3I9IiNGRkU0MzIiIHN0b3Atb3BhY2l0eT0iMC45OTgiLz48c3RvcCBvZmZzZXQ9IjAuNSIgc3RvcC1jb2xvcj0iI0ZGRTQzMiIgc3RvcC1vcGFjaXR5PSIwLjk2MyIvPjxzdG9wIG9mZnNldD0iMC42MjUiIHN0b3AtY29sb3I9IiNGRkU0MzIiIHN0b3Atb3BhY2l0eT0iMC43NTMiLz48c3RvcCBvZmZzZXQ9IjAuNzUiIHN0b3AtY29sb3I9IiNGRkU0MzIiIHN0b3Atb3BhY2l0eT0iMC4zMjciLz48c3RvcCBvZmZzZXQ9IjAuODc1IiBzdG9wLWNvbG9yPSIjRkZFNDMyIiBzdG9wLW9wYWNpdHk9IjAuMDYyIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRkZFNDMyIiBzdG9wLW9wYWNpdHk9IjAuMDAwIi8+PC9yYWRpYWxHcmFkaWVudD48cmFkaWFsR3JhZGllbnQgaWQ9ImQiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiBjeD0iMCIgY3k9IjAiIHI9IjEiIGdyYWRpZW50VHJhbnNmb3JtPSJyb3RhdGUoNzYuOTI0IDkzLjYxNCAyMy40NSkgdHJhbnNsYXRlKDkzLjYxNCAyMy40NTEpIHNjYWxlKDg4LjIwIDg4LjkzKSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkM0MTNEIiBzdG9wLW9wYWNpdHk9IjAuNzE3Ii8+PHN0b3Agb2Zmc2V0PSIwLjEyNSIgc3RvcC1jb2xvcj0iI0ZDNDEzRCIgc3RvcC1vcGFjaXR5PSIwLjY2OSIvPjxzdG9wIG9mZnNldD0iMC4yNSIgc3RvcC1jb2xvcj0iI0ZDNDEzRCIgc3RvcC1vcGFjaXR5PSIwLjU0MSIvPjxzdG9wIG9mZnNldD0iMC4zNzUiIHN0b3AtY29sb3I9IiNGQzQxM0QiIHN0b3Atb3BhY2l0eT0iMC4zNzEiLz48c3RvcCBvZmZzZXQ9IjAuNSIgc3RvcC1jb2xvcj0iI0ZDNDEzRCIgc3RvcC1vcGFjaXR5PSIwLjIxMiIvPjxzdG9wIG9mZnNldD0iMC42MjUiIHN0b3AtY29sb3I9IiNGQzQxM0QiIHN0b3Atb3BhY2l0eT0iMC4wOTgiLz48c3RvcCBvZmZzZXQ9IjAuNzUiIHN0b3AtY29sb3I9IiNGQzQxM0QiIHN0b3Atb3BhY2l0eT0iMC4wMzYiLz48c3RvcCBvZmZzZXQ9IjAuODc1IiBzdG9wLWNvbG9yPSIjRkM0MTNEIiBzdG9wLW9wYWNpdHk9IjAuMDExIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRkM0MTNEIiBzdG9wLW9wYWNpdHk9IjAuMDAwIi8+PC9yYWRpYWxHcmFkaWVudD48cmFkaWFsR3JhZGllbnQgaWQ9ImUiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiBjeD0iMCIgY3k9IjAiIHI9IjEiIGdyYWRpZW50VHJhbnNmb3JtPSJyb3RhdGUoNzQuMTI2IC00Ljc4IDMwLjgxKSB0cmFuc2xhdGUoLTQuNzgxIDMwLjgxKSBzY2FsZSg4MS40NSA5MS43MCkiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzAwQjk1QyIgc3RvcC1vcGFjaXR5PSIwLjk5MiIvPjxzdG9wIG9mZnNldD0iMC4xMjUiIHN0b3AtY29sb3I9IiMwMEI5NUMiIHN0b3Atb3BhY2l0eT0iMC45ODMiLz48c3RvcCBvZmZzZXQ9IjAuMjUiIHN0b3AtY29sb3I9IiMwMEI5NUMiIHN0b3Atb3BhY2l0eT0iMC45MzUiLz48c3RvcCBvZmZzZXQ9IjAuMzc1IiBzdG9wLWNvbG9yPSIjMDBCOTVDIiBzdG9wLW9wYWNpdHk9IjAuODAyIi8+PHN0b3Agb2Zmc2V0PSIwLjUiIHN0b3AtY29sb3I9IiMwMEI5NUMiIHN0b3Atb3BhY2l0eT0iMC41NDkiLz48c3RvcCBvZmZzZXQ9IjAuNjI1IiBzdG9wLWNvbG9yPSIjMDBCOTVDIiBzdG9wLW9wYWNpdHk9IjAuMjk0Ii8+PHN0b3Agb2Zmc2V0PSIwLjc1IiBzdG9wLWNvbG9yPSIjMDBCOTVDIiBzdG9wLW9wYWNpdHk9IjAuMTA2Ii8+PHN0b3Agb2Zmc2V0PSIwLjg3NSIgc3RvcC1jb2xvcj0iIzAwQjk1QyIgc3RvcC1vcGFjaXR5PSIwLjAzMSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzAwQjk1QyIgc3RvcC1vcGFjaXR5PSIwLjAwMCIvPjwvcmFkaWFsR3JhZGllbnQ+PHJhZGlhbEdyYWRpZW50IGlkPSJnIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgY3g9IjAiIGN5PSIwIiByPSIxIiBncmFkaWVudFRyYW5zZm9ybT0icm90YXRlKDQ1LjYwNiAtMi4zMTQgMzIuMTkpIHRyYW5zbGF0ZSgtMi4zMTQgMzIuMTkpIHNjYWxlKDgwLjc2IDg0LjE5KSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMDBCOTVDIiBzdG9wLW9wYWNpdHk9IjAuODYxIi8+PHN0b3Agb2Zmc2V0PSIwLjEyNSIgc3RvcC1jb2xvcj0iIzAwQjk1QyIgc3RvcC1vcGFjaXR5PSIwLjgxNSIvPjxzdG9wIG9mZnNldD0iMC4yNSIgc3RvcC1jb2xvcj0iIzAwQjk1QyIgc3RvcC1vcGFjaXR5PSIwLjY4MiIvPjxzdG9wIG9mZnNldD0iMC4zNzUiIHN0b3AtY29sb3I9IiMwMEI5NUMiIHN0b3Atb3BhY2l0eT0iMC40OTMiLz48c3RvcCBvZmZzZXQ9IjAuNSIgc3RvcC1jb2xvcj0iIzAwQjk1QyIgc3RvcC1vcGFjaXR5PSIwLjI5MyIvPjxzdG9wIG9mZnNldD0iMC42MjUiIHN0b3AtY29sb3I9IiMwMEI5NUMiIHN0b3Atb3BhY2l0eT0iMC4xMzQiLz48c3RvcCBvZmZzZXQ9IjAuNzUiIHN0b3AtY29sb3I9IiMwMEI5NUMiIHN0b3Atb3BhY2l0eT0iMC4wNTAiLz48c3RvcCBvZmZzZXQ9IjAuODc1IiBzdG9wLWNvbG9yPSIjMDBCOTVDIiBzdG9wLW9wYWNpdHk9IjAuMDE0Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDBCOTVDIiBzdG9wLW9wYWNpdHk9IjAuMDAwIi8+PC9yYWRpYWxHcmFkaWVudD48cmFkaWFsR3JhZGllbnQgaWQ9ImgiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiBjeD0iMCIgY3k9IjAiIHI9IjEiIGdyYWRpZW50VHJhbnNmb3JtPSJyb3RhdGUoNzYuOTI0IDcwLjI4NiAxMDEuODYxKSB0cmFuc2xhdGUoNzAuMjg2IDEwMS44NjEpIHNjYWxlKDc3LjA5IDc1Ljg4KSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMzE4NkZGIiBzdG9wLW9wYWNpdHk9IjAuODI4Ii8+PHN0b3Agb2Zmc2V0PSIwLjEyNSIgc3RvcC1jb2xvcj0iIzMxODZGRiIgc3RvcC1vcGFjaXR5PSIwLjc4MSIvPjxzdG9wIG9mZnNldD0iMC4yNSIgc3RvcC1jb2xvcj0iIzMxODZGRiIgc3RvcC1vcGFjaXR5PSIwLjY0OSIvPjxzdG9wIG9mZnNldD0iMC4zNzUiIHN0b3AtY29sb3I9IiMzMTg2RkYiIHN0b3Atb3BhY2l0eT0iMC40NTMiLz48c3RvcCBvZmZzZXQ9IjAuNSIgc3RvcC1jb2xvcj0iIzMxODZGRiIgc3RvcC1vcGFjaXR5PSIwLjI2NiIvPjxzdG9wIG9mZnNldD0iMC42MjUiIHN0b3AtY29sb3I9IiMzMTg2RkYiIHN0b3Atb3BhY2l0eT0iMC4xMjYiLz48c3RvcCBvZmZzZXQ9IjAuNzUiIHN0b3AtY29sb3I9IiMzMTg2RkYiIHN0b3Atb3BhY2l0eT0iMC4wNDciLz48c3RvcCBvZmZzZXQ9IjAuODc1IiBzdG9wLWNvbG9yPSIjMzE4NkZGIiBzdG9wLW9wYWNpdHk9IjAuMDEzIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMzE4NkZGIiBzdG9wLW9wYWNpdHk9IjAuMDAwIi8+PC9yYWRpYWxHcmFkaWVudD48cmFkaWFsR3JhZGllbnQgaWQ9ImkiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiBjeD0iMCIgY3k9IjAiIHI9IjEiIGdyYWRpZW50VHJhbnNmb3JtPSJyb3RhdGUoMTE0LjE3NiA2MC4yMDQgMTUuNDY0KSB0cmFuc2xhdGUoMzcuNzYyIDM5LjgzKSBzY2FsZSg3OC4wNCA4MC4xMSkiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI0ZCQkMwNCIgc3RvcC1vcGFjaXR5PSIwLjk1NyIvPjxzdG9wIG9mZnNldD0iMC4xMjUiIHN0b3AtY29sb3I9IiNGQkJDMDQiIHN0b3Atb3BhY2l0eT0iMC45MjgiLz48c3RvcCBvZmZzZXQ9IjAuMjUiIHN0b3AtY29sb3I9IiNGQkJDMDQiIHN0b3Atb3BhY2l0eT0iMC44MjUiLz48c3RvcCBvZmZzZXQ9IjAuMzc1IiBzdG9wLWNvbG9yPSIjRkJCQzA0IiBzdG9wLW9wYWNpdHk9IjAuNjM0Ii8+PHN0b3Agb2Zmc2V0PSIwLjUiIHN0b3AtY29sb3I9IiNGQkJDMDQiIHN0b3Atb3BhY2l0eT0iMC40MDMiLz48c3RvcCBvZmZzZXQ9IjAuNjI1IiBzdG9wLWNvbG9yPSIjRkJCQzA0IiBzdG9wLW9wYWNpdHk9IjAuMTk1Ii8+PHN0b3Agb2Zmc2V0PSIwLjc1IiBzdG9wLWNvbG9yPSIjRkJCQzA0IiBzdG9wLW9wYWNpdHk9IjAuMDY5Ii8+PHN0b3Agb2Zmc2V0PSIwLjg3NSIgc3RvcC1jb2xvcj0iI0ZCQkMwNCIgc3RvcC1vcGFjaXR5PSIwLjAxNyIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0ZCQkMwNCIgc3RvcC1vcGFjaXR5PSIwLjAwMCIvPjwvcmFkaWFsR3JhZGllbnQ+PHJhZGlhbEdyYWRpZW50IGlkPSJqIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgY3g9IjAiIGN5PSIwIiByPSIxIiBncmFkaWVudFRyYW5zZm9ybT0icm90YXRlKC02MiA0NSA5MC41KSB0cmFuc2xhdGUoNDUgOTAuNSkgc2NhbGUoMTAzLjk3IDgzLjk3KSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMzE4NkZGIiBzdG9wLW9wYWNpdHk9IjEuMDAwIi8+PHN0b3Agb2Zmc2V0PSIwLjEyNSIgc3RvcC1jb2xvcj0iIzMxODZGRiIgc3RvcC1vcGFjaXR5PSIwLjk5OSIvPjxzdG9wIG9mZnNldD0iMC4yNSIgc3RvcC1jb2xvcj0iIzMxODZGRiIgc3RvcC1vcGFjaXR5PSIwLjk4OCIvPjxzdG9wIG9mZnNldD0iMC4zNzUiIHN0b3AtY29sb3I9IiMzMTg2RkYiIHN0b3Atb3BhY2l0eT0iMC45MjciLz48c3RvcCBvZmZzZXQ9IjAuNSIgc3RvcC1jb2xvcj0iIzMxODZGRiIgc3RvcC1vcGFjaXR5PSIwLjczOCIvPjxzdG9wIG9mZnNldD0iMC42MjUiIHN0b3AtY29sb3I9IiMzMTg2RkYiIHN0b3Atb3BhY2l0eT0iMC40MTUiLz48c3RvcCBvZmZzZXQ9IjAuNzUiIHN0b3AtY29sb3I9IiMzMTg2RkYiIHN0b3Atb3BhY2l0eT0iMC4xNTIiLz48c3RvcCBvZmZzZXQ9IjAuODc1IiBzdG9wLWNvbG9yPSIjMzE4NkZGIiBzdG9wLW9wYWNpdHk9IjAuMDMyIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMzE4NkZGIiBzdG9wLW9wYWNpdHk9IjAuMDAwIi8+PC9yYWRpYWxHcmFkaWVudD48cmFkaWFsR3JhZGllbnQgaWQ9ImsiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiBjeD0iMCIgY3k9IjAiIHI9IjEiIGdyYWRpZW50VHJhbnNmb3JtPSJyb3RhdGUoLTQ5LjQgOTEuMSA0NSkgdHJhbnNsYXRlKDkxLjEgNDUuMCkgc2NhbGUoNDcuNjkgNjAuNjkpIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM3NDlCRkYiIHN0b3Atb3BhY2l0eT0iMC43NjUiLz48c3RvcCBvZmZzZXQ9IjAuMTI1IiBzdG9wLWNvbG9yPSIjNzQ5QkZGIiBzdG9wLW9wYWNpdHk9IjAuNzE3Ii8+PHN0b3Agb2Zmc2V0PSIwLjI1IiBzdG9wLWNvbG9yPSIjNzQ5QkZGIiBzdG9wLW9wYWNpdHk9IjAuNTg1Ii8+PHN0b3Agb2Zmc2V0PSIwLjM3NSIgc3RvcC1jb2xvcj0iIzc0OUJGRiIgc3RvcC1vcGFjaXR5PSIwLjQwNyIvPjxzdG9wIG9mZnNldD0iMC41IiBzdG9wLWNvbG9yPSIjNzQ5QkZGIiBzdG9wLW9wYWNpdHk9IjAuMjM1Ii8+PHN0b3Agb2Zmc2V0PSIwLjYyNSIgc3RvcC1jb2xvcj0iIzc0OUJGRiIgc3RvcC1vcGFjaXR5PSIwLjExMCIvPjxzdG9wIG9mZnNldD0iMC43NSIgc3RvcC1jb2xvcj0iIzc0OUJGRiIgc3RvcC1vcGFjaXR5PSIwLjA0MSIvPjxzdG9wIG9mZnNldD0iMC44NzUiIHN0b3AtY29sb3I9IiM3NDlCRkYiIHN0b3Atb3BhY2l0eT0iMC4wMTIiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM3NDlCRkYiIHN0b3Atb3BhY2l0eT0iMC4wMDAiLz48L3JhZGlhbEdyYWRpZW50PjxyYWRpYWxHcmFkaWVudCBpZD0ibCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIGN4PSIwIiBjeT0iMCIgcj0iMSIgZ3JhZGllbnRUcmFuc2Zvcm09InJvdGF0ZSgzNC4wNzYgODkuMjUgMTAuNzA4KSB0cmFuc2xhdGUoODkuMjQ5IDEwLjcwOCkgc2NhbGUoNzYuOTYgNTguMTIpIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNGQzQxM0QiIHN0b3Atb3BhY2l0eT0iMC45OTkiLz48c3RvcCBvZmZzZXQ9IjAuMTI1IiBzdG9wLWNvbG9yPSIjRkM0MTNEIiBzdG9wLW9wYWNpdHk9IjAuOTk2Ii8+PHN0b3Agb2Zmc2V0PSIwLjI1IiBzdG9wLWNvbG9yPSIjRkM0MTNEIiBzdG9wLW9wYWNpdHk9IjAuOTc1Ii8+PHN0b3Agb2Zmc2V0PSIwLjM3NSIgc3RvcC1jb2xvcj0iI0ZDNDEzRCIgc3RvcC1vcGFjaXR5PSIwLjg4NCIvPjxzdG9wIG9mZnNldD0iMC41IiBzdG9wLWNvbG9yPSIjRkM0MTNEIiBzdG9wLW9wYWNpdHk9IjAuNjYzIi8+PHN0b3Agb2Zmc2V0PSIwLjYyNSIgc3RvcC1jb2xvcj0iI0ZDNDEzRCIgc3RvcC1vcGFjaXR5PSIwLjM1OSIvPjxzdG9wIG9mZnNldD0iMC43NSIgc3RvcC1jb2xvcj0iI0ZDNDEzRCIgc3RvcC1vcGFjaXR5PSIwLjEyNSIvPjxzdG9wIG9mZnNldD0iMC44NzUiIHN0b3AtY29sb3I9IiNGQzQxM0QiIHN0b3Atb3BhY2l0eT0iMC4wMjYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGQzQxM0QiIHN0b3Atb3BhY2l0eT0iMC4wMDAiLz48L3JhZGlhbEdyYWRpZW50PjxyYWRpYWxHcmFkaWVudCBpZD0ibSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIGN4PSIwIiBjeT0iMCIgcj0iMSIgZ3JhZGllbnRUcmFuc2Zvcm09InJvdGF0ZSgxMTIuNTE2IDExLjQ5NCAxNy4yMjQpIHRyYW5zbGF0ZSgxMS40OTQgMTcuMjI0KSBzY2FsZSg2MC4zMiA0OS4xNikiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI0ZGRUU0OCIgc3RvcC1vcGFjaXR5PSIwLjcxMSIvPjxzdG9wIG9mZnNldD0iMC4xMjUiIHN0b3AtY29sb3I9IiNGRkVFNDgiIHN0b3Atb3BhY2l0eT0iMC42NjMiLz48c3RvcCBvZmZzZXQ9IjAuMjUiIHN0b3AtY29sb3I9IiNGRkVFNDgiIHN0b3Atb3BhY2l0eT0iMC41MzUiLz48c3RvcCBvZmZzZXQ9IjAuMzc1IiBzdG9wLWNvbG9yPSIjRkZFRTQ4IiBzdG9wLW9wYWNpdHk9IjAuMzY3Ii8+PHN0b3Agb2Zmc2V0PSIwLjUiIHN0b3AtY29sb3I9IiNGRkVFNDgiIHN0b3Atb3BhY2l0eT0iMC4yMTAiLz48c3RvcCBvZmZzZXQ9IjAuNjI1IiBzdG9wLWNvbG9yPSIjRkZFRTQ4IiBzdG9wLW9wYWNpdHk9IjAuMDk3Ii8+PHN0b3Agb2Zmc2V0PSIwLjc1IiBzdG9wLWNvbG9yPSIjRkZFRTQ4IiBzdG9wLW9wYWNpdHk9IjAuMDM2Ii8+PHN0b3Agb2Zmc2V0PSIwLjg3NSIgc3RvcC1jb2xvcj0iI0ZGRUU0OCIgc3RvcC1vcGFjaXR5PSIwLjAxMSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0ZGRUU0OCIgc3RvcC1vcGFjaXR5PSIwLjAwMCIvPjwvcmFkaWFsR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik04NS45NzMgODkuMzQ0YzUuMjUgMy45MzcgMTMuMTI1IDEuMzEyIDUuOTA3LTUuOTA2LTIxLjY1Ny0yMS0xNy4wNjMtNzguNzUtNDMuOTctNzguNzUtMjYuOTA1IDAtMjIuMzEyIDU3Ljc1LTQzLjk2OCA3OC43NS03Ljg3NSA3Ljg3NC42NTYgOS44NDMgNS45MDYgNS45MDZDMzAuMTkyIDc1LjU2MyAyOC44OCA1MS4yOCA0Ny45MTEgNTEuMjhjMTkuMDMxIDAgMTcuNzE5IDI0LjI4MiAzOC4wNjIgMzguMDYzWiIgZmlsbD0iIzMxODZGRiIvPjxwYXRoIGQ9Ik04NS45NzMgODkuMzQ0YzUuMjUgMy45MzcgMTMuMTI1IDEuMzEyIDUuOTA3LTUuOTA2LTIxLjY1Ny0yMS0xNy4wNjMtNzguNzUtNDMuOTctNzguNzUtMjYuOTA1IDAtMjIuMzEyIDU3Ljc1LTQzLjk2OCA3OC43NS03Ljg3NSA3Ljg3NC42NTYgOS44NDMgNS45MDYgNS45MDZDMzAuMTkyIDc1LjU2MyAyOC44OCA1MS4yOCA0Ny45MTEgNTEuMjhjMTkuMDMxIDAgMTcuNzE5IDI0LjI4MiAzOC4wNjIgMzguMDYzWiIgZmlsbD0idXJsKCNjKSIvPjxwYXRoIGQ9Ik04NS45NzMgODkuMzQ0YzUuMjUgMy45MzcgMTMuMTI1IDEuMzEyIDUuOTA3LTUuOTA2LTIxLjY1Ny0yMS0xNy4wNjMtNzguNzUtNDMuOTctNzguNzUtMjYuOTA1IDAtMjIuMzEyIDU3Ljc1LTQzLjk2OCA3OC43NS03Ljg3NSA3Ljg3NC42NTYgOS44NDMgNS45MDYgNS45MDZDMzAuMTkyIDc1LjU2MyAyOC44OCA1MS4yOCA0Ny45MTEgNTEuMjhjMTkuMDMxIDAgMTcuNzE5IDI0LjI4MiAzOC4wNjIgMzguMDYzWiIgZmlsbD0idXJsKCNkKSIvPjxwYXRoIGQ9Ik04NS45NzMgODkuMzQ0YzUuMjUgMy45MzcgMTMuMTI1IDEuMzEyIDUuOTA3LTUuOTA2LTIxLjY1Ny0yMS0xNy4wNjMtNzguNzUtNDMuOTctNzguNzUtMjYuOTA1IDAtMjIuMzEyIDU3Ljc1LTQzLjk2OCA3OC43NS03Ljg3NSA3Ljg3NC42NTYgOS44NDMgNS45MDYgNS45MDZDMzAuMTkyIDc1LjU2MyAyOC44OCA1MS4yOCA0Ny45MTEgNTEuMjhjMTkuMDMxIDAgMTcuNzE5IDI0LjI4MiAzOC4wNjIgMzguMDYzWiIgZmlsbD0idXJsKCNlKSIvPjxwYXRoIGQ9Ik04NS45NzMgODkuMzQ0YzUuMjUgMy45MzcgMTMuMTI1IDEuMzEyIDUuOTA3LTUuOTA2LTIxLjY1Ny0yMS0xNy4wNjMtNzguNzUtNDMuOTctNzguNzUtMjYuOTA1IDAtMjIuMzEyIDU3Ljc1LTQzLjk2OCA3OC43NS03Ljg3NSA3Ljg3NC42NTYgOS44NDMgNS45MDYgNS45MDZDMzAuMTkyIDc1LjU2MyAyOC44OCA1MS4yOCA0Ny45MTEgNTEuMjhjMTkuMDMxIDAgMTcuNzE5IDI0LjI4MiAzOC4wNjIgMzguMDYzWiIgZmlsbD0idXJsKCNnKSIvPjxwYXRoIGQ9Ik04NS45NzMgODkuMzQ0YzUuMjUgMy45MzcgMTMuMTI1IDEuMzEyIDUuOTA3LTUuOTA2LTIxLjY1Ny0yMS0xNy4wNjMtNzguNzUtNDMuOTctNzguNzUtMjYuOTA1IDAtMjIuMzEyIDU3Ljc1LTQzLjk2OCA3OC43NS03Ljg3NSA3Ljg3NC42NTYgOS44NDMgNS45MDYgNS45MDZDMzAuMTkyIDc1LjU2MyAyOC44OCA1MS4yOCA0Ny45MTEgNTEuMjhjMTkuMDMxIDAgMTcuNzE5IDI0LjI4MiAzOC4wNjIgMzguMDYzWiIgZmlsbD0idXJsKCNoKSIvPjxwYXRoIGQ9Ik04NS45NzMgODkuMzQ0YzUuMjUgMy45MzcgMTMuMTI1IDEuMzEyIDUuOTA3LTUuOTA2LTIxLjY1Ny0yMS0xNy4wNjMtNzguNzUtNDMuOTctNzguNzUtMjYuOTA1IDAtMjIuMzEyIDU3Ljc1LTQzLjk2OCA3OC43NS03Ljg3NSA3Ljg3NC42NTYgOS44NDMgNS45MDYgNS45MDZDMzAuMTkyIDc1LjU2MyAyOC44OCA1MS4yOCA0Ny45MTEgNTEuMjhjMTkuMDMxIDAgMTcuNzE5IDI0LjI4MiAzOC4wNjIgMzguMDYzWiIgZmlsbD0idXJsKCNpKSIvPjxwYXRoIGQ9Ik04NS45NzMgODkuMzQ0YzUuMjUgMy45MzcgMTMuMTI1IDEuMzEyIDUuOTA3LTUuOTA2LTIxLjY1Ny0yMS0xNy4wNjMtNzguNzUtNDMuOTctNzguNzUtMjYuOTA1IDAtMjIuMzEyIDU3Ljc1LTQzLjk2OCA3OC43NS03Ljg3NSA3Ljg3NC42NTYgOS44NDMgNS45MDYgNS45MDZDMzAuMTkyIDc1LjU2MyAyOC44OCA1MS4yOCA0Ny45MTEgNTEuMjhjMTkuMDMxIDAgMTcuNzE5IDI0LjI4MiAzOC4wNjIgMzguMDYzWiIgZmlsbD0idXJsKCNqKSIvPjxwYXRoIGQ9Ik04NS45NzMgODkuMzQ0YzUuMjUgMy45MzcgMTMuMTI1IDEuMzEyIDUuOTA3LTUuOTA2LTIxLjY1Ny0yMS0xNy4wNjMtNzguNzUtNDMuOTctNzguNzUtMjYuOTA1IDAtMjIuMzEyIDU3Ljc1LTQzLjk2OCA3OC43NS03Ljg3NSA3Ljg3NC42NTYgOS44NDMgNS45MDYgNS45MDZDMzAuMTkyIDc1LjU2MyAyOC44OCA1MS4yOCA0Ny45MTEgNTEuMjhjMTkuMDMxIDAgMTcuNzE5IDI0LjI4MiAzOC4wNjIgMzguMDYzWiIgZmlsbD0idXJsKCNrKSIvPjxwYXRoIGQ9Ik04NS45NzMgODkuMzQ0YzUuMjUgMy45MzcgMTMuMTI1IDEuMzEyIDUuOTA3LTUuOTA2LTIxLjY1Ny0yMS0xNy4wNjMtNzguNzUtNDMuOTctNzguNzUtMjYuOTA1IDAtMjIuMzEyIDU3Ljc1LTQzLjk2OCA3OC43NS03Ljg3NSA3Ljg3NC42NTYgOS44NDMgNS45MDYgNS45MDZDMzAuMTkyIDc1LjU2MyAyOC44OCA1MS4yOCA0Ny45MTEgNTEuMjhjMTkuMDMxIDAgMTcuNzE5IDI0LjI4MiAzOC4wNjIgMzguMDYzWiIgZmlsbD0idXJsKCNsKSIvPjxwYXRoIGQ9Ik04NS45NzMgODkuMzQ0YzUuMjUgMy45MzcgMTMuMTI1IDEuMzEyIDUuOTA3LTUuOTA2LTIxLjY1Ny0yMS0xNy4wNjMtNzguNzUtNDMuOTctNzguNzUtMjYuOTA1IDAtMjIuMzEyIDU3Ljc1LTQzLjk2OCA3OC43NS03Ljg3NSA3Ljg3NC42NTYgOS44NDMgNS45MDYgNS45MDZDMzAuMTkyIDc1LjU2MyAyOC44OCA1MS4yOCA0Ny45MTEgNTEuMjhjMTkuMDMxIDAgMTcuNzE5IDI0LjI4MiAzOC4wNjIgMzguMDYzWiIgZmlsbD0idXJsKCNtKSIvPjwvc3ZnPg==", "claude": "data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMjQgMjQiIGZpbGw9IiNEOTc3NTciIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHBhdGggZD0ibTQuNzE0NCAxNS45NTU1IDQuNzE3NC0yLjY0NzEuMDc5LS4yMzA3LS4wNzktLjEyNzVoLS4yMzA3bC0uNzg5My0uMDQ4Ni0yLjY5NTYtLjA3MjktMi4zMzc1LS4wOTcxLTIuMjY0Ni0uMTIxNC0uNTcwNy0uMTIxNS0uNTM0My0uNzA0Mi4wNTQ2LS4zNTIyLjQ3OTctLjMyMTguNjg2LjA2MDggMS41MTc5LjEwMzIgMi4yNzY3LjE1NzggMS42NTE0LjA5NzIgMi40NDY4LjI1NWguMzg4NmwuMDU0Ni0uMTU3OS0uMTMzNi0uMDk3MS0uMTAzMi0uMDk3Mkw2Ljk3MyA5LjgzNTZsLTIuNTUtMS42ODc5LTEuMzM1Ni0uOTcxNC0uNzIyNS0uNDkxOC0uMzY0My0uNDYxNC0uMTU3OC0xLjAwNzguNjU1Ny0uNzIyNS44ODAzLjA2MDcuMjI0Ni4wNjA3Ljg5MjUuNjg2IDEuOTA2NCAxLjQ3NTQgMi40ODkzIDEuODMzNi4zNjQzLjMwMzUuMTQ1Ny0uMTAzMi4wMTgyLS4wNzI4LS4xNjQtLjI3MzMtMS4zNTM5LTIuNDQ2Ny0xLjQ0NS0yLjQ4OTMtLjY0MzUtMS4wMzItLjE3LS42MTk0Yy0uMDYwNy0uMjU1LS4xMDMyLS40Njc0LS4xMDMyLS43Mjg1TDYuMjg3LjEzMzUgNi42OTk3IDBsLjk5NTcuMTMzNi40MTkuMzY0Mi42MTkyIDEuNDE0NyAxLjAwMTggMi4yMjgyIDEuNTU0MyAzLjAyOTYuNDU1My44OTg1LjI0MjkuODMxOC4wOTEuMjU1aC4xNTc5di0uMTQ1N2wuMTI3NS0xLjcwNi4yMzY4LTIuMDk0Ny4yMzA3LTIuNjk1Ny4wNzg5LS43NTg5LjM3NjQtLjkxMDcuNzQ2OC0uNDkxOC41ODI4LjI3OTMuNDc5Ny42ODYtLjA2NjguNDQzMy0uMjg1MyAxLjg1MTctLjU1ODYgMi45MDIxLS4zNjQzIDEuOTQyOWguMjEyNWwuMjQyOS0uMjQyOS45ODM1LTEuMzA1MyAxLjY1MTQtMi4wNjQzLjcyODYtLjgxOTYuODUtLjkwNDYuNTQ2NC0uNDMxMWgxLjAzMjFsLjc1OSAxLjEyOTMtLjM0IDEuMTY1Ny0xLjA2MjUgMS4zNDc4LS44ODA0IDEuMTQxNC0xLjI2MjggMS43LS43ODkzIDEuMzYuMDcyOS4xMDkzLjE4ODItLjAxODMgMi44NTM1LS42MDcgMS41NDIxLS4yNzk0IDEuODM5Ni0uMzE1Ny44MzE4LjM4ODYuMDkxLjM5NDYtLjMyNzguODA3NS0xLjk2Ny40ODU3LTIuMzA3Mi40NjE0LTMuNDM2NC44MTM2LS4wNDI1LjAzMDQuMDQ4Ni4wNjA3IDEuNTQ4Mi4xNDU3LjY2MTguMDM2NGgxLjYyMWwzLjAxNzUuMjI0Ny43ODkyLjUyMi40NzM2LjYzNzYtLjA3OS40ODU3LTEuMjE0Mi42MTkzLTEuNjM5My0uMzg4Ni0zLjgyNS0uOTEwNy0xLjMxMTMtLjMyNzloLS4xODIydi4xMDkzbDEuMDkyOSAxLjA2ODYgMi4wMDM1IDEuODA5MiAyLjUwNzUgMi4zMzE0LjEyNzUuNTc2OC0uMzIxOC40NTU0LS4zNC0uMDQ4Ni0yLjIwMzktMS42NTc1LS44NS0uNzQ2OC0xLjkyNDYtMS42MjFoLS4xMjc1di4xN2wuNDQzMi42NDk2IDIuMzQzNiAzLjUyMTQuMTIxNCAxLjA4MDctLjE3LjM1MjEtLjYwNzEuMjEyNS0uNjY3OS0uMTIxNC0xLjM3MjEtMS45MjQ2TDE0LjM4IDE3Ljk1OWwtMS4xNDE0LTEuOTQyOC0uMTM5Ny4wNzktLjY3NCA3LjI1NTItLjMxNTYuMzcwMy0uNzI4Ni4yNzkzLS42MDcxLS40NjE0LS4zMjE4LS43NDY4LjMyMTgtMS40NzUzLjM4ODYtMS45MjQ2LjMxNTctMS41My4yODUzLTEuOTAwNC4xNy0uNjMxNC0uMDEyMS0uMDQyNS0uMTM5Ny4wMTgyLTEuNDMyOCAxLjk2NzItMi4xNzk2IDIuOTQ0Ni0xLjcyNDMgMS44NDU2LS40MTI4LjE2NC0uNzE2NC0uMzcwNC4wNjY3LS42NjE4LjQwMDgtLjU4ODkgMi4zODYtMy4wMzU3IDEuNDM4OS0xLjg4Mi45MjktMS4wODY4LS4wMDYyLS4xNTc5aC0uMDU0NmwtNi4zMzg1IDQuMTE2NC0xLjEyOTMuMTQ1Ny0uNDg1Ny0uNDU1NC4wNjA4LS43NDY3LjIzMDctLjI0MjkgMS45MDY0LTEuMzExNFoiLz48L3N2Zz4=", "gemini": "data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMjQgMjQiIGZpbGw9IiM4RTc1QjIiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHBhdGggZD0iTTExLjA0IDE5LjMyUTEyIDIxLjUxIDEyIDI0cTAtMi40OS45My00LjY4Ljk2LTIuMTkgMi41OC0zLjgxdDMuODEtMi41NVEyMS41MSAxMiAyNCAxMnEtMi40OSAwLTQuNjgtLjkzYTEyLjMgMTIuMyAwIDAgMS0zLjgxLTIuNTggMTIuMyAxMi4zIDAgMCAxLTIuNTgtMy44MVExMiAyLjQ5IDEyIDBxMCAyLjQ5LS45NiA0LjY4LS45MyAyLjE5LTIuNTUgMy44MWExMi4zIDEyLjMgMCAwIDEtMy44MSAyLjU4UTIuNDkgMTIgMCAxMnEyLjQ5IDAgNC42OC45NiAyLjE5LjkzIDMuODEgMi41NXQyLjU1IDMuODEiLz48L3N2Zz4K", "codex": "data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjZmZmIiB2aWV3Qm94PSIwIDAgMjQgMjQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHBhdGggZD0iTTIyLjI4MTkgOS44MjExYTUuOTg0NyA1Ljk4NDcgMCAwIDAtLjUxNTctNC45MTA4IDYuMDQ2MiA2LjA0NjIgMCAwIDAtNi41MDk4LTIuOUE2LjA2NTEgNi4wNjUxIDAgMCAwIDQuOTgwNyA0LjE4MThhNS45ODQ3IDUuOTg0NyAwIDAgMC0zLjk5NzcgMi45IDYuMDQ2MiA2LjA0NjIgMCAwIDAgLjc0MjcgNy4wOTY2IDUuOTggNS45OCAwIDAgMCAuNTExIDQuOTEwNyA2LjA1MSA2LjA1MSAwIDAgMCA2LjUxNDYgMi45MDAxQTUuOTg0NyA1Ljk4NDcgMCAwIDAgMTMuMjU5OSAyNGE2LjA1NTcgNi4wNTU3IDAgMCAwIDUuNzcxOC00LjIwNTggNS45ODk0IDUuOTg5NCAwIDAgMCAzLjk5NzctMi45MDAxIDYuMDU1NyA2LjA1NTcgMCAwIDAtLjc0NzUtNy4wNzI5em0tOS4wMjIgMTIuNjA4MWE0LjQ3NTUgNC40NzU1IDAgMCAxLTIuODc2NC0xLjA0MDhsLjE0MTktLjA4MDQgNC43NzgzLTIuNzU4MmEuNzk0OC43OTQ4IDAgMCAwIC4zOTI3LS42ODEzdi02LjczNjlsMi4wMiAxLjE2ODZhLjA3MS4wNzEgMCAwIDEgLjAzOC4wNTJ2NS41ODI2YTQuNTA0IDQuNTA0IDAgMCAxLTQuNDk0NSA0LjQ5NDR6bS05LjY2MDctNC4xMjU0YTQuNDcwOCA0LjQ3MDggMCAwIDEtLjUzNDYtMy4wMTM3bC4xNDIuMDg1MiA0Ljc4MyAyLjc1ODJhLjc3MTIuNzcxMiAwIDAgMCAuNzgwNiAwbDUuODQyOC0zLjM2ODV2Mi4zMzI0YS4wODA0LjA4MDQgMCAwIDEtLjAzMzIuMDYxNUw5Ljc0IDE5Ljk1MDJhNC40OTkyIDQuNDk5MiAwIDAgMS02LjE0MDgtMS42NDY0ek0yLjM0MDggNy44OTU2YTQuNDg1IDQuNDg1IDAgMCAxIDIuMzY1NS0xLjk3MjhWMTEuNmEuNzY2NC43NjY0IDAgMCAwIC4zODc5LjY3NjVsNS44MTQ0IDMuMzU0My0yLjAyMDEgMS4xNjg1YS4wNzU3LjA3NTcgMCAwIDEtLjA3MSAwbC00LjgzMDMtMi43ODY1QTQuNTA0IDQuNTA0IDAgMCAxIDIuMzQwOCA3Ljg3MnptMTYuNTk2MyAzLjg1NThMMTMuMTAzOCA4LjM2NCAxNS4xMTkyIDcuMmEuMDc1Ny4wNzU3IDAgMCAxIC4wNzEgMGw0LjgzMDMgMi43OTEzYTQuNDk0NCA0LjQ5NDQgMCAwIDEtLjY3NjUgOC4xMDQydi01LjY3NzJhLjc5Ljc5IDAgMCAwLS40MDctLjY2N3ptMi4wMTA3LTMuMDIzMWwtLjE0Mi0uMDg1Mi00Ljc3MzUtMi43ODE4YS43NzU5Ljc3NTkgMCAwIDAtLjc4NTQgMEw5LjQwOSA5LjIyOTdWNi44OTc0YS4wNjYyLjA2NjIgMCAwIDEgLjAyODQtLjA2MTVsNC44MzAzLTIuNzg2NmE0LjQ5OTIgNC40OTkyIDAgMCAxIDYuNjgwMiA0LjY2ek04LjMwNjUgMTIuODYzbC0yLjAyLTEuMTYzOGEuMDgwNC4wODA0IDAgMCAxLS4wMzgtLjA1NjdWNi4wNzQyYTQuNDk5MiA0LjQ5OTIgMCAwIDEgNy4zNzU3LTMuNDUzN2wtLjE0Mi4wODA1TDguNzA0IDUuNDU5YS43OTQ4Ljc5NDggMCAwIDAtLjM5MjcuNjgxM3ptMS4wOTc2LTIuMzY1NGwyLjYwMi0xLjQ5OTggMi42MDY5IDEuNDk5OHYyLjk5OTRsLTIuNTk3NCAxLjQ5OTctMi42MDY3LTEuNDk5N1oiLz48L3N2Zz4K", "opencode": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgdmlld0JveD0iOTYgNjQgMzIwIDM4NCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTMyMCAyMjRWMzUySDE5MlYyMjRIMzIwWiIgZmlsbD0iIzVBNTg1OCI+PC9wYXRoPgo8cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGNsaXAtcnVsZT0iZXZlbm9kZCIgZD0iTTM4NCA0MTZIMTI4Vjk2SDM4NFY0MTZaTTMyMCAxNjBIMTkyVjM1MkgzMjBWMTYwWiIgZmlsbD0id2hpdGUiPjwvcGF0aD4KPC9zdmc+Cg=="};
+// badge: fuxx's `badge_rgb`, the colour the cursor has now. brand: the logo's own; a dark grey where the logo has none.
+const AGENTS = {
+  agy: { name: 'Antigravity', badge: '#2d4f8a', brand: '#3186ff', on: '#06142b' },
+  claude: { name: 'Claude', badge: '#7a4a2a', brand: '#d97757', on: '#2a0f06' },
+  gemini: { name: 'Gemini', badge: '#2b4c8c', brand: '#a58bcb', on: '#1a0f2b' },
+  codex: { name: 'Codex', badge: '#2f3a46', brand: '#23262d', on: '#fff' },
+  opencode: { name: 'opencode', badge: '#3a3a3a', brand: '#23262d', on: '#fff' },
+};
+const KINDS = [
+  ['now', 'Now', 'A flat arrow in the badge\u2019s dark colour.'],
+  ['mark', 'Mark', 'The agent\u2019s own mark in a drop, whose corner is the tip. Says who without words; the chip goes away when it was read.'],
+];
+// Where it goes, the words, the long words, whether it clicks there.
+const STEPS = [
+  ['.link', 'Switch to Manual Idea tab', 'Switch to the Manual Idea tab to check that its form keeps the address you typed', true],
+  ['.field', 'Type the address', 'Type the address of the video so that the page can read its title, its length and its channel, then wait until the preview under the field has loaded', false],
+  ['.go', 'Save the idea', 'Save the idea and see whether it shows up in the list with the right title', true],
+];
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+const EASE = 'cubic-bezier(.2,.7,.2,1)', GLIDE = 180;
+const on = (id) => document.querySelector(id).checked;
+let agent = 'agy', step = 0, stages = [], count = 0;
+const make = (cls, parent, html = '') => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; parent.append(e); return e; };
+const shape = (kind, parent) => {
+  const id = 'g' + count++;
+  return make('shape k-' + kind, parent, {
+    now: '<i></i><b></b>',
+    fold: '<svg viewBox="0 0 30 30"><path class="edge" d="M4 4 27 12.5 15.5 15.5 12.5 27Z"/><path class="lit" d="M4 4 27 12.5 15.5 15.5Z"/><path class="shade" d="M4 4 15.5 15.5 12.5 27Z"/></svg>',
+    gloss: `<svg viewBox="0 0 30 30"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color: color-mix(in srgb, var(--brand) 60%, #fff)"/><stop offset=".55" style="stop-color: var(--brand)"/><stop offset="1" style="stop-color: color-mix(in srgb, var(--brand) 70%, #000)"/></linearGradient></defs><path class="edge" d="M6 6 23 12.6 15 15 12.6 23Z"/><path class="body" fill="url(#${id})" stroke="url(#${id})" d="M6 6 23 12.6 15 15 12.6 23Z"/><path class="shine" d="M7.5 6.6 17 10.3"/></svg>`,
+    comet: '<div class="halo"></div><div class="dot"></div>',
+    mark: '<div class="drop"><img alt=""></div>',
+  }[kind]);
+};
+// Where the words go, from the tip.
+const BESIDE = { now: [17, 19], fold: [20, 22], gloss: [20, 22], comet: [15, 15], mark: [34, 1] };
+
+const put = (s) => {
+  const { x, y, top, page, w, h } = s.place, [dx, dy] = BESIDE[s.kind];
+  const left = Math.max(8 - x, Math.min(dx, page.width - 8 - w - x));
+  let down = s.kind === 'mark' && left < dx ? 36 : dy;
+  // No room under it: over the element's outline, so that what it touches stays in sight.
+  if (y + down + h > page.height - 8) down = top - 10 - h >= 8 ? top - 10 - h - y : -h - 8;
+  s.say.style.left = left + 'px'; s.say.style.top = down + 'px'; s.say.style.width = w + 'px'; s.say.style.height = h + 'px';
+};
+const readingTime = (text) => 1500 + 45 * Math.min(text.length, 110);
+const place = (s, glide) => {
+  const [sel, short, long, clicks] = STEPS[step], text = on('#long') ? long : short;
+  const page = s.page.getBoundingClientRect(), box = s.page.querySelector(sel).getBoundingClientRect();
+  const x = Math.round(box.left - page.left + box.width / 2), y = Math.round(box.top - page.top + box.height / 2);
+  Object.assign(s.ring.style, { left: box.left - page.left - 5 + 'px', top: box.top - page.top - 5 + 'px', width: box.width + 10 + 'px', height: box.height + 10 + 'px' });
+  s.say.className = 'say' + (s.kind === 'mark' ? ' bare' : '');
+  s.say.removeAttribute('style');
+  s.say.innerHTML = (s.kind === 'mark' ? '' : `<img alt="" src="${LOGOS[agent]}">`) + '<span></span>';
+  s.say.lastChild.textContent = text;
+  s.say.style.left = '0';
+  const size = s.say.getBoundingClientRect();
+  s.say.lastChild.style.width = Math.ceil(s.say.lastChild.getBoundingClientRect().width) + 'px';
+  s.place = { x, y, top: box.top - page.top, page, w: Math.ceil(size.width), h: Math.ceil(size.height) };
+  put(s);
+  const from = s.at, to = `translate(${x}px, ${y}px)`, moves = glide && from && !still.matches;
+  s.cursor.style.transform = to;
+  s.at = { x, y, to };
+  const wait = moves ? GLIDE : 0;
+  if (moves) {
+    s.cursor.animate([{ transform: from.to }, { transform: to }], { duration: GLIDE, easing: EASE });
+    if (s.kind === 'comet') {
+      const back = Math.atan2(from.y - y, from.x - x), far = Math.min(150, Math.hypot(from.x - x, from.y - y));
+      s.tail.style.width = far + 'px';
+      s.tail.animate([{ opacity: 0, transform: `rotate(${back}rad) scaleX(.2)` }, { opacity: .9, transform: `rotate(${back}rad) scaleX(1)`, offset: .4 }, { opacity: 0, transform: `rotate(${back}rad) scaleX(0)` }], { duration: GLIDE + 260, easing: 'ease-out' });
+    }
+  }
+  if (glide && clicks && !still.matches && s.kind !== 'now') {
+    s.shape.animate([{ transform: 'scale(1)' }, { transform: 'scale(.8)' }, { transform: 'scale(1)' }], { delay: wait, duration: 240, easing: 'ease-out' });
+    s.wave.animate([{ opacity: .9, transform: 'scale(.2)' }, { opacity: 0, transform: 'scale(1.5)' }], { delay: wait + 60, duration: 460, easing: 'ease-out' });
+  }
+  s.ring.getAnimations().forEach((n) => n.cancel());
+  s.ring.style.opacity = 1;
+  if (!on('#stop')) s.ring.animate([{ opacity: 1 }, { opacity: 0 }], { delay: 1000, duration: 200, fill: 'forwards' });
+  clearTimeout(s.timer);
+  if (on('#shrink') && !on('#stop')) s.timer = setTimeout(() => {
+    s.say.classList.add('moves'); s.say.offsetWidth; s.say.classList.add('short');
+    if (s.kind !== 'mark') { s.place.w = s.place.h = 26; put(s); }
+  }, readingTime(text));
+};
+const paint = () => {
+  const a = AGENTS[agent], v = document.querySelector('#versions').style;
+  v.setProperty('--badge', a.badge); v.setProperty('--brand', a.brand);
+  document.querySelectorAll('.drop img').forEach((i) => { i.src = LOGOS[agent]; });
+};
+const draw = (glide) => { paint(); stages.forEach((s) => place(s, glide)); };
+for (const [kind, title, about] of KINDS) {
+  const section = document.createElement('section');
+  section.innerHTML = `<div class="title"><div><h2>${title}</h2><p>${about}</p></div><div class="close"><div></div><div></div></div></div>`;
+  section.querySelectorAll('.close > div').forEach((d) => shape(kind, d));
+  const pages = make('pages', section);
+  document.querySelector('#versions').append(section);
+  for (const look of ['dark', 'light']) {
+    const page = make('page ' + look, pages, '<div class="tabs"><div class="t">Trends</div><div class="t link">Manual Idea / URL</div></div><div class="field">https://</div><div class="go">Save idea</div>');
+    const ring = make('ring', page), cursor = make('cursor', page);
+    const wave = make('wave', cursor), tail = make('tail', cursor), drawn = shape(kind, cursor);
+    stages.push({ kind, page, ring, cursor, wave, tail, shape: drawn, say: make('say', cursor), at: null, timer: 0 });
+  }
+}
+for (const [id, a] of Object.entries(AGENTS)) {
+  const b = document.createElement('button');
+  b.className = 'agent'; b.textContent = a.name; b.setAttribute('aria-pressed', id === agent);
+  b.onclick = () => { agent = id; document.querySelectorAll('.agent').forEach((o) => o.setAttribute('aria-pressed', o === b)); draw(false); };
+  document.querySelector('.agents').append(b);
+}
+let next = 0;
+const later = () => { clearTimeout(next); next = setTimeout(() => {
+  if (!on('#stop')) { step = (step + 1) % STEPS.length; draw(true); }
+  later();
+}, readingTime(STEPS[step][on('#long') ? 2 : 1]) + 1500); };
+for (const id of ['#long', '#stop', '#shrink']) document.querySelector(id).onchange = () => { draw(false); later(); };
+addEventListener('resize', () => draw(false));
+draw(false);
+later();
+</script>
+</html>

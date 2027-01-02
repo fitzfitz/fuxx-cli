@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>The page is locked while an agent works in it: three loaders</title>
+<style>
+  /* Mockup for review (2027-01-02). Nothing here is fuxx's code. The cursor is the one of browser-agent-cursor.html. */
+  :root { color-scheme: dark; --text: #e4e4ea; --dim: #a3a3b0; --line: #2b2b35; --pick: #cba6f7; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #14141a; color: var(--text); font: 14px/1.5 -apple-system, system-ui, sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 20px; line-height: 1.3; }
+  h2 { margin: 0; font-size: 16px; line-height: 1.4; }
+  p { margin: 0; color: var(--dim); max-width: 72ch; }
+  .bar { position: sticky; top: 0; z-index: 5; display: grid; gap: 8px; margin: 16px -24px 0; padding: 10px 24px; background: #14141a; border-bottom: 1px solid var(--line); }
+  .row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .bar button, .bar label { font: inherit; font-size: 13px; color: var(--dim); }
+  .bar button { padding: 4px 10px; border: 1px solid transparent; border-radius: 7px; background: none; cursor: pointer; }
+  .bar button:hover { color: var(--text); }
+  .bar button[aria-pressed=true] { color: var(--text); border-color: var(--line); background: #1f1f28; }
+  .bar label { display: flex; gap: 6px; align-items: center; margin-left: 12px; cursor: pointer; }
+  #phases button { border-color: var(--line); }
+  #phases button.now { color: #14141a; background: var(--pick); border-color: var(--pick); font-weight: 600; }
+  :focus-visible { outline: 2px solid var(--pick); outline-offset: 2px; }
+  #ways { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 16px; padding-top: 20px; }
+  @media (max-width: 760px) { #ways { grid-template-columns: 1fr; } }
+  section p { min-height: 42px; font-size: 13px; line-height: 21px; }
+
+  .tab { margin-top: 10px; overflow: hidden; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); }
+  .strip { display: flex; gap: 9px; align-items: center; height: 36px; padding: 0 9px 0 12px; background: #1e1e2e; font-size: 13px; }
+  .strip img { width: 18px; height: 18px; }
+  .strip span { flex: 1; color: #cdd6f4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .page { position: relative; height: 250px; overflow: hidden; padding: 18px; font-size: 13px; background: #0d1017; color: #e6e9ef; --p-line: #262c38; --p-fill: #161b25; }
+  .light .page { background: #fff; color: #1c2430; --p-line: #d9dee7; --p-fill: #f5f7fa; }
+  .tabs { display: flex; gap: 8px; }
+  .t { padding: 8px 12px; border: 1px solid var(--p-line); border-radius: 8px; background: var(--p-fill); white-space: nowrap; }
+  .field { width: 62%; margin-top: 18px; padding: 10px 12px; border: 1px solid var(--p-line); border-radius: 8px; }
+  .go { position: absolute; right: 18px; bottom: 18px; padding: 9px 14px; border-radius: 8px; background: #2563eb; color: #fff; font-weight: 600; }
+
+  /* The cursor, as agreed. */
+  .ring, .cursor { position: absolute; left: 0; top: 0; pointer-events: none; }
+  .ring { opacity: 0; border-radius: 10px; background: color-mix(in srgb, var(--brand) 16%, transparent); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--brand) 75%, transparent); }
+  /* Under the lock. While the agent thinks it steps back: the loader is what to look at. */
+  .cursor { z-index: 0; opacity: 0; transition: opacity .2s; }
+  .cursor.there { opacity: 1; }
+  .thinks .cursor.there { opacity: .35; transition: opacity .25s .4s; }
+  .drop { position: absolute; left: -2px; top: -2px; width: 32px; height: 32px; overflow: hidden; border-radius: 5px 50% 50% 50%; background: #fff; box-shadow: 0 3px 8px 1px rgba(0,0,0,.35); }
+  .drop b { position: absolute; inset: 2px; display: grid; place-items: center; border-radius: 3px 50% 50% 50%; background: #1b1b22; transition: inset .2s; }
+  .drop img { width: 16px; height: 16px; }
+  .wave { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; border-radius: 50%; opacity: 0; border: 2px solid var(--brand); box-shadow: 0 0 0 1px rgba(255,255,255,.5); }
+  .say { position: absolute; left: 34px; top: 1px; width: max-content; max-width: 240px; padding: 5px 10px; border-radius: 9px; opacity: 0; background: #1b1b22; color: #f1f1f5;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.16), 0 4px 14px rgba(0,0,0,.32); font: 500 12px/16px -apple-system, system-ui, sans-serif; transition: opacity .16s; }
+  .say.there { opacity: 1; }
+
+  /* The light that runs round the loader's edge. */
+  .run { position: absolute; left: -8px; top: -8px; width: 48px; height: 48px; opacity: 0; transition: opacity .2s;
+    background: conic-gradient(from 0deg, transparent 0 30%, var(--brand) 85%, var(--brand) 97%, transparent 100%); }
+  @keyframes turn { to { transform: rotate(1turn); } }
+
+  /* The lock: it takes every click while the agent works here, and dims only while it thinks. */
+  .lock { position: absolute; inset: 0; z-index: 1; display: none; cursor: not-allowed; }
+  .locked .lock { display: block; }
+  .lock::before { content: ''; position: absolute; inset: 0; background: #0b0b12; opacity: 0; transition: opacity .25s; }
+  .thinks .lock::before { opacity: var(--dims, .25); transition-delay: .4s; }
+  .mid { position: absolute; left: 50%; top: 50%; opacity: 0; transform: translate(-50%, -50%) scale(.96); transition: opacity .2s, transform .2s; }
+  .thinks .mid { opacity: 1; transform: translate(-50%, -50%); transition-delay: .4s; }
+  .loader { position: relative; flex: none; width: 32px; height: 32px; overflow: hidden; border-radius: 50%; background: rgba(255,255,255,.22); }
+  .loader .run { left: -8px; top: -8px; background: conic-gradient(from 0deg, transparent 0 30%, var(--light) 85%, var(--light) 97%, transparent 100%); }
+  .loader b { position: absolute; inset: 2.5px; display: grid; place-items: center; border-radius: 50%; background: #1b1b22; }
+  .loader img { width: 16px; height: 16px; }
+  .thinks .loader .run { opacity: 1; animation: turn 1.1s linear infinite; }
+  .m-mark .loader { width: 64px; height: 64px; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
+  .m-mark .loader .run { left: -16px; top: -16px; width: 96px; height: 96px; }
+  .m-mark .loader b { inset: 3px; } .m-mark .loader img { width: 30px; height: 30px; }
+  .box { display: flex; gap: 10px; align-items: center; color: #f1f1f5; background: #1b1b22; white-space: nowrap; box-shadow: 0 0 0 1px rgba(255,255,255,.16), 0 8px 28px rgba(0,0,0,.45); font: 500 13px/18px -apple-system, system-ui, sans-serif; }
+  .m-pill .box { padding: 6px 16px 6px 6px; border-radius: 22px; }
+  .m-card .box { padding: 12px 14px 12px 12px; border-radius: 12px; }
+  .box small { display: block; color: #b6b6c2; font-size: 12px; font-weight: 400; line-height: 16px; }
+  .box button, .strip button { font: inherit; font-size: 12px; line-height: 20px; padding: 2px 10px; border: 0; border-radius: 6px; background: #313244; color: #cdd6f4; cursor: pointer; }
+  .box button { margin-left: 6px; }
+  .strip button:hover, .box button:hover { background: #45475a; }
+  /* A click on the locked page points at the way out. */
+  .nudge .strip button, .nudge .box button { background: var(--pick); color: #14141a; }
+  .t, .go { cursor: pointer; } .t:hover, .go:hover { filter: brightness(1.25); } .t:active, .go:active { transform: translateY(1px); }
+  @media (prefers-reduced-motion: reduce) { .tab * { animation: none !important; transition: none !important; } }
+</style>
+<main>
+  <h1>The page is locked while an agent works in it: three loaders</h1>
+  <p>While the agent thinks, the page dims a little, its cursor steps back and a loader with the running light is in front. Clicks do nothing until you take over: try one. When the agent does something else, like running tests, the page is free again.</p>
+  <div class="bar">
+    <div class="row"><div class="row" id="agents" role="group" aria-label="Agent"></div><label><input type="checkbox" id="light"> Light page</label><label>Dims <input type="range" id="dims" min="10" max="60" value="25"> <output>25%</output></label></div>
+    <div class="row" id="phases" role="group" aria-label="What the agent does"></div>
+  </div>
+  <div id="ways"></div>
+</main>
+<script>
+const LOGOS = {"agy": "data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgOTYgOTYiIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZGVmcz48cmFkaWFsR3JhZGllbnQgaWQ9ImMiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiBjeD0iMCIgY3k9IjAiIHI9IjEiIGdyYWRpZW50VHJhbnNmb3JtPSJyb3RhdGUoOTYuNDc2IDQ0Ljc2OSA5LjgzNSkgdHJhbnNsYXRlKDI1LjYzNiAzMC4xNjEpIHNjYWxlKDM3LjAyIDQxLjU0KSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkZFNDMyIiBzdG9wLW9wYWNpdHk9IjEuMDAwIi8+PHN0b3Agb2Zmc2V0PSIwLjEyNSIgc3RvcC1jb2xvcj0iI0ZGRTQzMiIgc3RvcC1vcGFjaXR5PSIxLjAwMCIvPjxzdG9wIG9mZnNldD0iMC4yNSIgc3RvcC1jb2xvcj0iI0ZGRTQzMiIgc3RvcC1vcGFjaXR5PSIxLjAwMCIvPjxzdG9wIG9mZnNldD0iMC4zNzUiIHN0b3AtY29sb3I9IiNGRkU0MzIiIHN0b3Atb3BhY2l0eT0iMC45OTgiLz48c3RvcCBvZmZzZXQ9IjAuNSIgc3RvcC1jb2xvcj0iI0ZGRTQzMiIgc3RvcC1vcGFjaXR5PSIwLjk2MyIvPjxzdG9wIG9mZnNldD0iMC42MjUiIHN0b3AtY29sb3I9IiNGRkU0MzIiIHN0b3Atb3BhY2l0eT0iMC43NTMiLz48c3RvcCBvZmZzZXQ9IjAuNzUiIHN0b3AtY29sb3I9IiNGRkU0MzIiIHN0b3Atb3BhY2l0eT0iMC4zMjciLz48c3RvcCBvZmZzZXQ9IjAuODc1IiBzdG9wLWNvbG9yPSIjRkZFNDMyIiBzdG9wLW9wYWNpdHk9IjAuMDYyIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRkZFNDMyIiBzdG9wLW9wYWNpdHk9IjAuMDAwIi8+PC9yYWRpYWxHcmFkaWVudD48cmFkaWFsR3JhZGllbnQgaWQ9ImQiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiBjeD0iMCIgY3k9IjAiIHI9IjEiIGdyYWRpZW50VHJhbnNmb3JtPSJyb3RhdGUoNzYuOTI0IDkzLjYxNCAyMy40NSkgdHJhbnNsYXRlKDkzLjYxNCAyMy40NTEpIHNjYWxlKDg4LjIwIDg4LjkzKSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkM0MTNEIiBzdG9wLW9wYWNpdHk9IjAuNzE3Ii8+PHN0b3Agb2Zmc2V0PSIwLjEyNSIgc3RvcC1jb2xvcj0iI0ZDNDEzRCIgc3RvcC1vcGFjaXR5PSIwLjY2OSIvPjxzdG9wIG9mZnNldD0iMC4yNSIgc3RvcC1jb2xvcj0iI0ZDNDEzRCIgc3RvcC1vcGFjaXR5PSIwLjU0MSIvPjxzdG9wIG9mZnNldD0iMC4zNzUiIHN0b3AtY29sb3I9IiNGQzQxM0QiIHN0b3Atb3BhY2l0eT0iMC4zNzEiLz48c3RvcCBvZmZzZXQ9IjAuNSIgc3RvcC1jb2xvcj0iI0ZDNDEzRCIgc3RvcC1vcGFjaXR5PSIwLjIxMiIvPjxzdG9wIG9mZnNldD0iMC42MjUiIHN0b3AtY29sb3I9IiNGQzQxM0QiIHN0b3Atb3BhY2l0eT0iMC4wOTgiLz48c3RvcCBvZmZzZXQ9IjAuNzUiIHN0b3AtY29sb3I9IiNGQzQxM0QiIHN0b3Atb3BhY2l0eT0iMC4wMzYiLz48c3RvcCBvZmZzZXQ9IjAuODc1IiBzdG9wLWNvbG9yPSIjRkM0MTNEIiBzdG9wLW9wYWNpdHk9IjAuMDExIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRkM0MTNEIiBzdG9wLW9wYWNpdHk9IjAuMDAwIi8+PC9yYWRpYWxHcmFkaWVudD48cmFkaWFsR3JhZGllbnQgaWQ9ImUiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiBjeD0iMCIgY3k9IjAiIHI9IjEiIGdyYWRpZW50VHJhbnNmb3JtPSJyb3RhdGUoNzQuMTI2IC00Ljc4IDMwLjgxKSB0cmFuc2xhdGUoLTQuNzgxIDMwLjgxKSBzY2FsZSg4MS40NSA5MS43MCkiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzAwQjk1QyIgc3RvcC1vcGFjaXR5PSIwLjk5MiIvPjxzdG9wIG9mZnNldD0iMC4xMjUiIHN0b3AtY29sb3I9IiMwMEI5NUMiIHN0b3Atb3BhY2l0eT0iMC45ODMiLz48c3RvcCBvZmZzZXQ9IjAuMjUiIHN0b3AtY29sb3I9IiMwMEI5NUMiIHN0b3Atb3BhY2l0eT0iMC45MzUiLz48c3RvcCBvZmZzZXQ9IjAuMzc1IiBzdG9wLWNvbG9yPSIjMDBCOTVDIiBzdG9wLW9wYWNpdHk9IjAuODAyIi8+PHN0b3Agb2Zmc2V0PSIwLjUiIHN0b3AtY29sb3I9IiMwMEI5NUMiIHN0b3Atb3BhY2l0eT0iMC41NDkiLz48c3RvcCBvZmZzZXQ9IjAuNjI1IiBzdG9wLWNvbG9yPSIjMDBCOTVDIiBzdG9wLW9wYWNpdHk9IjAuMjk0Ii8+PHN0b3Agb2Zmc2V0PSIwLjc1IiBzdG9wLWNvbG9yPSIjMDBCOTVDIiBzdG9wLW9wYWNpdHk9IjAuMTA2Ii8+PHN0b3Agb2Zmc2V0PSIwLjg3NSIgc3RvcC1jb2xvcj0iIzAwQjk1QyIgc3RvcC1vcGFjaXR5PSIwLjAzMSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzAwQjk1QyIgc3RvcC1vcGFjaXR5PSIwLjAwMCIvPjwvcmFkaWFsR3JhZGllbnQ+PHJhZGlhbEdyYWRpZW50IGlkPSJnIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgY3g9IjAiIGN5PSIwIiByPSIxIiBncmFkaWVudFRyYW5zZm9ybT0icm90YXRlKDQ1LjYwNiAtMi4zMTQgMzIuMTkpIHRyYW5zbGF0ZSgtMi4zMTQgMzIuMTkpIHNjYWxlKDgwLjc2IDg0LjE5KSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMDBCOTVDIiBzdG9wLW9wYWNpdHk9IjAuODYxIi8+PHN0b3Agb2Zmc2V0PSIwLjEyNSIgc3RvcC1jb2xvcj0iIzAwQjk1QyIgc3RvcC1vcGFjaXR5PSIwLjgxNSIvPjxzdG9wIG9mZnNldD0iMC4yNSIgc3RvcC1jb2xvcj0iIzAwQjk1QyIgc3RvcC1vcGFjaXR5PSIwLjY4MiIvPjxzdG9wIG9mZnNldD0iMC4zNzUiIHN0b3AtY29sb3I9IiMwMEI5NUMiIHN0b3Atb3BhY2l0eT0iMC40OTMiLz48c3RvcCBvZmZzZXQ9IjAuNSIgc3RvcC1jb2xvcj0iIzAwQjk1QyIgc3RvcC1vcGFjaXR5PSIwLjI5MyIvPjxzdG9wIG9mZnNldD0iMC42MjUiIHN0b3AtY29sb3I9IiMwMEI5NUMiIHN0b3Atb3BhY2l0eT0iMC4xMzQiLz48c3RvcCBvZmZzZXQ9IjAuNzUiIHN0b3AtY29sb3I9IiMwMEI5NUMiIHN0b3Atb3BhY2l0eT0iMC4wNTAiLz48c3RvcCBvZmZzZXQ9IjAuODc1IiBzdG9wLWNvbG9yPSIjMDBCOTVDIiBzdG9wLW9wYWNpdHk9IjAuMDE0Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDBCOTVDIiBzdG9wLW9wYWNpdHk9IjAuMDAwIi8+PC9yYWRpYWxHcmFkaWVudD48cmFkaWFsR3JhZGllbnQgaWQ9ImgiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiBjeD0iMCIgY3k9IjAiIHI9IjEiIGdyYWRpZW50VHJhbnNmb3JtPSJyb3RhdGUoNzYuOTI0IDcwLjI4NiAxMDEuODYxKSB0cmFuc2xhdGUoNzAuMjg2IDEwMS44NjEpIHNjYWxlKDc3LjA5IDc1Ljg4KSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMzE4NkZGIiBzdG9wLW9wYWNpdHk9IjAuODI4Ii8+PHN0b3Agb2Zmc2V0PSIwLjEyNSIgc3RvcC1jb2xvcj0iIzMxODZGRiIgc3RvcC1vcGFjaXR5PSIwLjc4MSIvPjxzdG9wIG9mZnNldD0iMC4yNSIgc3RvcC1jb2xvcj0iIzMxODZGRiIgc3RvcC1vcGFjaXR5PSIwLjY0OSIvPjxzdG9wIG9mZnNldD0iMC4zNzUiIHN0b3AtY29sb3I9IiMzMTg2RkYiIHN0b3Atb3BhY2l0eT0iMC40NTMiLz48c3RvcCBvZmZzZXQ9IjAuNSIgc3RvcC1jb2xvcj0iIzMxODZGRiIgc3RvcC1vcGFjaXR5PSIwLjI2NiIvPjxzdG9wIG9mZnNldD0iMC42MjUiIHN0b3AtY29sb3I9IiMzMTg2RkYiIHN0b3Atb3BhY2l0eT0iMC4xMjYiLz48c3RvcCBvZmZzZXQ9IjAuNzUiIHN0b3AtY29sb3I9IiMzMTg2RkYiIHN0b3Atb3BhY2l0eT0iMC4wNDciLz48c3RvcCBvZmZzZXQ9IjAuODc1IiBzdG9wLWNvbG9yPSIjMzE4NkZGIiBzdG9wLW9wYWNpdHk9IjAuMDEzIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMzE4NkZGIiBzdG9wLW9wYWNpdHk9IjAuMDAwIi8+PC9yYWRpYWxHcmFkaWVudD48cmFkaWFsR3JhZGllbnQgaWQ9ImkiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiBjeD0iMCIgY3k9IjAiIHI9IjEiIGdyYWRpZW50VHJhbnNmb3JtPSJyb3RhdGUoMTE0LjE3NiA2MC4yMDQgMTUuNDY0KSB0cmFuc2xhdGUoMzcuNzYyIDM5LjgzKSBzY2FsZSg3OC4wNCA4MC4xMSkiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI0ZCQkMwNCIgc3RvcC1vcGFjaXR5PSIwLjk1NyIvPjxzdG9wIG9mZnNldD0iMC4xMjUiIHN0b3AtY29sb3I9IiNGQkJDMDQiIHN0b3Atb3BhY2l0eT0iMC45MjgiLz48c3RvcCBvZmZzZXQ9IjAuMjUiIHN0b3AtY29sb3I9IiNGQkJDMDQiIHN0b3Atb3BhY2l0eT0iMC44MjUiLz48c3RvcCBvZmZzZXQ9IjAuMzc1IiBzdG9wLWNvbG9yPSIjRkJCQzA0IiBzdG9wLW9wYWNpdHk9IjAuNjM0Ii8+PHN0b3Agb2Zmc2V0PSIwLjUiIHN0b3AtY29sb3I9IiNGQkJDMDQiIHN0b3Atb3BhY2l0eT0iMC40MDMiLz48c3RvcCBvZmZzZXQ9IjAuNjI1IiBzdG9wLWNvbG9yPSIjRkJCQzA0IiBzdG9wLW9wYWNpdHk9IjAuMTk1Ii8+PHN0b3Agb2Zmc2V0PSIwLjc1IiBzdG9wLWNvbG9yPSIjRkJCQzA0IiBzdG9wLW9wYWNpdHk9IjAuMDY5Ii8+PHN0b3Agb2Zmc2V0PSIwLjg3NSIgc3RvcC1jb2xvcj0iI0ZCQkMwNCIgc3RvcC1vcGFjaXR5PSIwLjAxNyIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0ZCQkMwNCIgc3RvcC1vcGFjaXR5PSIwLjAwMCIvPjwvcmFkaWFsR3JhZGllbnQ+PHJhZGlhbEdyYWRpZW50IGlkPSJqIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgY3g9IjAiIGN5PSIwIiByPSIxIiBncmFkaWVudFRyYW5zZm9ybT0icm90YXRlKC02MiA0NSA5MC41KSB0cmFuc2xhdGUoNDUgOTAuNSkgc2NhbGUoMTAzLjk3IDgzLjk3KSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMzE4NkZGIiBzdG9wLW9wYWNpdHk9IjEuMDAwIi8+PHN0b3Agb2Zmc2V0PSIwLjEyNSIgc3RvcC1jb2xvcj0iIzMxODZGRiIgc3RvcC1vcGFjaXR5PSIwLjk5OSIvPjxzdG9wIG9mZnNldD0iMC4yNSIgc3RvcC1jb2xvcj0iIzMxODZGRiIgc3RvcC1vcGFjaXR5PSIwLjk4OCIvPjxzdG9wIG9mZnNldD0iMC4zNzUiIHN0b3AtY29sb3I9IiMzMTg2RkYiIHN0b3Atb3BhY2l0eT0iMC45MjciLz48c3RvcCBvZmZzZXQ9IjAuNSIgc3RvcC1jb2xvcj0iIzMxODZGRiIgc3RvcC1vcGFjaXR5PSIwLjczOCIvPjxzdG9wIG9mZnNldD0iMC42MjUiIHN0b3AtY29sb3I9IiMzMTg2RkYiIHN0b3Atb3BhY2l0eT0iMC40MTUiLz48c3RvcCBvZmZzZXQ9IjAuNzUiIHN0b3AtY29sb3I9IiMzMTg2RkYiIHN0b3Atb3BhY2l0eT0iMC4xNTIiLz48c3RvcCBvZmZzZXQ9IjAuODc1IiBzdG9wLWNvbG9yPSIjMzE4NkZGIiBzdG9wLW9wYWNpdHk9IjAuMDMyIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMzE4NkZGIiBzdG9wLW9wYWNpdHk9IjAuMDAwIi8+PC9yYWRpYWxHcmFkaWVudD48cmFkaWFsR3JhZGllbnQgaWQ9ImsiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiBjeD0iMCIgY3k9IjAiIHI9IjEiIGdyYWRpZW50VHJhbnNmb3JtPSJyb3RhdGUoLTQ5LjQgOTEuMSA0NSkgdHJhbnNsYXRlKDkxLjEgNDUuMCkgc2NhbGUoNDcuNjkgNjAuNjkpIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM3NDlCRkYiIHN0b3Atb3BhY2l0eT0iMC43NjUiLz48c3RvcCBvZmZzZXQ9IjAuMTI1IiBzdG9wLWNvbG9yPSIjNzQ5QkZGIiBzdG9wLW9wYWNpdHk9IjAuNzE3Ii8+PHN0b3Agb2Zmc2V0PSIwLjI1IiBzdG9wLWNvbG9yPSIjNzQ5QkZGIiBzdG9wLW9wYWNpdHk9IjAuNTg1Ii8+PHN0b3Agb2Zmc2V0PSIwLjM3NSIgc3RvcC1jb2xvcj0iIzc0OUJGRiIgc3RvcC1vcGFjaXR5PSIwLjQwNyIvPjxzdG9wIG9mZnNldD0iMC41IiBzdG9wLWNvbG9yPSIjNzQ5QkZGIiBzdG9wLW9wYWNpdHk9IjAuMjM1Ii8+PHN0b3Agb2Zmc2V0PSIwLjYyNSIgc3RvcC1jb2xvcj0iIzc0OUJGRiIgc3RvcC1vcGFjaXR5PSIwLjExMCIvPjxzdG9wIG9mZnNldD0iMC43NSIgc3RvcC1jb2xvcj0iIzc0OUJGRiIgc3RvcC1vcGFjaXR5PSIwLjA0MSIvPjxzdG9wIG9mZnNldD0iMC44NzUiIHN0b3AtY29sb3I9IiM3NDlCRkYiIHN0b3Atb3BhY2l0eT0iMC4wMTIiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM3NDlCRkYiIHN0b3Atb3BhY2l0eT0iMC4wMDAiLz48L3JhZGlhbEdyYWRpZW50PjxyYWRpYWxHcmFkaWVudCBpZD0ibCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIGN4PSIwIiBjeT0iMCIgcj0iMSIgZ3JhZGllbnRUcmFuc2Zvcm09InJvdGF0ZSgzNC4wNzYgODkuMjUgMTAuNzA4KSB0cmFuc2xhdGUoODkuMjQ5IDEwLjcwOCkgc2NhbGUoNzYuOTYgNTguMTIpIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNGQzQxM0QiIHN0b3Atb3BhY2l0eT0iMC45OTkiLz48c3RvcCBvZmZzZXQ9IjAuMTI1IiBzdG9wLWNvbG9yPSIjRkM0MTNEIiBzdG9wLW9wYWNpdHk9IjAuOTk2Ii8+PHN0b3Agb2Zmc2V0PSIwLjI1IiBzdG9wLWNvbG9yPSIjRkM0MTNEIiBzdG9wLW9wYWNpdHk9IjAuOTc1Ii8+PHN0b3Agb2Zmc2V0PSIwLjM3NSIgc3RvcC1jb2xvcj0iI0ZDNDEzRCIgc3RvcC1vcGFjaXR5PSIwLjg4NCIvPjxzdG9wIG9mZnNldD0iMC41IiBzdG9wLWNvbG9yPSIjRkM0MTNEIiBzdG9wLW9wYWNpdHk9IjAuNjYzIi8+PHN0b3Agb2Zmc2V0PSIwLjYyNSIgc3RvcC1jb2xvcj0iI0ZDNDEzRCIgc3RvcC1vcGFjaXR5PSIwLjM1OSIvPjxzdG9wIG9mZnNldD0iMC43NSIgc3RvcC1jb2xvcj0iI0ZDNDEzRCIgc3RvcC1vcGFjaXR5PSIwLjEyNSIvPjxzdG9wIG9mZnNldD0iMC44NzUiIHN0b3AtY29sb3I9IiNGQzQxM0QiIHN0b3Atb3BhY2l0eT0iMC4wMjYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGQzQxM0QiIHN0b3Atb3BhY2l0eT0iMC4wMDAiLz48L3JhZGlhbEdyYWRpZW50PjxyYWRpYWxHcmFkaWVudCBpZD0ibSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIGN4PSIwIiBjeT0iMCIgcj0iMSIgZ3JhZGllbnRUcmFuc2Zvcm09InJvdGF0ZSgxMTIuNTE2IDExLjQ5NCAxNy4yMjQpIHRyYW5zbGF0ZSgxMS40OTQgMTcuMjI0KSBzY2FsZSg2MC4zMiA0OS4xNikiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI0ZGRUU0OCIgc3RvcC1vcGFjaXR5PSIwLjcxMSIvPjxzdG9wIG9mZnNldD0iMC4xMjUiIHN0b3AtY29sb3I9IiNGRkVFNDgiIHN0b3Atb3BhY2l0eT0iMC42NjMiLz48c3RvcCBvZmZzZXQ9IjAuMjUiIHN0b3AtY29sb3I9IiNGRkVFNDgiIHN0b3Atb3BhY2l0eT0iMC41MzUiLz48c3RvcCBvZmZzZXQ9IjAuMzc1IiBzdG9wLWNvbG9yPSIjRkZFRTQ4IiBzdG9wLW9wYWNpdHk9IjAuMzY3Ii8+PHN0b3Agb2Zmc2V0PSIwLjUiIHN0b3AtY29sb3I9IiNGRkVFNDgiIHN0b3Atb3BhY2l0eT0iMC4yMTAiLz48c3RvcCBvZmZzZXQ9IjAuNjI1IiBzdG9wLWNvbG9yPSIjRkZFRTQ4IiBzdG9wLW9wYWNpdHk9IjAuMDk3Ii8+PHN0b3Agb2Zmc2V0PSIwLjc1IiBzdG9wLWNvbG9yPSIjRkZFRTQ4IiBzdG9wLW9wYWNpdHk9IjAuMDM2Ii8+PHN0b3Agb2Zmc2V0PSIwLjg3NSIgc3RvcC1jb2xvcj0iI0ZGRUU0OCIgc3RvcC1vcGFjaXR5PSIwLjAxMSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0ZGRUU0OCIgc3RvcC1vcGFjaXR5PSIwLjAwMCIvPjwvcmFkaWFsR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGQ9Ik04NS45NzMgODkuMzQ0YzUuMjUgMy45MzcgMTMuMTI1IDEuMzEyIDUuOTA3LTUuOTA2LTIxLjY1Ny0yMS0xNy4wNjMtNzguNzUtNDMuOTctNzguNzUtMjYuOTA1IDAtMjIuMzEyIDU3Ljc1LTQzLjk2OCA3OC43NS03Ljg3NSA3Ljg3NC42NTYgOS44NDMgNS45MDYgNS45MDZDMzAuMTkyIDc1LjU2MyAyOC44OCA1MS4yOCA0Ny45MTEgNTEuMjhjMTkuMDMxIDAgMTcuNzE5IDI0LjI4MiAzOC4wNjIgMzguMDYzWiIgZmlsbD0iIzMxODZGRiIvPjxwYXRoIGQ9Ik04NS45NzMgODkuMzQ0YzUuMjUgMy45MzcgMTMuMTI1IDEuMzEyIDUuOTA3LTUuOTA2LTIxLjY1Ny0yMS0xNy4wNjMtNzguNzUtNDMuOTctNzguNzUtMjYuOTA1IDAtMjIuMzEyIDU3Ljc1LTQzLjk2OCA3OC43NS03Ljg3NSA3Ljg3NC42NTYgOS44NDMgNS45MDYgNS45MDZDMzAuMTkyIDc1LjU2MyAyOC44OCA1MS4yOCA0Ny45MTEgNTEuMjhjMTkuMDMxIDAgMTcuNzE5IDI0LjI4MiAzOC4wNjIgMzguMDYzWiIgZmlsbD0idXJsKCNjKSIvPjxwYXRoIGQ9Ik04NS45NzMgODkuMzQ0YzUuMjUgMy45MzcgMTMuMTI1IDEuMzEyIDUuOTA3LTUuOTA2LTIxLjY1Ny0yMS0xNy4wNjMtNzguNzUtNDMuOTctNzguNzUtMjYuOTA1IDAtMjIuMzEyIDU3Ljc1LTQzLjk2OCA3OC43NS03Ljg3NSA3Ljg3NC42NTYgOS44NDMgNS45MDYgNS45MDZDMzAuMTkyIDc1LjU2MyAyOC44OCA1MS4yOCA0Ny45MTEgNTEuMjhjMTkuMDMxIDAgMTcuNzE5IDI0LjI4MiAzOC4wNjIgMzguMDYzWiIgZmlsbD0idXJsKCNkKSIvPjxwYXRoIGQ9Ik04NS45NzMgODkuMzQ0YzUuMjUgMy45MzcgMTMuMTI1IDEuMzEyIDUuOTA3LTUuOTA2LTIxLjY1Ny0yMS0xNy4wNjMtNzguNzUtNDMuOTctNzguNzUtMjYuOTA1IDAtMjIuMzEyIDU3Ljc1LTQzLjk2OCA3OC43NS03Ljg3NSA3Ljg3NC42NTYgOS44NDMgNS45MDYgNS45MDZDMzAuMTkyIDc1LjU2MyAyOC44OCA1MS4yOCA0Ny45MTEgNTEuMjhjMTkuMDMxIDAgMTcuNzE5IDI0LjI4MiAzOC4wNjIgMzguMDYzWiIgZmlsbD0idXJsKCNlKSIvPjxwYXRoIGQ9Ik04NS45NzMgODkuMzQ0YzUuMjUgMy45MzcgMTMuMTI1IDEuMzEyIDUuOTA3LTUuOTA2LTIxLjY1Ny0yMS0xNy4wNjMtNzguNzUtNDMuOTctNzguNzUtMjYuOTA1IDAtMjIuMzEyIDU3Ljc1LTQzLjk2OCA3OC43NS03Ljg3NSA3Ljg3NC42NTYgOS44NDMgNS45MDYgNS45MDZDMzAuMTkyIDc1LjU2MyAyOC44OCA1MS4yOCA0Ny45MTEgNTEuMjhjMTkuMDMxIDAgMTcuNzE5IDI0LjI4MiAzOC4wNjIgMzguMDYzWiIgZmlsbD0idXJsKCNnKSIvPjxwYXRoIGQ9Ik04NS45NzMgODkuMzQ0YzUuMjUgMy45MzcgMTMuMTI1IDEuMzEyIDUuOTA3LTUuOTA2LTIxLjY1Ny0yMS0xNy4wNjMtNzguNzUtNDMuOTctNzguNzUtMjYuOTA1IDAtMjIuMzEyIDU3Ljc1LTQzLjk2OCA3OC43NS03Ljg3NSA3Ljg3NC42NTYgOS44NDMgNS45MDYgNS45MDZDMzAuMTkyIDc1LjU2MyAyOC44OCA1MS4yOCA0Ny45MTEgNTEuMjhjMTkuMDMxIDAgMTcuNzE5IDI0LjI4MiAzOC4wNjIgMzguMDYzWiIgZmlsbD0idXJsKCNoKSIvPjxwYXRoIGQ9Ik04NS45NzMgODkuMzQ0YzUuMjUgMy45MzcgMTMuMTI1IDEuMzEyIDUuOTA3LTUuOTA2LTIxLjY1Ny0yMS0xNy4wNjMtNzguNzUtNDMuOTctNzguNzUtMjYuOTA1IDAtMjIuMzEyIDU3Ljc1LTQzLjk2OCA3OC43NS03Ljg3NSA3Ljg3NC42NTYgOS44NDMgNS45MDYgNS45MDZDMzAuMTkyIDc1LjU2MyAyOC44OCA1MS4yOCA0Ny45MTEgNTEuMjhjMTkuMDMxIDAgMTcuNzE5IDI0LjI4MiAzOC4wNjIgMzguMDYzWiIgZmlsbD0idXJsKCNpKSIvPjxwYXRoIGQ9Ik04NS45NzMgODkuMzQ0YzUuMjUgMy45MzcgMTMuMTI1IDEuMzEyIDUuOTA3LTUuOTA2LTIxLjY1Ny0yMS0xNy4wNjMtNzguNzUtNDMuOTctNzguNzUtMjYuOTA1IDAtMjIuMzEyIDU3Ljc1LTQzLjk2OCA3OC43NS03Ljg3NSA3Ljg3NC42NTYgOS44NDMgNS45MDYgNS45MDZDMzAuMTkyIDc1LjU2MyAyOC44OCA1MS4yOCA0Ny45MTEgNTEuMjhjMTkuMDMxIDAgMTcuNzE5IDI0LjI4MiAzOC4wNjIgMzguMDYzWiIgZmlsbD0idXJsKCNqKSIvPjxwYXRoIGQ9Ik04NS45NzMgODkuMzQ0YzUuMjUgMy45MzcgMTMuMTI1IDEuMzEyIDUuOTA3LTUuOTA2LTIxLjY1Ny0yMS0xNy4wNjMtNzguNzUtNDMuOTctNzguNzUtMjYuOTA1IDAtMjIuMzEyIDU3Ljc1LTQzLjk2OCA3OC43NS03Ljg3NSA3Ljg3NC42NTYgOS44NDMgNS45MDYgNS45MDZDMzAuMTkyIDc1LjU2MyAyOC44OCA1MS4yOCA0Ny45MTEgNTEuMjhjMTkuMDMxIDAgMTcuNzE5IDI0LjI4MiAzOC4wNjIgMzguMDYzWiIgZmlsbD0idXJsKCNrKSIvPjxwYXRoIGQ9Ik04NS45NzMgODkuMzQ0YzUuMjUgMy45MzcgMTMuMTI1IDEuMzEyIDUuOTA3LTUuOTA2LTIxLjY1Ny0yMS0xNy4wNjMtNzguNzUtNDMuOTctNzguNzUtMjYuOTA1IDAtMjIuMzEyIDU3Ljc1LTQzLjk2OCA3OC43NS03Ljg3NSA3Ljg3NC42NTYgOS44NDMgNS45MDYgNS45MDZDMzAuMTkyIDc1LjU2MyAyOC44OCA1MS4yOCA0Ny45MTEgNTEuMjhjMTkuMDMxIDAgMTcuNzE5IDI0LjI4MiAzOC4wNjIgMzguMDYzWiIgZmlsbD0idXJsKCNsKSIvPjxwYXRoIGQ9Ik04NS45NzMgODkuMzQ0YzUuMjUgMy45MzcgMTMuMTI1IDEuMzEyIDUuOTA3LTUuOTA2LTIxLjY1Ny0yMS0xNy4wNjMtNzguNzUtNDMuOTctNzguNzUtMjYuOTA1IDAtMjIuMzEyIDU3Ljc1LTQzLjk2OCA3OC43NS03Ljg3NSA3Ljg3NC42NTYgOS44NDMgNS45MDYgNS45MDZDMzAuMTkyIDc1LjU2MyAyOC44OCA1MS4yOCA0Ny45MTEgNTEuMjhjMTkuMDMxIDAgMTcuNzE5IDI0LjI4MiAzOC4wNjIgMzguMDYzWiIgZmlsbD0idXJsKCNtKSIvPjwvc3ZnPg==", "claude": "data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMjQgMjQiIGZpbGw9IiNEOTc3NTciIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHBhdGggZD0ibTQuNzE0NCAxNS45NTU1IDQuNzE3NC0yLjY0NzEuMDc5LS4yMzA3LS4wNzktLjEyNzVoLS4yMzA3bC0uNzg5My0uMDQ4Ni0yLjY5NTYtLjA3MjktMi4zMzc1LS4wOTcxLTIuMjY0Ni0uMTIxNC0uNTcwNy0uMTIxNS0uNTM0My0uNzA0Mi4wNTQ2LS4zNTIyLjQ3OTctLjMyMTguNjg2LjA2MDggMS41MTc5LjEwMzIgMi4yNzY3LjE1NzggMS42NTE0LjA5NzIgMi40NDY4LjI1NWguMzg4NmwuMDU0Ni0uMTU3OS0uMTMzNi0uMDk3MS0uMTAzMi0uMDk3Mkw2Ljk3MyA5LjgzNTZsLTIuNTUtMS42ODc5LTEuMzM1Ni0uOTcxNC0uNzIyNS0uNDkxOC0uMzY0My0uNDYxNC0uMTU3OC0xLjAwNzguNjU1Ny0uNzIyNS44ODAzLjA2MDcuMjI0Ni4wNjA3Ljg5MjUuNjg2IDEuOTA2NCAxLjQ3NTQgMi40ODkzIDEuODMzNi4zNjQzLjMwMzUuMTQ1Ny0uMTAzMi4wMTgyLS4wNzI4LS4xNjQtLjI3MzMtMS4zNTM5LTIuNDQ2Ny0xLjQ0NS0yLjQ4OTMtLjY0MzUtMS4wMzItLjE3LS42MTk0Yy0uMDYwNy0uMjU1LS4xMDMyLS40Njc0LS4xMDMyLS43Mjg1TDYuMjg3LjEzMzUgNi42OTk3IDBsLjk5NTcuMTMzNi40MTkuMzY0Mi42MTkyIDEuNDE0NyAxLjAwMTggMi4yMjgyIDEuNTU0MyAzLjAyOTYuNDU1My44OTg1LjI0MjkuODMxOC4wOTEuMjU1aC4xNTc5di0uMTQ1N2wuMTI3NS0xLjcwNi4yMzY4LTIuMDk0Ny4yMzA3LTIuNjk1Ny4wNzg5LS43NTg5LjM3NjQtLjkxMDcuNzQ2OC0uNDkxOC41ODI4LjI3OTMuNDc5Ny42ODYtLjA2NjguNDQzMy0uMjg1MyAxLjg1MTctLjU1ODYgMi45MDIxLS4zNjQzIDEuOTQyOWguMjEyNWwuMjQyOS0uMjQyOS45ODM1LTEuMzA1MyAxLjY1MTQtMi4wNjQzLjcyODYtLjgxOTYuODUtLjkwNDYuNTQ2NC0uNDMxMWgxLjAzMjFsLjc1OSAxLjEyOTMtLjM0IDEuMTY1Ny0xLjA2MjUgMS4zNDc4LS44ODA0IDEuMTQxNC0xLjI2MjggMS43LS43ODkzIDEuMzYuMDcyOS4xMDkzLjE4ODItLjAxODMgMi44NTM1LS42MDcgMS41NDIxLS4yNzk0IDEuODM5Ni0uMzE1Ny44MzE4LjM4ODYuMDkxLjM5NDYtLjMyNzguODA3NS0xLjk2Ny40ODU3LTIuMzA3Mi40NjE0LTMuNDM2NC44MTM2LS4wNDI1LjAzMDQuMDQ4Ni4wNjA3IDEuNTQ4Mi4xNDU3LjY2MTguMDM2NGgxLjYyMWwzLjAxNzUuMjI0Ny43ODkyLjUyMi40NzM2LjYzNzYtLjA3OS40ODU3LTEuMjE0Mi42MTkzLTEuNjM5My0uMzg4Ni0zLjgyNS0uOTEwNy0xLjMxMTMtLjMyNzloLS4xODIydi4xMDkzbDEuMDkyOSAxLjA2ODYgMi4wMDM1IDEuODA5MiAyLjUwNzUgMi4zMzE0LjEyNzUuNTc2OC0uMzIxOC40NTU0LS4zNC0uMDQ4Ni0yLjIwMzktMS42NTc1LS44NS0uNzQ2OC0xLjkyNDYtMS42MjFoLS4xMjc1di4xN2wuNDQzMi42NDk2IDIuMzQzNiAzLjUyMTQuMTIxNCAxLjA4MDctLjE3LjM1MjEtLjYwNzEuMjEyNS0uNjY3OS0uMTIxNC0xLjM3MjEtMS45MjQ2TDE0LjM4IDE3Ljk1OWwtMS4xNDE0LTEuOTQyOC0uMTM5Ny4wNzktLjY3NCA3LjI1NTItLjMxNTYuMzcwMy0uNzI4Ni4yNzkzLS42MDcxLS40NjE0LS4zMjE4LS43NDY4LjMyMTgtMS40NzUzLjM4ODYtMS45MjQ2LjMxNTctMS41My4yODUzLTEuOTAwNC4xNy0uNjMxNC0uMDEyMS0uMDQyNS0uMTM5Ny4wMTgyLTEuNDMyOCAxLjk2NzItMi4xNzk2IDIuOTQ0Ni0xLjcyNDMgMS44NDU2LS40MTI4LjE2NC0uNzE2NC0uMzcwNC4wNjY3LS42NjE4LjQwMDgtLjU4ODkgMi4zODYtMy4wMzU3IDEuNDM4OS0xLjg4Mi45MjktMS4wODY4LS4wMDYyLS4xNTc5aC0uMDU0NmwtNi4zMzg1IDQuMTE2NC0xLjEyOTMuMTQ1Ny0uNDg1Ny0uNDU1NC4wNjA4LS43NDY3LjIzMDctLjI0MjkgMS45MDY0LTEuMzExNFoiLz48L3N2Zz4=", "gemini": "data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMjQgMjQiIGZpbGw9IiM4RTc1QjIiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHBhdGggZD0iTTExLjA0IDE5LjMyUTEyIDIxLjUxIDEyIDI0cTAtMi40OS45My00LjY4Ljk2LTIuMTkgMi41OC0zLjgxdDMuODEtMi41NVEyMS41MSAxMiAyNCAxMnEtMi40OSAwLTQuNjgtLjkzYTEyLjMgMTIuMyAwIDAgMS0zLjgxLTIuNTggMTIuMyAxMi4zIDAgMCAxLTIuNTgtMy44MVExMiAyLjQ5IDEyIDBxMCAyLjQ5LS45NiA0LjY4LS45MyAyLjE5LTIuNTUgMy44MWExMi4zIDEyLjMgMCAwIDEtMy44MSAyLjU4UTIuNDkgMTIgMCAxMnEyLjQ5IDAgNC42OC45NiAyLjE5LjkzIDMuODEgMi41NXQyLjU1IDMuODEiLz48L3N2Zz4K", "codex": "data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjZmZmIiB2aWV3Qm94PSIwIDAgMjQgMjQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHBhdGggZD0iTTIyLjI4MTkgOS44MjExYTUuOTg0NyA1Ljk4NDcgMCAwIDAtLjUxNTctNC45MTA4IDYuMDQ2MiA2LjA0NjIgMCAwIDAtNi41MDk4LTIuOUE2LjA2NTEgNi4wNjUxIDAgMCAwIDQuOTgwNyA0LjE4MThhNS45ODQ3IDUuOTg0NyAwIDAgMC0zLjk5NzcgMi45IDYuMDQ2MiA2LjA0NjIgMCAwIDAgLjc0MjcgNy4wOTY2IDUuOTggNS45OCAwIDAgMCAuNTExIDQuOTEwNyA2LjA1MSA2LjA1MSAwIDAgMCA2LjUxNDYgMi45MDAxQTUuOTg0NyA1Ljk4NDcgMCAwIDAgMTMuMjU5OSAyNGE2LjA1NTcgNi4wNTU3IDAgMCAwIDUuNzcxOC00LjIwNTggNS45ODk0IDUuOTg5NCAwIDAgMCAzLjk5NzctMi45MDAxIDYuMDU1NyA2LjA1NTcgMCAwIDAtLjc0NzUtNy4wNzI5em0tOS4wMjIgMTIuNjA4MWE0LjQ3NTUgNC40NzU1IDAgMCAxLTIuODc2NC0xLjA0MDhsLjE0MTktLjA4MDQgNC43NzgzLTIuNzU4MmEuNzk0OC43OTQ4IDAgMCAwIC4zOTI3LS42ODEzdi02LjczNjlsMi4wMiAxLjE2ODZhLjA3MS4wNzEgMCAwIDEgLjAzOC4wNTJ2NS41ODI2YTQuNTA0IDQuNTA0IDAgMCAxLTQuNDk0NSA0LjQ5NDR6bS05LjY2MDctNC4xMjU0YTQuNDcwOCA0LjQ3MDggMCAwIDEtLjUzNDYtMy4wMTM3bC4xNDIuMDg1MiA0Ljc4MyAyLjc1ODJhLjc3MTIuNzcxMiAwIDAgMCAuNzgwNiAwbDUuODQyOC0zLjM2ODV2Mi4zMzI0YS4wODA0LjA4MDQgMCAwIDEtLjAzMzIuMDYxNUw5Ljc0IDE5Ljk1MDJhNC40OTkyIDQuNDk5MiAwIDAgMS02LjE0MDgtMS42NDY0ek0yLjM0MDggNy44OTU2YTQuNDg1IDQuNDg1IDAgMCAxIDIuMzY1NS0xLjk3MjhWMTEuNmEuNzY2NC43NjY0IDAgMCAwIC4zODc5LjY3NjVsNS44MTQ0IDMuMzU0My0yLjAyMDEgMS4xNjg1YS4wNzU3LjA3NTcgMCAwIDEtLjA3MSAwbC00LjgzMDMtMi43ODY1QTQuNTA0IDQuNTA0IDAgMCAxIDIuMzQwOCA3Ljg3MnptMTYuNTk2MyAzLjg1NThMMTMuMTAzOCA4LjM2NCAxNS4xMTkyIDcuMmEuMDc1Ny4wNzU3IDAgMCAxIC4wNzEgMGw0LjgzMDMgMi43OTEzYTQuNDk0NCA0LjQ5NDQgMCAwIDEtLjY3NjUgOC4xMDQydi01LjY3NzJhLjc5Ljc5IDAgMCAwLS40MDctLjY2N3ptMi4wMTA3LTMuMDIzMWwtLjE0Mi0uMDg1Mi00Ljc3MzUtMi43ODE4YS43NzU5Ljc3NTkgMCAwIDAtLjc4NTQgMEw5LjQwOSA5LjIyOTdWNi44OTc0YS4wNjYyLjA2NjIgMCAwIDEgLjAyODQtLjA2MTVsNC44MzAzLTIuNzg2NmE0LjQ5OTIgNC40OTkyIDAgMCAxIDYuNjgwMiA0LjY2ek04LjMwNjUgMTIuODYzbC0yLjAyLTEuMTYzOGEuMDgwNC4wODA0IDAgMCAxLS4wMzgtLjA1NjdWNi4wNzQyYTQuNDk5MiA0LjQ5OTIgMCAwIDEgNy4zNzU3LTMuNDUzN2wtLjE0Mi4wODA1TDguNzA0IDUuNDU5YS43OTQ4Ljc5NDggMCAwIDAtLjM5MjcuNjgxM3ptMS4wOTc2LTIuMzY1NGwyLjYwMi0xLjQ5OTggMi42MDY5IDEuNDk5OHYyLjk5OTRsLTIuNTk3NCAxLjQ5OTctMi42MDY3LTEuNDk5N1oiLz48L3N2Zz4K", "opencode": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgdmlld0JveD0iOTYgNjQgMzIwIDM4NCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTMyMCAyMjRWMzUySDE5MlYyMjRIMzIwWiIgZmlsbD0iIzVBNTg1OCI+PC9wYXRoPgo8cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGNsaXAtcnVsZT0iZXZlbm9kZCIgZD0iTTM4NCA0MTZIMTI4Vjk2SDM4NFY0MTZaTTMyMCAxNjBIMTkyVjM1MkgzMjBWMTYwWiIgZmlsbD0id2hpdGUiPjwvcGF0aD4KPC9zdmc+Cg=="};
+// badge: fuxx's `badge_rgb`, the colour the cursor has now. brand: the logo's own; a dark grey where the logo has none.
+const AGENTS = {
+  agy: { name: 'Antigravity', badge: '#2d4f8a', brand: '#3186ff', on: '#06142b' },
+  claude: { name: 'Claude', badge: '#7a4a2a', brand: '#d97757', on: '#2a0f06' },
+  gemini: { name: 'Gemini', badge: '#2b4c8c', brand: '#a58bcb', on: '#1a0f2b' },
+  codex: { name: 'Codex', badge: '#2f3a46', brand: '#23262d', on: '#fff' },
+  opencode: { name: 'opencode', badge: '#3a3a3a', brand: '#23262d', on: '#fff' },
+};
+const WAYS = [
+  ['pill', 'A. Pill', 'The mark with the light round it and a few words. A click on the locked page turns the words into the way out.'],
+  ['mark', 'B. Mark', 'Only the mark, large. The least to read; the lock is explained by the strip alone.'],
+  ['card', 'C. Card', 'Says that the page is locked and has its own Take over. The clearest, and the most in the way.'],
+];
+const MID = {
+  pill: '<div class="box"><div class="loader"><div class="run"></div><b><img alt=""></b></div><span class="w"></span></div>',
+  mark: '<div class="loader"><div class="run"></div><b><img alt=""></b></div>',
+  card: '<div class="box"><div class="loader"><div class="run"></div><b><img alt=""></b></div><div><span class="w"></span><small>The page is locked until it is done here.</small></div><button>Take over</button></div>',
+};
+const DOES = [['act', 'Acts in the page', 1500], ['think', 'Thinks about the result', 3400], ['else', 'Runs the tests, not the browser', 3200]];
+const STEPS = [['.link', 'Switch to Manual Idea tab', true], ['.field', 'Type the address', false], ['.go', 'Save the idea', true]];
+const ORDER = [[0, 'act'], [0, 'think'], [1, 'act'], [1, 'think'], [2, 'act'], [2, 'think'], [2, 'else']];
+const still = matchMedia('(prefers-reduced-motion: reduce)'), $ = (q) => document.querySelector(q);
+const make = (tag, cls, parent, html = '') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; parent.append(e); return e; };
+let agent = 'agy', at = 0, held = null, timer = 0;
+const tabs = WAYS.map(([way, title, about]) => {
+  const section = make('section', '', $('#ways'), `<h2>${title}</h2><p>${about}</p>`), tab = make('div', 'tab w-' + way, section);
+  const strip = make('div', 'strip', tab, '<img alt=""><span></span><button>Take over</button>');
+  const page = make('div', 'page', tab, '<div class="tabs"><div class="t">Trends</div><div class="t link">Manual Idea / URL</div></div><div class="field">https://</div><div class="go">Save idea</div>');
+  const lock = make('div', 'lock', page, `<div class="mid m-${way}">${MID[way]}</div>`);
+  const ring = make('div', 'ring', page), cursor = make('div', 'cursor', page, '<div class="wave"></div><div class="drop"><b><img alt=""></b></div><div class="say"></div>');
+  const t = { way, tab, strip, page, ring, cursor, say: cursor.querySelector('.say'), last: null, taken: false };
+  tab.querySelectorAll('button').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); t.taken = !t.taken; draw(false); }; });
+  lock.onclick = () => { tab.classList.add('nudge'); says(t); clearTimeout(t.nudged); t.nudged = setTimeout(() => { tab.classList.remove('nudge'); says(t); }, 1800); };
+  return t;
+});
+const says = (t) => {
+  const name = AGENTS[agent].name, w = t.tab.querySelector('.w');
+  if (w) w.textContent = t.way === 'pill' && t.tab.classList.contains('nudge') ? 'Locked. Take over to use the page' : name + ' is thinking\u2026';
+};
+const show = (t, step, does, moves) => {
+  if (t.taken) does = 'else';
+  says(t);
+  t.strip.querySelector('button').textContent = t.taken ? 'Give back' : 'Take over';
+  t.tab.classList.toggle('locked', does !== 'else');
+  const a = AGENTS[agent], [sel, why, clicks] = STEPS[step];
+  t.tab.style.setProperty('--brand', a.brand);
+  // On the dark loader a mark without a colour of its own has a white light.
+  t.tab.style.setProperty('--light', a.brand === '#23262d' ? '#f1f1f5' : a.brand);
+  t.tab.querySelectorAll('img').forEach((i) => { i.src = LOGOS[agent]; });
+  t.strip.querySelector('span').textContent = t.taken ? 'You have the page.' : a.name + (does === 'think' ? ' is thinking about this page' : ' is using this page');
+  t.tab.classList.toggle('thinks', does === 'think');
+  t.cursor.classList.toggle('there', does !== 'else');
+  t.say.classList.toggle('there', does === 'act' || (does === 'think' && !held));
+  clearTimeout(t.timer);
+  if (does === 'think') t.timer = setTimeout(() => t.say.classList.remove('there'), 400);
+  const p = t.page.getBoundingClientRect(), b = t.page.querySelector(sel).getBoundingClientRect();
+  const x = Math.round(b.left - p.left + b.width / 2), y = Math.round(b.top - p.top + b.height / 2), to = `translate(${x}px, ${y}px)`;
+  Object.assign(t.ring.style, { left: b.left - p.left - 5 + 'px', top: b.top - p.top - 5 + 'px', width: b.width + 10 + 'px', height: b.height + 10 + 'px' });
+  t.say.textContent = why;
+  for (const e of [t.say]) {
+    const room = x + 34 + e.offsetWidth <= p.width - 8, over = y + 36 + e.offsetHeight > p.height - 8;
+    e.style.left = (room ? 34 : p.width - 8 - e.offsetWidth - x) + 'px';
+    e.style.top = (room ? 1 : over ? b.top - p.top - 10 - e.offsetHeight - y : 36) + 'px';
+  }
+  t.cursor.style.transform = to;
+  t.ring.getAnimations().forEach((n) => n.cancel());
+  if (does === 'act') {
+    const glides = moves && t.last && t.last !== to && !still.matches;
+    if (glides) t.cursor.animate([{ transform: t.last }, { transform: to }], { duration: 180, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    t.ring.animate([{ opacity: 1 }, { opacity: 1, offset: .83 }, { opacity: 0 }], { duration: 1200 });
+    if (clicks && moves && !still.matches) {
+      t.cursor.querySelector('.drop').animate([{ transform: 'scale(1)' }, { transform: 'scale(.8)' }, { transform: 'scale(1)' }], { delay: 180, duration: 240, easing: 'ease-out' });
+      t.cursor.querySelector('.wave').animate([{ opacity: .9, transform: 'scale(.2)' }, { opacity: 0, transform: 'scale(1.5)' }], { delay: 240, duration: 460, easing: 'ease-out' });
+    }
+  }
+  t.last = does === 'else' ? null : to;
+};
+const draw = (moves) => {
+  const [step, now] = ORDER[at], does = held || now;
+  tabs.forEach((t) => show(t, step, does, moves));
+  document.querySelectorAll('#phases button').forEach((b) => { b.classList.toggle('now', b.dataset.does === does); b.setAttribute('aria-pressed', b.dataset.does === (held || 'play')); });
+};
+const later = () => { clearTimeout(timer); if (!held) timer = setTimeout(() => { at = (at + 1) % ORDER.length; draw(true); later(); }, DOES.find((d) => d[0] === ORDER[at][1])[2]); };
+for (const [does, words] of [['play', 'Play'], ...DOES]) {
+  const b = make('button', '', $('#phases'), words);
+  b.dataset.does = does;
+  b.onclick = () => { held = does === 'play' ? null : does; draw(false); later(); };
+}
+for (const [id, a] of Object.entries(AGENTS)) {
+  const b = make('button', '', $('#agents'), a.name);
+  b.setAttribute('aria-pressed', id === agent);
+  b.onclick = () => { agent = id; document.querySelectorAll('#agents button').forEach((o) => o.setAttribute('aria-pressed', o === b)); draw(false); };
+}
+$('#dims').oninput = (e) => { $('#ways').style.setProperty('--dims', e.target.value / 100); $('output').textContent = e.target.value + '%'; };
+$('#light').onchange = (e) => $('#ways').classList.toggle('light', e.target.checked);
+addEventListener('resize', () => draw(false));
+draw(false);
+later();
+</script>
+</html>

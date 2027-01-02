@@ -195,3 +195,43 @@ You saw a Native Antigravity tab in Auto ask before every browser step ("sudah a
 - **Checked:** 9 new tests (3 seen failing first), the gate 8/8, all 619 affected scenes pass and 994 pictures match. Not tried with a live agy.
 
 **Your check:** a Native Antigravity tab in Auto, asked to open a page and click something: no card. The same in Default: the card.
+
+## Chores (2027-01-02): long options stay in the question card
+
+Your report ("tolong fix ini"): an agent's question with options as long as sentences; their words ran on past the card's edge.
+
+- **Why:** an option's words share a row with the "Recommended" tag, and were as wide as the whole sentence. The description under it did wrap.
+- **Now** they wrap inside the card, in the docked card too; the tag stays at the right, whole. Every agent's questions use this card.
+- **Checked:** a new scene, `agent-tab-question-long-options`: 845 pt of words in a 630 pt card before, inside it on two lines now.
+- **Left as it was:** the review and an answered question's list cut a long answer to one line with "…", as designed.
+
+**Your check:** the next question an agent asks you with long options.
+
+## Chores (2027-01-02): the agent's cursor is its mark, and the page is locked while it works
+
+Your asks ("bisa redesign ga?", then a loading indicator for what an agent makes of its step, then the lock), approved with "mantap gw suka ini".
+Design: `docs/superpowers/specs/2027-01-02-agent-cursor-mark-design.md`; plan: `docs/superpowers/plans/2027-01-02-agent-cursor-mark.md`; mockups:
+`mockups/browser-agent-cursor.html`, `mockups/browser-agent-thinking.html`.
+
+- **The cursor** is a dark drop with the agent's own logo, drawn as vectors only. Its words are at most 240 pt wide and three lines, stay inside the page,
+  and fade once there was time to read them. A click presses the drop in and sends out a wave.
+- **While an agent works in a page** your clicks and keys do nothing there; the wheel still scrolls. A press lights up **Take over**, which frees the page at
+  once. This replaces the agent waiting while you type: you take over first.
+- **While it thinks about what its step gave** the page dims and a loader is in the middle ("Claude is thinking…"), the cursor stepped back behind it. The
+  strip says "is thinking about this page".
+- **Only for the browser:** another tool (a command, a file) takes lock, loader and cursor off; its answer, a question to you, or the end of its turn frees
+  the page. Every agent in an agent tab has it. An agent in a terminal says less of itself: there the loader ends 10 s after its last step. A script in a
+  plain terminal has the cursor only.
+- **Checked:** in WebKit and in Chrome, with real clicks, keys and the wheel (`__pane-browser-probe`): a locked page hears nothing, also in another site's
+  frame, and the agent's own click, fill and drag still work; the words in all four corners; a page with Trusted Types and no pictures allowed; nothing of it
+  in an agent's picture; a new page is kept as the one before was. A new scene, `browser-thinking`.
+- **The review** (one fresh reader of the whole change) found five things, each seen failing first and then fixed: going Back in WebKit to a page that was
+  left locked; the lock blinking on a line between two steps; a page kept after its subagent was done; keys reaching a frame that had the focus; and, on
+  Chromium, 60 pictures of the whole page a second for the light that turns (14 steps a turn there now).
+- **Left for later**, all small: with two browser tabs, an answer can reach the one you clicked meanwhile; two calls at once can dim or unlock the page
+  early; a slow new page may take a click before it is locked; a frame inside a page's own dialog or component has no shield; a menu that opens on
+  `pointerenter` still opens under your mouse; `document.open()`, a Pop Out that fails and ⌘⇧Z.
+- **Not seen by anyone yet:** the movement, and the sharpness on your two screens.
+
+**Your check:** ask an agent to open a page and click through it. While it works, click in the page yourself; then Take over. Look at the cursor on the Mac's
+screen and on the other one. Then ask it to run a command: no lock, no loader, no cursor.

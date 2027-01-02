@@ -6,6 +6,7 @@
 use fuxx_ui::theme::ActiveTheme;
 use std::sync::Arc;
 
+use fuxx_browser::drive::Mark;
 use fuxx_ui::icons::{fill_svg, svg_image};
 use gpui::{App, RenderImage};
 
@@ -17,6 +18,12 @@ pub const GEMINI_SVG: &str = include_str!("../../../assets/logos/gemini.svg");
 /// opencode's mark for a dark theme (light on a dark square) and for a light one.
 pub const OPENCODE_SVG: &str = include_str!("../../../assets/logos/opencode.svg");
 pub const OPENCODE_LIGHT_SVG: &str = include_str!("../../../assets/logos/opencode-light.svg");
+/// The two drawn again for the cursor an agent has in a page (`LogoArt::mark`): vectors only, and no ground of their own.
+const ANTIGRAVITY_FLAT_SVG: &str = include_str!("../../../assets/logos/antigravity-flat.svg");
+const OPENCODE_FLAT_SVG: &str = include_str!("../../../assets/logos/opencode-flat.svg");
+/// A mark without a colour of its own, on a page and on the cursor's dark ground.
+const INK: u32 = 0x23262d;
+const PAPER: u32 = 0xf1f1f5;
 
 pub use fuxx_agent::providers::Logo;
 
@@ -29,6 +36,8 @@ pub trait LogoArt {
     fn svg(self, tone: u32) -> String;
     /// Its key in the image cache.
     fn id(self) -> &'static str;
+    /// It as the cursor of its agent in a page; none if its drawing can't be read.
+    fn mark(self) -> Option<Mark>;
 }
 
 impl LogoArt for Logo {
@@ -62,6 +71,17 @@ impl LogoArt for Logo {
             Logo::Gemini => "logo-gemini",
             Logo::OpenCode => "logo-opencode",
         }
+    }
+
+    fn mark(self) -> Option<Mark> {
+        let (svg, color, light) = match self {
+            Logo::Claude => (CLAUDE_SVG.into(), 0xd97757, 0xd97757),
+            Logo::Antigravity => (ANTIGRAVITY_FLAT_SVG.into(), 0x3186ff, 0x3186ff),
+            Logo::Gemini => (GEMINI_SVG.into(), 0xa58bcb, 0xa58bcb),
+            Logo::Codex => (fill_svg(OPENAI_SVG, PAPER), INK, PAPER),
+            Logo::OpenCode => (OPENCODE_FLAT_SVG.into(), INK, PAPER),
+        };
+        Mark::svg(&svg, color, light)
     }
 }
 

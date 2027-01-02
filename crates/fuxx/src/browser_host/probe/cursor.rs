@@ -16,15 +16,17 @@ use super::drive::{Driven, named, outline, run};
 use super::events::check;
 use super::pick::Picker;
 use super::{ANSWER_LIMIT, LOAD_POLL};
+use crate::logos::{Logo, LogoArt};
 
 /// `a` on the keyboard.
-const KEY_A: u16 = 0;
+pub(super) const KEY_A: u16 = 0;
 
-fn cursor() -> Cursor {
+pub(super) fn cursor() -> Cursor {
     Cursor {
-        agent: "217, 119, 87".into(),
+        mark: Logo::Antigravity.mark().unwrap_or_default(),
         why: Some("Adding a row to see it change".into()),
         moves: true,
+        clicks: false,
     }
 }
 
@@ -39,7 +41,7 @@ pub(super) async fn steps(p: &mut Picker<'_>, home: &str) -> Result<Value, Strin
 }
 
 /// The middle of the element `selector` finds.
-async fn middle_of(p: &Picker<'_>, selector: &str) -> Result<(f64, f64), String> {
+pub(super) async fn middle_of(p: &Picker<'_>, selector: &str) -> Result<(f64, f64), String> {
     let at = format!(
         "(() => {{ const r = document.querySelector('{selector}').getBoundingClientRect(); \
          return [r.x + r.width / 2, r.y + r.height / 2]; }})()"
@@ -94,6 +96,7 @@ fn claude() -> Who {
         id: 1,
         name: "Claude".into(),
         turns: true,
+        thinks: true,
     }
 }
 

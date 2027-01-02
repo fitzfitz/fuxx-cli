@@ -14,7 +14,11 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2027-01-01):** **v0.22.1 released** (your "commit ke master, push dan rilis"): two chores, Antigravity's Auto and the usage rings; release
+- **Latest (2027-01-02):** **Chore: the agent's cursor is its mark, and the page is locked while it works** (note 127 "Chores"), built on master. Not released.
+  Your check on the Mac is open.
+- **Before (2027-01-02):** **Chore: long options stay in the question card** (note 127 "Chores"), built on master. Not released. Your check on the
+  Mac is open.
+- **Before (2027-01-01):** **v0.22.1 released** (your "commit ke master, push dan rilis"): two chores, Antigravity's Auto and the usage rings; release
   commit `def9c788`, tag `v0.22.1`, run 53156816185, asset `fuxx-0.22.1.zip`. Your checks on the Mac are open (notes 109–127).
 - **Before (2027-01-01):** **Chore: Antigravity's Auto doesn't ask for fuxx's own tools** (note 127 "Chores"), built on master and pushed (`31fd01b7`).
   Released in v0.22.1. Your check on the Mac is open.
@@ -366,6 +370,19 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2027-01-02 — Chore: the agent's cursor is its mark, and the page is locked while it works
+
+- **Your word:** "bisa redesign ga?", then the loader and the lock, and "mantap gw suka ini" for the design. In the browser tab an agent's cursor is a drop
+  with its logo; the page is locked while it works there, and dims with a loader while it thinks; nothing of it for work outside the browser (note 127
+  "Chores").
+- **Changed for you:** typing in a page an agent uses does nothing now; you press Take over first.
+- **Next:** your check on the Mac; then your approval of Arch 4c's plan.
+
+### 2027-01-02 — Chore: long options stay in the question card
+
+- **Your report:** an agent's question whose long options ran on past the card's edge. They wrap inside it now (note 127 "Chores").
+- **Next:** your check on the Mac; then your approval of Arch 4c's plan.
 
 ### 2027-01-01 — v0.22.1 released
 

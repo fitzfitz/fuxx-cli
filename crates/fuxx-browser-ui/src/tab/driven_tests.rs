@@ -6,6 +6,7 @@ fn the_strip_says_who_has_the_page() {
         id: 1,
         name: "Claude".into(),
         turns: true,
+        thinks: true,
     };
     let read = |shows| {
         let says = Says::new(shows);
@@ -18,6 +19,10 @@ fn the_strip_says_who_has_the_page() {
     assert_eq!(
         read(Shows::Using(&who)),
         line("Claude", "", false, "Claude is using this page")
+    );
+    assert_eq!(
+        read(Shows::Thinking(&who)),
+        line("Claude", "", false, "Claude is thinking about this page")
     );
     assert_eq!(
         read(Shows::Typing(&who)),

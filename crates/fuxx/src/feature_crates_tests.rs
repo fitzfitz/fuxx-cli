@@ -115,6 +115,7 @@ const FEATURES: &[Feature] = &[
         named_in: &[
             "fuxx/src/browser_host/ask.rs",
             "fuxx/src/browser_host/commands/caller.rs",
+            "fuxx/src/browser_host/commands/doing.rs",
             "fuxx/src/browser_host/commands/mod.rs",
             "fuxx/src/browser_host/commands/run.rs",
             "fuxx/src/browser_host/engine/browsers.rs",
@@ -130,6 +131,7 @@ const FEATURES: &[Feature] = &[
             "fuxx/src/browser_host/probe/drawn/gone.rs",
             "fuxx/src/browser_host/probe/drive.rs",
             "fuxx/src/browser_host/probe/hands.rs",
+            "fuxx/src/browser_host/probe/hold.rs",
             "fuxx/src/browser_host/probe/mod.rs",
             "fuxx/src/browser_host/probe/only.rs",
             "fuxx/src/browser_host/probe/pick.rs",
@@ -166,6 +168,7 @@ const FEATURES: &[Feature] = &[
         named_in: &[
             "fuxx/src/adopt.rs",
             "fuxx/src/browser_host/commands/caller.rs",
+            "fuxx/src/browser_host/commands/doing.rs",
             "fuxx/src/browser_host/links.rs",
             "fuxx/src/graph_panel.rs",
             "fuxx/src/layout_test_kit.rs",

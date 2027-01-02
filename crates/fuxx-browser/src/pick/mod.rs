@@ -79,11 +79,11 @@ pub fn says_js() -> &'static str {
     "if (globalThis.fuxxLayer) globalThis.fuxxLayer.says(card, why);"
 }
 
-/// Before a picture of the page (`true`), and after it: nothing of fuxx's is in one, an agent's cursor neither
-/// (`crate::drive::Cursor`). A whole script.
+/// Before a picture of the page (`true`), and after it: nothing of fuxx's is in one, an agent's cursor neither, nor what
+/// says that it thinks (`crate::drive::{Cursor, Held}`). A whole script.
 pub fn hide_js(hides: bool) -> String {
     format!(
-        "for (const over of [globalThis.fuxxLayer, globalThis.fuxxCursor]) if (over) over.hide({hides})"
+        "for (const over of [globalThis.fuxxLayer, globalThis.fuxxCursor, globalThis.fuxxHold]) if (over) over.hide({hides})"
     )
 }
 
@@ -138,6 +138,8 @@ pub enum Said {
     Comment(Picked),
     /// Something was done in a comment's card.
     Card(Card),
+    /// The person clicked or typed in a page that is kept for an agent (`crate::drive::Held`).
+    Locked,
 }
 
 /// Texts are cut to these many characters: what a page says has no other limit.
@@ -158,6 +160,7 @@ pub fn parse(said: &Value) -> Option<Said> {
         "ask" => pick().map(Said::Ask),
         "comment" => pick().map(Said::Comment),
         "card" => card::parse(said).map(Said::Card),
+        "locked" => Some(Said::Locked),
         _ => None,
     }
 }

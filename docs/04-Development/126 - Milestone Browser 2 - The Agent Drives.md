@@ -29,7 +29,7 @@ Any agent, in a tab or a terminal, works a page as a person would and hears what
 - **A page's questions are shown** in a strip over the page, for you too; in a popped-out window as a sheet. Before, fuxx dropped them, so
   `confirm()` was always No.
 - **You see it:** the agent's cursor, why it does a step, and "Claude is using this page" with **Take over**. The page is then yours until
-  **Give back**; the agent waits up to 5 minutes. It also waits while you type in the page.
+  **Give back**; the agent waits up to 5 minutes. It also waits while you type in the page (since 2027-01-02 the page is locked while it works: note 127).
 - **In the chat** a step reads "Browser click e2 · sign in with the test account": what it does, then why.
 
 ### Seen with real agents

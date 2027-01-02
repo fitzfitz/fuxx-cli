@@ -589,6 +589,7 @@ impl Probe {
         let mut driven = picker()?;
         let driving = drive::steps(&mut driven, &home).await?;
         let cursor = cursor::steps(&mut driven, &home).await?;
+        hold::steps(&mut driven, &home).await?;
         asks::steps(&mut driven, &home).await?;
         driven.web.remove();
         drop(driven);

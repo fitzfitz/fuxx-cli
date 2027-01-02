@@ -1,9 +1,12 @@
 //! Keys and clicks made up and handed to the self-test's window, and who AppKit says has them.
 
+use std::ffi::c_void;
 use std::fmt::Debug;
 
 use gpui::{AsyncApp, Bounds, Pixels, Point, prelude::*};
+use objc2::encode::{Encoding, RefEncode};
 use objc2::rc::Retained;
+use objc2::{ClassType, msg_send};
 use objc2_app_kit::{NSEvent, NSEventModifierFlags, NSEventType, NSResponder, NSView, NSWindow};
 use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
 use serde_json::{Value, json};
@@ -234,6 +237,53 @@ pub(super) fn mouse_event_with(
         1.0,
     )
     .ok_or_else(|| "no mouse event".to_string())
+}
+
+/// CoreGraphics' event, only ever pointed at.
+#[repr(C)]
+struct CgEvent([u8; 0]);
+
+// SAFETY: how Objective-C writes a `CGEventRef`.
+unsafe impl RefEncode for CgEvent {
+    const ENCODING_REF: Encoding = Encoding::Pointer(&Encoding::Struct("__CGEvent", &[]));
+}
+
+#[link(name = "CoreGraphics", kind = "framework")]
+unsafe extern "C" {
+    fn CGEventCreateScrollWheelEvent2(
+        source: *const c_void,
+        units: u32,
+        wheels: u32,
+        down: i32,
+        across: i32,
+        third: i32,
+    ) -> *mut CgEvent;
+    fn CGEventSetLocation(event: *mut CgEvent, at: NSPoint);
+    fn CGMainDisplayID() -> u32;
+    fn CGDisplayBounds(display: u32) -> NSRect;
+}
+
+#[link(name = "CoreFoundation", kind = "framework")]
+unsafe extern "C" {
+    fn CFRelease(it: *const c_void);
+}
+
+/// The wheel turned at `at`, for what is there to go `down` points. AppKit makes none for a window, and has one of no
+/// window at its place on the screen: `at` is given as that.
+pub(super) fn wheel_event(at: NSPoint, down: i32) -> Result<Retained<NSEvent>, String> {
+    const PIXELS: u32 = 0;
+    // SAFETY: plain values in; the event is checked, released once, and AppKit keeps what it needs of it.
+    unsafe {
+        let event = CGEventCreateScrollWheelEvent2(std::ptr::null(), PIXELS, 1, -down, 0, 0);
+        if event.is_null() {
+            return Err("no wheel event".into());
+        }
+        let screen = CGDisplayBounds(CGMainDisplayID()).size.height;
+        CGEventSetLocation(event, NSPoint::new(at.x, screen - at.y));
+        let wheel: Option<Retained<NSEvent>> = msg_send![NSEvent::class(), eventWithCGEvent: event];
+        CFRelease(event.cast());
+        wheel.ok_or_else(|| "no wheel event".to_string())
+    }
 }
 
 pub(super) fn rect(x: f64, y: f64, w: f64, h: f64) -> NSRect {

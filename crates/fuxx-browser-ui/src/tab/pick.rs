@@ -241,6 +241,9 @@ impl BrowserTab {
         if let Some(Said::Card(card)) = said {
             return self.on_card(card, cx);
         }
+        if let Some(Said::Locked) = said {
+            return self.on_locked(cx);
+        }
         // What a page left behind says late isn't about the page there is now.
         if !self.picking.on {
             return;
@@ -254,7 +257,7 @@ impl BrowserTab {
             Some(Said::Cleared) => self.picking.lookup = None,
             Some(Said::Ask(picked)) => self.ask(picked, cx),
             Some(Said::Comment(picked)) => self.on_comment(picked, cx),
-            Some(Said::Card(_)) => {}
+            Some(Said::Card(_) | Said::Locked) => {}
             None => eprintln!("[fuxx] browser: the picker said something it doesn't say"),
         }
     }

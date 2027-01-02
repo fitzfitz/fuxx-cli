@@ -1,5 +1,6 @@
 //! The tab's side of an agent that uses its page (Browser 2): who does, said in a strip under the bar with a button that
-//! takes the page over or gives it back; the agent's cursor; and how far its console and requests have been read.
+//! takes the page over or gives it back; the agent's cursor; the page kept for it (`kept`); and how far its console and
+//! requests have been read.
 //! Must not: hold an agent's step (`crate::steps` does, by the driver kept here), or know what an agent is.
 
 use std::cell::RefCell;
@@ -8,19 +9,21 @@ use std::ops::Range;
 use std::rc::Rc;
 use std::time::Instant;
 
-use alacritty_terminal::vte::ansi::Rgb;
 use gpui::{
     AnyElement, App, ClickEvent, Context, FontWeight, HighlightStyle, StyledText, Task, Window,
     div, prelude::*, px,
 };
-use serde_json::Map;
 
 use fuxx_browser::dialog::Told;
-use fuxx_browser::drive::{Cursor, Driver, Seen, Shows, Who, cursor_gone_js};
+use fuxx_browser::drive::{Cursor, Driver, Mark, Seen, Shows, Who};
 use fuxx_ui::theme::{UiColors, hsla};
 
 use super::BrowserTab;
 use super::strip::{choice, strip_row};
+
+mod kept;
+
+use kept::Kept;
 
 /// How far an agent has read a page's console and its scripts' requests (`fuxx_browser::drive::recorded`).
 #[derive(Clone, Copy, Debug, Default)]
@@ -43,8 +46,8 @@ pub struct Heard {
 #[derive(Clone)]
 pub struct Agent {
     pub who: Who,
-    /// Its cursor's colour.
-    pub color: Rgb,
+    /// Its mark in the page: its cursor, and what says that it thinks.
+    pub drawn: Mark,
     /// Its logo, `MARK` square.
     pub mark: Rc<dyn Fn(&App) -> AnyElement>,
 }
@@ -59,6 +62,9 @@ pub(super) struct Driven {
     agents: Vec<Agent>,
     /// What the strip says now.
     says: Option<Says>,
+    kept: Kept,
+    /// There while Take over stands out.
+    points: Option<Task<()>>,
     /// Looks again when what it says ends by itself; there only then.
     _watch: Option<Task<()>>,
 }
@@ -78,6 +84,10 @@ impl Says {
     fn new(shows: Shows<'_>) -> Self {
         let (who, bold, plain, dim) = match shows {
             Shows::Using(who) => (who, who.name.clone(), " is using this page", String::new()),
+            Shows::Thinking(who) => {
+                let thinks = " is thinking about this page";
+                (who, who.name.clone(), thinks, String::new())
+            }
             Shows::Typing(who) => (
                 who,
                 who.name.clone(),
@@ -139,6 +149,11 @@ impl BrowserTab {
             self.driven.says = says;
             cx.notify();
         }
+        let kept = self.to_tell(cx);
+        if kept != self.driven.kept {
+            self.driven.kept = kept;
+            self.tell_held();
+        }
     }
 
     /// The turn of agent `id` is over, or its tab is gone.
@@ -148,18 +163,15 @@ impl BrowserTab {
         }
         self.driver(|d| d.ended(id, Instant::now()), cx);
         self.driven.agents.retain(|a| a.who.id != id);
-        if self.driven.says.is_none() {
-            self.cursor_goes();
-        }
     }
 
     /// How the cursor of agent `id` looks for a step it does for `why`.
     pub fn agent_cursor(&self, id: u64, why: Option<String>, cx: &App) -> Cursor {
-        let color = self.agent(id).map(|a| a.color).unwrap_or_default();
         Cursor {
-            agent: format!("{}, {}, {}", color.r, color.g, color.b),
+            mark: self.drawn(id),
             why,
             moves: !cx.reduce_motion(),
+            ..Cursor::default()
         }
     }
 
@@ -167,14 +179,13 @@ impl BrowserTab {
         self.driven.agents.iter().find(|a| a.who.id == id)
     }
 
-    pub(super) fn cursor_goes(&self) {
-        self.tell_picker(cursor_gone_js(), &Map::new());
+    fn drawn(&self, id: u64) -> Mark {
+        self.agent(id).map(|a| a.drawn.clone()).unwrap_or_default()
     }
 
     /// Take over: the page is yours, and has the keyboard.
     pub fn take_over(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.driver(Driver::take, cx);
-        self.cursor_goes();
         self.focus.focus(window, cx);
         self.wants_keyboard.set(true);
         cx.notify();
@@ -198,11 +209,11 @@ impl BrowserTab {
             choice("page-give", "Give back", true, ui)
                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.give_back(cx)))
         } else {
-            choice("page-take", "Take over", false, ui).on_click(cx.listener(
-                |this, _: &ClickEvent, window, cx| {
+            choice("page-take", "Take over", self.driven.points.is_some(), ui).on_click(
+                cx.listener(|this, _: &ClickEvent, window, cx| {
                     this.take_over(window, cx);
-                },
-            ))
+                }),
+            )
         };
         let words =
             StyledText::new(says.words).with_highlights([(says.bold, semibold), (says.dim, dim)]);

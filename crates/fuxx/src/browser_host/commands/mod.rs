@@ -2,7 +2,8 @@
 //! several), else splits the agent's pane to the right with a new one; it never moves the person's focus. Every other
 //! command acts on that tab, and fails when there is none. Each is checked at once, then answered from a GPUI task once
 //! the page has loaded or answered, each wait with its time limit, so the UI thread never waits for a page. Agents don't
-//! reach popped-out windows. `caller` is who asks and where its browser goes, `run` a command on its page.
+//! reach popped-out windows. `caller` is who asks and where its browser goes, `run` a command on its page,
+//! `doing` what an agent does between its commands.
 //! Must not: parse a command (`fuxx_browser::command`) or place a tab (`pages`).
 
 use std::rc::Rc;
@@ -10,15 +11,15 @@ use std::time::{Duration, Instant};
 
 use futures::future::{self, Either};
 
+use fuxx_agent::providers;
 use fuxx_browser::address::normalize_url;
 use fuxx_browser::command::{BrowserCommand, Step};
-use fuxx_browser::drive::Who;
+use fuxx_browser::drive::{Doing, Mark, Who};
 use fuxx_browser_ui::engine::Engine;
 use fuxx_browser_ui::settings::BrowserSettings;
 use fuxx_browser_ui::state::BrowserPlace;
 use fuxx_browser_ui::steps::Asked;
 use fuxx_browser_ui::tab::{Agent, MARK};
-use fuxx_term::term_colors::hex;
 use fuxx_ui::icons::{Icon, glyph_sized};
 use fuxx_ui::platform::web_answer::CLOSED;
 use fuxx_ui::settings::Setting;
@@ -30,11 +31,13 @@ use serde_json::{Value, json};
 
 use crate::agent_tab::tab_item::AgentData;
 use crate::api_server::Conn;
+use crate::logos::LogoArt;
 use crate::tab_calls::longest_wait;
 use crate::workspace::Workspace;
 use crate::workspace_agent::{UNKNOWN_RGB, agent_mark, provider_look};
 
 mod caller;
+mod doing;
 mod run;
 
 pub(crate) use caller::Caller;
@@ -52,15 +55,18 @@ fn no_tab(n: usize) -> ApiError {
 
 /// An agent of `provider` in tab `id`, as a browser tab draws it.
 pub(crate) fn provider_agent(id: u64, provider: &str, turns: bool) -> Agent {
-    let (label, _, rgb) = provider_look(provider);
+    let (label, badge, rgb) = provider_look(provider);
+    let logo = providers::by_name(provider).and_then(|p| p.info().logo);
+    let drawn = logo.and_then(LogoArt::mark);
     let provider = provider.to_string();
     Agent {
         who: Who {
             id,
             name: label.to_string(),
             turns,
+            thinks: true,
         },
-        color: hex(rgb),
+        drawn: drawn.unwrap_or_else(|| Mark::letters(badge, rgb)),
         mark: Rc::new(move |cx| agent_mark(&provider, MARK, cx)),
     }
 }
@@ -123,9 +129,12 @@ impl Workspace {
                 let executor = cx.background_executor().clone();
                 cx.spawn(async move |this, cx| {
                     let answer = in_time(answer, limit, &executor).await;
-                    let words = answer.as_ref().map_err(|e| e.message.as_str());
                     // The window is gone: so is its page.
-                    let _ = this.read_with(cx, |this, cx| this.agent_hears(caller, words, cx));
+                    let _ = this.update(cx, |this, cx| {
+                        let words = answer.as_ref().map_err(|e| e.message.as_str());
+                        this.agent_hears(caller, words, cx);
+                        this.agent_answered(caller, cx);
+                    });
                     conn.send_line(&api::reply(id, answer))
                 })
                 .detach();
@@ -221,10 +230,11 @@ impl Workspace {
                 id,
                 name: format!("Terminal {}", caller.name()),
                 turns: false,
+                thinks: false,
             };
             return Some(Agent {
                 who,
-                color: hex(UNKNOWN_RGB),
+                drawn: Mark::letters(">_", UNKNOWN_RGB),
                 mark: Rc::new(|cx| {
                     glyph_sized(Icon::Terminal, cx.theme().ui().text_dim, MARK).into_any_element()
                 }),
@@ -313,6 +323,8 @@ impl Workspace {
             && let (Some(agent), Some(view)) =
                 (self.browser_agent(caller), self.browser_tab(tab).cloned())
         {
+            // It leaves the one it was on.
+            self.agent_does_but_on(TabId(agent.who.id), Doing::Elsewhere, Some(tab), cx);
             view.update(cx, |view, cx| {
                 let who = agent.who.clone();
                 view.meet_agent(agent);

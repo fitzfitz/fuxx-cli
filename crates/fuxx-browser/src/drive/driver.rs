@@ -1,9 +1,15 @@
 //! Who uses a page (Browser 2): the agent that acts on it, and you, who can take it over or simply type in it. An agent's
-//! step asks first (`may`) and is held while the page is yours; `shows` is what the strip over the page says.
+//! step asks first (`may`) and is held while the page is yours; `shows` is what the strip over the page says, and
+//! `holding` whether the page is kept from you meanwhile.
 //! Must not: wait (whoever asks does), read a clock, or know how anything is drawn.
 
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
+
+mod holding;
+
+use holding::Work;
+pub use holding::{Doing, Hold};
 
 /// An agent, as a page knows it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -13,6 +19,8 @@ pub struct Who {
     pub name: String,
     /// Whether it is told when its turn ends (`Driver::ended`): an agent tab's is, a terminal's isn't.
     pub turns: bool,
+    /// Whether it thinks between its steps: a script doesn't.
+    pub thinks: bool,
 }
 
 /// Whether a step may be done now; else how long until it asks again, or why it isn't done at all.
@@ -27,6 +35,8 @@ pub enum May {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Shows<'a> {
     Using(&'a Who),
+    /// It has the answer to its step, and hasn't gone on.
+    Thinking(&'a Who),
     /// You have taken the page over; `waits`: a step of `who`'s is held.
     Yours {
         who: &'a Who,
@@ -63,8 +73,9 @@ struct Held {
 
 #[derive(Clone, Debug, Default)]
 pub struct Driver {
-    /// Whose step was the last, and when it was.
+    /// Whose step was the last, and when it was, or its answer.
     driving: Option<(Who, Instant)>,
+    work: Work,
     taken: bool,
     /// When it was last given back.
     given: Option<Instant>,
@@ -78,6 +89,7 @@ impl Driver {
     pub fn step(&mut self, who: Who, now: Instant) {
         self.free(who.id);
         self.driving = Some((who, now));
+        self.work = Work::Acts;
     }
 
     /// Whether the step `who` asked to do at `asked` may be done; `typed` is when you last typed in the page.
@@ -168,17 +180,21 @@ impl Driver {
         if let Some(held) = held.filter(|h| h.typing) {
             return Some(Shows::Typing(&held.who));
         }
+        if let Hold::Thinks(who) = self.hold(now) {
+            return Some(Shows::Thinking(who));
+        }
         let idle = self.idle_in(now);
         driving
             .filter(|_| idle.is_none_or(|left| !left.is_zero()))
             .map(Shows::Using)
     }
 
-    /// How long until it shows something else without anything being done; none: never.
+    /// How long until it shows something else, or holds the page for something else, without anything being done; none: never.
     pub fn next(&self, now: Instant) -> Option<Duration> {
         let held = self.holds(now).map(|h| HELD - (now - h.asked_last)).min();
         let idle = self.idle_in(now).filter(|left| !left.is_zero());
-        held.into_iter().chain(idle).min()
+        let thinks = self.thinks_for(now).filter(|left| !left.is_zero());
+        held.into_iter().chain(idle).chain(thinks).min()
     }
 
     /// How long the one driving still counts as doing so, if that ends by itself.

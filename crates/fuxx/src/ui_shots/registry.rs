@@ -236,6 +236,7 @@ pub(super) const ORDER: &[&str] = &[
     "browser-asks-prompt",
     "browser-says",
     "browser-driven",
+    "browser-thinking",
     "browser-taken",
     "browser-typing",
     "browser-driven-narrow",

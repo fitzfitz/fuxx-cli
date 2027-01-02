@@ -3,6 +3,7 @@
 
 use super::test_support::{acp_start, acp_translator, decode_lines};
 use super::*;
+use fuxx_calls::tools::is_browser_call;
 use serde_json::{Value, json};
 
 /// What the row and the activity say: the step's name, what it is about, the activity's words.
@@ -159,7 +160,9 @@ fn every_agent_says_what_it_does_in_the_browser() {
             ),
             ("gemini", titled, "other", None),
         ] {
-            assert_eq!(step(&native(id, title, kind, input)), said, "{id}");
+            let (name, line, words) = step(&native(id, title, kind, input));
+            assert!(is_browser_call(&name, &line), "{id}");
+            assert_eq!((name, line, words), said, "{id}");
         }
         let mut t = by_name("claude").unwrap().translator();
         let line = json!({"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1",
@@ -179,6 +182,8 @@ fn a_title_that_could_mislead_stays_whole() {
         "browser_do(act: eval, zzz: 1, js: wipe())",
     ] {
         assert_eq!(said(title), title);
+        // It is still the browser's.
+        assert!(is_browser_call("other", title) && !is_browser_call("other", "ls browser_do"));
     }
     // What only looks like an argument is part of the words before it.
     assert_eq!(

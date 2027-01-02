@@ -15,6 +15,8 @@
     const box = el.getBoundingClientRect();
     return { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 };
   };
+  // What of the page's own is there: fuxx may have a shield over a frame (hold.js).
+  const pageAt = (x, y) => document.elementsFromPoint(x, y).find((e) => !e.hasAttribute('data-fuxx-hold')) || document.body;
   const mouse = (el, type, more) => {
     const pointer = type.startsWith('pointer') ? { pointerId: 1, pointerType: 'mouse', isPrimary: true } : {};
     return el.dispatchEvent(new (type.startsWith('pointer') ? P : MouseEvent)(type, { bubbles: true, cancelable: true,
@@ -308,7 +310,7 @@
     for (let i = 1; i <= STEPS; i++) {
       const at = { clientX: from.clientX + (end.clientX - from.clientX) * i / STEPS,
         clientY: from.clientY + (end.clientY - from.clientY) * i / STEPS, buttons: 1 };
-      const under = i === STEPS ? to : document.elementFromPoint(at.clientX, at.clientY) || document.body;
+      const under = i === STEPS ? to : pageAt(at.clientX, at.clientY);
       for (const type of ['pointermove', 'mousemove']) mouse(under, type, at);
       await tick();
     }

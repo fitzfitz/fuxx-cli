@@ -101,3 +101,19 @@ fn the_mit_marks_ship_their_licence() {
         "NOTICE doesn't point at it"
     );
 }
+
+/// A page draws it from its elements alone: one it couldn't would be its badge's letters.
+#[test]
+fn every_logo_is_a_cursor() {
+    for logo in [
+        Logo::Claude,
+        Logo::Antigravity,
+        Logo::Codex,
+        Logo::Gemini,
+        Logo::OpenCode,
+    ] {
+        assert!(logo.mark().is_some(), "{logo:?}");
+    }
+    let blurred = fuxx_browser::drive::Mark::svg(ANTIGRAVITY_SVG, 0, 0);
+    assert_eq!(blurred, None, "its blurs are pixels in a page");
+}

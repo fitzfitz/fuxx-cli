@@ -106,6 +106,7 @@ impl Workspace {
             }
             AgentTabEvent::Freed => self.deliver(tab, cx),
             AgentTabEvent::ChatIn => self.answer_reads(tab, cx),
+            AgentTabEvent::Doing(doing) => self.browser_agent_does(tab, *doing, cx),
             AgentTabEvent::CallDismissed(id) => {
                 let done = self.calls.calls.dismiss(*id);
                 self.finish_call(done, &Ending::TurnedDown);

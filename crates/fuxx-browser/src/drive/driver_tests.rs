@@ -8,6 +8,7 @@ fn shell() -> Who {
         id: 4,
         name: "Codex".into(),
         turns: false,
+        thinks: true,
     }
 }
 
@@ -17,6 +18,7 @@ fn claude() -> Who {
         id: 7,
         name: "Claude".into(),
         turns: true,
+        thinks: true,
     }
 }
 
@@ -252,4 +254,142 @@ fn one_that_stopped_asking_waits_no_more() {
     let gone = d.next(now).expect("it is looked at again");
     assert!(gone <= SECOND * 2);
     assert_eq!(d.shows(now + gone), None);
+}
+
+/// `claude` has done a step on the page and has its answer.
+fn thinking() -> (Driver, Instant) {
+    let (mut d, now) = (Driver::default(), Instant::now());
+    d.step(claude(), now);
+    d.answered(claude().id, now);
+    (d, now)
+}
+
+#[test]
+fn a_page_is_held_from_a_step_until_the_agent_leaves_it() {
+    let (mut d, now) = (Driver::default(), Instant::now());
+    let claude = claude();
+    assert_eq!(d.hold(now), Hold::Free);
+    d.answered(claude.id, now);
+    assert_eq!(d.hold(now), Hold::Free, "a look alone isn't using it");
+    d.step(claude.clone(), now);
+    assert_eq!(d.hold(now), Hold::Acts(&claude));
+    d.answered(claude.id, now);
+    let long = now + SECOND * 600;
+    assert_eq!(d.hold(long), Hold::Thinks(&claude));
+    assert_eq!(d.shows(long), Some(Shows::Thinking(&claude)));
+    assert_eq!(d.next(long), None, "nothing to look for meanwhile");
+    d.step(claude.clone(), long);
+    assert_eq!(d.hold(long), Hold::Acts(&claude));
+    assert_eq!(d.shows(long), Some(Shows::Using(&claude)));
+    d.ended(claude.id, long);
+    assert_eq!(d.hold(long), Hold::Free);
+}
+
+#[test]
+fn work_elsewhere_frees_the_page_until_it_is_back() {
+    let (mut d, now) = thinking();
+    let claude = claude();
+    d.does(shell().id, Doing::Elsewhere, now);
+    assert_eq!(d.hold(now), Hold::Thinks(&claude), "another one's work");
+    d.does(claude.id, Doing::Elsewhere, now);
+    assert_eq!(d.hold(now), Hold::Away);
+    assert_eq!(
+        d.shows(now),
+        Some(Shows::Using(&claude)),
+        "its turn goes on"
+    );
+    for doing in [Doing::Writes, Doing::Asks] {
+        d.does(claude.id, doing, now);
+        assert_eq!(d.hold(now + SECOND * 9), Hold::Away, "{doing:?}");
+    }
+    // It looks at the page again.
+    d.answered(claude.id, now);
+    assert_eq!(d.hold(now), Hold::Thinks(&claude));
+}
+
+#[test]
+fn writing_frees_the_page_once_it_is_more_than_a_line_between_steps() {
+    let (mut d, now) = thinking();
+    let claude = claude();
+    d.does(claude.id, Doing::Writes, now);
+    let soon = now + Duration::from_millis(1499);
+    assert_eq!(d.hold(soon), Hold::Thinks(&claude));
+    assert_eq!(d.next(soon), Some(Duration::from_millis(1)));
+    // More of the same isn't a new start.
+    d.does(claude.id, Doing::Writes, soon);
+    let then = now + Duration::from_millis(1500);
+    assert_eq!(d.hold(then), Hold::Rests);
+    assert_eq!(d.next(then), None);
+    assert_eq!(d.shows(then), Some(Shows::Using(&claude)));
+
+    let (mut d, now) = thinking();
+    d.does(claude.id, Doing::Writes, now);
+    d.step(claude.clone(), now + SECOND);
+    assert_eq!(d.hold(now + SECOND * 5), Hold::Acts(&claude));
+}
+
+#[test]
+fn a_line_that_is_over_keeps_the_page_however_long_the_next_step_takes() {
+    let (mut d, now) = thinking();
+    let claude = claude();
+    d.does(claude.id, Doing::Writes, now);
+    d.does(claude.id, Doing::Wrote, now + SECOND / 2);
+    for later in [2, 60] {
+        assert_eq!(d.hold(now + SECOND * later), Hold::Thinks(&claude));
+    }
+    // An answer longer than that stays one.
+    d.does(claude.id, Doing::Writes, now + SECOND * 60);
+    d.does(claude.id, Doing::Wrote, now + SECOND * 62);
+    assert_eq!(d.hold(now + SECOND * 62), Hold::Rests);
+    d.does(claude.id, Doing::Writes, now + SECOND * 63);
+    assert_eq!(d.hold(now + SECOND * 63), Hold::Rests, "it goes on writing");
+}
+
+#[test]
+fn a_question_to_you_frees_the_page_at_once() {
+    let (mut d, now) = thinking();
+    d.does(claude().id, Doing::Asks, now);
+    assert_eq!(d.hold(now), Hold::Rests);
+}
+
+#[test]
+fn a_page_taken_over_is_free_until_it_is_given_back() {
+    let (mut d, now) = thinking();
+    d.take();
+    assert_eq!(d.hold(now), Hold::Free);
+    d.give(now);
+    assert_eq!(d.hold(now), Hold::Thinks(&claude()));
+}
+
+#[test]
+fn a_terminal_s_agent_holds_it_for_10_s_after_an_answer() {
+    let (mut d, now) = (Driver::default(), Instant::now());
+    let codex = shell();
+    d.step(codex.clone(), now);
+    let answered = now + SECOND * 29;
+    d.answered(codex.id, answered);
+    let last = answered + Duration::from_millis(9999);
+    assert_eq!(d.hold(last), Hold::Thinks(&codex));
+    assert_eq!(d.next(last), Some(Duration::from_millis(1)));
+    let over = answered + SECOND * 10;
+    assert_eq!(d.hold(over), Hold::Rests);
+    assert_eq!(d.shows(over), Some(Shows::Using(&codex)));
+    // A step that takes longer than it counts as using the page: no lock without its strip.
+    d.step(codex, over);
+    let lost = over + IDLE;
+    assert_eq!((d.hold(lost), d.shows(lost)), (Hold::Free, None));
+}
+
+#[test]
+fn a_script_holds_nothing() {
+    let script = Who {
+        thinks: false,
+        ..shell()
+    };
+    let (mut d, now) = (Driver::default(), Instant::now());
+    d.step(script.clone(), now);
+    assert_eq!(d.hold(now), Hold::Rests);
+    d.answered(script.id, now);
+    assert_eq!(d.hold(now), Hold::Rests);
+    assert_eq!(d.shows(now), Some(Shows::Using(&script)));
 }

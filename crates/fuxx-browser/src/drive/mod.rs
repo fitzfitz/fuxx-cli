@@ -1,5 +1,5 @@
 //! An agent's hands in a page (Browser 2): the outline it reads, the parts it looks for, what it does to one, and what the
-//! page has said and asked for since. `page.js`, `acts.js` and `cursor.js` run in fuxx's own world in the page, where
+//! page has said and asked for since. `page.js`, `acts.js`, `cursor.js` and `hold.js` run in fuxx's own world in the page, where
 //! nothing of the page's reaches: a ref is known only there. `recorder.js` runs in the page's world from its first line; `recorded` reads
 //! back what it kept, which is the page's word.
 //! Must not: reach a page (whoever has one runs a `Script`), or decide who may act.
@@ -16,13 +16,17 @@ mod caused;
 mod cursor;
 mod driver;
 mod exchange;
+mod hold;
+mod mark;
 mod recorded;
 mod upload;
 
 pub use caused::{Caused, PAGES_WORDS, Seen, caused};
-pub use cursor::{Cursor, GLIDE, cursor_gone_js, typed};
-pub use driver::{Driver, May, Shows, Who};
+pub use cursor::{Cursor, GLIDE, cursor_gone_js, cursor_leaves_js, typed};
+pub use driver::{Doing, Driver, Hold, May, Shows, Who};
 pub use exchange::{Exchange, Header, Part};
+pub use hold::{Held, free_js};
+pub use mark::Mark;
 pub use recorded::{Line, Recorded, Request};
 pub use upload::Upload;
 
@@ -207,8 +211,10 @@ fn script(run: &str, args: Value) -> Script {
         ROOT_JS,
         include_str!("page.js"),
         include_str!("acts.js"),
+        include_str!("mark.js"),
         include_str!("cursor.js"),
-        "globalThis.fuxxDrive = { outline, find, act, see, still, point };",
+        include_str!("hold.js"),
+        "globalThis.fuxxDrive = { outline, find, act, see, still, point, hold };",
         "}",
         run,
     ]

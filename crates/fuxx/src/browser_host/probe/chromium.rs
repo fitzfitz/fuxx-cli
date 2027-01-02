@@ -25,7 +25,7 @@ use super::hands::{Devtools, Hands};
 use super::pick::Picker;
 use super::view::ProbeView;
 use super::{
-    ANSWER_LIMIT, LOAD_POLL, asks, comments, cursor, drawn, drive, only, open_window, pick,
+    ANSWER_LIMIT, LOAD_POLL, asks, comments, cursor, drawn, drive, hold, only, open_window, pick,
 };
 
 const DEADLINE: Duration = Duration::from_secs(60);
@@ -150,6 +150,7 @@ async fn run(profile: &Path, mtm: MainThreadMarker, cx: &mut AsyncApp) -> Result
     let mut driven = bench.picker(false);
     let driving = drive::steps(&mut driven, &home).await?;
     let pointer = cursor::steps(&mut driven, &home).await?;
+    hold::steps(&mut driven, &home).await?;
     asks::steps(&mut driven, &home).await?;
     drop(driven);
 

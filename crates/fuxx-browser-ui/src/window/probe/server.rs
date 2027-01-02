@@ -93,7 +93,7 @@ fn serve_one(stream: TcpStream) -> std::io::Result<()> {
         "/pick" => (
             "200 OK",
             "Content-Security-Policy: default-src 'none'; frame-src 'self'; script-src 'nonce-fuxx'; \
-             style-src 'nonce-fuxx'; style-src-attr 'unsafe-inline'\r\n",
+             style-src 'nonce-fuxx'; style-src-attr 'unsafe-inline'; require-trusted-types-for 'script'\r\n",
             PICK_PAGE,
         ),
         "/drive" => ("200 OK", "", DRIVE_PAGE),

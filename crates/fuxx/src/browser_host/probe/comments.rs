@@ -23,7 +23,7 @@ use super::events::check;
 use super::hands::Hands;
 use super::pick::{KEY_ESCAPE, KEY_RETURN, Picker};
 use super::view::ProbeView;
-use super::{ANSWER_LIMIT, SETTLE_LIMIT};
+use super::{ANSWER_LIMIT, SETTLE_LIMIT, hold};
 
 const KEY_H: u16 = 0x04;
 const KEY_I: u16 = 0x22;
@@ -104,6 +104,9 @@ pub(super) async fn steps(
         },
         tab,
     };
+    t.loaded(&url, cx).await?;
+    hold::it_goes_along_to_a_new_page(&t.p, &t.tab, home, cx).await?;
+    t.p.web.page().load(&url);
     t.loaded(&url, cx).await?;
     t.p.eval(NOSY).await?;
     t.p.eval(WAITS).await?;

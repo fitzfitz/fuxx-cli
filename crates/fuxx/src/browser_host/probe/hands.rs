@@ -11,7 +11,7 @@ use objc2_foundation::{NSNotFound, NSPoint, NSRange, NSString};
 use fuxx_browser::cdp::input::{self, Mods, Mouse};
 use fuxx_browser_ui::chromium::ChromiumPage;
 
-use super::events::{key_event_of, mouse_event_with, rect};
+use super::events::{key_event_of, mouse_event_with, rect, wheel_event};
 
 /// How long and wide the page is in these steps.
 const SIZE: (f64, f64) = (400.0, 300.0);
@@ -24,6 +24,8 @@ pub(super) trait Hands {
         at: (f64, f64),
         held: NSEventModifierFlags,
     ) -> Result<(), String>;
+    /// The wheel turned at `at`, for the page to go `down` CSS pixels.
+    fn wheel(&self, at: (f64, f64), down: f64) -> Result<(), String>;
     /// The key at `code` pressed and let go.
     fn key(&self, chars: &str, code: u16, held: NSEventModifierFlags) -> Result<(), String>;
     /// Text without a key: dictation, or a menu's Paste.
@@ -82,6 +84,12 @@ impl Hands for Cocoa {
         Ok(())
     }
 
+    fn wheel(&self, at: (f64, f64), down: f64) -> Result<(), String> {
+        self.view
+            .scrollWheel(&*wheel_event(self.place(at), down as i32)?);
+        Ok(())
+    }
+
     fn key(&self, chars: &str, code: u16, held: NSEventModifierFlags) -> Result<(), String> {
         let event = |kind| key_event_of(&self.window, kind, chars, code, held);
         let down = event(NSEventType::KeyDown)?;
@@ -121,6 +129,13 @@ impl Hands for Devtools {
         };
         self.0
             .input(input::mouse(kind, at, button, clicks, mods(held)));
+        Ok(())
+    }
+
+    fn wheel(&self, at: (f64, f64), down: f64) -> Result<(), String> {
+        let turned = Mouse::Wheel { dx: 0.0, dy: down };
+        self.0
+            .input(input::mouse(turned, at, None, 0, Mods::default()));
         Ok(())
     }
 

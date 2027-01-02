@@ -1971,6 +1971,7 @@ impl Workspace {
             TerminalEvent::StatusChanged(new) => {
                 if self.sessions.items()[index].disconnected.is_none() {
                     self.set_status(index, *new, true, cx);
+                    self.browser_terminal_is(self.sessions.items()[index].id, *new, cx);
                 }
             }
             TerminalEvent::TitleChanged(title) => {

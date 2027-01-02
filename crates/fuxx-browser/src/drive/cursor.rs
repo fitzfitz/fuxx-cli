@@ -7,25 +7,35 @@ use serde_json::{Value, json};
 
 use fuxx_base::text::{cut, one_line};
 
-use super::{Act, Ref, Script, Scroll, script};
+use super::{Act, Mark, Ref, Script, Scroll, script};
 
 /// How long it glides to an element (`cursor.js`' `GLIDE`): the act comes after.
 pub const GLIDE: Duration = Duration::from_millis(180);
-/// The most it says beside itself.
-const MAX_WHY: usize = 80;
+/// The most it says beside itself: more than its three lines hold.
+const MAX_WHY: usize = 160;
 
 /// How it looks for one step.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Cursor {
-    /// The agent's colour, as CSS has a colour's channels (`217, 119, 87`).
-    pub agent: String,
+    /// The agent's, which it is drawn with.
+    pub mark: Mark,
     /// Why the agent does it, in its words.
     pub why: Option<String>,
     /// It glides, and isn't just there (Reduce Motion).
     pub moves: bool,
+    /// It shows a click once it is there.
+    pub clicks: bool,
 }
 
 impl Cursor {
+    /// As it goes to do `act`.
+    pub fn for_act(&self, act: &Act) -> Self {
+        Self {
+            clicks: matches!(act, Act::Click(_) | Act::Check(..) | Act::Select(..)),
+            ..self.clone()
+        }
+    }
+
     /// To `at` (none: whatever has the page's focus), which it outlines for a second, or, if `stays`, for as long as the
     /// cursor is there. Answers `{ok: true, glides}`, or `{error}` as an act does.
     pub fn to(&self, at: Option<&Ref>, stays: bool) -> Script {
@@ -33,7 +43,8 @@ impl Cursor {
         script(
             "return globalThis.fuxxDrive.point(to);",
             json!({ "to": {
-                "ref": at, "agent": self.agent, "why": why.unwrap_or_default(), "moves": self.moves, "stays": stays,
+                "ref": at, "mark": self.mark.args(), "why": why.unwrap_or_default(), "moves": self.moves, "stays": stays,
+                "clicks": self.clicks,
             } }),
         )
     }
@@ -47,6 +58,11 @@ impl Cursor {
 /// Takes it off the page: a function's body.
 pub fn cursor_gone_js() -> &'static str {
     "if (globalThis.fuxxCursor) globalThis.fuxxCursor.gone();"
+}
+
+/// Takes it off while its agent works elsewhere; what its mouse holds open stays so. A function's body.
+pub fn cursor_leaves_js() -> &'static str {
+    "if (globalThis.fuxxCursor) globalThis.fuxxCursor.leaves();"
 }
 
 /// The milliseconds since the person last typed in the page; null when they haven't.

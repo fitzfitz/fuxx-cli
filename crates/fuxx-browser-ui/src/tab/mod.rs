@@ -480,6 +480,7 @@ impl BrowserTab {
             let left = self.picking_follows(&next);
             self.shown = next;
             self.notes_follow(left, cx);
+            self.hold_follows();
             cx.emit(BrowserTabEvent::Changed);
             cx.notify();
         }
@@ -544,7 +545,7 @@ impl BrowserTab {
         self.stop_picking(cx);
         // Nobody hears a card or a marker in a window of the page's own.
         self.tell_picker(fuxx_browser::pick::end_js(), &serde_json::Map::new());
-        self.cursor_goes();
+        self.page_goes_free();
         // What it asked was asked here.
         while let Some(page) = self.page().filter(|p| p.dialog().is_some()) {
             page.reply(fuxx_browser::dialog::Reply::Dismiss);

@@ -376,7 +376,7 @@ impl<'a> Picker<'a> {
     }
 
     /// The next thing the picker says, `step` waiting for it.
-    async fn says(&mut self, step: &str) -> Result<Said, String> {
+    pub(super) async fn says(&mut self, step: &str) -> Result<Said, String> {
         let deadline = Instant::now() + SAYS;
         loop {
             match self.said.try_recv() {
@@ -393,7 +393,7 @@ impl<'a> Picker<'a> {
     }
 
     /// Nothing is said for a while.
-    async fn quiet(&mut self, step: &str) -> Result<(), String> {
+    pub(super) async fn quiet(&mut self, step: &str) -> Result<(), String> {
         self.ex.timer(SILENT).await;
         while let Ok(event) = self.said.try_recv() {
             check(!matches!(event, EngineEvent::Said(_)), step, &event)?;

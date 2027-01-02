@@ -17,8 +17,8 @@ use objc2_app_kit::{NSEventModifierFlags, NSEventType, NSView, NSWindow};
 use objc2_foundation::{NSNotFound, NSString};
 use serde_json::{Value, json};
 
+use fuxx_browser::drive::Driver;
 use fuxx_browser_ui::chromium::Chromium;
-
 use fuxx_browser_ui::showing::Showing;
 use fuxx_browser_ui::surface::Surface;
 use fuxx_browser_ui::tab::{BrowserTab, BrowserTabEvent, Button};
@@ -33,6 +33,7 @@ use super::events::{
 };
 use super::pick::KEY_RETURN;
 use super::{ANSWER_LIMIT, CONTENT, SETTLE_LIMIT, unseen};
+use crate::browser_host::commands::provider_agent;
 use crate::workspace::NewTab;
 
 mod gone;
@@ -113,6 +114,7 @@ pub(super) async fn steps(home: &str, cx: &mut AsyncApp) -> Result<(), String> {
     let ex = cx.background_executor().clone();
     let d = Drawn::open(home, &ex, cx).await?;
     d.typing_reaches_the_page(cx).await?;
+    d.an_agent_that_thinks_sends_few_pictures(cx).await?;
     d.a_select_is_chosen(cx).await?;
     d.copy_and_paste(cx).await?;
     d.a_click_lands_where_it_is_seen(cx).await?;
@@ -522,6 +524,26 @@ impl<'a> Drawn<'a> {
         });
         done.map_err(|e| e.to_string())?;
         self.draw(cx)
+    }
+
+    /// The light that turns is all that moves, and each picture is of the whole page.
+    async fn an_agent_that_thinks_sends_few_pictures(
+        &self,
+        cx: &mut AsyncApp,
+    ) -> Result<(), String> {
+        const STEP: &str = "an_agent_that_thinks_sends_few_pictures";
+        let claude = provider_agent(1, "claude", true);
+        let who = claude.who.clone();
+        let drive = |f: &dyn Fn(&mut Driver), cx: &mut AsyncApp| {
+            cx.update(|cx| self.tab.update(cx, |tab, cx| tab.driver(|d| f(d), cx)))
+        };
+        cx.update(|cx| self.tab.update(cx, |tab, _| tab.meet_agent(claude)));
+        drive(&|d| d.step(who.clone(), Instant::now()), cx);
+        drive(&|d| d.answered(1, Instant::now()), cx);
+        self.pictures(Duration::from_secs(1), cx).await?;
+        let came = self.pictures(Duration::from_secs(2), cx).await?;
+        drive(&|d| d.ended(1, Instant::now()), cx);
+        check((4..=30).contains(&came), STEP, &came)
     }
 
     /// How many pictures came in `time`.

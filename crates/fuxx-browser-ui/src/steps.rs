@@ -234,6 +234,7 @@ impl<P: Reach> Steps<'_, P> {
 
     /// Do `act`, `cursor` going there first, and once the page is quiet again say what it caused, or what the page asks.
     pub async fn act(&self, act: Act, cursor: &Cursor) -> Result<Caused, ApiError> {
+        let cursor = &cursor.for_act(&act);
         for at in act.touches() {
             // What stops the cursor stops the act too, which says so; else it is done unseen.
             let _ = self.point(cursor, at, false).await;
