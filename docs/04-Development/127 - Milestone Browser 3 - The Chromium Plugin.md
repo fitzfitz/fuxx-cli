@@ -242,6 +242,8 @@ screen and on the other one. (What it does outside the browser counts since the 
 
 ## Chores (2027-01-02): updates at GitHub's limit, and CI on master
 
+Released in v0.22.3.
+
 Your report ("kok pas gw klik check for updates, kena 403?"), then "ya setuju dan update juga CI kita untuk master hanya run test saja, lebih aman".
 
 - **Why:** fuxx asks GitHub without a login, and GitHub takes 60 such questions an hour from one network address, whoever asks them. Yours were used up.
@@ -257,6 +259,8 @@ Your report ("kok pas gw klik check for updates, kena 403?"), then "ya setuju da
 **Your check:** nothing to do now; the next time the limit is reached, Check for Updates says so or offers the download.
 
 ## Chores (2027-01-02): the cursor and the loader are there for as long as the page is the agent's
+
+Released in v0.22.3.
 
 Your report ("sekarang cursor cepet banget nge kliknya trus hilang ga nyampe 1 detik ... loader ga pernah muncul") and your new rule: "kalo masih under
 control agent, cursor selalu muncul dan juga loadernya jika under control agent dan ada proses (apapun), loadernya muncul". The design changed with it:

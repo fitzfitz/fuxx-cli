@@ -14,9 +14,11 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 
 ## Current status snapshot
 
-- **Latest (2027-01-02):** **Chore: the agent's cursor and the loader are there for as long as the page is the agent's** (note 127 "Chores"), built
-  on master. Not released.
-- **Before (2027-01-02):** **Chores: updates at GitHub's limit, and CI on master runs only the tests** (note 127 "Chores"), built on master. Not released.
+- **Latest (2027-01-02):** **v0.22.3 released** (your "rilis"): the agent's cursor and loader, and Check for Updates at GitHub's limit; release
+  commit `946c5c95`, tag `v0.22.3`, run 53258475330. Your checks on the Mac are open.
+- **Before (2027-01-02):** **Chore: the agent's cursor and the loader are there for as long as the page is the agent's** (note 127 "Chores"), built
+  on master (`364384ca`). Released in v0.22.3.
+- **Before (2027-01-02):** **Chores: updates at GitHub's limit, and CI on master runs only the tests** (note 127 "Chores"), built on master. Released in v0.22.3.
 - **Before (2027-01-02):** **v0.22.2 released** (your "commit kursor baru dan perbaikan opsi panjang ke master, push, lalu rilis sebagai v0.22.2"): two
   chores, the agent's cursor and long options; release commit `977d8e4e`, tag `v0.22.2`, run 53250840974, asset `fuxx-0.22.2.zip`. Your checks on the Mac
   are open (notes 109–127).
@@ -376,6 +378,17 @@ Copy [[61 - Log Entry Template]] to the top of the "Entries" section below and f
 ---
 
 ## Entries
+
+### 2027-01-02 — v0.22.3 released
+
+- **What:** version 0.22.2 → 0.22.3, two chores: an agent's cursor and the loader stay for as long as the page is its own, and Check for Updates works at
+  GitHub's hourly limit. Release commit `946c5c95`, tag `v0.22.3`. Before the version change the gate was 8/8 (5402 tests), 623 affected scenes
+  passed, and the browser's self-test passed on WebKit and Chrome.
+- Run 53258475330 green the first time.
+- Release: https://github.com/fitzfitz/fuxx-cli/releases/tag/v0.22.3 with `fuxx-0.22.3.zip` (45 MB). Downloaded and looked at: version 0.22.3, both
+  architectures, the signature valid.
+- **Not seen before the release:** the cursor and the loader with a live agent on a real screen; the update check while the limit is reached.
+- **Next:** your checks on the Mac (note 127 "Chores"); then your approval of Arch 4c's plan.
 
 ### 2027-01-02 — Chore: the cursor and the loader are there for as long as the page is the agent's
 
